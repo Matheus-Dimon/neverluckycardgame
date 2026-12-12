@@ -13,12 +13,16 @@ services:
         value: "8080"
       - key: SPRING_PROFILES_ACTIVE
         value: "prod"
+      # AÇÃO MANUAL OBRIGATÓRIA: Gere um novo segredo forte (ex: openssl rand -base64 64)
+      # e configure manualmente no painel do Render após rotacionar o valor antigo.
+      # O valor antigo foi exposto no histórico do git e deve ser considerado comprometido.
       - key: JWT_SECRET
-        value: "neverlucky-jwt-secret-key-2024-ultra-secure-production-1234567890"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: neverlucky-db
-          property: connectionString
+        sync: false
+      # URL JDBC completa para o PostgreSQL.
+      # Exemplo: jdbc:postgresql://host:5432/neverlucky?user=usuario&password=senha
+      # Configure manualmente no painel do Render com a URL do banco de dados.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
       - key: DB_USER
         fromDatabase:
           name: neverlucky-db
@@ -27,10 +31,10 @@ services:
         fromDatabase:
           name: neverlucky-db
           property: password
-      - key: FRONTEND_URL
-        value: "https://neverluckycardgame-bn2n8mkm1-matheus-dimons-projects.vercel.app"
+      # URL exata do frontend no Vercel (sem wildcard).
+      # Exemplo: https://neverluckycardgame.vercel.app,https://outro-url.vercel.app
       - key: FRONTEND_URLS
-        value: "https://neverluckycardgame-bn2n8mkm1-matheus-dimons-projects.vercel.app,https://neverluckycardgame-qq7diyd3d-matheus-dimons-projects.vercel.app,https://*.vercel.app,http://localhost:3000,http://localhost:5173"
+        sync: false
 
 databases:
   - name: neverlucky-db

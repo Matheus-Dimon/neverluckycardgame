@@ -117,5 +117,5 @@ export function applyPassiveEffects(player, passiveSkillIds) {
   return modifiedPlayer
 }
 
-export const uid = (prefix = '') =>
-  `${prefix}${Date.now()}${Math.floor(Math.random() * 1000)}`
+let _uidCounter = 0
+export const uid = (prefix = '') => `${prefix}${Date.now()}_${++_uidCounter}`

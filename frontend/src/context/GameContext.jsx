@@ -1,7 +1,8 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
-import { makeStartingDeck, makeStartingHeropower, shuffle, applyPassiveEffects, makeOrderedDeck } from '../utils/helpers.js'
-import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS,STARTING_MANAP2 } from '../utils/constants.js'
+import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, makeOrderedDeck, uid } from '../utils/helpers.js'
+import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
 import { gameAPI } from '../utils/api.js'
+import { useWebSocketContext } from './WebSocketContext.jsx'
 
 export const GameContext = createContext(null)
 const STARTING_DECK_SIZE = 15
@@ -13,11 +14,12 @@ const initialState = {
     maxMana: STARTING_MANA,
     hand: [],
     field: { melee: [], ranged: [] },
-    deck: shuffle(makeStartingDeck(CARD_OPTIONS.P1, STARTING_DECK_SIZE)),
+    deck: makeStartingDeck(CARD_OPTIONS.P1, STARTING_DECK_SIZE),
     heroPowers: makeStartingHeropower(HERO_POWER_OPTIONS.P1),
     hasUsedHeroPower: false,
     armor: 0,
     passiveSkills: [],
+    graveyard: [],
   },
   player2: {
     hp: STARTING_HP,
@@ -25,11 +27,12 @@ const initialState = {
     maxMana: STARTING_MANAP2,
     hand: [],
     field: { melee: [], ranged: [] },
-    deck: shuffle(makeStartingDeck(CARD_OPTIONS.P2, STARTING_DECK_SIZE)),
+    deck: makeStartingDeck(CARD_OPTIONS.P2, STARTING_DECK_SIZE),
     heroPowers: makeStartingHeropower(HERO_POWER_OPTIONS.P2),
     hasUsedHeroPower: false,
     armor: 0,
     passiveSkills: [],
+    graveyard: [],
   },
   turn: 1,
   turnCount: 1,
@@ -60,60 +63,42 @@ const initialState = {
 /* ------------------- AI Selections ------------------- */
 function selectAIPassives() {
   const pool = HERO_PASSIVE_OPTIONS.P2
-  // Chosen: magia negra, pacto sombrio, vigor das trevas
   const preferred = ['passive_mana_regen_p2', 'passive_cheaper_minions_p2', 'passive_hp_boost_p2']
-  const selected = []
-  preferred.forEach(id => {
-    const skill = pool.find(s => s.id === id)
-    if (skill) selected.push(id)
-  })
-  while (selected.length < 3 && selected.length < pool.length) {
-    const random = pool[Math.floor(Math.random() * pool.length)]
-    if (!selected.includes(random.id)) selected.push(random.id)
+  const selected = preferred.filter(id => pool.some(s => s.id === id))
+  // Deterministic fill from pool in order
+  for (const s of pool) {
+    if (selected.length >= 3) break
+    if (!selected.includes(s.id)) selected.push(s.id)
   }
   return selected.slice(0, 3)
 }
 
 function selectAIDeck() {
   const pool = CARD_OPTIONS.P2
-  let selectedCards = []
+  const selectedCards = []
 
-  // Group cards by mana cost
   const cardsByMana = {}
   pool.forEach(card => {
-    if (!cardsByMana[card.mana]) {
-      cardsByMana[card.mana] = []
-    }
+    if (!cardsByMana[card.mana]) cardsByMana[card.mana] = []
     cardsByMana[card.mana].push(card)
   })
 
-  // For each mana cost, select 3 cards (or all if less than 3 available)
-  Object.keys(cardsByMana).forEach(manaCost => {
-    const cards = cardsByMana[manaCost]
-
-    // Score cards: prioritize effects, stats, low cost
-    const scoredCards = cards.map(card => ({
+  // Deterministic score — no Math.random()
+  Object.keys(cardsByMana).sort().forEach(manaCost => {
+    const scored = cardsByMana[manaCost].map(card => ({
       ...card,
       score: (card.attack || 0) + (card.defense || 0) +
              ((card.effects?.length || 0) * 5) +
              (card.mana < 3 ? 15 : 0) -
-             (card.mana * 5) +
-             Math.random() * 3
-    })).sort((a, b) => b.score - a.score)
-
-    // Select top 3 (or all available if less than 3)
-    const selectedCount = Math.min(3, scoredCards.length)
-    for (let i = 0; i < selectedCount; i++) {
-      selectedCards.push(scoredCards[i].id)
-    }
+             (card.mana * 5)
+    })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    for (let i = 0; i < Math.min(3, scored.length); i++) selectedCards.push(scored[i].id)
   })
 
-  // If we don't have exactly 15 cards, fill with random cards
-  while (selectedCards.length < 15) {
-    const randomCard = pool[Math.floor(Math.random() * pool.length)]
-    if (!selectedCards.includes(randomCard.id)) {
-      selectedCards.push(randomCard.id)
-    }
+  // Deterministic fill to reach 15
+  for (const card of pool) {
+    if (selectedCards.length >= 15) break
+    if (!selectedCards.includes(card.id)) selectedCards.push(card.id)
   }
 
   return selectedCards.slice(0, 15)
@@ -121,22 +106,20 @@ function selectAIDeck() {
 
 function selectAIPowers() {
   const pool = HERO_POWER_OPTIONS.P2
-  // Prefer: cristal arcano and tempestade
-  const preferredOrder = ['p2_mana_boost', 'p2_damage_all']
-  const selected = []
-  preferredOrder.forEach(id => {
-    const power = pool.find(p => p.id === id)
-    if (power && selected.length < 2) selected.push(id)
-  })
-
-  while (selected.length < 2 && selected.length < pool.length) {
-    const random = pool[Math.floor(Math.random() * pool.length)]
-    if (!selected.includes(random.id)) selected.push(random.id)
+  const preferred = ['p2_mana_boost', 'p2_damage_all']
+  const selected = preferred.filter(id => pool.some(p => p.id === id))
+  for (const p of pool) {
+    if (selected.length >= 2) break
+    if (!selected.includes(p.id)) selected.push(p.id)
   }
   return selected.slice(0, 2)
 }
 
 /* ------------------- AUXILIARES ------------------- */
+function findCardInField(field, id) {
+  return [...(field.melee || []), ...(field.ranged || [])].find(c => c.id === id)
+}
+
 function safeLaneCopy(field = {}) {
   return {
     melee: Array.isArray(field.melee) ? [...field.melee] : [],
@@ -222,15 +205,38 @@ function applyCardEffects(state, card, playerKey) {
         player.hp = player.hp + effect.value // SEM limite!
         newState[playerKey] = player
       } else if (effect.effect === 'HEAL_TARGET' && effect.requiresTarget) {
-        // Para clérigos que curam alvos específicos
-        // Isso precisa ser tratado com targeting separado
-        // Por enquanto, vamos apenas curar o herói
-        const player = {...newState[playerKey]}
-        player.hp = player.hp + effect.value
-        newState[playerKey] = player
+        if (playerKey === 'player2') {
+          // AI: auto-heal lowest-HP ally or hero
+          const aiField = [...newState[playerKey].field.melee, ...newState[playerKey].field.ranged]
+          if (aiField.length > 0) {
+            const lowestHp = aiField.reduce((min, c) => c.defense < min.defense ? c : min, aiField[0])
+            const updatedField = safeLaneCopy(newState[playerKey].field)
+            ;['melee', 'ranged'].forEach(lane => {
+              updatedField[lane] = updatedField[lane].map(c =>
+                c.id === lowestHp.id ? {...c, defense: c.defense + effect.value} : c)
+            })
+            newState[playerKey] = {...newState[playerKey], field: updatedField}
+          } else {
+            newState[playerKey] = {...newState[playerKey], hp: newState[playerKey].hp + effect.value}
+          }
+        } else {
+          // Human: open targeting UI
+          newState = {
+            ...newState,
+            targeting: {
+              active: false,
+              playerUsing: playerKey,
+              power: null,
+              healingActive: true,
+              healerId: card.id,
+              healAmount: effect.value
+            },
+            selectedCardId: null
+          }
+        }
       } else if (effect.effect === 'DRAW_CARD') {
         const player = {...newState[playerKey]}
-        const drawn = player.deck.slice(0, effect.value).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+        const drawn = player.deck.slice(0, effect.value).map(c => ({...c, id: uid(c.id + '_')}))
         player.hand = [...player.hand, ...drawn]
         player.deck = player.deck.slice(effect.value)
         newState[playerKey] = player
@@ -323,9 +329,15 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
 
     case 'draw': {
       const count = power.amount || 1
-      const drawn = player.deck.slice(0, count).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+      const drawn = player.deck.slice(0, count).map(c => ({...c, id: uid(c.id + '_')}))
       player.hand = [...player.hand, ...drawn]
       player.deck = player.deck.slice(count)
+      return {...state, [playerKey]: player}
+    }
+
+    case 'mana_boost': {
+      const boost = power.amount || 2
+      player.mana = player.mana + boost
       return {...state, [playerKey]: player}
     }
 
@@ -382,11 +394,13 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     }
 
     case 'draw_from_graveyard': {
-      // Assuming graveyard is not implemented, just draw normal
       const count = power.amount || 1
-      const drawn = player.deck.slice(0, count).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+      const graveyard = player.graveyard || []
+      if (graveyard.length === 0) return {...state, [playerKey]: player}
+      // Deterministic: oldest card first (FIFO — first element)
+      const drawn = graveyard.slice(0, count).map(c => ({...c, id: uid(c.id + '_rev_')}))
       player.hand = [...player.hand, ...drawn]
-      player.deck = player.deck.slice(count)
+      player.graveyard = graveyard.slice(count)
       return {...state, [playerKey]: player}
     }
 
@@ -629,7 +643,7 @@ function reducer(state=initialState, action){
       p2 = applyPassiveEffects(p2, aiPassives)
 
       const draw = (p, n) => {
-        const drawn = p.deck.slice(0, n).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+        const drawn = p.deck.slice(0, n).map(c => ({...c, id: uid(c.id + '_')}))
         p.hand = [...p.hand, ...drawn]
         p.deck = p.deck.slice(n)
       }
@@ -688,13 +702,13 @@ function reducer(state=initialState, action){
       p2 = applyPassiveEffects(p2, state.selectedPassiveSkills)
 
       const draw = (p, n) => {
-        const drawn = p.deck.slice(0, n).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+        const drawn = p.deck.slice(0, n).map(c => ({...c, id: uid(c.id + '_')}))
         p.hand = [...p.hand, ...drawn]
         p.deck = p.deck.slice(n)
       }
 
       draw(p1, 4)
-      draw(p2, 4) // Both start with 4 cards in multiplayer
+      draw(p2, 4)
 
       return {
         ...state,
@@ -811,15 +825,15 @@ function reducer(state=initialState, action){
       player.mana -= card.mana
       player.hand = player.hand.filter(c => c.id !== cardId)
 
-      // Aplica buffs de passivas
+      // Aplica buffs de passivas (valores corretos: +3 HP/ATK, +4 ranged)
       if (player.passiveSkills?.some(id => id.includes('hp_boost'))) {
-        card.defense += 1
+        card.defense += 3
       }
       if (player.passiveSkills?.some(id => id.includes('atk_boost'))) {
-        card.attack += 1
+        card.attack += 3
       }
       if (card.type?.lane === 'ranged' && player.passiveSkills?.some(id => id.includes('ranged_damage'))) {
-        card.attack += 1
+        card.attack += 4
       }
 
       // Verifica efeitos da carta
@@ -833,9 +847,13 @@ function reducer(state=initialState, action){
         })
       }
 
-      // Passiva de charge para melee
+      // Passiva charge_melee: todas as unidades melee ganham Charge ao jogar
       if (card.type?.lane === 'melee' && player.passiveSkills?.some(id => id.includes('charge_melee'))) {
         canAttack = true
+      }
+      // Passiva charge_melee pode já estar no passive skill (passiva tipo CHARGE no campo)
+      if (!canAttack && card.type?.lane === 'melee') {
+        // Field melee units gain charge each turn start, not at play — so just track passive
       }
 
       const lane = card.type?.lane || 'melee'
@@ -941,33 +959,28 @@ function reducer(state=initialState, action){
 
     case 'APPLY_HEAL_WITH_TARGET': {
       const { targetCardId, targetIsHero } = action.payload
-      const { healerId, healAmount } = state.targeting
-      const player = { ...state.player1 }
+      const { healerId, healAmount, playerUsing } = state.targeting
+      const healingKey = playerUsing || 'player1'
+      const player = { ...state[healingKey] }
 
-      // Mark healer as used
       player.field = markAttackerAsUsed(player.field, healerId)
 
       let updatedPlayer = { ...player }
 
       if (targetIsHero) {
-        updatedPlayer.hp = updatedPlayer.hp + healAmount // Allow overheal
+        updatedPlayer.hp = updatedPlayer.hp + healAmount
       } else if (targetCardId) {
         updatedPlayer.field = safeLaneCopy(updatedPlayer.field)
         ;['melee', 'ranged'].forEach(lane => {
-          updatedPlayer.field[lane] = updatedPlayer.field[lane].map(c => {
-            if (c.id === targetCardId) {
-              return { ...c, defense: c.defense + healAmount } // Allow overheal
-            }
-            return c
-          })
+          updatedPlayer.field[lane] = updatedPlayer.field[lane].map(c =>
+            c.id === targetCardId ? { ...c, defense: c.defense + healAmount } : c
+          )
         })
       }
 
-
-
       return {
         ...state,
-        player1: updatedPlayer,
+        [healingKey]: updatedPlayer,
         targeting: {active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0}
       }
     }
@@ -979,7 +992,7 @@ function reducer(state=initialState, action){
     case 'DRAW_CARD': {
       const {playerKey, count=1} = action.payload
       const player = {...state[playerKey]}
-      const drawn = player.deck.slice(0, count).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+      const drawn = player.deck.slice(0, count).map(c => ({...c, id: uid(c.id + '_')}))
       player.hand = [...player.hand, ...drawn]
       player.deck = player.deck.slice(count)
       return {...state, [playerKey]: player}
@@ -1095,7 +1108,11 @@ function reducer(state=initialState, action){
         const targetCard = [...state[opponentKey].field.melee, ...state[opponentKey].field.ranged]
           .find(c => c.id === targetId)
 
+        const preOppCards = [...opp.field.melee, ...opp.field.ranged]
         opp.field = applyDamageToField(opp.field, targetId, damage, state.turnCount)
+        const postOppCards = [...opp.field.melee, ...opp.field.ranged]
+        const deadOppCards = preOppCards.filter(c => !postOppCards.find(pc => pc.id === c.id))
+        opp.graveyard = [...(opp.graveyard || []), ...deadOppCards]
 
         // Add log entry for attack
         newState = addGameLogEntry({...newState, [opponentKey]: opp}, {
@@ -1106,10 +1123,53 @@ function reducer(state=initialState, action){
           target: targetCard
         })
 
+        // Deathrattle de cards mortos do oponente
+        for (const dead of deadOppCards) {
+          const dr = dead.effects?.find(e => e.type === 'DEATHRATTLE' && e.effect === 'DAMAGE_TARGET_ENEMY')
+          if (dr) {
+            const attackerAllUnits = [...attacker.field.melee, ...attacker.field.ranged]
+            if (attackerAllUnits.length > 0) {
+              const dtTarget = attackerAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, attackerAllUnits[0])
+              const preDtCards = [...attacker.field.melee, ...attacker.field.ranged]
+              attacker.field = applyDamageToField(attacker.field, dtTarget.id, dr.value, state.turnCount)
+              const deadFromDt = preDtCards.filter(c => !findCardInField(attacker.field, c.id))
+              attacker.graveyard = [...(attacker.graveyard || []), ...deadFromDt]
+            } else {
+              attacker = applyDamageToHero(attacker, dr.value)
+              if (attacker.hp <= 0) {
+                return {...newState, [playerKey]: attacker, [opponentKey]: opp, gameOver: true, winner: opponentKey}
+              }
+            }
+          }
+        }
+
         // CONTRA-ATAQUE: Se MELEE atacou MELEE, o atacante recebe dano de volta
         if (attackerCard?.type?.lane === 'melee' && targetCard?.type?.lane === 'melee') {
           const counterDamage = targetCard.attack || 0
+          const preAttCards = [...attacker.field.melee, ...attacker.field.ranged]
           attacker.field = applyDamageToField(attacker.field, attackerId, counterDamage, state.turnCount)
+          const deadAttCards = preAttCards.filter(c => !findCardInField(attacker.field, c.id))
+          attacker.graveyard = [...(attacker.graveyard || []), ...deadAttCards]
+
+          // Deathrattle de cards mortos do atacante por contra-ataque
+          for (const dead of deadAttCards) {
+            const dr = dead.effects?.find(e => e.type === 'DEATHRATTLE' && e.effect === 'DAMAGE_TARGET_ENEMY')
+            if (dr) {
+              const oppAllUnits = [...opp.field.melee, ...opp.field.ranged]
+              if (oppAllUnits.length > 0) {
+                const dtTarget = oppAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, oppAllUnits[0])
+                const preDtOpp = [...opp.field.melee, ...opp.field.ranged]
+                opp.field = applyDamageToField(opp.field, dtTarget.id, dr.value, state.turnCount)
+                const deadFromDt = preDtOpp.filter(c => !findCardInField(opp.field, c.id))
+                opp.graveyard = [...(opp.graveyard || []), ...deadFromDt]
+              } else {
+                opp = applyDamageToHero(opp, dr.value)
+                if (opp.hp <= 0) {
+                  return {...newState, [playerKey]: attacker, [opponentKey]: opp, gameOver: true, winner: playerKey}
+                }
+              }
+            }
+          }
 
           // Add log entry for counter attack
           newState = addGameLogEntry(newState, {
@@ -1170,7 +1230,7 @@ function reducer(state=initialState, action){
       })
 
       // Draw automático
-      const drawn = next.deck.slice(0, 1).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+      const drawn = next.deck.slice(0, 1).map(c => ({...c, id: uid(c.id + '_')}))
       next.hand = [...next.hand, ...drawn]
       next.deck = next.deck.slice(1)
 
@@ -1186,17 +1246,7 @@ function reducer(state=initialState, action){
     }
 
     case 'RESTART_GAME': {
-      return {
-        ...initialState,
-        player1: {
-          ...initialState.player1,
-          deck: shuffle(makeStartingDeck(CARD_OPTIONS.P1, STARTING_DECK_SIZE))
-        },
-        player2: {
-          ...initialState.player2,
-          deck: shuffle(makeStartingDeck(CARD_OPTIONS.P2, STARTING_DECK_SIZE))
-        }
-      }
+      return { ...initialState }
     }
 
     case 'SET_AI_PROCESSING': {
@@ -1228,7 +1278,7 @@ function reducer(state=initialState, action){
         'p1_019', // General (7) - Late game tank
         'p1_023'  // Dragão (8) - Late game AoE
       ]
-      const tutorialPowers = ['damage']
+      const tutorialPowers = ['p1_fireblast']
 
       const p1Deck = makeOrderedDeck(CARD_OPTIONS.P1, tutorialDeck)
 
@@ -1267,12 +1317,10 @@ function reducer(state=initialState, action){
         }
       })
 
-      // Ensure we have at least 6 cards for tutorial
-      while (selectedCards.length < 6) {
-        const randomCard = pool[Math.floor(Math.random() * pool.length)]
-        if (!selectedCards.includes(randomCard.id)) {
-          selectedCards.push(randomCard.id)
-        }
+      // Deterministic fill to reach 6 if needed
+      for (const card of pool) {
+        if (selectedCards.length >= 6) break
+        if (!selectedCards.includes(card.id)) selectedCards.push(card.id)
       }
 
       const aiDeck = selectedCards.slice(0, 6) // Tutorial deck with mana curve
@@ -1294,12 +1342,12 @@ function reducer(state=initialState, action){
       p2 = applyPassiveEffects(p2, [])
 
       const draw = (p, n) => {
-        const drawn = p.deck.slice(0, n).map(c => ({...c, id: `${c.id}_${Date.now()}_${Math.random()}`}))
+        const drawn = p.deck.slice(0, n).map(c => ({...c, id: uid(c.id + '_')}))
         p.hand = [...p.hand, ...drawn]
         p.deck = p.deck.slice(n)
       }
 
-      draw(p1, 1) // Tutorial starts with 1 card
+      draw(p1, 1)
       draw(p2, 1)
 
       return {
@@ -1383,6 +1431,20 @@ export function GameProvider({children}){
   const [state, dispatch] = useReducer(reducer, initialState)
   const stateRef = useRef(state)
   stateRef.current = state
+
+  // WebSocket push — handle GAME_STATE_UPDATE and QUEUE_MATCHED in real time
+  const wsCtx = useWebSocketContext()
+  const wsLastMessage = wsCtx?.lastMessage
+  useEffect(() => {
+    if (!wsLastMessage) return
+    const { type, payload } = wsLastMessage
+    if (type === 'GAME_STATE_UPDATE' && stateRef.current.isMultiplayer) {
+      dispatch({ type: 'UPDATE_GAME_STATE', payload })
+    } else if (type === 'QUEUE_MATCHED') {
+      // payload: { gameId, playerKey }
+      dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: { id: payload.gameId, gamePhase: 'PASSIVE_SKILLS' }, playerKey: payload.playerKey } })
+    }
+  }, [wsLastMessage])
 
   // Handle tutorial message timeout
   useEffect(() => {
@@ -1750,7 +1812,7 @@ export function GameProvider({children}){
         } catch (error) {
           console.error('Failed to poll game state:', error)
         }
-      }, 2000) // Poll every 2 seconds
+      }, 10000) // Fallback poll every 10s — WS push is primary
 
       return () => clearInterval(pollInterval)
     }

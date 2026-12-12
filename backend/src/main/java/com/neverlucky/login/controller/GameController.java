@@ -1,173 +1,279 @@
 package com.neverlucky.login.controller;
 
-import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.*;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.GameService;
+import com.neverlucky.login.service.MatchmakingService;
 import com.neverlucky.login.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/game")
 public class GameController {
 
-    @Autowired
-    private GameService gameService;
+    private final GameService       gameService;
+    private final MatchmakingService matchmaking;
+    private final UserService        userService;
 
-    @Autowired
-    private UserService userService;
+    // In-memory invite codes: code → gameId. TTL not enforced server-side — codes
+    // are single-use and the frontend shows them with a visual countdown.
+    private final ConcurrentHashMap<String, Long> inviteCodes = new ConcurrentHashMap<>();
 
-    // =========================
+    public GameController(GameService gameService,
+                           MatchmakingService matchmaking,
+                           UserService userService) {
+        this.gameService  = gameService;
+        this.matchmaking  = matchmaking;
+        this.userService  = userService;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // HELPERS
-    // =========================
-    private User getCurrentUser(Authentication auth) {
-        if (auth == null || auth.getName() == null) {
-            throw new RuntimeException("User not authenticated");
-        }
+    // ─────────────────────────────────────────────────────────────────────────
 
-        User user = userService.findByUsername(auth.getName());
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
-        return user;
+    private User currentUser(Authentication auth) {
+        if (auth == null) throw new SecurityException("Not authenticated");
+        User u = userService.findByUsername(auth.getName());
+        if (u == null) throw new SecurityException("User not found");
+        return u;
     }
 
-    private boolean isPlayer(User user, GameDTO game, String playerKey) {
-        if (user == null || game == null || playerKey == null) return false;
-
-        return ("player1".equals(playerKey) && user.getId().equals(game.getPlayer1Id()))
-            || ("player2".equals(playerKey) && user.getId().equals(game.getPlayer2Id()));
+    private String resolvePlayerKey(User user, GameDTO game) {
+        if (user.getId().equals(game.getPlayer1Id())) return "player1";
+        if (user.getId().equals(game.getPlayer2Id())) return "player2";
+        return null;
     }
 
-    // =========================
-    // CREATE GAME
-    // =========================
-    @PostMapping("/create")
-    public ResponseEntity<GameDTO> createGame(Authentication auth) {
-        User user = getCurrentUser(auth);
-        return ResponseEntity.ok(gameService.createGame(user.getId()));
+    private ResponseEntity<ProblemDetail> forbidden(String detail) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, detail);
+        p.setType(URI.create("/errors/forbidden"));
+        p.setTitle("Forbidden");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(p);
     }
 
-    // =========================
-    // INVITES
-    // =========================
+    // ─────────────────────────────────────────────────────────────────────────
+    // INVITES (by friend)
+    // ─────────────────────────────────────────────────────────────────────────
+
     @PostMapping("/invite/{friendId}")
-    public ResponseEntity<GameDTO> inviteFriend(
-            @PathVariable Long friendId,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<GameDTO> inviteFriend(@PathVariable Long friendId,
+                                                 Authentication auth) {
+        User user = currentUser(auth);
         return ResponseEntity.ok(gameService.inviteFriend(user.getId(), friendId));
     }
 
     @PostMapping("/{gameId}/accept")
-    public ResponseEntity<GameDTO> acceptInvite(
-            @PathVariable Long gameId,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<?> acceptInvite(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
         return ResponseEntity.ok(gameService.acceptInvite(gameId, user.getId()));
     }
 
     @PostMapping("/{gameId}/decline")
-    public ResponseEntity<GameDTO> declineInvite(
-            @PathVariable Long gameId,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<?> declineInvite(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
         return ResponseEntity.ok(gameService.declineInvite(gameId, user.getId()));
     }
 
-    // =========================
+    // ─────────────────────────────────────────────────────────────────────────
+    // INVITE BY CODE / LINK
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** Create a 6-character alphanumeric invite code for the host. */
+    @PostMapping("/invite/code")
+    public ResponseEntity<Map<String, Object>> createInviteCode(Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.inviteFriend(user.getId(), user.getId()); // placeholder P2
+        // Generate a short unique code
+        String code = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
+        inviteCodes.put(code, game.getId());
+        return ResponseEntity.ok(Map.of("code", code, "gameId", game.getId()));
+    }
+
+    /** Join a game using an invite code. */
+    @PostMapping("/invite/code/{code}/join")
+    public ResponseEntity<?> joinByCode(@PathVariable String code, Authentication auth) {
+        User user = currentUser(auth);
+        Long gameId = inviteCodes.remove(code.toUpperCase());
+        if (gameId == null)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "Invalid or expired invite code"));
+        return ResponseEntity.ok(gameService.acceptInvite(gameId, user.getId()));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MATCHMAKING QUEUE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @PostMapping("/queue/join")
+    public ResponseEntity<QueueStatusDTO> joinQueue(Authentication auth) {
+        User user = currentUser(auth);
+        return ResponseEntity.ok(matchmaking.join(user.getId()));
+    }
+
+    @DeleteMapping("/queue/leave")
+    public ResponseEntity<Void> leaveQueue(Authentication auth) {
+        User user = currentUser(auth);
+        matchmaking.leave(user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/queue/status")
+    public ResponseEntity<QueueStatusDTO> queueStatus(Authentication auth) {
+        User user = currentUser(auth);
+        return ResponseEntity.ok(matchmaking.status(user.getId()));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // LISTS
-    // =========================
+    // ─────────────────────────────────────────────────────────────────────────
+
     @GetMapping("/pending")
     public ResponseEntity<List<GameDTO>> pendingInvites(Authentication auth) {
-        User user = getCurrentUser(auth);
+        User user = currentUser(auth);
         return ResponseEntity.ok(gameService.getPendingInvites(user.getId()));
     }
 
     @GetMapping("/active")
     public ResponseEntity<List<GameDTO>> activeGames(Authentication auth) {
-        User user = getCurrentUser(auth);
+        User user = currentUser(auth);
         return ResponseEntity.ok(gameService.getActiveGamesForUser(user.getId()));
     }
 
-    // =========================
-    // GAME FLOW
-    // =========================
+    // ─────────────────────────────────────────────────────────────────────────
+    // GAME STATE
+    // ─────────────────────────────────────────────────────────────────────────
+
     @GetMapping("/{gameId}")
-    public ResponseEntity<GameDTO> getGame(@PathVariable Long gameId) {
+    public ResponseEntity<?> getGame(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
         GameDTO game = gameService.getGame(gameId);
-        return game == null
-                ? ResponseEntity.notFound().build()
-                : ResponseEntity.ok(game);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.getGameForPlayer(gameId, user.getId()));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // SETUP PHASES
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @PostMapping("/{gameId}/passive-skills")
+    public ResponseEntity<?> selectPassiveSkills(@PathVariable Long gameId,
+                                                  @Valid @RequestBody SetupRequest req,
+                                                  Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(
+                gameService.selectPassiveSkills(gameId, playerKey, req.getPassiveSkills(), user.getId()));
+    }
+
+    @PostMapping("/{gameId}/deck")
+    public ResponseEntity<?> selectDeck(@PathVariable Long gameId,
+                                         @Valid @RequestBody SetupRequest req,
+                                         Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(
+                gameService.selectDeck(gameId, playerKey, req.getDeckCards(), user.getId()));
+    }
+
+    @PostMapping("/{gameId}/hero-powers")
+    public ResponseEntity<?> selectHeroPowers(@PathVariable Long gameId,
+                                               @Valid @RequestBody SetupRequest req,
+                                               Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(
+                gameService.selectHeroPowers(gameId, playerKey, req.getHeroPowers(), user.getId()));
     }
 
     @PostMapping("/{gameId}/start")
-    public ResponseEntity<GameDTO> start(@PathVariable Long gameId) {
+    public ResponseEntity<?> start(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        if (!user.getId().equals(game.getPlayer1Id()))
+            return forbidden("Only the host can start the game");
         return ResponseEntity.ok(gameService.startGame(gameId));
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // IN-GAME ACTIONS
+    // ─────────────────────────────────────────────────────────────────────────
+
     @PostMapping("/{gameId}/end-turn")
-    public ResponseEntity<GameDTO> endTurn(
-            @PathVariable Long gameId,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<?> endTurn(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
         GameDTO game = gameService.getGame(gameId);
-
-        if (!isPlayer(user, game, game.getCurrentPlayerKey())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
-        return ResponseEntity.ok(gameService.endTurn(gameId));
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+            return forbidden("It is not your turn");
+        return ResponseEntity.ok(gameService.endTurn(gameId, user.getId()));
     }
 
-    // =========================
-    // ACTIONS
-    // =========================
     @PostMapping("/{gameId}/play-card")
-    public ResponseEntity<GameDTO> playCard(
-            @PathVariable Long gameId,
-            @RequestParam String cardId,
-            @RequestParam String playerKey,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<?> playCard(@PathVariable Long gameId,
+                                       @Valid @RequestBody PlayCardRequest req,
+                                       Authentication auth) {
+        User user = currentUser(auth);
         GameDTO game = gameService.getGame(gameId);
-
-        if (!isPlayer(user, game, playerKey)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
-        return ResponseEntity.ok(gameService.playCard(gameId, cardId, playerKey));
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+            return forbidden("It is not your turn");
+        return ResponseEntity.ok(
+                gameService.playCard(gameId, req.getCardId(), playerKey,
+                                     req.getTargetId(), req.getTargetIsHero(), user.getId()));
     }
 
     @PostMapping("/{gameId}/attack")
-    public ResponseEntity<GameDTO> attack(
-            @PathVariable Long gameId,
-            @RequestParam String attackerId,
-            @RequestParam String targetId,
-            @RequestParam boolean targetIsHero,
-            @RequestParam String playerKey,
-            Authentication auth
-    ) {
-        User user = getCurrentUser(auth);
+    public ResponseEntity<?> attack(@PathVariable Long gameId,
+                                     @Valid @RequestBody AttackRequest req,
+                                     Authentication auth) {
+        User user = currentUser(auth);
         GameDTO game = gameService.getGame(gameId);
-
-        if (!isPlayer(user, game, playerKey)
-                || !playerKey.equals(game.getCurrentPlayerKey())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+            return forbidden("It is not your turn");
         return ResponseEntity.ok(
-                gameService.attack(gameId, attackerId, targetId, targetIsHero, playerKey)
-        );
+                gameService.attack(gameId, req.getAttackerId(),
+                                   req.getTargetId(), req.getTargetIsHero(), playerKey, user.getId()));
+    }
+
+    @PostMapping("/{gameId}/hero-power")
+    public ResponseEntity<?> useHeroPower(@PathVariable Long gameId,
+                                           @Valid @RequestBody HeroPowerRequest req,
+                                           Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+            return forbidden("It is not your turn");
+        return ResponseEntity.ok(
+                gameService.useHeroPower(gameId, playerKey, req.getPowerId(),
+                                         req.getTargetId(), req.getTargetIsHero(), user.getId()));
+    }
+
+    @PostMapping("/{gameId}/surrender")
+    public ResponseEntity<?> surrender(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.surrender(gameId, playerKey, user.getId()));
     }
 }

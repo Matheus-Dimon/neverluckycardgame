@@ -4,6 +4,7 @@ import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
 import AppScreen from './screens/AppScreen';
 import { GameProvider } from './context/GameContext';
+import { WebSocketProvider } from './context/WebSocketContext';
 import { authAPI } from './utils/api';
 import './styles/styles.css';
 
@@ -12,43 +13,34 @@ const App = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [tutorialMode, setTutorialMode] = useState(false);
+  // Null while verifying the stored token; prevents a flash of the login page.
+  const [sessionChecked, setSessionChecked] = useState(false);
 
   useEffect(() => {
-    // Check if user is already logged in on app start
-    const savedUser = localStorage.getItem('currentUser');
-    if (savedUser) {
-      try {
-        const userData = JSON.parse(savedUser);
-        if (userData.loggedIn) {
-          setCurrentUser(userData);
-          setIsLoggedIn(true);
-          setCurrentScreen('game');
-        }
-      } catch (error) {
-        localStorage.removeItem('currentUser');
+    // Verify any stored JWT with the server on startup.
+    // Never trust client-side flags like localStorage.currentUser.loggedIn.
+    authAPI.verifySession().then((user) => {
+      if (user) {
+        setCurrentUser(user);
+        setIsLoggedIn(true);
+        setCurrentScreen('game');
       }
-    }
+      setSessionChecked(true);
+    });
   }, []);
 
-  const navigateToHome = () => setCurrentScreen('home');
-  const navigateToLogin = () => setCurrentScreen('login');
-  const navigateToRegister = () => setCurrentScreen('register');
-
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (userData) => {
+    setCurrentUser(userData);
     setIsLoggedIn(true);
     setCurrentScreen('game');
   };
 
   const handleLogout = async () => {
     try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      if (currentUser.username) {
-        await authAPI.logout(currentUser.username);
-      }
-    } catch (error) {
-      console.error('Logout error:', error);
+      await authAPI.logout();
+    } catch {
+      // Logout errors are non-fatal — always clear local state
     }
-    localStorage.removeItem('currentUser');
     setCurrentUser(null);
     setIsLoggedIn(false);
     setTutorialMode(false);
@@ -60,38 +52,41 @@ const App = () => {
     setCurrentScreen('game');
   };
 
-  // If user is logged in or in tutorial mode, show the game
+  // Avoid rendering until the session check completes to prevent flicker.
+  if (!sessionChecked) return null;
+
   if ((isLoggedIn || tutorialMode) && currentScreen === 'game') {
     return (
-      <GameProvider>
-        <AppScreen onLogout={handleLogout} currentUser={currentUser} tutorialMode={tutorialMode} />
-      </GameProvider>
+      <WebSocketProvider>
+        <GameProvider>
+          <AppScreen onLogout={handleLogout} currentUser={currentUser} tutorialMode={tutorialMode} />
+        </GameProvider>
+      </WebSocketProvider>
     );
   }
 
-  // Authentication flow
   switch (currentScreen) {
     case 'login':
       return (
         <LoginPage
-          onNavigateToRegister={navigateToRegister}
-          onNavigateToHome={navigateToHome}
+          onNavigateToRegister={() => setCurrentScreen('register')}
+          onNavigateToHome={() => setCurrentScreen('home')}
           onLoginSuccess={handleLoginSuccess}
         />
       );
     case 'register':
       return (
         <RegisterPage
-          onNavigateToLogin={navigateToLogin}
-          onNavigateToHome={navigateToHome}
+          onNavigateToLogin={() => setCurrentScreen('login')}
+          onNavigateToHome={() => setCurrentScreen('home')}
         />
       );
     case 'home':
     default:
       return (
         <HomePage
-          onNavigateToLogin={navigateToLogin}
-          onNavigateToRegister={navigateToRegister}
+          onNavigateToLogin={() => setCurrentScreen('login')}
+          onNavigateToRegister={() => setCurrentScreen('register')}
           onStartTutorial={startTutorial}
         />
       );

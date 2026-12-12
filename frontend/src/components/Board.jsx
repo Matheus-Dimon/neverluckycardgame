@@ -12,6 +12,7 @@ import AnimationLayer from './AnimationLayer.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import DynamicTutorialMessages from './DynamicTutorialMessages.jsx'
 import { HERO_IMAGES, HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
+import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 
 // Sistema de sons MELHORADO
 const playSound = (type) => {
@@ -484,6 +485,9 @@ export default function Board({ onLogout }) {
   }
 
   const processAttack = (attacker, target, isHero, targetHeroKey) => {
+    // Fire hologram VFX
+    director.enqueue(buildAttackEvent(attacker, target, 'luz'))
+
     const attackerEl = document.querySelector(`[data-card-id="${attacker.id}"]`)
     const damageVal = attacker.attack || 1
     const targetEl = isHero

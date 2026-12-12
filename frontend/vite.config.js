@@ -5,7 +5,12 @@ export default defineConfig({
   plugins: [react()],
 
   server: {
-    open: true
+    open: true,
+    proxy: {
+      '/api': { target: 'http://localhost:8081', changeOrigin: true },
+      '/ws':  { target: 'http://localhost:8081', changeOrigin: true, ws: true },
+      '/actuator': { target: 'http://localhost:8081', changeOrigin: true },
+    },
   },
 
   build: {

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { useLanguage } from '../context/LanguageContext';
 import { GameContext } from '../context/GameContext';
+import { useWebSocketContext } from '../context/WebSocketContext';
 import { friendsAPI, gameAPI } from '../utils/api';
 import '../styles/styles.css';
 
 const FriendsPage = ({ onBack }) => {
-  const { language, t } = useLanguage();
   const { dispatch } = useContext(GameContext);
+  const { lastMessage } = useWebSocketContext() || {};
+
   const [friends, setFriends] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [sentRequests, setSentRequests] = useState([]);
@@ -18,64 +19,84 @@ const FriendsPage = ({ onBack }) => {
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
-    loadFriendsData();
-    // Refresh friends list every 2 seconds to update online status and check for active games for faster multiplayer start
-    const interval = setInterval(() => {
-      loadFriendsData();
-      checkForActiveGames();
-    }, 2000);
-    return () => clearInterval(interval);
+    loadAll();
   }, []);
 
-  const loadFriendsData = async () => {
+  // React to real-time WebSocket notifications — no polling needed
+  useEffect(() => {
+    if (!lastMessage) return;
+    const { type, payload } = lastMessage;
+
+    if (type === 'FRIEND_REQUEST') {
+      loadPendingRequests();
+    } else if (type === 'FRIEND_ACCEPTED') {
+      loadFriends();
+    } else if (type === 'PRESENCE_UPDATE') {
+      setFriends(prev => prev.map(f =>
+        f.id === payload.userId ? { ...f, online: payload.online } : f
+      ));
+    } else if (type === 'GAME_INVITE') {
+      loadGameInvites();
+    } else if (type === 'GAME_ACCEPTED') {
+      transitionToGame(payload.gameId);
+    }
+  }, [lastMessage]);
+
+  const loadAll = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const userId = currentUser.id;
       const [friendsData, pendingData, sentData, invitesData] = await Promise.all([
         friendsAPI.getFriends(),
         friendsAPI.getPendingRequests(),
         friendsAPI.getSentRequests(),
-        userId ? gameAPI.getPendingInvites(userId) : Promise.resolve([])
+        gameAPI.getPendingInvites(),
       ]);
-      // Filter out current user from friends list as extra safeguard
-      const filteredFriends = friendsData.filter(friend => friend.id !== userId);
-      setFriends(filteredFriends);
+      setFriends(friendsData);
       setPendingRequests(pendingData);
       setSentRequests(sentData);
       setGameInvites(invitesData);
-    } catch (err) {
+    } catch {
       setError('Failed to load friends data');
-      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSearch = async (query) => {
-    if (!query.trim()) {
-      setSearchResults([]);
-      return;
-    }
+  const loadFriends = async () => {
+    try { setFriends(await friendsAPI.getFriends()); } catch {}
+  };
+
+  const loadPendingRequests = async () => {
+    try { setPendingRequests(await friendsAPI.getPendingRequests()); } catch {}
+  };
+
+  const loadGameInvites = async () => {
+    try { setGameInvites(await gameAPI.getPendingInvites()); } catch {}
+  };
+
+  const transitionToGame = async (gameId) => {
     try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const currentUserId = currentUser.id;
-      const results = await friendsAPI.searchUsers(query);
-      // Additional frontend filter to ensure current user is not shown
-      const filteredResults = results.filter(user => user.id !== currentUserId);
-      setSearchResults(filteredResults);
-    } catch (err) {
-      console.error('Search failed:', err);
-    }
+      const game = await gameAPI.getGame(gameId);
+      const userId = Number(localStorage.getItem('userId'));
+      const playerKey = game.player2Id === userId ? 'player2' : 'player1';
+      dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: game, playerKey } });
+    } catch {}
+  };
+
+  const handleSearch = async (query) => {
+    if (!query.trim()) { setSearchResults([]); return; }
+    try {
+      setSearchResults(await friendsAPI.searchUsers(query));
+    } catch {}
   };
 
   const handleSendRequest = async (userId) => {
     try {
       await friendsAPI.sendFriendRequest(userId);
-      setSuccess('Friend request sent successfully!');
+      setSuccess('Friend request sent!');
       setSearchResults([]);
       setSearchQuery('');
-      loadFriendsData(); // Refresh data
+      setSentRequests(await friendsAPI.getSentRequests());
     } catch (err) {
       setError(err.message);
     }
@@ -83,9 +104,9 @@ const FriendsPage = ({ onBack }) => {
 
   const handleAcceptRequest = async (requestId) => {
     try {
-      await friendsAPI.acceptRequest(requestId);
+      await friendsAPI.acceptFriendRequest(requestId);
       setSuccess('Friend request accepted!');
-      loadFriendsData(); // Refresh data
+      await loadAll();
     } catch (err) {
       setError(err.message);
     }
@@ -93,9 +114,9 @@ const FriendsPage = ({ onBack }) => {
 
   const handleRejectRequest = async (requestId) => {
     try {
-      await friendsAPI.rejectRequest(requestId);
-      setSuccess('Friend request rejected!');
-      loadFriendsData(); // Refresh data
+      await friendsAPI.rejectFriendRequest(requestId);
+      setSuccess('Friend request rejected.');
+      setPendingRequests(prev => prev.filter(r => r.id !== requestId));
     } catch (err) {
       setError(err.message);
     }
@@ -104,8 +125,8 @@ const FriendsPage = ({ onBack }) => {
   const handleRemoveFriend = async (friendId) => {
     try {
       await friendsAPI.removeFriend(friendId);
-      setSuccess('Friend removed successfully!');
-      loadFriendsData(); // Refresh data
+      setSuccess('Friend removed.');
+      setFriends(prev => prev.filter(f => f.id !== friendId));
     } catch (err) {
       setError(err.message);
     }
@@ -113,355 +134,141 @@ const FriendsPage = ({ onBack }) => {
 
   const handleInviteFriend = async (friendId) => {
     try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const userId = currentUser.id;
-      if (!userId) {
-        setError('User not logged in');
-        return;
-      }
-      await gameAPI.inviteFriend(userId, friendId);
-      setSuccess('Game invitation sent successfully!');
-      loadFriendsData(); // Refresh data
+      await gameAPI.inviteFriend(friendId);
+      setSuccess('Game invitation sent!');
     } catch (err) {
-      setError('Failed to send game invitation: ' + err.message);
+      setError('Failed to send invite: ' + err.message);
     }
   };
 
   const handleAcceptGameInvite = async (gameId) => {
     try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const userId = currentUser.id;
-      if (!userId) {
-        setError('User not logged in');
-        return;
-      }
-      await gameAPI.acceptInvite(gameId, userId);
-      setSuccess('Game invitation accepted! Loading game...');
-      loadFriendsData(); // Refresh data
-      // Load the active game
-      const activeGames = await gameAPI.getActiveGames(userId);
-      if (activeGames.length > 0) {
-        const game = activeGames[0];
-        let playerKey = 'player1';
-        if (game.player2Id && game.player2Id.toString() === userId.toString()) {
-          playerKey = 'player2';
-        }
-        dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: game, playerKey } });
-      }
+      await gameAPI.acceptInvite(gameId);
+      setSuccess('Invite accepted! Loading game...');
+      await transitionToGame(gameId);
     } catch (err) {
-      setError('Failed to accept game invitation: ' + err.message);
+      setError('Failed to accept invite: ' + err.message);
     }
   };
 
   const handleDeclineGameInvite = async (gameId) => {
     try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const userId = currentUser.id;
-      if (!userId) {
-        setError('User not logged in');
-        return;
-      }
-      await gameAPI.declineInvite(gameId, userId);
-      setSuccess('Game invitation declined.');
-      loadFriendsData(); // Refresh data
+      await gameAPI.declineInvite(gameId);
+      setSuccess('Invite declined.');
+      setGameInvites(prev => prev.filter(i => i.id !== gameId));
     } catch (err) {
-      setError('Failed to decline game invitation: ' + err.message);
+      setError('Failed to decline invite: ' + err.message);
     }
   };
 
-  const checkForActiveGames = async () => {
-    try {
-      const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-      const userId = currentUser.id;
-      if (!userId) return;
+  const clearMessages = () => { setError(''); setSuccess(''); };
 
-      const activeGames = await gameAPI.getActiveGames(userId);
-      if (activeGames.length > 0) {
-        // Load the first active game
-        const game = activeGames[0];
-        let playerKey = 'player1';
-        if (game.player2Id && game.player2Id.toString() === userId.toString()) {
-          playerKey = 'player2';
-        }
-        dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: game, playerKey } });
-        // You might need to navigate to the game screen here
-        // For now, assume the app handles the gamePhase change
-      }
-    } catch (err) {
-      console.error('Failed to check for active games:', err);
-    }
-  };
-
-  const clearMessages = () => {
-    setError('');
-    setSuccess('');
-  };
+  const btn = (label, onClick, color) => (
+    <button onClick={onClick} style={{
+      padding: '6px 12px', background: color, color: 'white',
+      border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '14px',
+    }}>{label}</button>
+  );
 
   return (
     <div className="friends-page-container">
       <div className="friends-page-content">
         <div className="friends-header">
           <h1>Amigos</h1>
-          <button
-            className="back-button"
-            onClick={onBack}
-            style={{
-              padding: '10px 20px',
-              background: 'rgba(0,0,0,0.7)',
-              color: 'white',
-              border: '2px solid #f5c06b',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontSize: '16px'
-            }}
-          >
-            ← Voltar
-          </button>
+          <button className="back-button" onClick={onBack} style={{
+            padding: '10px 20px', background: 'rgba(0,0,0,0.7)', color: 'white',
+            border: '2px solid #f5c06b', borderRadius: '8px', cursor: 'pointer', fontSize: '16px',
+          }}>← Voltar</button>
         </div>
 
         {error && (
-          <div style={{
-            background: '#ffebee',
-            color: '#c62828',
-            padding: '10px',
-            borderRadius: '4px',
-            marginBottom: '20px'
-          }}>
+          <div style={{ background: '#ffebee', color: '#c62828', padding: '10px', borderRadius: '4px', marginBottom: '20px' }}>
             {error}
             <button onClick={clearMessages} style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
           </div>
         )}
 
         {success && (
-          <div style={{
-            background: '#e8f5e8',
-            color: '#2e7d32',
-            padding: '10px',
-            borderRadius: '4px',
-            marginBottom: '20px'
-          }}>
+          <div style={{ background: '#e8f5e8', color: '#2e7d32', padding: '10px', borderRadius: '4px', marginBottom: '20px' }}>
             {success}
             <button onClick={clearMessages} style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
           </div>
         )}
 
+        {/* Search */}
         <div className="add-friend-section">
           <h3>Buscar Usuários</h3>
-          <div className="add-friend-input">
-            <input
-              type="text"
-              placeholder="Digite o nome de usuário..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                handleSearch(e.target.value);
-              }}
-              style={{
-                padding: '10px',
-                fontSize: '16px',
-                borderRadius: '4px',
-                border: '2px solid #f5c06b',
-                background: 'rgba(255,255,255,0.9)',
-                marginRight: '10px',
-                flex: 1
-              }}
-            />
-          </div>
-
+          <input
+            type="text"
+            placeholder="Digite o nome de usuário..."
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); handleSearch(e.target.value); }}
+            style={{ padding: '10px', fontSize: '16px', borderRadius: '4px', border: '2px solid #f5c06b', background: 'rgba(255,255,255,0.9)', width: '100%' }}
+          />
           {searchResults.length > 0 && (
-            <div className="search-results" style={{ marginTop: '10px' }}>
+            <div style={{ marginTop: '10px' }}>
               {searchResults.map(user => (
-                <div key={user.id} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '8px',
-                  background: 'rgba(255,255,255,0.9)',
-                  borderRadius: '4px',
-                  marginBottom: '5px'
-                }}>
+                <div key={user.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '5px' }}>
                   <span>{user.username}</span>
-                  <button
-                    onClick={() => handleSendRequest(user.id)}
-                    style={{
-                      padding: '6px 12px',
-                      background: '#8b5a2b',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontSize: '14px'
-                    }}
-                  >
-                    Enviar Solicitação
-                  </button>
+                  {btn('Enviar Solicitação', () => handleSendRequest(user.id), '#8b5a2b')}
                 </div>
               ))}
             </div>
           )}
         </div>
 
+        {/* Pending friend requests */}
         {pendingRequests.length > 0 && (
           <div className="pending-requests">
             <h3>Solicitações Pendentes ({pendingRequests.length})</h3>
-            <div className="requests-list">
-              {pendingRequests.map(request => (
-                <div key={request.id} className="request-card" style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px',
-                  background: 'rgba(255,255,255,0.9)',
-                  borderRadius: '4px',
-                  marginBottom: '8px'
-                }}>
-                  <span>{request.sender.username}</span>
-                  <div>
-                    <button
-                      onClick={() => handleAcceptRequest(request.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#4CAF50',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        marginRight: '8px'
-                      }}
-                    >
-                      Aceitar
-                    </button>
-                    <button
-                      onClick={() => handleRejectRequest(request.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#f44336',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Rejeitar
-                    </button>
-                  </div>
+            {pendingRequests.map(req => (
+              <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
+                <span>{req.sender.username}</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {btn('Aceitar', () => handleAcceptRequest(req.id), '#4CAF50')}
+                  {btn('Rejeitar', () => handleRejectRequest(req.id), '#f44336')}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
+        {/* Game invites */}
         {gameInvites.length > 0 && (
           <div className="game-invites">
             <h3>Convites para Jogar ({gameInvites.length})</h3>
-            <div className="invites-list">
-              {gameInvites.map(invite => (
-                <div key={invite.id} className="invite-card" style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '10px',
-                  background: 'rgba(255,255,255,0.9)',
-                  borderRadius: '4px',
-                  marginBottom: '8px'
-                }}>
-                  <span>Convite de {invite.player1?.username || 'Jogador'}</span>
-                  <div>
-                    <button
-                      onClick={() => handleAcceptGameInvite(invite.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#4CAF50',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        marginRight: '8px'
-                      }}
-                    >
-                      Aceitar
-                    </button>
-                    <button
-                      onClick={() => handleDeclineGameInvite(invite.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#f44336',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Rejeitar
-                    </button>
-                  </div>
+            {gameInvites.map(invite => (
+              <div key={invite.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
+                <span>Convite de {invite.player1?.username || 'Jogador'}</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {btn('Aceitar', () => handleAcceptGameInvite(invite.id), '#4CAF50')}
+                  {btn('Rejeitar', () => handleDeclineGameInvite(invite.id), '#f44336')}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
+        {/* Friends list */}
         <div className="friends-list">
           <h3>Lista de Amigos ({friends.length})</h3>
           {loading ? (
             <p style={{ textAlign: 'center', color: '#666' }}>Carregando...</p>
           ) : friends.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#666', fontStyle: 'italic' }}>
-              Nenhum amigo adicionado ainda.
-            </p>
+            <p style={{ textAlign: 'center', color: '#666', fontStyle: 'italic' }}>Nenhum amigo adicionado ainda.</p>
           ) : (
             <div className="friends-grid">
               {friends.map(friend => (
                 <div key={friend.id} className="friend-card">
                   <div className="friend-info">
                     <div className="friend-name">{friend.username}</div>
-                    <div
-                      className="friend-status"
-                      style={{
-                        color: friend.isOnline ? '#4CAF50' : '#757575',
-                        fontSize: '14px',
-                        fontWeight: 'bold'
-                      }}
-                    >
-                      ● {friend.isOnline ? 'Online' : 'Offline'}
+                    <div className="friend-status" style={{ color: friend.online ? '#4CAF50' : '#757575', fontSize: '14px', fontWeight: 'bold' }}>
+                      ● {friend.online ? 'Online' : 'Offline'}
                     </div>
                   </div>
-                  <div className="friend-actions">
-                    <button
-                      className="invite-button"
-                      onClick={() => handleInviteFriend(friend.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#2196F3',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px',
-                        marginRight: '8px'
-                      }}
-                    >
-                      Convidar para Jogar
-                    </button>
-                    <button
-                      className="remove-button"
-                      onClick={() => handleRemoveFriend(friend.id)}
-                      style={{
-                        padding: '6px 12px',
-                        background: '#f44336',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '14px'
-                      }}
-                    >
-                      Remover
-                    </button>
+                  <div className="friend-actions" style={{ display: 'flex', gap: '8px' }}>
+                    {btn('Convidar para Jogar', () => handleInviteFriend(friend.id), '#2196F3')}
+                    {btn('Remover', () => handleRemoveFriend(friend.id), '#f44336')}
                   </div>
                 </div>
               ))}

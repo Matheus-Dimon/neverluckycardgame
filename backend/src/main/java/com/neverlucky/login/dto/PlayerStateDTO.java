@@ -12,11 +12,18 @@ public class PlayerStateDTO {
     private Integer armor;
     private Boolean hasUsedHeroPower;
 
-    private List<CardDTO> hand;
-    private List<CardDTO> deck;
+    // Always visible
     private List<CardDTO> meleeField;
     private List<CardDTO> rangedField;
-
     private List<String> heroPowers;
     private List<String> passiveSkills;
+
+    // Own view: full hand; opponent view: empty list
+    private List<CardDTO> hand;
+
+    // Always a count, never the full deck list (even for the owner)
+    private List<CardDTO> deck;   // always empty — use deckSize
+    private Integer deckSize;
+    private Integer handSize;     // set only for the opponent view
+    private Integer graveyardSize;
 }

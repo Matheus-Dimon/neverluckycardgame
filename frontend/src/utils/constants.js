@@ -153,36 +153,37 @@ export const CARD_OPTIONS = {
   ],
   P2: [
     // Mesmo esquema para o P2, mas com tema dark/evil
-    { id: 'p2_001', name: 'Esqueleto', type: UNIT_TYPES.WARRIOR, mana: 1, attack: 1, defense: 2, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT] },
-    { id: 'p2_002', name: 'Lançador Dardo', type: UNIT_TYPES.ARCHER, mana: 1, attack: 2, defense: 1, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DAMAGE_ALL] },
-    { id: 'p2_003', name: 'Vampiro', type: UNIT_TYPES.CLERIC, mana: 1, attack: 0, defense: 2, healValue: 2, image: CARD_IMAGE_URLS.CLERIC, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_004', name: 'Zumbi', type: UNIT_TYPES.WARRIOR, mana: 2, attack: 2, defense: 3, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE] },
-    { id: 'p2_005', name: 'Aranha Gigante', type: UNIT_TYPES.ARCHER, mana: 2, attack: 3, defense: 2, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.LIFESTEAL] },
-    { id: 'p2_006', name: 'Orc Guerreiro', type: UNIT_TYPES.WARRIOR, mana: 3, attack: 3, defense: 4, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE] },
-    { id: 'p2_007', name: 'Golem', type: UNIT_TYPES.WARRIOR, mana: 3, attack: 2, defense: 5, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT] },
-    { id: 'p2_008', name: 'Necromante', type: UNIT_TYPES.CLERIC, mana: 3, attack: 0, defense: 4, healValue: 3, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_009', name: 'Lich', type: UNIT_TYPES.CLERIC, mana: 4, attack: 0, defense: 5, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_010', name: 'Cavaleiro das Trevas', type: UNIT_TYPES.WARRIOR, mana: 4, attack: 4, defense: 5, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN] },
-    { id: 'p2_011', name: 'Feiticeiro', type: UNIT_TYPES.ARCHER, mana: 4, attack: 5, defense: 3, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.LIFESTEAL] },
-    { id: 'p2_012', name: 'Bruxo', type: UNIT_TYPES.CLERIC, mana: 4, attack: 0, defense: 5, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW] },
-    { id: 'p2_013', name: 'Senhor Orc', type: UNIT_TYPES.WARRIOR, mana: 5, attack: 4, defense: 6, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.BATTLECRY_BUFF_ALLIES] },
-    { id: 'p2_014', name: 'Devorador', type: UNIT_TYPES.ARCHER, mana: 5, attack: 6, defense: 4, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.DEATHRATTLE_DAMAGE] },
-    { id: 'p2_015', name: 'Sumo Bruxo', type: UNIT_TYPES.CLERIC, mana: 5, attack: 0, defense: 6, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.TAUNT] },
-    { id: 'p2_016', name: 'Abominação', type: UNIT_TYPES.WARRIOR, mana: 6, attack: 6, defense: 6, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE] },
-    { id: 'p2_017', name: 'Demônio', type: UNIT_TYPES.ARCHER, mana: 6, attack: 7, defense: 5, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN] },
-    { id: 'p2_018', name: 'Arqui-Lich', type: UNIT_TYPES.CLERIC, mana: 6, attack: 0, defense: 7, healValue: 5, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_019', name: 'General Morto-Vivo', type: UNIT_TYPES.WARRIOR, mana: 7, attack: 7, defense: 7, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_BUFF_ALLIES] },
-    { id: 'p2_020', name: 'Invocador Sombrio', type: UNIT_TYPES.ARCHER, mana: 7, attack: 6, defense: 6, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW] },
-    { id: 'p2_021', name: 'Gárgula', type: UNIT_TYPES.WARRIOR, mana: 7, attack: 6, defense: 8, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN] },
-    { id: 'p2_022', name: 'Lorde das Sombras', type: UNIT_TYPES.WARRIOR, mana: 8, attack: 8, defense: 7, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.LIFESTEAL] },
-    { id: 'p2_023', name: 'Dragão Negro', type: UNIT_TYPES.ARCHER, mana: 8, attack: 9, defense: 8, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.BATTLECRY_DAMAGE_ALL] },
-    { id: 'p2_024', name: 'Titã das Trevas', type: UNIT_TYPES.WARRIOR, mana: 9, attack: 9, defense: 9, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.SHIELD_FIRST_TURN] },
-    { id: 'p2_025', name: 'Hidra', type: UNIT_TYPES.ARCHER, mana: 9, attack: 10, defense: 7, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.DEATHRATTLE_DAMAGE, CARD_EFFECTS.LIFESTEAL] },
-    { id: 'p2_026', name: 'Anjo Caído', type: UNIT_TYPES.CLERIC, mana: 9, attack: 0, defense: 10, healValue: 8, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_027', name: 'Rei Lich', type: UNIT_TYPES.WARRIOR, mana: 10, attack: 10, defense: 10, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_BUFF_ALLIES] },
-    { id: 'p2_028', name: 'Arqueiro das Trevas', type: UNIT_TYPES.ARCHER, mana: 10, attack: 12, defense: 8, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.BATTLECRY_DAMAGE_ALL] },
-    { id: 'p2_029', name: 'Oráculo Sombrio', type: UNIT_TYPES.CLERIC, mana: 8, attack: 0, defense: 8, healValue: 7, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW, CARD_EFFECTS.BATTLECRY_HEAL_TARGET] },
-    { id: 'p2_030', name: 'Destruidor', type: UNIT_TYPES.WARRIOR, mana: 5, attack: 7, defense: 3, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.DEATHRATTLE_DAMAGE] },
+    // Mesmo esquema para o P2, mas com tema dark/evil
+    { id: 'p2_001', name: 'Esqueleto', type: UNIT_TYPES.WARRIOR, mana: 1, attack: 1, defense: 2, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT], rarity: 'Common' },
+    { id: 'p2_002', name: 'Lançador Dardo', type: UNIT_TYPES.ARCHER, mana: 1, attack: 2, defense: 1, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DAMAGE_ALL], rarity: 'Common' },
+    { id: 'p2_003', name: 'Vampiro', type: UNIT_TYPES.CLERIC, mana: 1, attack: 0, defense: 2, healValue: 2, image: CARD_IMAGE_URLS.CLERIC, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Common' },
+    { id: 'p2_004', name: 'Zumbi', type: UNIT_TYPES.WARRIOR, mana: 2, attack: 2, defense: 3, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE], rarity: 'Common' },
+    { id: 'p2_005', name: 'Aranha Gigante', type: UNIT_TYPES.ARCHER, mana: 2, attack: 3, defense: 2, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.LIFESTEAL], rarity: 'Common' },
+    { id: 'p2_006', name: 'Orc Guerreiro', type: UNIT_TYPES.WARRIOR, mana: 3, attack: 3, defense: 4, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE], rarity: 'Common' },
+    { id: 'p2_007', name: 'Golem', type: UNIT_TYPES.WARRIOR, mana: 3, attack: 2, defense: 5, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT], rarity: 'Common' },
+    { id: 'p2_008', name: 'Necromante', type: UNIT_TYPES.CLERIC, mana: 3, attack: 0, defense: 4, healValue: 3, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Common' },
+    { id: 'p2_009', name: 'Lich', type: UNIT_TYPES.CLERIC, mana: 4, attack: 0, defense: 5, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Common' },
+    { id: 'p2_010', name: 'Cavaleiro das Trevas', type: UNIT_TYPES.WARRIOR, mana: 4, attack: 4, defense: 5, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN], rarity: 'Common' },
+    { id: 'p2_011', name: 'Feiticeiro', type: UNIT_TYPES.ARCHER, mana: 4, attack: 5, defense: 3, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.LIFESTEAL], rarity: 'Common' },
+    { id: 'p2_012', name: 'Bruxo', type: UNIT_TYPES.CLERIC, mana: 4, attack: 0, defense: 5, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW], rarity: 'Common' },
+    { id: 'p2_013', name: 'Senhor Orc', type: UNIT_TYPES.WARRIOR, mana: 5, attack: 4, defense: 6, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.BATTLECRY_BUFF_ALLIES], rarity: 'Rare' },
+    { id: 'p2_014', name: 'Devorador', type: UNIT_TYPES.ARCHER, mana: 5, attack: 6, defense: 4, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.DEATHRATTLE_DAMAGE], rarity: 'Rare' },
+    { id: 'p2_015', name: 'Sumo Bruxo', type: UNIT_TYPES.CLERIC, mana: 5, attack: 0, defense: 6, healValue: 4, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.TAUNT], rarity: 'Rare' },
+    { id: 'p2_016', name: 'Abominação', type: UNIT_TYPES.WARRIOR, mana: 6, attack: 6, defense: 6, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE], rarity: 'Rare' },
+    { id: 'p2_017', name: 'Demônio', type: UNIT_TYPES.ARCHER, mana: 6, attack: 7, defense: 5, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN], rarity: 'Rare' },
+    { id: 'p2_018', name: 'Arqui-Lich', type: UNIT_TYPES.CLERIC, mana: 6, attack: 0, defense: 7, healValue: 5, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Rare' },
+    { id: 'p2_019', name: 'General Morto-Vivo', type: UNIT_TYPES.WARRIOR, mana: 7, attack: 7, defense: 7, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_BUFF_ALLIES], rarity: 'Epic' },
+    { id: 'p2_020', name: 'Invocador Sombrio', type: UNIT_TYPES.ARCHER, mana: 7, attack: 6, defense: 6, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW], rarity: 'Epic' },
+    { id: 'p2_021', name: 'Gárgula', type: UNIT_TYPES.WARRIOR, mana: 7, attack: 6, defense: 8, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.SHIELD_FIRST_TURN], rarity: 'Epic' },
+    { id: 'p2_022', name: 'Lorde das Sombras', type: UNIT_TYPES.WARRIOR, mana: 8, attack: 8, defense: 7, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.LIFESTEAL], rarity: 'Epic' },
+    { id: 'p2_023', name: 'Dragão Negro', type: UNIT_TYPES.ARCHER, mana: 8, attack: 9, defense: 8, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.BATTLECRY_DAMAGE_ALL], rarity: 'Epic' },
+    { id: 'p2_024', name: 'Titã das Trevas', type: UNIT_TYPES.WARRIOR, mana: 9, attack: 9, defense: 9, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.SHIELD_FIRST_TURN], rarity: 'Legendary' },
+    { id: 'p2_025', name: 'Hidra', type: UNIT_TYPES.ARCHER, mana: 9, attack: 10, defense: 7, image: CARD_IMAGE_URLS.BEAST, effects: [CARD_EFFECTS.DEATHRATTLE_DAMAGE, CARD_EFFECTS.LIFESTEAL], rarity: 'Legendary' },
+    { id: 'p2_026', name: 'Anjo Caído', type: UNIT_TYPES.CLERIC, mana: 9, attack: 0, defense: 10, healValue: 8, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Legendary' },
+    { id: 'p2_027', name: 'Rei Lich', type: UNIT_TYPES.WARRIOR, mana: 10, attack: 10, defense: 10, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.TAUNT, CARD_EFFECTS.BATTLECRY_BUFF_ALLIES], rarity: 'Legendary' },
+    { id: 'p2_028', name: 'Arqueiro das Trevas', type: UNIT_TYPES.ARCHER, mana: 10, attack: 12, defense: 8, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.BATTLECRY_DAMAGE_ALL], rarity: 'Legendary' },
+    { id: 'p2_029', name: 'Oráculo Sombrio', type: UNIT_TYPES.CLERIC, mana: 8, attack: 0, defense: 8, healValue: 7, image: CARD_IMAGE_URLS.DARK_MAGE, effects: [CARD_EFFECTS.BATTLECRY_DRAW, CARD_EFFECTS.BATTLECRY_HEAL_TARGET], rarity: 'Epic' },
+    { id: 'p2_030', name: 'Destruidor', type: UNIT_TYPES.WARRIOR, mana: 5, attack: 7, defense: 3, image: CARD_IMAGE_URLS.DARK_WARRIOR, effects: [CARD_EFFECTS.CHARGE, CARD_EFFECTS.DEATHRATTLE_DAMAGE], rarity: 'Rare' },
   ],
 }
 
@@ -216,7 +217,7 @@ export const HERO_POWER_OPTIONS = {
       effect: "armor",
       amount: 4,
       icon: "🛡️",
-      description: "Ganha 3 de armadura"
+      description: "Ganha 4 de armadura"
     },
     {
       id: "p1_draw",
@@ -246,7 +247,7 @@ export const HERO_POWER_OPTIONS = {
       effect: "damage_all_enemies",
       amount: 2,
       icon: "⚡",
-      description: "Causa 3 de dano a todas unidades inimigas"
+      description: "Causa 2 de dano a todas unidades inimigas"
     },
     {
       id: "p1_mana_boost",
@@ -254,7 +255,7 @@ export const HERO_POWER_OPTIONS = {
       cost: 0,
       requiresTarget: false,
       effect: "mana_boost",
-      amount: 1,
+      amount: 2,
       icon: "💎",
       description: "Ganha 2 de mana temporária neste turno"
     },
@@ -266,7 +267,7 @@ export const HERO_POWER_OPTIONS = {
       effect: "draw_from_graveyard",
       amount: 1,
       icon: "🔄",
-      description: "Retorna uma unidade aleatória morta para sua mão"
+      description: "Retorna a unidade mais antiga do cemitério para sua mão"
     },
   ],
 
@@ -329,7 +330,7 @@ export const HERO_POWER_OPTIONS = {
       effect: "damage_all_enemies",
       amount: 2,
       icon: "⚡",
-      description: "Causa 3 de dano a todas unidades inimigas"
+      description: "Causa 2 de dano a todas unidades inimigas"
     },
     {
       id: "p2_mana_boost",
@@ -337,9 +338,9 @@ export const HERO_POWER_OPTIONS = {
       cost: 0,
       requiresTarget: false,
       effect: "mana_boost",
-      amount: 1,
+      amount: 2,
       icon: "💎",
-      description: "Ganha 1 de mana temporária neste turno"
+      description: "Ganha 2 de mana temporária neste turno"
     },
     {
       id: "p2_resurrect",
@@ -349,7 +350,7 @@ export const HERO_POWER_OPTIONS = {
       effect: "draw_from_graveyard",
       amount: 1,
       icon: "🔄",
-      description: "Retorna uma unidade aleatória morta para sua mão"
+      description: "Retorna a unidade mais antiga do cemitério para sua mão"
     },
   ]
 }

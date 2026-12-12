@@ -1,30 +1,23 @@
-// Import the API functions from config
-import { apiRequest, authenticatedRequest, checkBackendHealth } from '../config/api.js';
+import { apiRequest } from '../config/api.js';
 
-// Sistema de autenticação
 export const authAPI = {
   async login(username, password) {
-    console.log('🔐 Attempting login for:', username);
-    
-    const response = await apiRequest('/api/auth/login', {
+    const data = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     });
 
-    if (response.token) {
-      localStorage.setItem('authToken', response.token);
-      localStorage.setItem('userId', response.id);
-      localStorage.setItem('username', response.username);
-      console.log('✅ Login successful, token saved');
+    if (data.token) {
+      localStorage.setItem('authToken', data.token);
+      localStorage.setItem('userId', String(data.id));
+      localStorage.setItem('username', data.username);
     }
 
-    return response;
+    return data;
   },
 
   async register(username, password) {
-    console.log('📝 Attempting registration for:', username);
-    
-    return await apiRequest('/api/auth/register', {
+    return apiRequest('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
     });
@@ -32,24 +25,38 @@ export const authAPI = {
 
   async logout() {
     const token = localStorage.getItem('authToken');
-    
     if (token) {
       try {
         await apiRequest('/api/auth/logout', {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         });
-      } catch (error) {
-        console.error('Logout error:', error);
+      } catch {
+        // Ignore logout errors — clear client state regardless
       }
     }
-
     localStorage.removeItem('authToken');
     localStorage.removeItem('userId');
     localStorage.removeItem('username');
-    console.log('🚪 Logged out');
+    localStorage.removeItem('currentUser');
+  },
+
+  async verifySession() {
+    const token = localStorage.getItem('authToken');
+    if (!token) return null;
+
+    try {
+      return await apiRequest('/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Token invalid or expired — clean up
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('username');
+      localStorage.removeItem('currentUser');
+      return null;
+    }
   },
 
   getToken() {
@@ -61,131 +68,142 @@ export const authAPI = {
   },
 };
 
-// Sistema de jogo
+const authHeader = () => ({ Authorization: `Bearer ${authAPI.getToken()}` });
+
 export const gameAPI = {
-  async createGame() {
-    const token = authAPI.getToken();
-    return await apiRequest('/api/game/create', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
+  async getGame(gameId) {
+    return apiRequest(`/api/game/${gameId}`, { headers: authHeader() });
   },
 
   async getActiveGames() {
-    const token = authAPI.getToken();
-    return await apiRequest('/api/game/active', {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-    });
+    return apiRequest('/api/game/active', { headers: authHeader() });
+  },
+
+  async getPendingInvites() {
+    return apiRequest('/api/game/pending', { headers: authHeader() });
   },
 
   async inviteFriend(friendId) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/game/invite/${friendId}`, {
+    return apiRequest(`/api/game/invite/${friendId}`, { method: 'POST', headers: authHeader() });
+  },
+
+  async acceptInvite(gameId) {
+    return apiRequest(`/api/game/${gameId}/accept`, { method: 'POST', headers: authHeader() });
+  },
+
+  async declineInvite(gameId) {
+    return apiRequest(`/api/game/${gameId}/decline`, { method: 'POST', headers: authHeader() });
+  },
+
+  // Setup phases — playerKey is derived server-side from JWT, never sent by client
+  async selectPassiveSkills(gameId, skills) {
+    return apiRequest(`/api/game/${gameId}/passive-skills`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      headers: authHeader(),
+      body: JSON.stringify({ selection: skills }),
     });
   },
 
-  async selectPassiveSkills(gameId, playerKey, skills) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/game/${gameId}/passive-skills`, {
+  async selectDeck(gameId, cardIds) {
+    return apiRequest(`/api/game/${gameId}/deck`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ playerKey, passiveSkills: skills }),
+      headers: authHeader(),
+      body: JSON.stringify({ selection: cardIds }),
     });
   },
 
-  async selectDeck(gameId, playerKey, cards) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/game/${gameId}/deck`, {
+  async selectHeroPowers(gameId, powers) {
+    return apiRequest(`/api/game/${gameId}/hero-powers`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ playerKey, deckCards: cards }),
+      headers: authHeader(),
+      body: JSON.stringify({ selection: powers }),
     });
   },
 
-  async selectHeroPowers(gameId, playerKey, powers) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/game/${gameId}/hero-powers`, {
+  // In-game actions
+  async playCard(gameId, cardId, targetId = null, targetIsHero = null) {
+    return apiRequest(`/api/game/${gameId}/play-card`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify({ playerKey, heroPowers: powers }),
+      headers: authHeader(),
+      body: JSON.stringify({ cardId, targetId, targetIsHero }),
     });
+  },
+
+  async attack(gameId, attackerId, targetId, targetIsHero) {
+    return apiRequest(`/api/game/${gameId}/attack`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ attackerId, targetId, targetIsHero }),
+    });
+  },
+
+  async endTurn(gameId) {
+    return apiRequest(`/api/game/${gameId}/end-turn`, { method: 'POST', headers: authHeader() });
+  },
+
+  async useHeroPower(gameId, powerId, targetId = null, targetIsHero = null) {
+    return apiRequest(`/api/game/${gameId}/hero-power`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ powerId, targetId, targetIsHero }),
+    });
+  },
+
+  async surrender(gameId) {
+    return apiRequest(`/api/game/${gameId}/surrender`, { method: 'POST', headers: authHeader() });
   },
 };
 
-// Sistema de amigos
 export const friendsAPI = {
   async searchUsers(query) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/friends/search?query=${encodeURIComponent(query)}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+    return apiRequest(`/api/friends/search?query=${encodeURIComponent(query)}`, {
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 
   async sendFriendRequest(userId) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/friends/request/${userId}`, {
+    return apiRequest(`/api/friends/request/${userId}`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 
   async getFriends() {
-    const token = authAPI.getToken();
-    return await apiRequest('/api/friends/list', {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+    return apiRequest('/api/friends/list', {
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 
   async getPendingRequests() {
-    const token = authAPI.getToken();
-    return await apiRequest('/api/friends/requests/pending', {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+    return apiRequest('/api/friends/requests/pending', {
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 
   async acceptFriendRequest(requestId) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/friends/requests/${requestId}/accept`, {
+    return apiRequest(`/api/friends/requests/${requestId}/accept`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
+    });
+  },
+
+  async rejectFriendRequest(requestId) {
+    return apiRequest(`/api/friends/requests/${requestId}/reject`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
+    });
+  },
+
+  async getSentRequests() {
+    return apiRequest('/api/friends/requests/sent', {
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 
   async removeFriend(friendId) {
-    const token = authAPI.getToken();
-    return await apiRequest(`/api/friends/remove/${friendId}`, {
+    return apiRequest(`/api/friends/remove/${friendId}`, {
       method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
 };

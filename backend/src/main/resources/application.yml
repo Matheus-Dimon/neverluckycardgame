@@ -1,53 +1,112 @@
+# ============================================================
+# Perfil DEFAULT (desenvolvimento local com H2 em memória)
+# Para usar PostgreSQL local, rode com: --spring.profiles.active=dev-pg
+# ============================================================
 spring:
-  config:
-    activate:
-      on-profile: dev
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:default}
 
----
-spring:
-  config:
-    activate:
-      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:neverlucky;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+    open-in-view: false
+
+  flyway:
+    enabled: false
 
 server:
   port: ${PORT:8080}
 
-datasource:
-  url: jdbc:postgresql://localhost:5432/neverlucky
-  username: neverlucky_user
-  password: BJs1RxxJzuQ1G4wsGmIbToHcUpQ6WMvn
-  driver-class-name: org.postgresql.Driver
-  hikari:
-    maximum-pool-size: 5
-    minimum-idle: 2
-    connection-timeout: 20000
-  
-jpa:
-  hibernate:
-    ddl-auto: update
-  show-sql: false
-  properties:
-    hibernate:
-      dialect: org.hibernate.dialect.PostgreSQLDialect
-      format_sql: true
-  open-in-view: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-32-chars-minimum-xxxxxxxxxxx}
 
-jwt:
-  secret: ${JWT_SECRET:MinhaChaveJWTUltraSeguraComMaisDe32Caracteres123456}
-  expiration: ${JWT_EXPIRATION:86400000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+frontend:
+  url: ${FRONTEND_URL:http://localhost:5173}
+
+logging:
+  level:
+    root: WARN
+    com.neverlucky: INFO
+
+---
+# ============================================================
+# Perfil PROD (Render com PostgreSQL)
+# Requer env vars: JWT_SECRET, SPRING_DATASOURCE_URL, DB_USER, DB_PASSWORD, FRONTEND_URLS
+# ============================================================
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
 
 frontend:
   url: ${FRONTEND_URL:https://neverluckycardgame.vercel.app}
 
 logging:
   level:
-    org.hibernate.SQL: info
-    org.springframework.web: info
-
----
-spring:
-  config:
-    activate:
-      on-profile: prod
-
-# Production configuration will be loaded from application-prod.yml
+    root: WARN
+    com.neverlucky: INFO

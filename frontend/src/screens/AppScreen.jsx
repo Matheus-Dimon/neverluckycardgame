@@ -6,6 +6,7 @@ import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
 import BackgroundMusic from '../components/BackgroundMusic'
+import { HologramLayer } from '../components/HologramLayer'
 import StartMenu from './StartMenu'
 import FriendsPage from './FriendsPage'
 import Board from '../components/Board'
@@ -81,6 +82,7 @@ export default function AppScreen({ tutorialMode, onLogout }) {
   return (
     <ErrorBoundary>
       <InnerApp tutorialMode={tutorialMode} onLogout={onLogout} />
+      <HologramLayer />
       <GlobalErrorCatcher />
     </ErrorBoundary>
   )
