@@ -18,19 +18,12 @@ services:
       # O valor antigo foi exposto no histórico do git e deve ser considerado comprometido.
       - key: JWT_SECRET
         sync: false
-      # URL JDBC completa para o PostgreSQL.
-      # Exemplo: jdbc:postgresql://host:5432/neverlucky?user=usuario&password=senha
-      # Configure manualmente no painel do Render com a URL do banco de dados.
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: DB_USER
+      # Render injeta DATABASE_URL automaticamente no formato postgresql://user:pass@host/db
+      # O RenderDatabaseUrlProcessor converte para JDBC antes de inicializar o datasource.
+      - key: DATABASE_URL
         fromDatabase:
           name: neverlucky-db
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: neverlucky-db
-          property: password
+          property: connectionString
       # URL exata do frontend no Vercel (sem wildcard).
       # Exemplo: https://neverluckycardgame.vercel.app,https://outro-url.vercel.app
       - key: FRONTEND_URLS
