@@ -55,7 +55,11 @@ logging:
 ---
 # ============================================================
 # Perfil PROD (Render com PostgreSQL)
-# Requer env vars: JWT_SECRET, SPRING_DATASOURCE_URL, DB_USER, DB_PASSWORD, FRONTEND_URLS
+# Requer env vars: JWT_SECRET, SPRING_DATASOURCE_URL, FRONTEND_URLS
+#
+# SPRING_DATASOURCE_URL deve ser a JDBC URL completa com credenciais:
+#   jdbc:postgresql://host:5432/dbname?user=xxx&password=yyy&sslmode=require
+# (pegue a "External Connection String" do banco no Render e converta o prefixo)
 # ============================================================
 spring:
   config:
@@ -64,8 +68,6 @@ spring:
 
   datasource:
     url: ${SPRING_DATASOURCE_URL}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 5
