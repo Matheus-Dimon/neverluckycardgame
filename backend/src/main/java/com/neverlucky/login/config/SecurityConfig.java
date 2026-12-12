@@ -13,6 +13,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -59,15 +60,23 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Parse exact origins from env var; silently drop any wildcard entries.
-        List<String> origins = Arrays.stream(frontendUrls.split(","))
+        // Use allowedOriginPatterns (not allowedOrigins): unlike a bare "*" it is
+        // compatible with allowCredentials=true AND supports wildcards, so Vercel's
+        // per-deploy preview URLs are matched without re-listing each one.
+        List<String> patterns = new ArrayList<>(Arrays.stream(frontendUrls.split(","))
                 .map(String::trim)
-                .filter(url -> !url.isEmpty() && !url.contains("*"))
-                .collect(Collectors.toList());
+                .filter(url -> !url.isEmpty())
+                .collect(Collectors.toList()));
 
-        // setAllowedOrigins (not Patterns) is required when allowCredentials=true
-        // so that Spring Security can validate the exact Origin header.
-        config.setAllowedOrigins(origins);
+        // Always allow this project's Vercel deployments: the production alias
+        // (neverluckycardgame.vercel.app) and preview builds
+        // (neverluckycardgame-<hash>-<team>.vercel.app).
+        String vercelPattern = "https://neverluckycardgame*.vercel.app";
+        if (!patterns.contains(vercelPattern)) {
+            patterns.add(vercelPattern);
+        }
+
+        config.setAllowedOriginPatterns(patterns);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));
