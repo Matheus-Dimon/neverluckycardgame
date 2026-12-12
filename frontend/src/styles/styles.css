@@ -18,8 +18,15 @@ body{
 
 .board-root{
   max-width:1200px;
-  margin:20px auto;
-  padding:20px;
+  width: 100%;
+  height: 100%;
+  margin:0 auto;
+  padding: clamp(6px, 1.2vh, 18px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.8vh, 10px);
+  overflow: hidden;
   border-radius:16px;
   background: url('../images/background.jpg');
   background-size: cover;
@@ -29,12 +36,14 @@ body{
   backdrop-filter: blur(10px);
 }
 
-/* Layout Vertical das Lanes */
+/* Layout Vertical das Lanes — cada seção divide a altura disponível */
 .board-section{
   display: flex;
-  gap: 20px;
-  padding: 16px;
+  gap: clamp(6px, 1.4vw, 20px);
+  padding: clamp(4px, 1vh, 16px);
   align-items: stretch;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .board-top{
@@ -48,21 +57,25 @@ body{
 .hero-area{
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-width: 220px;
+  gap: clamp(4px, 1vh, 12px);
+  min-width: clamp(118px, 15vw, 220px);
+  justify-content: center;
 }
 
 .lanes-vertical{
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: clamp(4px, 1vh, 12px);
   flex: 1;
+  min-height: 0;
+  justify-content: center;
 }
 
 .board-divider{
   height: 3px;
+  flex: 0 0 auto;
   background: linear-gradient(90deg, transparent, rgba(139,92,46,0.6) 20%, rgba(139,92,46,0.6) 80%, transparent);
-  margin: 16px 0;
+  margin: clamp(2px, 0.8vh, 12px) 0;
   position: relative;
   box-shadow: 0 0 20px rgba(245,192,107,0.3);
 }
@@ -82,11 +95,15 @@ body{
 
 .lane{
   background: linear-gradient(135deg, rgba(30,41,59,0.6), rgba(15,23,42,0.8));
-  padding: 12px;
+  padding: clamp(4px, 1vh, 12px);
   border-radius: 12px;
   border: 2px solid rgba(139,92,46,0.2);
   box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
-  min-height: 140px;
+  min-height: 0;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   position: relative;
   overflow: hidden;
 }
@@ -146,8 +163,10 @@ body{
 }
 
 .card-hand{
-  width: 110px;
-  height: 160px;
+  width: auto;
+  height: clamp(92px, 15.5vh, 160px);
+  aspect-ratio: 110 / 160;
+  flex: 0 0 auto;
 }
 
 .card-hand .card-stats-overlay{
@@ -183,8 +202,10 @@ body{
 }
 
 .card-field{
-  width: 100px;
-  height: 145px;
+  width: auto;
+  height: clamp(70px, 12.5vh, 145px);
+  aspect-ratio: 100 / 145;
+  flex: 0 0 auto;
 }
 
 .card-mana{
@@ -300,13 +321,17 @@ body{
 /* Hand */
 .hand{
   display: flex;
-  gap: 10px;
-  padding: 16px;
+  gap: clamp(4px, 0.8vw, 10px);
+  padding: clamp(4px, 1vh, 14px);
   justify-content: center;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: visible;
+  flex: 0 0 auto;
   background: linear-gradient(180deg, rgba(15,23,42,0.3), rgba(0,0,0,0.6));
   border-radius: 16px;
-  margin: 16px 0;
+  margin: 0;
   border: 2px solid rgba(139,92,46,0.2);
 }
 
@@ -314,9 +339,9 @@ body{
 .hero{
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(6px, 0.9vw, 14px);
   background: linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
-  padding: 14px;
+  padding: clamp(6px, 1vh, 14px);
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
   border: 2px solid rgba(139,92,46,0.3);
@@ -353,8 +378,8 @@ body{
 }
 
 .hero-img{
-  width: 80px;
-  height: 80px;
+  width: clamp(44px, 6.5vh, 80px);
+  height: clamp(44px, 6.5vh, 80px);
   border-radius: 50%;
   border: 3px solid rgba(139,92,46,0.6);
   box-shadow: 0 8px 20px rgba(0,0,0,0.7), inset 0 2px 0 rgba(255,255,255,0.2);
@@ -486,7 +511,8 @@ body{
 .controls{
   display: flex;
   justify-content: center;
-  padding: 12px;
+  padding: clamp(3px, 0.8vh, 12px);
+  flex: 0 0 auto;
 }
 
 .btn{
@@ -1279,27 +1305,37 @@ body{
   text-align: center;}
   .board-container{
   display: flex;
-  gap: 20px;
-  max-width: 1600px;
-  margin: 20px auto;
-  padding: 20px;
+  justify-content: center;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(4px, 1vh, 14px);
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .board-root{
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* Painel de Instruções */
+/* Painel de Instruções — drawer fixo (não ocupa espaço do campo) */
 .instructions-panel{
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 1500;
   width: 320px;
+  max-width: 85vw;
   background: linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98));
   border-radius: 16px;
   padding: 20px;
   border: 2px solid rgba(139,92,46,0.4);
   box-shadow: 0 10px 40px rgba(0,0,0,0.8);
-  position: sticky;
-  top: 20px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 20px);
   overflow-y: auto;
   transition: all 0.3s ease;
 }
@@ -1440,22 +1476,16 @@ body{
   }
 }
 
-/* Responsividade */
+/* Responsividade — o painel de instruções é sempre um drawer fixo; o container
+   do jogo permanece em viewport cheio para o campo caber por inteiro. */
 @media (max-width: 1400px){
-  .board-container{
-    flex-direction: column;
-  }
-  
   .instructions-panel{
-    width: 100%;
-    max-height: 400px;
-    position: relative;
-    top: 0;
+    width: 300px;
+    max-width: 85vw;
   }
-  
+
   .instructions-panel.closed{
-    width: 100%;
-    max-height: 60px;
+    width: 60px;
   }
 }
 
@@ -2355,12 +2385,15 @@ body{
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
+  box-sizing: border-box;
   background:
     radial-gradient(ellipse at 15% 50%, rgba(200,168,75,0.10) 0%, transparent 55%),
     radial-gradient(ellipse at 85% 50%, rgba(123,45,139,0.10) 0%, transparent 55%),
     linear-gradient(180deg, #060b14 0%, #0a0d1a 50%, #060b14 100%);
   position: relative;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 .start-menu-container::before {
@@ -2510,4 +2543,63 @@ body{
   font-size: 0.7em;
   letter-spacing: 2px;
   text-transform: uppercase;
+}
+
+/* ============================================================
+   AJUSTE DE VIEWPORT / RESPONSIVIDADE (campo cabe em 100%)
+   O campo de batalha (.board-container) ocupa 100dvh e distribui
+   a altura via flexbox; cartas/heróis escalam por vh/clamp.
+   Abaixo: afinação para telas baixas e celular em paisagem.
+   ============================================================ */
+html, body { height: 100%; }
+body { overflow-x: hidden; }
+
+/* Telas de setup/auth em altura dinâmica (rolam só se precisar) */
+.deck-setup, .hero-power-setup, .passive-skills-setup { min-height: 100dvh; box-sizing: border-box; }
+
+/* Celulares / telas estreitas: telas de setup e auth se ajustam */
+@media (max-width: 860px){
+  .login-form, .register-form { min-width: 0; width: 100%; max-width: 420px; padding: 24px; }
+  .deck-setup, .hero-power-setup, .passive-skills-setup { padding: 14px; border-radius: 0; }
+  .deck-setup-container { flex-direction: column; gap: 16px; }
+  .start-menu-logo { font-size: 3.4em; }
+  .start-menu-factions { gap: 24px; }
+  .start-menu-button { width: 220px; padding: 14px 20px; }
+}
+
+/* Celular na HORIZONTAL (viewport baixo e largo): compacta o HUD
+   para que o campo inteiro apareça perfeitamente sem rolagem. */
+@media (orientation: landscape) and (max-height: 560px){
+  .board-container { padding: 3px; }
+  .board-root { padding: 5px; gap: 2px; border-width: 1px; }
+  .board-section { padding: 3px; gap: 8px; }
+  .board-divider { margin: 1px 0; }
+  .board-divider::before { padding: 2px 7px; font-size: 12px; }
+  .lane { padding: 2px; }
+  .lane-cards { padding: 2px; gap: 6px; }
+  .card-field { height: clamp(44px, 17vh, 96px); }
+  .card-hand  { height: clamp(50px, 19vh, 108px); }
+  .hero-area  { min-width: 84px; gap: 3px; }
+  .hero       { padding: 4px; gap: 6px; }
+  .hero-img   { width: clamp(30px, 9vh, 50px); height: clamp(30px, 9vh, 50px); }
+  .lane-header { font-size: 9px; margin-bottom: 1px; letter-spacing: 1px; }
+  .passive-skills-list { display: none; }
+  .controls   { padding: 2px; }
+  .controls .btn { padding: 6px 16px; font-size: 12px; }
+  /* painéis laterais não cobrem o campo pequeno */
+  .instructions-panel, .game-log-panel { display: none; }
+
+  /* Menu inicial compacto para caber em paisagem */
+  .start-menu-logo { font-size: 2.6em; margin-bottom: 2px; }
+  .start-menu-tagline { margin-bottom: 4px; letter-spacing: 4px; }
+  .start-menu-factions { gap: 18px; margin-bottom: 6px; }
+  .faction-crest-icon { font-size: 1.5em; }
+  .start-menu-button { width: 200px; padding: 9px 16px; }
+}
+
+/* Último recurso para viewports muito baixos (qualquer orientação) */
+@media (max-height: 400px){
+  .card-field { height: clamp(40px, 15vh, 84px); }
+  .card-hand  { height: clamp(46px, 17vh, 92px); }
+  .instructions-panel, .game-log-panel { display: none; }
 }

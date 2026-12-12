@@ -103,7 +103,7 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
   const recentLog = log.slice(-maxEntries)
 
   return (
-    <div style={{
+    <div className="game-log-panel" style={{
       position: 'fixed',
       right: '20px',
       top: '50%',

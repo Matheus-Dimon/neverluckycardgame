@@ -65,15 +65,17 @@
 /* ── Lanes — give room for overhanging stat gems ───────────── */
 .lane {
   overflow: visible;
-  min-height: 172px;
+  min-height: 0;
   border-radius: 14px;
   backdrop-filter: blur(2px);
 }
 .lane-cards {
-  gap: 16px;
-  padding: 12px 8px 16px;
-  min-height: 150px;
+  gap: clamp(6px, 1vw, 16px);
+  padding: clamp(4px, 1vh, 12px) 8px;
+  min-height: 0;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 .lane-header {
   font-family: 'Cinzel', serif;
@@ -94,8 +96,7 @@
 
 /* ── Hand — breathing room for mana gem + stat gems ────────── */
 .hand {
-  overflow: visible;
-  padding: 18px 16px 22px;
+  padding: clamp(4px, 1vh, 14px) 16px;
   perspective: 1200px;
 }
 
