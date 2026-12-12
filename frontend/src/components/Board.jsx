@@ -12,7 +12,6 @@ import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
-import DynamicTutorialMessages from './DynamicTutorialMessages.jsx'
 import { HERO_IMAGES, HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 import { gsap } from 'gsap'
@@ -973,22 +972,16 @@ export default function Board({ onLogout }) {
       {gameOver && <GameOverModal winner={winner} onRestart={() => dispatch({type: 'RESTART_GAME'})} />}
     </div>
 
-    <InstructionsPanel />
-    <GameLog log={gameLog} />
+    {!tutorialMode && <InstructionsPanel />}
+    {!tutorialMode && <GameLog log={gameLog} />}
 
     {tutorialMode && (
       <ImmersiveTutorial
         isOpen={tutorialMode}
-        onClose={() => dispatch({ type: 'CLEAR_TUTORIAL_MESSAGE' })}
-        onAdvanceTutorial={(step) => dispatch({ type: 'ADVANCE_TUTORIAL' })}
+        onClose={onLogout}
         onFinishTutorial={onLogout}
-        tutorialStep={tutorialStep}
-        tutorialHighlights={tutorialHighlights}
-        tutorialMessage={tutorialMessage}
       />
     )}
-
-    <DynamicTutorialMessages />
   </div>
   )
 }

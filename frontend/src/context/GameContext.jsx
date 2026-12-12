@@ -265,10 +265,8 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
   const opponent = {...state[opponentKey]}
 
   if (player.mana < power.cost) return state
-  if (player.hasUsedHeroPower) return state
 
   player.mana -= power.cost
-  player.hasUsedHeroPower = true
 
   switch (power.effect) {
     case 'damage': {
@@ -632,6 +630,9 @@ function reducer(state=initialState, action){
 
       let p2 = {
         ...state.player2,
+        // IA do modo solo começa com os mesmos recursos do jogador
+        mana: STARTING_MANA,
+        maxMana: STARTING_MANA,
         heroPowers: p2Powers,
         deck: p2Deck,
         passiveSkills: aiPassives,
@@ -650,7 +651,8 @@ function reducer(state=initialState, action){
 
       let startHandP1 = 4
 
-      let startHandP2 = 6
+      // Mesma mão inicial do jogador (paridade)
+      let startHandP2 = startHandP1
 
       draw(p1, startHandP1)
       draw(p2, startHandP2)
@@ -897,7 +899,7 @@ function reducer(state=initialState, action){
         cost = Math.max(0, cost - 1)
       }
       
-      if (player.mana < cost || player.hasUsedHeroPower) return state
+      if (player.mana < cost) return state
       
       const modifiedPower = {...power, cost}
       
@@ -1282,6 +1284,20 @@ function reducer(state=initialState, action){
 
       const p1Deck = makeOrderedDeck(CARD_OPTIONS.P1, tutorialDeck)
 
+      // Unidade veterana já em campo: garante que o passo de ATAQUE do tutorial
+      // seja sempre executável (cartas recém-jogadas não podem atacar no mesmo turno).
+      const tutorialStarterBase = CARD_OPTIONS.P1.find(c => c.id === 'p1_006') || CARD_OPTIONS.P1[0]
+      const tutorialStarterUnit = {
+        ...tutorialStarterBase,
+        id: uid('p1_tut_'),
+        attack: 6,
+        defense: 20,
+        canAttack: true,
+        immuneFirstTurn: false,
+        turnPlayed: 0,
+        currentTurn: 1,
+      }
+
       let p1 = {
         ...state.player1,
         heroPowers: tutorialPowers.map(powerId => {
@@ -1291,8 +1307,10 @@ function reducer(state=initialState, action){
         deck: p1Deck,
         passiveSkills: [],
         hand: [],
-        mana: 2, // Start with enough mana for tutorial
-        maxMana: 2
+        field: { melee: [tutorialStarterUnit], ranged: [] },
+        // Mana folgada p/ o jogador conseguir cumprir cada etapa (jogar carta + poder de herói)
+        mana: 10,
+        maxMana: 10
       }
 
       // Tutorial AI - create deck with mana curve (low cost cards only)
@@ -1332,7 +1350,7 @@ function reducer(state=initialState, action){
         deck: p2Deck,
         passiveSkills: [],
         hand: [],
-        hp: 5, // Very weak for tutorial
+        hp: 20, // Vida do adversário no tutorial
         mana: 1,
         maxMana: 1
       }

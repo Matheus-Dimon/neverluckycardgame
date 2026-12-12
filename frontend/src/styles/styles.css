@@ -1212,7 +1212,7 @@ body{
   padding-top: 50px;
   z-index: 9999;
   pointer-events: none;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(1px);
 }
 
 .targeting-message{

@@ -25,7 +25,7 @@ export default function HeroPowerSetup() {
     if (state.isMultiplayer && state.gameId) {
       try {
         // Submit to backend for online multiplayer
-        const updatedGame = await gameAPI.selectHeroPowers(state.gameId, state.currentPlayerKey, selected)
+        const updatedGame = await gameAPI.selectHeroPowers(state.gameId, selected)
         // Update local state with the response
         dispatch({ type: 'UPDATE_GAME_STATE', payload: updatedGame })
       } catch (error) {

@@ -179,10 +179,8 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
   const [phase, setPhase]           = useState('intro') // 'intro' | 'step' | 'done'
   const [chapterIdx, setChapterIdx] = useState(0)
   const [stepIdx, setStepIdx]       = useState(0)
-  const [skipVisible, setSkipVisible] = useState(false)
 
   const prevStateRef = useRef(null)
-  const skipTimerRef = useRef(null)
   const posRef       = useRef({ chapterIdx: 0, stepIdx: 0, phase: 'intro' })
 
   // Keep posRef in sync
@@ -196,10 +194,14 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
   const doneSteps = CHAPTERS.slice(0, chapterIdx).reduce((n, c) => n + c.steps.length, 0) + stepIdx
   const progress  = Math.round((doneSteps / TOTAL_STEPS) * 100)
 
-  /* ── advance ── */
+  /* ── exit the whole tutorial back to the menu ── */
+  const exitTutorial = useCallback(() => {
+    if (onFinishTutorial) onFinishTutorial()
+    else if (onClose) onClose()
+  }, [onFinishTutorial, onClose])
+
+  /* ── advance to the next step/chapter ── */
   const advance = useCallback(() => {
-    clearTimeout(skipTimerRef.current)
-    setSkipVisible(false)
     const { chapterIdx: ci, stepIdx: si } = posRef.current
     const ch = CHAPTERS[ci]
     if (si + 1 < ch.steps.length) {
@@ -214,28 +216,18 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
     }
   }, []) // posRef handles staleness
 
-  const skipChapter = useCallback(() => {
-    clearTimeout(skipTimerRef.current)
-    setSkipVisible(false)
-    const { chapterIdx: ci } = posRef.current
-    if (ci + 1 < CHAPTERS.length) {
-      setChapterIdx(ci + 1)
-      setStepIdx(0)
-      setPhase('intro')
-    } else {
-      setPhase('done')
-    }
-  }, [])
-
-  /* ── show skip button after 10s on 'do' steps ── */
+  /* ── capture the baseline state when a 'do' step begins ──
+     Runs only on step entry (not on every state change) so the first action
+     the player performs is compared against the pre-action snapshot. */
   useEffect(() => {
-    if (!isOpen || phase !== 'step' || step?.type !== 'do') return
-    setSkipVisible(false)
-    skipTimerRef.current = setTimeout(() => setSkipVisible(true), 10000)
-    return () => clearTimeout(skipTimerRef.current)
-  }, [isOpen, phase, chapterIdx, stepIdx, step?.type])
+    if (isOpen && phase === 'step' && step?.type === 'do') {
+      prevStateRef.current = state
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, phase, chapterIdx, stepIdx])
 
-  /* ── detect action completion on 'do' steps ── */
+  /* ── detect action completion on 'do' steps ──
+     The player MUST perform the action for the step to advance (no skipping). */
   useEffect(() => {
     if (!isOpen || posRef.current.phase !== 'step') return
     const currentStep = CHAPTERS[posRef.current.chapterIdx]?.steps[posRef.current.stepIdx]
@@ -246,13 +238,19 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
     const curr = state
     let done = false
 
+    // Sum of all enemy unit defense — drops whenever any enemy takes damage.
+    const enemyDef = p => [...(p.player2?.field?.melee || []), ...(p.player2?.field?.ranged || [])]
+      .reduce((s, c) => s + (c.defense || 0), 0)
+
     switch (currentStep.watchFor) {
       case 'PLAY_CARD':
         done = fieldSize(curr.player1) > fieldSize(prev.player1)
         break
       case 'APPLY_ATTACK_DAMAGE':
+        // Fire whether the player hit the hero, killed a unit, or just damaged one.
         done = curr.player2?.hp < prev.player2?.hp
           || graveyardTotal(curr) > graveyardTotal(prev)
+          || enemyDef(curr) < enemyDef(prev)
         break
       case 'USE_HERO_POWER': {
         const manaDown   = curr.player1?.mana < prev.player1?.mana
@@ -320,7 +318,7 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
           </button>
 
           {chapterIdx === 0 && (
-            <button style={{ ...S.ghost, marginTop: 12 }} onClick={onClose}>
+            <button style={{ ...S.ghost, marginTop: 12 }} onClick={exitTutorial}>
               Pular tutorial inteiro
             </button>
           )}
@@ -345,10 +343,7 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
           </p>
           <button
             style={{ ...S.btn, background: '#34d399', color: '#000' }}
-            onClick={() => {
-              dispatch({ type: 'RESTART_GAME' })
-              onClose && onClose()
-            }}
+            onClick={exitTutorial}
           >
             Ir para o Menu ⚔
           </button>
@@ -358,60 +353,68 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
   }
 
   /* ═══════════════════════════════════
-     STEP OVERLAY — corner card
+     STEP — centered instructions
+     · 'read' steps: a centered modal (dimmed backdrop) — read then "Próximo".
+     · 'do'   steps: a top-centre banner that leaves the board clickable so the
+       player can actually perform the action (which is what advances the step).
   ═══════════════════════════════════ */
+  const isDo = step.type === 'do'
+
   return (
     <>
-      {/* Close button */}
-      <button style={S.closeBtn} onClick={onClose} title="Fechar tutorial">✕</button>
+      {/* Exit tutorial (back to menu) */}
+      <button style={S.exitBtn} onClick={exitTutorial} title="Sair do tutorial">✕ Sair</button>
 
-      {/* Step card (bottom-right) */}
-      <div style={{ ...S.stepCard, borderColor: chapter.accent }}>
-        {/* Chapter + progress indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          <span style={{ ...S.badge, background: chapter.accent, fontSize: 10 }}>
-            {chapter.icon} {chapter.title}
-          </span>
-          <span style={S.muted}>{stepIdx + 1} / {chapter.steps.length}</span>
-        </div>
-
-        <h3 style={{ ...S.stepTitle, color: chapter.accent }}>{step.title}</h3>
-        <p style={S.stepText}>{step.text}</p>
-
-        {step.type === 'do' && (
-          <div style={S.hint}>
-            <span style={{ color: chapter.accent, marginRight: 6 }}>▶</span>{step.hint}
+      {isDo ? (
+        <div style={S.doWrap}>
+          <div style={{ ...S.doCard, borderColor: chapter.accent }}>
+            <div style={S.stepHead}>
+              <span style={{ ...S.badge, background: chapter.accent, fontSize: 11 }}>
+                {chapter.icon} {chapter.title}
+              </span>
+              <span style={S.muted}>Passo {doneSteps + 1} / {TOTAL_STEPS}</span>
+            </div>
+            <h3 style={{ ...S.stepTitle, color: chapter.accent }}>{step.title}</h3>
+            <p style={S.stepText}>{step.text}</p>
+            <div style={{ ...S.hint, borderColor: `${chapter.accent}66` }}>
+              <span style={{ color: chapter.accent, marginRight: 8 }}>▶</span>{step.hint}
+            </div>
+            <div style={S.waiting}>
+              <span style={{ ...S.dot, background: chapter.accent }} />
+              Execute a ação acima para continuar…
+            </div>
+            <div style={{ ...S.bar, marginTop: 12 }}>
+              <div style={{ ...S.barFill, width: `${progress}%`, background: chapter.accent }} />
+            </div>
           </div>
-        )}
-
-        <div style={S.footer}>
-          {step.type === 'read' && (
+        </div>
+      ) : (
+        <div style={S.readOverlay}>
+          <div style={{ ...S.card, borderColor: chapter.accent, maxWidth: 540 }}>
+            <div style={S.stepHead}>
+              <span style={{ ...S.badge, background: chapter.accent }}>
+                {chapter.icon} {chapter.title}
+              </span>
+              <span style={S.muted}>Passo {doneSteps + 1} / {TOTAL_STEPS}</span>
+            </div>
+            <h2 style={{ ...S.title, color: chapter.accent, fontSize: 24, margin: '14px 0 12px' }}>
+              {step.title}
+            </h2>
+            <p style={{ ...S.body, fontSize: 16, textAlign: 'left', margin: '0 0 22px' }}>{step.text}</p>
+            <div style={S.bar}>
+              <div style={{ ...S.barFill, width: `${progress}%`, background: chapter.accent }} />
+            </div>
             <button
-              style={{ ...S.btn, background: chapter.accent, color: '#000', padding: '9px 22px', fontSize: 14 }}
+              style={{ ...S.btn, background: chapter.accent, color: '#000', marginTop: 20, width: '100%' }}
               onClick={advance}
             >
               Próximo →
             </button>
-          )}
-          {step.type === 'do' && skipVisible && (
-            <button style={{ ...S.ghost, padding: '8px 16px', fontSize: 13 }} onClick={advance}>
-              Pular ação →
-            </button>
-          )}
-          {step.type === 'do' && !skipVisible && (
-            <span style={{ ...S.muted, fontSize: 12, fontStyle: 'italic' }}>Aguardando ação…</span>
-          )}
-          <button style={{ ...S.ghost, padding: '6px 12px', fontSize: 11 }} onClick={skipChapter}>
-            Pular capítulo
-          </button>
+          </div>
         </div>
+      )}
 
-        <div style={{ ...S.bar, marginTop: 14 }}>
-          <div style={{ ...S.barFill, width: `${progress}%`, background: chapter.accent }} />
-        </div>
-      </div>
-
-      {/* Tutorial highlight CSS */}
+      {/* Tutorial highlight + waiting-dot CSS */}
       <style>{`
         .tutorial-highlight {
           box-shadow: 0 0 0 3px ${chapter.accent}, 0 0 20px ${chapter.accent}88 !important;
@@ -419,6 +422,10 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
           transition: box-shadow 0.3s ease !important;
           position: relative !important;
           z-index: 9999 !important;
+        }
+        @keyframes nlTutPulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50%      { opacity: 0.35; transform: scale(0.7); }
         }
       `}</style>
     </>
@@ -447,17 +454,61 @@ const S = {
     maxWidth:     480,
     width:        '90%',
   },
-  stepCard: {
-    position:     'fixed',
-    bottom:       24,
-    right:        24,
-    width:        360,
-    background:   'linear-gradient(135deg, #1e293b, #0f172a)',
-    borderRadius: 16,
-    padding:      '20px 22px',
-    border:       '2px solid',
-    boxShadow:    '0 16px 60px rgba(0,0,0,0.9)',
-    zIndex:       10000,
+  /* Read step: centered dimmed modal */
+  readOverlay: {
+    position:       'fixed',
+    inset:          0,
+    background:     'rgba(0,0,0,0.68)',
+    display:        'flex',
+    alignItems:     'center',
+    justifyContent: 'center',
+    zIndex:         10000,
+    backdropFilter: 'blur(4px)',
+    padding:        20,
+  },
+  /* Do step: top-centre banner, board stays interactive */
+  doWrap: {
+    position:       'fixed',
+    top:            18,
+    left:           0,
+    right:          0,
+    display:        'flex',
+    justifyContent: 'center',
+    zIndex:         10000,
+    pointerEvents:  'none',
+    padding:        '0 16px',
+  },
+  doCard: {
+    width:         440,
+    maxWidth:      '92vw',
+    background:    'linear-gradient(135deg, #1e293b, #0f172a)',
+    borderRadius:  16,
+    padding:       '18px 22px',
+    border:        '2px solid',
+    boxShadow:     '0 16px 60px rgba(0,0,0,0.9)',
+    pointerEvents: 'auto',
+  },
+  stepHead: {
+    display:        'flex',
+    alignItems:     'center',
+    justifyContent: 'space-between',
+    marginBottom:   10,
+  },
+  waiting: {
+    display:      'flex',
+    alignItems:   'center',
+    gap:          8,
+    fontSize:     13,
+    fontStyle:    'italic',
+    color:        '#94a3b8',
+    marginTop:    4,
+  },
+  dot: {
+    width:        9,
+    height:       9,
+    borderRadius: '50%',
+    display:      'inline-block',
+    animation:    'nlTutPulse 1.1s ease-in-out infinite',
   },
   badge: {
     display:       'inline-block',
@@ -487,24 +538,19 @@ const S = {
   },
   stepText: {
     color:      '#e2e8f0',
-    fontSize:   13,
+    fontSize:   15,
     lineHeight: 1.6,
-    margin:     '0 0 10px',
+    margin:     '0 0 12px',
   },
   hint: {
     background:   'rgba(255,255,255,0.05)',
     borderRadius: 8,
-    padding:      '8px 12px',
-    fontSize:     12,
-    color:        '#94a3b8',
+    padding:      '10px 14px',
+    fontSize:     14,
+    fontWeight:   700,
+    color:        '#e2e8f0',
     marginBottom: 12,
     border:       '1px solid rgba(255,255,255,0.08)',
-  },
-  footer: {
-    display:        'flex',
-    alignItems:     'center',
-    justifyContent: 'space-between',
-    gap:            8,
   },
   btn: {
     border:        'none',
@@ -543,16 +589,17 @@ const S = {
     borderRadius: 2,
     transition: 'width 0.5s ease',
   },
-  closeBtn: {
+  exitBtn: {
     position:   'fixed',
     top:        16,
-    right:      16,
+    left:       16,
     background: 'rgba(0,0,0,0.6)',
     border:     '1px solid rgba(255,255,255,0.15)',
     borderRadius: 8,
-    color:      'rgba(255,255,255,0.4)',
+    color:      'rgba(255,255,255,0.55)',
     padding:    '8px 14px',
-    fontSize:   14,
+    fontSize:   13,
+    fontWeight: 700,
     cursor:     'pointer',
     zIndex:     10001,
   },
