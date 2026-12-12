@@ -1,105 +1,101 @@
 package com.neverlucky.login.controller;
 
 import com.neverlucky.login.config.JwtUtil;
+import com.neverlucky.login.dto.LoginRequest;
+import com.neverlucky.login.dto.RegisterRequest;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
+import java.net.URI;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
+    private final JwtUtil jwtUtil;
 
-    @Autowired
-    private JwtUtil jwtUtil;
+    public AuthController(UserService userService, JwtUtil jwtUtil) {
+        this.userService = userService;
+        this.jwtUtil = jwtUtil;
+    }
 
-    // =========================
-    // REGISTER
-    // =========================
     @PostMapping("/register")
-    public ResponseEntity<Map<String, Object>> register(@RequestBody User user) {
-        Map<String, Object> response = new HashMap<>();
-
-        if (user.getUsername() == null || user.getUsername().isBlank()) {
-            response.put("error", "Username is required");
-            return ResponseEntity.badRequest().body(response);
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest req) {
+        if (userService.findByUsername(req.getUsername()) != null) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.CONFLICT, "Username already exists");
+            problem.setType(URI.create("/errors/conflict"));
+            problem.setTitle("Conflict");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
         }
 
-        if (user.getPassword() == null || user.getPassword().isBlank()) {
-            response.put("error", "Password is required");
-            return ResponseEntity.badRequest().body(response);
-        }
-
-        if (userService.findByUsername(user.getUsername()) != null) {
-            response.put("error", "Username already exists");
-            return ResponseEntity.badRequest().body(response);
-        }
-
+        User user = new User();
+        user.setUsername(req.getUsername());
+        user.setPassword(req.getPassword());
         userService.register(user);
 
-        response.put("message", "User registered successfully");
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(Map.of("message", "User registered successfully"));
     }
 
-    // =========================
-    // LOGIN
-    // =========================
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(@RequestBody User user) {
-        Map<String, Object> response = new HashMap<>();
-
-        if (user.getUsername() == null || user.getPassword() == null) {
-            response.put("error", "Username and password are required");
-            return ResponseEntity.badRequest().body(response);
-        }
-
-        boolean authenticated = userService.authenticate(
-                user.getUsername(),
-                user.getPassword()
-        );
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req) {
+        boolean authenticated = userService.authenticate(req.getUsername(), req.getPassword());
 
         if (!authenticated) {
-            response.put("error", "Invalid credentials");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            problem.setType(URI.create("/errors/unauthorized"));
+            problem.setTitle("Unauthorized");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
         }
 
-        User loggedUser = userService.findByUsername(user.getUsername());
-        userService.setOnlineStatus(user.getUsername(), true);
+        User user = userService.findByUsername(req.getUsername());
+        userService.setOnlineStatus(req.getUsername(), true);
 
-        String token = jwtUtil.generateToken(user.getUsername());
+        String token = jwtUtil.generateToken(req.getUsername());
 
-        response.put("token", token);
-        response.put("id", loggedUser.getId());
-        response.put("username", loggedUser.getUsername());
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(Map.of(
+                "token", token,
+                "id", user.getId(),
+                "username", user.getUsername()
+        ));
     }
 
-    // =========================
-    // LOGOUT (JWT REQUIRED)
-    // =========================
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, Object>> logout(Authentication authentication) {
-        Map<String, Object> response = new HashMap<>();
-
+    public ResponseEntity<?> logout(Authentication authentication) {
         if (authentication == null) {
-            response.put("error", "Unauthorized");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.UNAUTHORIZED, "Not authenticated");
+            problem.setType(URI.create("/errors/unauthorized"));
+            problem.setTitle("Unauthorized");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
         }
 
-        String username = authentication.getName();
-        userService.logout(username);
+        userService.logout(authentication.getName());
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
 
-        response.put("message", "Logged out successfully");
-        return ResponseEntity.ok(response);
+    @GetMapping("/me")
+    public ResponseEntity<?> me(Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        User user = userService.findByUsername(authentication.getName());
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(Map.of(
+                "id", user.getId(),
+                "username", user.getUsername()
+        ));
     }
 }

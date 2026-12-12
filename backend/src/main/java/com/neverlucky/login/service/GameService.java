@@ -1,60 +1,46 @@
 package com.neverlucky.login.service;
 
-import com.neverlucky.login.dto.*;
+import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.CardDTO;
+import com.neverlucky.login.dto.PlayerStateDTO;
 import com.neverlucky.login.model.*;
 import com.neverlucky.login.repository.GameRepository;
 import com.neverlucky.login.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class GameService {
 
-    @Autowired
-    private GameRepository gameRepository;
+    static final int MAX_LANE_SIZE  = 7;
+    static final int MAX_ARMOR      = 30;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final GameRepository gameRepository;
+    private final UserRepository userRepository;
+    private final CardCatalogService catalog;
+    private final NotificationService notificationService;
 
-    public GameDTO createGame(Long player1Id) {
-        if (player1Id == null) {
-            throw new IllegalArgumentException("Player1 ID cannot be null");
-        }
-        User player1 = userRepository.findById(player1Id)
-                .orElseThrow(() -> new RuntimeException("Player not found"));
-
-        Game game = new Game();
-        game.setPlayer1(player1);
-        game.setStatus(Game.GameStatus.PENDING);
-        game.setGamePhase(Game.GamePhase.START_MENU);
-        game.setTurn(Game.Turn.PLAYER1);
-        game.setTurnCount(1);
-        game.setGameOver(false);
-
-        // Initialize player states
-        PlayerState p1State = createInitialPlayerState();
-        PlayerState p2State = createInitialPlayerState();
-        game.setPlayer1State(p1State);
-        game.setPlayer2State(p2State);
-
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+    public GameService(GameRepository gameRepository,
+                       UserRepository userRepository,
+                       CardCatalogService catalog,
+                       NotificationService notificationService) {
+        this.gameRepository      = gameRepository;
+        this.userRepository      = userRepository;
+        this.catalog             = catalog;
+        this.notificationService = notificationService;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // INVITES
+    // ─────────────────────────────────────────────────────────────────────────
+
     public GameDTO inviteFriend(Long player1Id, Long friendId) {
-        if (player1Id == null || friendId == null) {
-            throw new IllegalArgumentException("Player IDs cannot be null");
-        }
-        User player1 = userRepository.findById(player1Id)
-                .orElseThrow(() -> new RuntimeException("Player1 not found"));
-        User friend = userRepository.findById(friendId)
-                .orElseThrow(() -> new RuntimeException("Friend not found"));
+        User player1 = findUser(player1Id);
+        User friend  = findUser(friendId);
 
         Game game = new Game();
         game.setPlayer1(player1);
@@ -64,619 +50,709 @@ public class GameService {
         game.setTurn(Game.Turn.PLAYER1);
         game.setTurnCount(1);
         game.setGameOver(false);
+        game.setPlayer1State(emptyPlayerState());
+        game.setPlayer2State(emptyPlayerState());
 
-        // Initialize player states
-        PlayerState p1State = createInitialPlayerState();
-        PlayerState p2State = createInitialPlayerState();
-        game.setPlayer1State(p1State);
-        game.setPlayer2State(p2State);
-
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        GameDTO dto = convertToDTO(gameRepository.save(game), null);
+        notificationService.notifyUser(friend.getUsername(), "GAME_INVITE",
+                java.util.Map.of("gameId", dto.getId(), "fromUser",
+                        com.neverlucky.login.dto.UserDTO.from(player1)));
+        return dto;
     }
 
     public GameDTO acceptInvite(Long gameId, Long player2Id) {
-        if (gameId == null || player2Id == null) {
-            throw new IllegalArgumentException("Game ID and Player2 ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-        User player2 = userRepository.findById(player2Id)
-                .orElseThrow(() -> new RuntimeException("Player2 not found"));
+        Game game    = findGame(gameId);
+        User player2 = findUser(player2Id);
 
-        if (!game.getStatus().equals(Game.GameStatus.PENDING)) {
-            throw new RuntimeException("Game invitation is not pending");
-        }
-
-        if (!game.getInvitedUser().getId().equals(player2Id)) {
-            throw new RuntimeException("You are not authorized to accept this invitation");
-        }
+        if (game.getStatus() != Game.GameStatus.PENDING)
+            throw new IllegalStateException("Invitation is not pending");
+        if (!game.getInvitedUser().getId().equals(player2Id))
+            throw new SecurityException("You are not the invited player");
 
         game.setPlayer2(player2);
         game.setStatus(Game.GameStatus.ACTIVE);
         game.setGamePhase(Game.GamePhase.PASSIVE_SKILLS);
 
-        // Don't initialize decks yet - let players go through setup phases
-
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        GameDTO dto = convertToDTO(gameRepository.save(game), player2Id);
+        notificationService.notifyUser(game.getPlayer1().getUsername(), "GAME_ACCEPTED",
+                java.util.Map.of("gameId", dto.getId(), "fromUser",
+                        com.neverlucky.login.dto.UserDTO.from(player2)));
+        return dto;
     }
 
     public GameDTO declineInvite(Long gameId, Long playerId) {
-        if (gameId == null || playerId == null) {
-            throw new IllegalArgumentException("Game ID and Player ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
+        Game game = findGame(gameId);
 
-        if (!game.getStatus().equals(Game.GameStatus.PENDING)) {
-            throw new RuntimeException("Game invitation is not pending");
-        }
+        if (game.getStatus() != Game.GameStatus.PENDING)
+            throw new IllegalStateException("Invitation is not pending");
+        if (!game.getInvitedUser().getId().equals(playerId))
+            throw new SecurityException("You are not the invited player");
 
         game.setStatus(Game.GameStatus.DECLINED);
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        GameDTO dto = convertToDTO(gameRepository.save(game), playerId);
+        notificationService.notifyUser(game.getPlayer1().getUsername(), "GAME_DECLINED",
+                java.util.Map.of("gameId", dto.getId()));
+        return dto;
+    }
+
+    /** Create a game between two queue-matched players. */
+    public GameDTO createQueueGame(Long player1Id, Long player2Id) {
+        User player1 = findUser(player1Id);
+        User player2 = findUser(player2Id);
+
+        Game game = new Game();
+        game.setPlayer1(player1);
+        game.setPlayer2(player2);
+        game.setStatus(Game.GameStatus.ACTIVE);
+        game.setGamePhase(Game.GamePhase.PASSIVE_SKILLS);
+        game.setTurn(Game.Turn.PLAYER1);
+        game.setTurnCount(1);
+        game.setGameOver(false);
+        game.setPlayer1State(emptyPlayerState());
+        game.setPlayer2State(emptyPlayerState());
+
+        return convertToDTO(gameRepository.save(game), null);
     }
 
     public List<GameDTO> getPendingInvites(Long userId) {
-        List<Game> games = gameRepository.findByInvitedUserIdAndStatus(userId, Game.GameStatus.PENDING);
-        return games.stream().map(this::convertToDTO).collect(Collectors.toList());
-    }
-
-    public List<GameDTO> getReceivedInvites(Long userId) {
-        // This would require a query to find games where userId is not player1 but invitation exists
-        // For simplicity, assuming we need to query by status pending and perhaps store invited user separately
-        // But for now, we'll assume invites are stored in a way we can query
-        return new ArrayList<>(); // Placeholder
+        return gameRepository.findByInvitedUserIdAndStatus(userId, Game.GameStatus.PENDING)
+                .stream().map(g -> convertToDTO(g, userId)).collect(Collectors.toList());
     }
 
     public List<GameDTO> getActiveGamesForUser(Long userId) {
-        List<Game> gamesAsPlayer1 = gameRepository.findByPlayer1IdAndStatus(userId, Game.GameStatus.ACTIVE);
-        List<Game> gamesAsPlayer2 = gameRepository.findByPlayer2IdAndStatus(userId, Game.GameStatus.ACTIVE);
-        gamesAsPlayer1.addAll(gamesAsPlayer2);
-        return gamesAsPlayer1.stream().map(this::convertToDTO).collect(Collectors.toList());
+        List<Game> games = new ArrayList<>();
+        games.addAll(gameRepository.findByPlayer1IdAndStatus(userId, Game.GameStatus.ACTIVE));
+        games.addAll(gameRepository.findByPlayer2IdAndStatus(userId, Game.GameStatus.ACTIVE));
+        return games.stream().map(g -> convertToDTO(g, userId)).collect(Collectors.toList());
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // GAME STATE
+    // ─────────────────────────────────────────────────────────────────────────
+
     public GameDTO getGame(Long gameId) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-        return convertToDTO(game);
+        return convertToDTO(findGame(gameId), null);
+    }
+
+    public GameDTO getGameForPlayer(Long gameId, Long viewerId) {
+        return convertToDTO(findGame(gameId), viewerId);
     }
 
     public GameDTO startGame(Long gameId) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        // For now, just set to PLAYING phase
+        Game game = findGame(gameId);
         game.setGamePhase(Game.GamePhase.PLAYING);
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        GameDTO dto = convertToDTO(gameRepository.save(game), null);
+        notifyGameUpdate(game);
+        return dto;
     }
 
-    public GameDTO playCard(Long gameId, String cardId, String playerKey) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
+    // ─────────────────────────────────────────────────────────────────────────
+    // SETUP PHASES
+    // ─────────────────────────────────────────────────────────────────────────
 
-        // Determine which player is playing
-        PlayerState playerState;
-        if (game.getPlayer1() != null && game.getPlayer1().getId().toString().equals(playerKey)) {
-            playerState = game.getPlayer1State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER1)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else if (game.getPlayer2() != null && game.getPlayer2().getId().toString().equals(playerKey)) {
-            playerState = game.getPlayer2State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER2)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else {
-            throw new RuntimeException("Player not found in game");
-        }
+    public GameDTO selectPassiveSkills(Long gameId, String playerKey,
+                                       List<String> skills, Long viewerId) {
+        Game game = findGame(gameId);
+        PlayerState ps = resolveState(game, playerKey);
 
-        // Find the card in hand
-        Card cardToPlay = playerState.getHand().stream()
-                .filter(card -> card.getUniqueId().equals(cardId))
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Card not found in hand"));
+        if (skills == null || skills.size() < 3)
+            throw new IllegalArgumentException("Select exactly 3 passive skills");
 
-        // Check mana cost
-        if (playerState.getMana() < cardToPlay.getMana()) {
-            throw new RuntimeException("Not enough mana");
-        }
+        ps.setPassiveSkills(new ArrayList<>(skills.subList(0, Math.min(3, skills.size()))));
 
-        // Determine lane and move card
-        Card.Lane lane = cardToPlay.getLane();
-        if (lane == Card.Lane.MELEE) {
-            playerState.getMeleeField().add(cardToPlay);
-        } else {
-            playerState.getRangedField().add(cardToPlay);
-        }
-
-        // Remove from hand
-        playerState.getHand().remove(cardToPlay);
-
-        // Deduct mana
-        playerState.setMana(playerState.getMana() - cardToPlay.getMana());
-
-        // Update card state
-        cardToPlay.setTurnPlayed(game.getTurnCount());
-        cardToPlay.setCanAttack(false);
-        cardToPlay.setCurrentTurn(game.getTurnCount());
-
-        // Save and return
-        game = gameRepository.save(game);
-        return convertToDTO(game);
-    }
-
-    public GameDTO endTurn(Long gameId) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        PlayerState activePlayerState;
-
-        if (game.getTurn() == Game.Turn.PLAYER1) {
-            game.setTurn(Game.Turn.PLAYER2);
-            activePlayerState = game.getPlayer2State();
-        } else {
-            game.setTurn(Game.Turn.PLAYER1);
-            game.setTurnCount(game.getTurnCount() + 1);
-            activePlayerState = game.getPlayer1State();
-        }
-
-        int newMaxMana = Math.min(10, activePlayerState.getMaxMana() + 1);
-        activePlayerState.setMaxMana(newMaxMana);
-        activePlayerState.setMana(newMaxMana);
-
-        if (!activePlayerState.getDeck().isEmpty()) {
-            Card drawnCard = activePlayerState.getDeck().remove(0);
-            activePlayerState.getHand().add(drawnCard);
-        }
-
-        for (Card card : activePlayerState.getMeleeField()) {
-            card.setCanAttack(true);
-        }
-        for (Card card : activePlayerState.getRangedField()) {
-            card.setCanAttack(true);
-        }
-
-        activePlayerState.setHasUsedHeroPower(false);
-
-        game = gameRepository.save(game);
-        return convertToDTO(game);
-    }
-
-    public GameDTO useHeroPower(Long gameId, String playerKey, String powerId) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        // Determine which player is using hero power
-        PlayerState playerState;
-        if (game.getPlayer1() != null && game.getPlayer1().getId().toString().equals(playerKey)) {
-            playerState = game.getPlayer1State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER1)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else if (game.getPlayer2() != null && game.getPlayer2().getId().toString().equals(playerKey)) {
-            playerState = game.getPlayer2State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER2)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else {
-            throw new RuntimeException("Player not found in game");
-        }
-
-        // Check if player has the hero power
-        if (!playerState.getHeroPowers().contains(powerId)) {
-            throw new RuntimeException("Hero power not available");
-        }
-
-        // Check if already used this turn
-        if (Boolean.TRUE.equals(playerState.getHasUsedHeroPower())) {
-            throw new RuntimeException("Hero power already used this turn");
-        }
-
-        // Mark as used and apply power effects
-        playerState.setHasUsedHeroPower(true);
-
-        // Apply specific hero power effects
-        switch (powerId) {
-            case "p1_fireblast":
-            case "p2_fireblast":
-                // Damage effect - handled by targeting system
-                break;
-            case "p1_divine_healing":
-            case "p2_divine_healing":
-                // Heal effect - handled by targeting system
-                break;
-            case "p1_armor":
-            case "p2_armor":
-                playerState.setArmor(playerState.getArmor() + 3);
-                break;
-            case "p1_draw":
-            case "p2_draw":
-                // Draw 2 cards
-                for (int i = 0; i < 2; i++) {
-                    if (!playerState.getDeck().isEmpty()) {
-                        Card drawnCard = playerState.getDeck().remove(0);
-                        playerState.getHand().add(drawnCard);
-                    }
-                }
-                break;
-            case "p1_charge":
-            case "p2_charge":
-                // Grant charge to all melee units this turn
-                for (Card card : playerState.getMeleeField()) {
-                    card.setCanAttack(true);
-                }
-                break;
-            case "p1_buff_all":
-            case "p2_buff_all":
-                // +2/+2 to all units
-                for (Card card : playerState.getMeleeField()) {
-                    card.setAttack(card.getAttack() + 2);
-                    card.setDefense(card.getDefense() + 2);
-                }
-                for (Card card : playerState.getRangedField()) {
-                    card.setAttack(card.getAttack() + 2);
-                    card.setDefense(card.getDefense() + 2);
-                }
-                break;
-            case "p1_damage_all":
-            case "p2_damage_all":
-                // Damage all enemy units
-                PlayerState opponentState = (playerState == game.getPlayer1State()) ?
-                    game.getPlayer2State() : game.getPlayer1State();
-                for (Card card : opponentState.getMeleeField()) {
-                    int newDefense = Math.max(0, card.getDefense() - 2);
-                    card.setDefense(newDefense);
-                    if (newDefense <= 0) {
-                        opponentState.getMeleeField().remove(card);
-                    }
-                }
-                for (Card card : opponentState.getRangedField()) {
-                    int newDefense = Math.max(0, card.getDefense() - 2);
-                    card.setDefense(newDefense);
-                    if (newDefense <= 0) {
-                        opponentState.getRangedField().remove(card);
-                    }
-                }
-                break;
-            case "p1_mana_boost":
-            case "p2_mana_boost":
-                playerState.setMana(playerState.getMana() + 2);
-                break;
-            case "p1_resurrect":
-            case "p2_resurrect":
-                // Draw from graveyard (deck represents graveyard in this simplified implementation)
-                if (!playerState.getDeck().isEmpty()) {
-                    Card resurrectedCard = playerState.getDeck().remove(0);
-                    playerState.getHand().add(resurrectedCard);
-                }
-                break;
-            default:
-                // Unknown power - no effect
-                break;
-        }
-
-        game = gameRepository.save(game);
-        return convertToDTO(game);
-    }
-
-    public GameDTO attack(Long gameId, String attackerId, String targetId, Boolean targetIsHero, String playerKey) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        // Determine which player is attacking
-        PlayerState attackerState;
-        PlayerState defenderState;
-        if (game.getPlayer1() != null && game.getPlayer1().getId().toString().equals(playerKey)) {
-            attackerState = game.getPlayer1State();
-            defenderState = game.getPlayer2State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER1)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else if (game.getPlayer2() != null && game.getPlayer2().getId().toString().equals(playerKey)) {
-            attackerState = game.getPlayer2State();
-            defenderState = game.getPlayer1State();
-            if (!game.getTurn().equals(Game.Turn.PLAYER2)) {
-                throw new RuntimeException("Not your turn");
-            }
-        } else {
-            throw new RuntimeException("Player not found in game");
-        }
-
-        // Find attacker card
-        Card attacker = findCardInField(attackerState, attackerId);
-        if (attacker == null) {
-            throw new RuntimeException("Attacker card not found in your field");
-        }
-
-        // Check if attacker can attack
-        if (!Boolean.TRUE.equals(attacker.getCanAttack())) {
-            throw new RuntimeException("This card cannot attack this turn");
-        }
-
-        if (targetIsHero) {
-            // Attack hero
-            int damage = attacker.getAttack();
-            defenderState.setHp(defenderState.getHp() - damage);
-
-            // Check for game over
-            if (defenderState.getHp() <= 0) {
-                game.setGameOver(true);
-                game.setWinner(game.getPlayer1().getId().toString().equals(playerKey) ? "player1" : "player2");
-            }
-        } else {
-            // Attack card
-            Card target = findCardInField(defenderState, targetId);
-            if (target == null) {
-                throw new RuntimeException("Target card not found");
-            }
-
-            // Calculate damage - if attack >= defense, target dies
-            if (attacker.getAttack() >= target.getDefense()) {
-                defenderState.getMeleeField().remove(target);
-                defenderState.getRangedField().remove(target);
-            } else {
-                // Counterattack if target is melee (assuming melee can counterattack)
-                if (target.getLane() == Card.Lane.MELEE && attacker.getLane() == Card.Lane.MELEE) {
-                    if (target.getAttack() >= attacker.getDefense()) {
-                        attackerState.getMeleeField().remove(attacker);
-                        attackerState.getRangedField().remove(attacker);
-                    }
-                }
-            }
-        }
-
-        // Attacker cannot attack again this turn
-        attacker.setCanAttack(false);
-
-        // Save and return
-        game = gameRepository.save(game);
-        return convertToDTO(game);
-    }
-
-    private Card findCardInField(PlayerState playerState, String cardId) {
-        // Search in melee field
-        for (Card card : playerState.getMeleeField()) {
-            if (card.getUniqueId().equals(cardId)) {
-                return card;
-            }
-        }
-        // Search in ranged field
-        for (Card card : playerState.getRangedField()) {
-            if (card.getUniqueId().equals(cardId)) {
-                return card;
-            }
-        }
-        return null;
-    }
-
-    public GameDTO selectPassiveSkills(Long gameId, String playerKey, List<String> passiveSkills) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
-
-        PlayerState playerState;
-        if ("player1".equals(playerKey)) {
-            playerState = game.getPlayer1State();
-        } else if ("player2".equals(playerKey)) {
-            playerState = game.getPlayer2State();
-        } else {
-            throw new RuntimeException("Invalid player key");
-        }
-
-        if (playerState == null) {
-            throw new RuntimeException("Player state not found");
-        }
-
-        // Set passive skills
-        playerState.setPassiveSkills(passiveSkills);
-
-        // Check if both players have completed passive skills setup
-        if (hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.PASSIVE_SKILLS) &&
-            hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.PASSIVE_SKILLS)) {
+        if (bothCompleted(game, Game.GamePhase.PASSIVE_SKILLS))
             game.setGamePhase(Game.GamePhase.SETUP);
-        }
 
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
     }
 
-    public GameDTO selectDeck(Long gameId, String playerKey, List<String> deckCards) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
+    public GameDTO selectDeck(Long gameId, String playerKey,
+                              List<String> cardIds, Long viewerId) {
+        Game game = findGame(gameId);
+        PlayerState ps = resolveState(game, playerKey);
 
-        PlayerState playerState;
-        if ("player1".equals(playerKey)) {
-            playerState = game.getPlayer1State();
-        } else if ("player2".equals(playerKey)) {
-            playerState = game.getPlayer2State();
-        } else {
-            throw new RuntimeException("Invalid player key");
-        }
+        if (cardIds == null || cardIds.size() < 15)
+            throw new IllegalArgumentException("Deck must have at least 15 cards");
 
-        if (playerState == null) {
-            throw new RuntimeException("Player state not found");
-        }
+        for (String cid : cardIds)
+            if (!catalog.exists(cid)) throw new IllegalArgumentException("Unknown card: " + cid);
 
-        // Clear existing deck
-        playerState.getDeck().clear();
+        ps.getDeck().clear();
+        int turn = game.getTurnCount();
+        for (String cid : cardIds)
+            ps.getDeck().add(catalog.buildCard(cid, turn));
 
-        // Create cards from deckCards list
-        // Note: This is a simplified implementation - in a real game,
-        // you'd fetch card data from a database based on card IDs
-        for (String cardId : deckCards) {
-            Card card = new Card();
-            card.setCardId(cardId);
-            card.setUniqueId(cardId + "_" + System.currentTimeMillis() + "_" + Math.random());
-            card.setName("Card " + cardId); // Placeholder
-            card.setMana(1); // Placeholder
-            card.setAttack(1); // Placeholder
-            card.setDefense(1); // Placeholder
-            card.setUnitType(Card.UnitType.WARRIOR); // Placeholder
-            card.setCanAttack(false);
-            card.setImmuneFirstTurn(false);
-            card.setTurnPlayed(0);
-            card.setCurrentTurn(0);
-
-            playerState.getDeck().add(card);
-        }
-
-        // Check if both players have completed deck setup
-        if (hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.SETUP) &&
-            hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.SETUP)) {
+        if (bothCompleted(game, Game.GamePhase.SETUP))
             game.setGamePhase(Game.GamePhase.HERO_POWER_OPTIONS);
-        }
 
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
     }
 
-    public GameDTO selectHeroPowers(Long gameId, String playerKey, List<String> heroPowers) {
-        if (gameId == null) {
-            throw new IllegalArgumentException("Game ID cannot be null");
-        }
-        Game game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new RuntimeException("Game not found"));
+    public GameDTO selectHeroPowers(Long gameId, String playerKey,
+                                    List<String> powers, Long viewerId) {
+        Game game = findGame(gameId);
+        PlayerState ps = resolveState(game, playerKey);
 
-        PlayerState playerState;
-        if ("player1".equals(playerKey)) {
-            playerState = game.getPlayer1State();
-        } else if ("player2".equals(playerKey)) {
-            playerState = game.getPlayer2State();
-        } else {
-            throw new RuntimeException("Invalid player key");
-        }
+        if (powers == null || powers.size() < 2)
+            throw new IllegalArgumentException("Select at least 2 hero powers");
 
-        if (playerState == null) {
-            throw new RuntimeException("Player state not found");
-        }
+        ps.setHeroPowers(new ArrayList<>(powers.subList(0, Math.min(2, powers.size()))));
 
-        // Set hero powers
-        playerState.setHeroPowers(heroPowers);
-
-        // Check if both players have completed hero power setup
-        if (hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.HERO_POWER_OPTIONS) &&
-            hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.HERO_POWER_OPTIONS)) {
-            // Initialize the game with decks and start playing
-            initializeDecksForMultiplayer(game);
+        if (bothCompleted(game, Game.GamePhase.HERO_POWER_OPTIONS)) {
+            drawInitialHands(game);
             game.setGamePhase(Game.GamePhase.PLAYING);
         }
 
-        game = gameRepository.save(game);
-        return convertToDTO(game);
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
     }
 
-    private void initializeDecksForMultiplayer(Game game) {
-        // Initialize player1 deck
-        PlayerState p1State = game.getPlayer1State();
-        if (p1State.getDeck().isEmpty()) {
-            // Add some default cards for player1
-            for (int i = 0; i < 15; i++) {
-                Card card = new Card();
-                card.setCardId("p1_" + (i + 1));
-                card.setUniqueId("p1_" + (i + 1) + "_" + System.currentTimeMillis() + "_" + Math.random());
-                card.setName("Player1 Card " + (i + 1));
-                card.setMana(Math.min(5, i % 5 + 1));
-                card.setAttack(Math.min(5, i % 5 + 1));
-                card.setDefense(Math.min(5, i % 5 + 1));
-                card.setUnitType(Card.UnitType.WARRIOR);
-                card.setCanAttack(false);
-                card.setImmuneFirstTurn(false);
-                card.setTurnPlayed(0);
-                card.setCurrentTurn(0);
-                p1State.getDeck().add(card);
+    // ─────────────────────────────────────────────────────────────────────────
+    // IN-GAME ACTIONS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public GameDTO endTurn(Long gameId, Long viewerId) {
+        Game game = findGame(gameId);
+
+        boolean wasPlayer1Turn = game.getTurn() == Game.Turn.PLAYER1;
+        game.setTurn(wasPlayer1Turn ? Game.Turn.PLAYER2 : Game.Turn.PLAYER1);
+        if (!wasPlayer1Turn) game.setTurnCount(game.getTurnCount() + 1);
+
+        PlayerState next = wasPlayer1Turn ? game.getPlayer2State() : game.getPlayer1State();
+        int newMax = Math.min(10, next.getMaxMana() + 1);
+        next.setMaxMana(newMax);
+        next.setMana(newMax);
+        next.setHasUsedHeroPower(false);
+
+        if (!next.getDeck().isEmpty())
+            next.getHand().add(next.getDeck().remove(0));
+
+        int currentTurn = game.getTurnCount();
+        for (Card c : next.getMeleeField())  { c.setCanAttack(true); c.setCurrentTurn(currentTurn); }
+        for (Card c : next.getRangedField()) { c.setCanAttack(true); c.setCurrentTurn(currentTurn); }
+
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    public GameDTO playCard(Long gameId, String cardId, String playerKey,
+                            String targetId, Boolean targetIsHero, Long viewerId) {
+        Game game = findGame(gameId);
+        validateTurn(game, playerKey);
+
+        PlayerState ps  = resolveState(game, playerKey);
+        PlayerState opp = opposingState(game, playerKey);
+
+        Card card = ps.getHand().stream()
+                .filter(c -> c.getUniqueId().equals(cardId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Card not found in hand"));
+
+        // Apply mana-cost passive (-1 cost, min 1)
+        int effectiveMana = card.getMana();
+        if (hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2"))
+            effectiveMana = Math.max(1, effectiveMana - 1);
+
+        if (ps.getMana() < effectiveMana)
+            throw new IllegalStateException("Not enough mana");
+
+        // Lane limit check
+        List<Card> targetLane = card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
+        if (targetLane.size() >= MAX_LANE_SIZE)
+            throw new IllegalStateException("Lane is full (max " + MAX_LANE_SIZE + " cards)");
+
+        ps.setMana(ps.getMana() - effectiveMana);
+        ps.getHand().remove(card);
+
+        // Apply per-card passive boosts before placing
+        applyPassivesToCard(card, ps.getPassiveSkills());
+
+        int currentTurn = game.getTurnCount();
+        card.setTurnPlayed(currentTurn);
+        card.setCurrentTurn(currentTurn);
+        card.setCanAttack(card.hasCharge());
+        card.setImmuneFirstTurn(card.hasImmunity());
+
+        if (card.getLane() == Card.Lane.MELEE) ps.getMeleeField().add(card);
+        else                                   ps.getRangedField().add(card);
+
+        applyBattlecry(card, ps, opp, game, targetId, targetIsHero);
+        checkGameOver(game);
+
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    public GameDTO attack(Long gameId, String attackerId, String targetId,
+                          Boolean targetIsHero, String playerKey, Long viewerId) {
+        Game game = findGame(gameId);
+        validateTurn(game, playerKey);
+
+        PlayerState atk = resolveState(game, playerKey);
+        PlayerState def = opposingState(game, playerKey);
+
+        Card attacker = findInField(atk, attackerId);
+        if (attacker == null)
+            throw new IllegalArgumentException("Attacker not found in your field");
+        if (!Boolean.TRUE.equals(attacker.getCanAttack()))
+            throw new IllegalStateException("Card cannot attack this turn");
+
+        if (!Boolean.TRUE.equals(targetIsHero) && targetId != null) {
+            Card target = findInField(def, targetId);
+            if (target == null) throw new IllegalArgumentException("Target not found");
+
+            if (hasAnyTaunt(def) && !target.hasTaunt())
+                throw new IllegalStateException("Must attack a taunted unit first");
+
+            if (Boolean.TRUE.equals(target.getImmuneFirstTurn())
+                    && target.getTurnPlayed() == game.getTurnCount())
+                throw new IllegalStateException("Target is immune this turn");
+
+            resolveCardCombat(attacker, target, atk, def, game);
+        } else {
+            if (hasAnyTaunt(def))
+                throw new IllegalStateException("Must attack a taunted unit first");
+
+            int dmg       = attacker.getAttack();
+            int remaining = Math.max(0, def.getArmor() - dmg);
+            int overflow  = dmg - def.getArmor();
+            def.setArmor(remaining);
+            if (overflow > 0) def.setHp(def.getHp() - overflow);
+
+            if (attacker.hasLifesteal())
+                atk.setHp(Math.min(45, atk.getHp() + dmg)); // cap at 45 to prevent infinite overheal
+        }
+
+        attacker.setCanAttack(false);
+        checkGameOver(game);
+
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    public GameDTO useHeroPower(Long gameId, String playerKey, String powerId,
+                                String targetId, Boolean targetIsHero, Long viewerId) {
+        Game game = findGame(gameId);
+        validateTurn(game, playerKey);
+
+        PlayerState ps  = resolveState(game, playerKey);
+        PlayerState opp = opposingState(game, playerKey);
+
+        if (!ps.getHeroPowers().contains(powerId))
+            throw new IllegalArgumentException("Hero power not available");
+        if (Boolean.TRUE.equals(ps.getHasUsedHeroPower()))
+            throw new IllegalStateException("Hero power already used this turn");
+
+        applyHeroPower(powerId, ps, opp, game, targetId, targetIsHero);
+        ps.setHasUsedHeroPower(true);
+
+        checkGameOver(game);
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    public GameDTO surrender(Long gameId, String playerKey, Long viewerId) {
+        Game game = findGame(gameId);
+        game.setGameOver(true);
+        game.setWinner("player1".equals(playerKey) ? "player2" : "player1");
+        game.setStatus(Game.GameStatus.FINISHED);
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — GAME RULES
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void applyBattlecry(Card card, PlayerState own, PlayerState opp,
+                                 Game game, String targetId, Boolean targetIsHero) {
+        if (card.getEffects() == null) return;
+
+        for (String effect : card.getEffects()) {
+            switch (effect) {
+                case "BATTLECRY_DAMAGE_ALL" -> {
+                    killWeak(opp.getMeleeField(),  1, opp);
+                    killWeak(opp.getRangedField(), 1, opp);
+                }
+                case "BATTLECRY_BUFF_ALLIES" -> {
+                    buffField(own.getMeleeField(),  1, 1, card.getUniqueId());
+                    buffField(own.getRangedField(), 1, 1, card.getUniqueId());
+                }
+                case "BATTLECRY_DRAW" -> {
+                    if (!own.getDeck().isEmpty()) own.getHand().add(own.getDeck().remove(0));
+                }
+                case "BATTLECRY_HEAL_TARGET" -> {
+                    int heal = card.getHealValue() != null ? card.getHealValue() : 3;
+                    applyHeal(own, opp, game, targetId, targetIsHero, heal);
+                }
+                default -> { /* passive effects handled inline */ }
             }
         }
+    }
 
-        // Initialize player2 deck
-        PlayerState p2State = game.getPlayer2State();
-        if (p2State.getDeck().isEmpty()) {
-            // Add some default cards for player2
-            for (int i = 0; i < 15; i++) {
-                Card card = new Card();
-                card.setCardId("p2_" + (i + 1));
-                card.setUniqueId("p2_" + (i + 1) + "_" + System.currentTimeMillis() + "_" + Math.random());
-                card.setName("Player2 Card " + (i + 1));
-                card.setMana(Math.min(5, i % 5 + 1));
-                card.setAttack(Math.min(5, i % 5 + 1));
-                card.setDefense(Math.min(5, i % 5 + 1));
-                card.setUnitType(Card.UnitType.WARRIOR);
-                card.setCanAttack(false);
-                card.setImmuneFirstTurn(false);
-                card.setTurnPlayed(0);
-                card.setCurrentTurn(0);
-                p2State.getDeck().add(card);
+    private void buffField(List<Card> field, int atk, int def, String excludeId) {
+        for (Card c : field) {
+            if (!c.getUniqueId().equals(excludeId)) {
+                c.setAttack(c.getAttack() + atk);
+                c.setDefense(c.getDefense() + def);
             }
         }
-
-        // Set default hero powers
-        if (p1State.getHeroPowers().isEmpty()) {
-            p1State.getHeroPowers().add("p1_fireblast");
-            p1State.getHeroPowers().add("p1_armor");
-        }
-        if (p2State.getHeroPowers().isEmpty()) {
-            p2State.getHeroPowers().add("p2_fireblast");
-            p2State.getHeroPowers().add("p2_armor");
-        }
-
-        // Draw initial hands
-        drawInitialHand(p1State);
-        drawInitialHand(p2State);
     }
 
-    private void drawInitialHand(PlayerState playerState) {
-        // Draw 4 cards for multiplayer
-        for (int i = 0; i < 4 && !playerState.getDeck().isEmpty(); i++) {
-            Card card = playerState.getDeck().remove(0);
-            playerState.getHand().add(card);
+    private void applyHeroPower(String powerId, PlayerState ps, PlayerState opp,
+                                 Game game, String targetId, Boolean targetIsHero) {
+        // Apply hero-power cost passive discount (validation already happened — just for reference)
+        switch (powerId) {
+            case "p1_fireblast", "p2_fireblast" ->
+                applyDamage(ps, opp, game, targetId, targetIsHero, 5);
+            case "p1_divine_healing", "p2_divine_healing" ->
+                applyHeal(ps, opp, game, targetId, targetIsHero, 5);
+            case "p1_armor", "p2_armor" ->
+                ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + 4));
+            case "p1_draw", "p2_draw" -> {
+                for (int i = 0; i < 2; i++)
+                    if (!ps.getDeck().isEmpty()) ps.getHand().add(ps.getDeck().remove(0));
+            }
+            case "p1_charge", "p2_charge" ->
+                ps.getMeleeField().forEach(c -> c.setCanAttack(true));
+            case "p1_damage_all", "p2_damage_all" -> {
+                killWeak(opp.getMeleeField(),  2, opp);
+                killWeak(opp.getRangedField(), 2, opp);
+            }
+            case "p1_mana_boost", "p2_mana_boost" ->
+                ps.setMana(ps.getMana() + 2);
+            case "p1_resurrect", "p2_resurrect" -> {
+                if (!ps.getGraveyard().isEmpty()) {
+                    // Deterministic: take most recently dead card (last in graveyard)
+                    Card revived = ps.getGraveyard().remove(ps.getGraveyard().size() - 1);
+                    revived.setCanAttack(false);
+                    revived.setImmuneFirstTurn(false);
+                    revived.setTurnPlayed(-1);
+                    ps.getHand().add(revived);
+                }
+            }
         }
     }
 
-    private PlayerState createInitialPlayerState() {
-        PlayerState state = new PlayerState();
-        state.setHp(30);
-        state.setMana(1);
-        state.setMaxMana(1);
-        state.setArmor(0);
-        state.setHasUsedHeroPower(false);
+    private void resolveCardCombat(Card attacker, Card target,
+                                    PlayerState atkState, PlayerState defState, Game game) {
+        int atkDmg = attacker.getAttack();
+        int defDmg = target.getAttack();
 
-        state.setHand(new ArrayList<>());
-        state.setDeck(new ArrayList<>());
-        state.setMeleeField(new ArrayList<>());
-        state.setRangedField(new ArrayList<>());
+        boolean targetDies   = atkDmg >= target.getDefense();
+        boolean attackerDies = false;
 
-        state.setHeroPowers(new ArrayList<>());
-        state.setPassiveSkills(new ArrayList<>());
+        // Counter-attack only melee vs melee
+        if (target.getLane() == Card.Lane.MELEE && attacker.getLane() == Card.Lane.MELEE)
+            attackerDies = defDmg >= attacker.getDefense();
 
-        return state;
+        if (attacker.hasLifesteal())
+            atkState.setHp(Math.min(45, atkState.getHp() + atkDmg));
+
+        if (targetDies) {
+            removeFromField(defState, target);
+            defState.getGraveyard().add(target);
+            triggerDeathrattle(target, atkState, defState, game);
+        } else {
+            target.setDefense(target.getDefense() - atkDmg);
+        }
+
+        if (attackerDies) {
+            removeFromField(atkState, attacker);
+            atkState.getGraveyard().add(attacker);
+            triggerDeathrattle(attacker, defState, atkState, game);
+        } else if (!targetDies) {
+            attacker.setDefense(attacker.getDefense() - defDmg);
+        }
     }
 
-    private GameDTO convertToDTO(Game game) {
+    /**
+     * Deterministic deathrattle: deals 2 damage to the enemy unit with the lowest
+     * current defense. Ties broken by order in field (melee first, then ranged).
+     * No randomness — same board state always produces the same target.
+     */
+    private void triggerDeathrattle(Card card, PlayerState own, PlayerState opp, Game game) {
+        if (card.getEffects() == null || !card.getEffects().contains("DEATHRATTLE_DAMAGE")) return;
+
+        List<Card> allTargets = new ArrayList<>();
+        allTargets.addAll(opp.getMeleeField());
+        allTargets.addAll(opp.getRangedField());
+
+        if (allTargets.isEmpty()) return;
+
+        // Deterministic: target with lowest defense, tie broken by list order
+        Card rndTarget = allTargets.stream()
+                .min(Comparator.comparingInt(Card::getDefense))
+                .orElse(allTargets.get(0));
+
+        if (2 >= rndTarget.getDefense()) {
+            removeFromField(opp, rndTarget);
+            opp.getGraveyard().add(rndTarget);
+            // Chain deathrattle of killed unit
+            triggerDeathrattle(rndTarget, opp, own, game);
+        } else {
+            rndTarget.setDefense(rndTarget.getDefense() - 2);
+        }
+    }
+
+    private void applyDamage(PlayerState own, PlayerState opp, Game game,
+                              String targetId, Boolean targetIsHero, int amount) {
+        if (Boolean.TRUE.equals(targetIsHero)) {
+            int remaining = Math.max(0, opp.getArmor() - amount);
+            int overflow  = amount - opp.getArmor();
+            opp.setArmor(remaining);
+            if (overflow > 0) opp.setHp(opp.getHp() - overflow);
+        } else if (targetId != null) {
+            Card target = findInField(opp, targetId);
+            if (target == null) throw new IllegalArgumentException("Target not found");
+            if (amount >= target.getDefense()) {
+                removeFromField(opp, target);
+                opp.getGraveyard().add(target);
+                triggerDeathrattle(target, opp, own, game);
+            } else {
+                target.setDefense(target.getDefense() - amount);
+            }
+        }
+    }
+
+    private void applyHeal(PlayerState own, PlayerState opp, Game game,
+                            String targetId, Boolean targetIsHero, int amount) {
+        if (Boolean.TRUE.equals(targetIsHero)) {
+            // Overheal allowed — no cap (design decision)
+            own.setHp(own.getHp() + amount);
+        } else if (targetId != null) {
+            Card found = findInField(own, targetId);
+            if (found == null) found = findInField(opp, targetId);
+            if (found == null) throw new IllegalArgumentException("Target not found");
+            final Card target = found;
+            // Heal up to base max defense from catalog; overheal on own units OK
+            catalog.find(target.getCardId()).ifPresentOrElse(
+                def -> target.setDefense(target.getDefense() + amount), // allow overheal
+                () -> target.setDefense(target.getDefense() + amount));
+        }
+    }
+
+    private void killWeak(List<Card> field, int dmg, PlayerState owner) {
+        List<Card> dying = field.stream()
+                .filter(c -> c.getDefense() <= dmg)
+                .collect(Collectors.toList());
+        field.removeAll(dying);
+        owner.getGraveyard().addAll(dying);
+        for (Card c : field) if (!dying.contains(c)) c.setDefense(c.getDefense() - dmg);
+    }
+
+    private boolean hasAnyTaunt(PlayerState ps) {
+        return ps.getMeleeField().stream().anyMatch(Card::hasTaunt)
+            || ps.getRangedField().stream().anyMatch(Card::hasTaunt);
+    }
+
+    private void validateTurn(Game game, String playerKey) {
+        String currentKey = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
+        if (!playerKey.equals(currentKey)) throw new IllegalStateException("Not your turn");
+    }
+
+    private void checkGameOver(Game game) {
+        if (game.getPlayer1State().getHp() <= 0) {
+            game.setGameOver(true);
+            game.setWinner("player2");
+            game.setStatus(Game.GameStatus.FINISHED);
+        } else if (game.getPlayer2State().getHp() <= 0) {
+            game.setGameOver(true);
+            game.setWinner("player1");
+            game.setStatus(Game.GameStatus.FINISHED);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — PASSIVE SKILLS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Returns true if the PlayerState has any of the given passive skill IDs.
+     * Covers both P1 and P2 variants (which share the same suffix pattern).
+     */
+    private boolean hasPassive(PlayerState ps, String... passiveIds) {
+        if (ps.getPassiveSkills() == null) return false;
+        for (String passiveId : passiveIds)
+            if (ps.getPassiveSkills().contains(passiveId)) return true;
+        return false;
+    }
+
+    /**
+     * Apply "on-play" passive buffs to a card the moment it enters the field.
+     * Per-card effects: attack boost, defense boost, ranged attack bonus,
+     * melee charge, and cost reduction are handled here.
+     */
+    private void applyPassivesToCard(Card card, List<String> passiveSkills) {
+        if (passiveSkills == null) return;
+        for (String id : passiveSkills) {
+            switch (id) {
+                case "passive_hp_boost", "passive_hp_boost_p2" ->
+                    card.setDefense(card.getDefense() + 3);
+                case "passive_atk_boost", "passive_atk_boost_p2" ->
+                    card.setAttack(card.getAttack() + 3);
+                case "passive_ranged_damage", "passive_ranged_damage_p2" -> {
+                    if (card.getLane() == Card.Lane.RANGED)
+                        card.setAttack(card.getAttack() + 4);
+                }
+                case "passive_charge_melee", "passive_charge_melee_p2" -> {
+                    if (card.getLane() == Card.Lane.MELEE
+                            && !card.getEffects().contains("CHARGE")) {
+                        card.getEffects().add("CHARGE");
+                        card.setCanAttack(true); // already on field, grant immediately
+                    }
+                }
+                // manaCost passive is applied before placement (in playCard)
+                default -> { /* other passives are starting-state only */ }
+            }
+        }
+    }
+
+    /**
+     * Apply passives that affect the starting state of a player (called once
+     * when both players have finished hero-power selection and the game begins).
+     */
+    private void applyStartingPassives(PlayerState ps) {
+        if (ps.getPassiveSkills() == null) return;
+        for (String id : ps.getPassiveSkills()) {
+            switch (id) {
+                case "passive_hp_hero", "passive_hp_hero_p2" ->
+                    ps.setHp(ps.getHp() + 15);
+                case "passive_armor_start", "passive_armor_start_p2" ->
+                    ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + 15));
+                case "passive_mana_regen", "passive_mana_regen_p2" -> {
+                    ps.setMaxMana(Math.min(10, ps.getMaxMana() + 1));
+                    ps.setMana(ps.getMaxMana());
+                }
+                default -> { /* per-card passives applied at play time */ }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — SETUP
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private boolean bothCompleted(Game game, Game.GamePhase phase) {
+        return switch (phase) {
+            case PASSIVE_SKILLS     -> skillsDone(game.getPlayer1State()) && skillsDone(game.getPlayer2State());
+            case SETUP              -> deckDone(game.getPlayer1State())   && deckDone(game.getPlayer2State());
+            case HERO_POWER_OPTIONS -> powersDone(game.getPlayer1State()) && powersDone(game.getPlayer2State());
+            default -> false;
+        };
+    }
+
+    private boolean skillsDone(PlayerState ps) { return ps != null && ps.getPassiveSkills() != null && ps.getPassiveSkills().size() >= 3; }
+    private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= 15; }
+    private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= 2; }
+
+    private void drawInitialHands(Game game) {
+        // Apply starting passives first (HP, armor, mana)
+        applyStartingPassives(game.getPlayer1State());
+        applyStartingPassives(game.getPlayer2State());
+
+        // Base hand sizes: P1=4, P2=4; Sabedoria Antiga/Conhecimento Profano grants +3 extra
+        int p1Hand = 4 + (hasPassive(game.getPlayer1State(), "passive_card_draw", "passive_card_draw_p2") ? 3 : 0);
+        int p2Hand = 4 + (hasPassive(game.getPlayer2State(), "passive_card_draw", "passive_card_draw_p2") ? 3 : 0);
+
+        for (int i = 0; i < p1Hand && !game.getPlayer1State().getDeck().isEmpty(); i++)
+            game.getPlayer1State().getHand().add(game.getPlayer1State().getDeck().remove(0));
+
+        for (int i = 0; i < p2Hand && !game.getPlayer2State().getDeck().isEmpty(); i++)
+            game.getPlayer2State().getHand().add(game.getPlayer2State().getDeck().remove(0));
+
+        // P2 gets one extra card as compensation for going second (always)
+        if (!game.getPlayer2State().getDeck().isEmpty())
+            game.getPlayer2State().getHand().add(game.getPlayer2State().getDeck().remove(0));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — NOTIFICATIONS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** Push the updated game state to both participating players via WebSocket. */
+    private void notifyGameUpdate(Game game) {
+        if (game.getPlayer1() != null) {
+            GameDTO p1View = convertToDTO(game, game.getPlayer1().getId());
+            notificationService.notifyUser(game.getPlayer1().getUsername(),
+                    "GAME_STATE_UPDATE", p1View);
+        }
+        if (game.getPlayer2() != null) {
+            GameDTO p2View = convertToDTO(game, game.getPlayer2().getId());
+            notificationService.notifyUser(game.getPlayer2().getUsername(),
+                    "GAME_STATE_UPDATE", p2View);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — ENTITIES
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private Game findGame(Long id) {
+        return gameRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Game not found: " + id));
+    }
+
+    private User findUser(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+    }
+
+    private PlayerState resolveState(Game game, String playerKey) {
+        return switch (playerKey) {
+            case "player1" -> game.getPlayer1State();
+            case "player2" -> game.getPlayer2State();
+            default -> throw new IllegalArgumentException("Invalid playerKey: " + playerKey);
+        };
+    }
+
+    private PlayerState opposingState(Game game, String playerKey) {
+        return "player1".equals(playerKey) ? game.getPlayer2State() : game.getPlayer1State();
+    }
+
+    private Card findInField(PlayerState ps, String uniqueId) {
+        for (Card c : ps.getMeleeField())  if (c.getUniqueId().equals(uniqueId)) return c;
+        for (Card c : ps.getRangedField()) if (c.getUniqueId().equals(uniqueId)) return c;
+        return null;
+    }
+
+    private void removeFromField(PlayerState ps, Card card) {
+        ps.getMeleeField().remove(card);
+        ps.getRangedField().remove(card);
+    }
+
+    private PlayerState emptyPlayerState() {
+        PlayerState ps = new PlayerState();
+        ps.setHp(30);
+        ps.setMana(1);
+        ps.setMaxMana(1);
+        ps.setArmor(0);
+        ps.setHasUsedHeroPower(false);
+        ps.setHand(new ArrayList<>());
+        ps.setDeck(new ArrayList<>());
+        ps.setMeleeField(new ArrayList<>());
+        ps.setRangedField(new ArrayList<>());
+        ps.setGraveyard(new ArrayList<>());
+        ps.setHeroPowers(new ArrayList<>());
+        ps.setPassiveSkills(new ArrayList<>());
+        return ps;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // DTO CONVERSION
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private GameDTO convertToDTO(Game game, Long viewerId) {
         GameDTO dto = new GameDTO();
         dto.setId(game.getId());
         dto.setGamePhase(game.getGamePhase());
@@ -698,89 +774,75 @@ public class GameService {
             dto.setInvitedUsername(game.getInvitedUser().getUsername());
         }
 
-        if (game.getPlayer1State() != null) {
-            dto.setPlayer1State(convertPlayerStateToDTO(game.getPlayer1State()));
-        }
-        if (game.getPlayer2State() != null) {
-            dto.setPlayer2State(convertPlayerStateToDTO(game.getPlayer2State()));
-        }
+        boolean viewerIsP1 = viewerId != null && game.getPlayer1() != null
+                && viewerId.equals(game.getPlayer1().getId());
+        boolean viewerIsP2 = viewerId != null && game.getPlayer2() != null
+                && viewerId.equals(game.getPlayer2().getId());
 
-        // Set completion status for setup phases
-        if (game.getPlayer1State() != null) {
-            dto.setPlayer1PassiveSkillsComplete(hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.PASSIVE_SKILLS));
-            dto.setPlayer1DeckComplete(hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.SETUP));
-            dto.setPlayer1HeroPowersComplete(hasPlayerCompletedSetup(game.getPlayer1State(), Game.GamePhase.HERO_POWER_OPTIONS));
-        }
-        if (game.getPlayer2State() != null) {
-            dto.setPlayer2PassiveSkillsComplete(hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.PASSIVE_SKILLS));
-            dto.setPlayer2DeckComplete(hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.SETUP));
-            dto.setPlayer2HeroPowersComplete(hasPlayerCompletedSetup(game.getPlayer2State(), Game.GamePhase.HERO_POWER_OPTIONS));
-        }
+        if (game.getPlayer1State() != null)
+            dto.setPlayer1State(toPlayerStateDTO(game.getPlayer1State(), viewerIsP1 || viewerId == null));
+        if (game.getPlayer2State() != null)
+            dto.setPlayer2State(toPlayerStateDTO(game.getPlayer2State(), viewerIsP2 || viewerId == null));
+
+        dto.setPlayer1PassiveSkillsComplete(skillsDone(game.getPlayer1State()));
+        dto.setPlayer2PassiveSkillsComplete(skillsDone(game.getPlayer2State()));
+        dto.setPlayer1DeckComplete(deckDone(game.getPlayer1State()));
+        dto.setPlayer2DeckComplete(deckDone(game.getPlayer2State()));
+        dto.setPlayer1HeroPowersComplete(powersDone(game.getPlayer1State()));
+        dto.setPlayer2HeroPowersComplete(powersDone(game.getPlayer2State()));
 
         return dto;
     }
 
-    private PlayerStateDTO convertPlayerStateToDTO(PlayerState state) {
+    private PlayerStateDTO toPlayerStateDTO(PlayerState ps, boolean includePrivate) {
         PlayerStateDTO dto = new PlayerStateDTO();
-        dto.setId(state.getId());
-        dto.setHp(state.getHp());
-        dto.setMana(state.getMana());
-        dto.setMaxMana(state.getMaxMana());
-        dto.setArmor(state.getArmor());
-        dto.setHasUsedHeroPower(state.getHasUsedHeroPower());
+        dto.setId(ps.getId());
+        dto.setHp(ps.getHp());
+        dto.setMana(ps.getMana());
+        dto.setMaxMana(ps.getMaxMana());
+        dto.setArmor(ps.getArmor());
+        dto.setHasUsedHeroPower(ps.getHasUsedHeroPower());
+        dto.setHeroPowers(ps.getHeroPowers());
+        dto.setPassiveSkills(ps.getPassiveSkills());
+        dto.setMeleeField(toCardDTOs(ps.getMeleeField()));
+        dto.setRangedField(toCardDTOs(ps.getRangedField()));
+        dto.setGraveyardSize(ps.getGraveyard() != null ? ps.getGraveyard().size() : 0);
 
-        dto.setHand(state.getHand().stream()
-                .map(this::convertCardToDTO)
-                .collect(Collectors.toList()));
-        dto.setDeck(state.getDeck().stream()
-                .map(this::convertCardToDTO)
-                .collect(Collectors.toList()));
-        dto.setMeleeField(state.getMeleeField().stream()
-                .map(this::convertCardToDTO)
-                .collect(Collectors.toList()));
-        dto.setRangedField(state.getRangedField().stream()
-                .map(this::convertCardToDTO)
-                .collect(Collectors.toList()));
-
-        dto.setHeroPowers(state.getHeroPowers());
-        dto.setPassiveSkills(state.getPassiveSkills());
-
-        return dto;
-    }
-
-    private CardDTO convertCardToDTO(Card card) {
-        CardDTO dto = new CardDTO();
-        dto.setId(card.getId());
-        dto.setCardId(card.getCardId());
-        dto.setName(card.getName());
-        dto.setMana(card.getMana());
-        dto.setAttack(card.getAttack());
-        dto.setDefense(card.getDefense());
-        dto.setHealValue(card.getHealValue());
-        dto.setImage(card.getImage());
-        dto.setRarity(card.getRarity());
-        dto.setUnitType(card.getUnitType().toString());
-        dto.setEffects(card.getEffects());
-        dto.setUniqueId(card.getUniqueId());
-        dto.setCanAttack(card.getCanAttack());
-        dto.setImmuneFirstTurn(card.getImmuneFirstTurn());
-        dto.setTurnPlayed(card.getTurnPlayed());
-        dto.setCurrentTurn(card.getCurrentTurn());
-        return dto;
-    }
-
-    private boolean hasPlayerCompletedSetup(PlayerState playerState, Game.GamePhase phase) {
-        if (playerState == null) return false;
-
-        switch (phase) {
-            case PASSIVE_SKILLS:
-                return playerState.getPassiveSkills() != null && playerState.getPassiveSkills().size() >= 3;
-            case SETUP:
-                return playerState.getDeck() != null && playerState.getDeck().size() >= 15;
-            case HERO_POWER_OPTIONS:
-                return playerState.getHeroPowers() != null && playerState.getHeroPowers().size() >= 2;
-            default:
-                return false;
+        if (includePrivate) {
+            dto.setHand(toCardDTOs(ps.getHand()));
+            dto.setDeckSize(ps.getDeck().size());
+            dto.setDeck(List.of());
+        } else {
+            dto.setHand(List.of());
+            dto.setHandSize(ps.getHand().size());
+            dto.setDeckSize(ps.getDeck().size());
+            dto.setDeck(List.of());
         }
+        return dto;
+    }
+
+    private List<CardDTO> toCardDTOs(List<Card> cards) {
+        return cards.stream().map(this::toCardDTO).collect(Collectors.toList());
+    }
+
+    private CardDTO toCardDTO(Card c) {
+        CardDTO dto = new CardDTO();
+        dto.setId(c.getId());
+        dto.setCardId(c.getCardId());
+        dto.setName(c.getName());
+        dto.setMana(c.getMana());
+        dto.setAttack(c.getAttack());
+        dto.setDefense(c.getDefense());
+        dto.setHealValue(c.getHealValue());
+        dto.setImage(c.getImage());
+        dto.setRarity(c.getRarity());
+        dto.setUnitType(c.getUnitType().toString());
+        dto.setEffects(c.getEffects());
+        dto.setUniqueId(c.getUniqueId());
+        dto.setCanAttack(c.getCanAttack());
+        dto.setImmuneFirstTurn(c.getImmuneFirstTurn());
+        dto.setTurnPlayed(c.getTurnPlayed());
+        dto.setCurrentTurn(c.getCurrentTurn());
+        return dto;
     }
 }

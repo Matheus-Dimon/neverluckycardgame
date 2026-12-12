@@ -8,12 +8,14 @@ import java.util.List;
 @Data
 @Table(name = "cards")
 public class Card {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
-    private String cardId; // e.g., "p1_001"
+    // Template ID (e.g. "p1_001") — NOT unique; multiple copies of the same
+    // card can exist in different decks / hands simultaneously.
+    private String cardId;
 
     private String name;
     private Integer mana;
@@ -31,26 +33,25 @@ public class Card {
     @Column(name = "effect_id")
     private List<String> effects;
 
-    // Game state properties
-    private String uniqueId; // For tracking in game (e.g., "p1_001_123456_789")
+    // Per-game-instance state
+    private String uniqueId;      // Unique within a game session
     private Boolean canAttack;
     private Boolean immuneFirstTurn;
     private Integer turnPlayed;
     private Integer currentTurn;
 
-    public enum UnitType {
-        WARRIOR, ARCHER, CLERIC
-    }
+    public enum UnitType { WARRIOR, ARCHER, CLERIC }
+    public enum Lane     { MELEE, RANGED }
 
-    public enum Lane {
-        MELEE, RANGED
-    }
-
-    // Helper method to get lane from unit type
     public Lane getLane() {
         return switch (unitType) {
             case WARRIOR -> Lane.MELEE;
             case ARCHER, CLERIC -> Lane.RANGED;
         };
     }
+
+    public boolean hasTaunt()     { return effects != null && effects.contains("TAUNT"); }
+    public boolean hasCharge()    { return effects != null && effects.contains("CHARGE"); }
+    public boolean hasLifesteal() { return effects != null && effects.contains("LIFESTEAL"); }
+    public boolean hasImmunity()  { return effects != null && effects.contains("SHIELD_FIRST_TURN"); }
 }

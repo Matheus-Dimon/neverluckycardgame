@@ -15,36 +15,28 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    @Value("${JWT_SECRET:}")
+    @Value("${app.jwt.secret:}")
     private String jwtSecret;
 
     private Key secretKey;
 
-    private static final long JWT_EXPIRATION = 1000 * 60 * 60 * 24; // 24h
+    private static final long JWT_EXPIRATION = 1000L * 60 * 60 * 24; // 24h
 
     @PostConstruct
     public void init() {
-        // Provide fallback default value if JWT_SECRET is not set
         if (jwtSecret == null || jwtSecret.isBlank()) {
-            jwtSecret = "default-jwt-secret-key-for-development-only-1234567890123456789012345678901234567890";
-            System.out.println("WARNING: JWT_SECRET not set, using fallback default value. This should only be used for development!");
-        }
-
-        // JJWT exige no mínimo 32 caracteres para HS256
-        if (jwtSecret.length() < 32) {
             throw new IllegalStateException(
-                "JWT_SECRET must be at least 32 characters long"
+                "JWT_SECRET environment variable is required but not set. " +
+                "Generate a strong secret (e.g. openssl rand -base64 64) and set it in your environment."
             );
         }
-
-        this.secretKey = Keys.hmacShaKeyFor(
-                jwtSecret.getBytes(StandardCharsets.UTF_8)
-        );
+        if (jwtSecret.length() < 32) {
+            throw new IllegalStateException(
+                "JWT_SECRET must be at least 32 characters long."
+            );
+        }
+        this.secretKey = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
-
-    /* ========================
-       TOKEN GENERATION
-       ======================== */
 
     public String generateToken(String username) {
         return Jwts.builder()
@@ -55,10 +47,6 @@ public class JwtUtil {
                 .compact();
     }
 
-    /* ========================
-       TOKEN EXTRACTION
-       ======================== */
-
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -68,23 +56,16 @@ public class JwtUtil {
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
+        return claimsResolver.apply(extractAllClaims(token));
     }
 
     private Claims extractAllClaims(String token) {
-        token = cleanToken(token);
-
         return Jwts.parserBuilder()
                 .setSigningKey(secretKey)
                 .build()
-                .parseClaimsJws(token)
+                .parseClaimsJws(stripBearer(token))
                 .getBody();
     }
-
-    /* ========================
-       TOKEN VALIDATION
-       ======================== */
 
     public boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
@@ -92,27 +73,14 @@ public class JwtUtil {
 
     public boolean validateToken(String token, String username) {
         try {
-            final String extractedUsername = extractUsername(token);
-            return extractedUsername.equals(username) && !isTokenExpired(token);
+            return extractUsername(token).equals(username) && !isTokenExpired(token);
         } catch (Exception e) {
-            // Qualquer erro invalida o token (sem crashar o app)
             return false;
         }
     }
 
-    /* ========================
-       HELPERS
-       ======================== */
-
-    private String cleanToken(String token) {
-        if (token == null) {
-            throw new IllegalArgumentException("Token cannot be null");
-        }
-
-        if (token.startsWith("Bearer ")) {
-            return token.substring(7);
-        }
-
-        return token;
+    private String stripBearer(String token) {
+        if (token == null) throw new IllegalArgumentException("Token cannot be null");
+        return token.startsWith("Bearer ") ? token.substring(7) : token;
     }
 }

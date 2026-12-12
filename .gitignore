@@ -1,9 +1,25 @@
-HELP.md
+# ============================================================
+# Java / Spring Boot
+# ============================================================
 target/
 backend/target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+### Maven ###
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+
+# Maven binary bundled in repo — should be removed from history
+maven/
+
+# ============================================================
+# IDEs
+# ============================================================
 
 ### STS ###
 .apt_generated
@@ -15,7 +31,7 @@ backend/target/
 .sts4-cache
 
 ### IntelliJ IDEA ###
-.idea
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -23,7 +39,6 @@ backend/target/
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
-/dist/
 /nbdist/
 /.nb-gradle/
 build/
@@ -33,9 +48,33 @@ build/
 ### VS Code ###
 .vscode/
 
-# Ignore node_modules folders
+# ============================================================
+# Node / Frontend
+# ============================================================
 **/node_modules/
+frontend/dist/
+frontend/.vite/
+.npm/
+*.tsbuildinfo
 
-# Env files
+# ============================================================
+# Secrets & environment
+# ============================================================
 .env
 .env.*
+!.env.example
+
+# ============================================================
+# Misc
+# ============================================================
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+
+# Test / scratch files committed by mistake
+test-cors-fix.html
+CORS_FIX_SUMMARY.md
+DEPLOYMENT.md
+deploy-backend.sh

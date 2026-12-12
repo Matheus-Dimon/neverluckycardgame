@@ -32,7 +32,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         return
             HttpMethod.OPTIONS.matches(request.getMethod()) ||
             path.equals("/") ||
-            path.startsWith("/api/auth");
+            path.equals("/api/auth/login") ||
+            path.equals("/api/auth/register") ||
+            path.equals("/api/auth/logout") ||
+            path.startsWith("/ws"); // WebSocket upgrade; auth handled by WebSocketAuthInterceptor
     }
 
     @Override
