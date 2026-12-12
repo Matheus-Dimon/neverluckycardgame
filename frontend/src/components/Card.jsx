@@ -23,6 +23,8 @@ export default function Card({ card, isField = false, onClick, className = '', s
   const defense = card.defense || 0
   const heal = card.healValue || card.currentHeal || 0
   const sizeClass = isField ? 'card-field' : 'card-hand'
+  const factionClass = card.id?.startsWith('p1_') ? 'faction-luz' : 'faction-trevas'
+  const rarityClass = `rarity-${(card.rarity || 'common').toLowerCase()}`
 
   const getEffectIcons = () => {
     if (!card.effects || card.effects.length === 0) return null
@@ -117,7 +119,7 @@ export default function Card({ card, isField = false, onClick, className = '', s
       ref={cardRef}
       data-card-id={card.id}
       onClick={() => onClick && onClick(card)}
-      className={`card ${sizeClass} ${className} ${selected ? 'selected' : ''} ${isTargetable ? 'target-highlight' : ''} ${isField && card.canAttack ? 'unit-attackable' : ''} ${isField && !card.canAttack ? 'unit-unattackable' : ''} ${playable ? 'playable' : 'not-playable'} ${hasRedBorder ? 'card-red-border' : ''}`}
+      className={`card ${sizeClass} ${factionClass} ${rarityClass} ${className} ${selected ? 'selected' : ''} ${isTargetable ? 'target-highlight' : ''} ${isField && card.canAttack ? 'unit-attackable' : ''} ${isField && !card.canAttack ? 'unit-unattackable' : ''} ${playable ? 'playable' : 'not-playable'} ${hasRedBorder ? 'card-red-border' : ''}`}
       style={{
         x: smoothX,
         y: smoothY,

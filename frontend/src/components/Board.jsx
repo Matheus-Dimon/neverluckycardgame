@@ -874,7 +874,9 @@ export default function Board({ onLogout }) {
         </div>
       </div>
 
-      <div className="board-divider" />
+      <div className="board-divider">
+        <div className="board-divider-circle">⚔</div>
+      </div>
 
       <div className="board-section board-bottom">
         <div className="lanes-vertical">

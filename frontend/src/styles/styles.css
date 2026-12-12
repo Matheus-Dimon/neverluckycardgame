@@ -2187,3 +2187,327 @@ body{
 .hologram-heal     { --holo-color: #4ade80; }
 .hologram-battlecry { --holo-color: #a78bfa; }
 .hologram-hero_power { --holo-color: #fde68a; }
+
+/* ============================================================
+   RARITY SYSTEM
+   ============================================================ */
+
+.card.rarity-common {
+  border-color: rgba(148,163,184,0.5);
+}
+
+.card.rarity-rare {
+  border-color: rgba(59,130,246,0.75);
+  box-shadow: 0 0 16px rgba(59,130,246,0.4), 0 6px 20px rgba(0,0,0,0.6);
+}
+.card.rarity-rare:hover {
+  box-shadow: 0 0 32px rgba(59,130,246,0.75), 0 8px 25px rgba(0,0,0,0.7);
+}
+
+.card.rarity-epic {
+  border-color: rgba(139,92,246,0.85);
+  box-shadow: 0 0 22px rgba(139,92,246,0.5), 0 6px 20px rgba(0,0,0,0.6);
+}
+.card.rarity-epic:hover {
+  box-shadow: 0 0 44px rgba(139,92,246,0.85), 0 8px 25px rgba(0,0,0,0.7);
+}
+
+.card.rarity-legendary {
+  border-color: rgba(245,158,11,0.9);
+  box-shadow: 0 0 28px rgba(245,158,11,0.55), 0 0 55px rgba(245,158,11,0.25), 0 6px 20px rgba(0,0,0,0.6);
+  animation: legendary-pulse 2s ease-in-out infinite alternate;
+}
+.card.rarity-legendary:hover {
+  box-shadow: 0 0 44px rgba(245,158,11,0.9), 0 0 80px rgba(245,158,11,0.5), 0 8px 25px rgba(0,0,0,0.7);
+}
+
+@keyframes legendary-pulse {
+  from { box-shadow: 0 0 28px rgba(245,158,11,0.55), 0 0 55px rgba(245,158,11,0.25), 0 6px 20px rgba(0,0,0,0.6); }
+  to   { box-shadow: 0 0 44px rgba(245,158,11,0.9),  0 0 85px rgba(245,158,11,0.5),  0 6px 20px rgba(0,0,0,0.6); }
+}
+
+.card.rarity-legendary.card-field {
+  animation: legendary-enter 0.75s cubic-bezier(0.17,0.89,0.32,1.28) forwards,
+             legendary-pulse 2s ease-in-out 0.75s infinite alternate;
+}
+
+@keyframes legendary-enter {
+  0%   { opacity: 0; transform: scale(0.3) rotateY(90deg);  filter: brightness(3) blur(6px); }
+  40%  { opacity: 1; transform: scale(1.3) rotateY(-10deg); filter: brightness(2) blur(0); }
+  65%  { transform: scale(0.95) rotateY(5deg); filter: brightness(1.5); }
+  100% { transform: scale(1)   rotateY(0deg);  filter: brightness(1); }
+}
+
+/* ============================================================
+   FACTION SYSTEM
+   ============================================================ */
+
+.card.faction-luz {
+  border-color: rgba(200,168,75,0.6);
+}
+.card.faction-luz .card-frame {
+  background: linear-gradient(160deg, rgba(200,168,75,0.12), rgba(255,249,224,0.06)) !important;
+}
+
+.card.faction-trevas {
+  border-color: rgba(123,45,139,0.65);
+}
+.card.faction-trevas .card-frame {
+  background: linear-gradient(160deg, rgba(123,45,139,0.12), rgba(232,197,255,0.06)) !important;
+}
+
+/* Rarity overrides faction border for higher rarities */
+.card.rarity-rare.faction-luz,
+.card.rarity-rare.faction-trevas  { border-color: rgba(59,130,246,0.75); }
+.card.rarity-epic.faction-luz,
+.card.rarity-epic.faction-trevas  { border-color: rgba(139,92,246,0.85); }
+.card.rarity-legendary.faction-luz,
+.card.rarity-legendary.faction-trevas { border-color: rgba(245,158,11,0.9); }
+
+/* ============================================================
+   LANE FACTION AESTHETICS — Cathedral (P1) vs Crypt (P2)
+   ============================================================ */
+
+.lane[data-player="player1"] {
+  background: linear-gradient(180deg,
+    rgba(200,168,75,0.07) 0%,
+    rgba(255,249,224,0.03) 50%,
+    rgba(200,168,75,0.05) 100%
+  );
+  border-color: rgba(200,168,75,0.22);
+  box-shadow: inset 0 0 40px rgba(200,168,75,0.05);
+}
+.lane[data-player="player1"] .lane-header {
+  color: #c8a84b;
+  text-shadow: 0 0 10px rgba(200,168,75,0.6);
+}
+
+.lane[data-player="player2"] {
+  background: linear-gradient(180deg,
+    rgba(123,45,139,0.09) 0%,
+    rgba(232,197,255,0.03) 50%,
+    rgba(123,45,139,0.07) 100%
+  );
+  border-color: rgba(123,45,139,0.28);
+  box-shadow: inset 0 0 40px rgba(123,45,139,0.07);
+}
+.lane[data-player="player2"] .lane-header {
+  color: #c084fc;
+  text-shadow: 0 0 10px rgba(192,132,252,0.6);
+}
+
+/* ============================================================
+   BOARD RITUAL-CIRCLE DIVIDER
+   ============================================================ */
+
+.board-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.board-divider::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(200,168,75,0.35) 20%,
+    rgba(255,255,255,0.12) 50%,
+    rgba(123,45,139,0.35) 80%,
+    transparent 100%
+  );
+}
+.board-divider-circle {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.12);
+  background: radial-gradient(circle,
+    rgba(200,168,75,0.1) 0%,
+    rgba(123,45,139,0.1) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  animation: divider-breathe 4s ease-in-out infinite;
+}
+
+@keyframes divider-breathe {
+  0%,100% { box-shadow: 0 0 16px rgba(200,168,75,0.25), inset 0 0 8px rgba(200,168,75,0.08); }
+  50%      { box-shadow: 0 0 16px rgba(123,45,139,0.25), inset 0 0 8px rgba(123,45,139,0.08); }
+}
+
+/* ============================================================
+   START MENU REDESIGN — Luz vs Trevas
+   ============================================================ */
+
+.start-menu-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 50%, rgba(200,168,75,0.10) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 50%, rgba(123,45,139,0.10) 0%, transparent 55%),
+    linear-gradient(180deg, #060b14 0%, #0a0d1a 50%, #060b14 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.start-menu-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg,  rgba(200,168,75,0.04) 0%, transparent 40%),
+    linear-gradient(270deg, rgba(123,45,139,0.04) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+.start-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+  z-index: 1;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.start-menu-logo {
+  font-size: 5.5em;
+  font-weight: 900;
+  letter-spacing: -3px;
+  line-height: 1;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+
+.start-menu-logo .luz-half {
+  background: linear-gradient(135deg, #fff9e0 0%, #c8a84b 50%, #e8c060 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 24px rgba(200,168,75,0.7));
+}
+
+.start-menu-logo .trevas-half {
+  background: linear-gradient(135deg, #e8c5ff 0%, #7b2d8b 50%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 24px rgba(123,45,139,0.7));
+}
+
+.start-menu-tagline {
+  font-size: 0.85em;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.start-menu-factions {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 10px;
+}
+
+.faction-crest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.75;
+  transition: opacity 0.2s;
+}
+.faction-crest:hover { opacity: 1; }
+
+.faction-crest-icon {
+  font-size: 2.2em;
+  line-height: 1;
+}
+.faction-crest-name {
+  font-size: 0.65em;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.crest-luz .faction-crest-icon  { filter: drop-shadow(0 0 10px rgba(200,168,75,0.8)); }
+.crest-luz .faction-crest-name  { color: #c8a84b; }
+.crest-trevas .faction-crest-icon { filter: drop-shadow(0 0 10px rgba(192,132,252,0.8)); }
+.crest-trevas .faction-crest-name { color: #c084fc; }
+
+.faction-vs {
+  font-size: 0.9em;
+  font-weight: 900;
+  color: rgba(255,255,255,0.25);
+  letter-spacing: 3px;
+}
+
+.start-menu-button {
+  width: 280px;
+  padding: 18px 24px;
+  font-size: 1em;
+  font-weight: 800;
+  cursor: pointer;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+  overflow: hidden;
+}
+
+.start-menu-button.btn-play {
+  background: linear-gradient(135deg,
+    rgba(200,168,75,0.18) 0%,
+    rgba(123,45,139,0.18) 100%
+  );
+  border-color: rgba(255,255,255,0.14);
+  color: #fff;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.start-menu-button.btn-play:hover {
+  border-color: rgba(200,168,75,0.6);
+  box-shadow: 0 12px 40px rgba(200,168,75,0.28), inset 0 1px 0 rgba(255,255,255,0.12);
+  transform: translateY(-4px) scale(1.02);
+}
+
+.start-menu-button.friends-button {
+  background: rgba(123,45,139,0.18);
+  border-color: rgba(123,45,139,0.4);
+  color: #c084fc;
+  box-shadow: 0 6px 22px rgba(123,45,139,0.28);
+}
+.start-menu-button.friends-button:hover {
+  border-color: rgba(192,132,252,0.7);
+  box-shadow: 0 10px 36px rgba(123,45,139,0.5);
+  transform: translateY(-3px);
+  color: #e8c5ff;
+}
+
+.start-menu-version {
+  position: absolute;
+  bottom: 16px;
+  color: rgba(255,255,255,0.12);
+  font-size: 0.7em;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
