@@ -1,55 +1,80 @@
-import React, { useContext } from 'react';
-import { GameContext } from '../context/GameContext';
-import BackgroundMusic from '../components/BackgroundMusic';
-import '../styles/styles.css';
+import React, { useContext } from 'react'
+import { motion } from 'framer-motion'
+import { GameContext } from '../context/GameContext'
+import AmbientFX from '../components/AmbientFX'
+import '../styles/styles.css'
+import '../styles/board-fx.css'
+import '../styles/ui-fx.css'
+
+const container = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.12, delayChildren: 0.08 } },
+}
+const rise = {
+  hidden: { opacity: 0, y: 26 },
+  visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 200, damping: 22 } },
+}
+const fromLeft = {
+  hidden: { opacity: 0, x: -44 },
+  visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
+}
+const fromRight = {
+  hidden: { opacity: 0, x: 44 },
+  visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
+}
 
 const StartMenu = () => {
-  const { dispatch } = useContext(GameContext);
+  const { dispatch } = useContext(GameContext)
 
   return (
-    <div className="start-menu-container">
-      <BackgroundMusic />
+    <div className="start-menu-container nl-menu">
+      <AmbientFX />
 
-      <div className="start-menu">
-        {/* Title */}
-        <div className="start-menu-logo">
+      <motion.div className="start-menu" variants={container} initial="hidden" animate="visible">
+        <motion.div className="start-menu-logo" variants={rise}>
           <span className="luz-half">Never</span>
           <span className="trevas-half">Lucky</span>
-        </div>
-        <p className="start-menu-tagline">Zero luck &middot; Pure skill</p>
+        </motion.div>
+        <motion.p className="start-menu-tagline" variants={rise}>
+          Zero luck &middot; Pure skill
+        </motion.p>
 
-        {/* Faction crests */}
-        <div className="start-menu-factions">
-          <div className="faction-crest crest-luz">
+        <motion.div className="start-menu-factions" variants={rise}>
+          <motion.div className="faction-crest crest-luz" variants={fromLeft}>
             <span className="faction-crest-icon">☀</span>
             <span className="faction-crest-name">Luz</span>
-          </div>
+          </motion.div>
           <span className="faction-vs">VS</span>
-          <div className="faction-crest crest-trevas">
+          <motion.div className="faction-crest crest-trevas" variants={fromRight}>
             <span className="faction-crest-icon">☽</span>
             <span className="faction-crest-name">Trevas</span>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
-        {/* Buttons */}
-        <button
+        <motion.button
           className="start-menu-button btn-play"
+          variants={rise}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => dispatch({ type: 'GO_TO_PASSIVE_SKILLS' })}
         >
           ⚔ &nbsp; Iniciar Duelo
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           className="start-menu-button friends-button"
+          variants={rise}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => dispatch({ type: 'GO_TO_FRIENDS' })}
         >
           ✦ &nbsp; Amigos
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
 
       <span className="start-menu-version">v2.0 &nbsp;·&nbsp; Anti-RNG</span>
     </div>
-  );
-};
+  )
+}
 
-export default StartMenu;
+export default StartMenu

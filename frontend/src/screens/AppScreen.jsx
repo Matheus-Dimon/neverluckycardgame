@@ -1,4 +1,5 @@
 import React, { useContext, useEffect } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import DeckSetup from '../components/DeckSetup'
 import HeroPowerSetup from '../components/HeroPowerSetup'
@@ -6,7 +7,7 @@ import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
 import BackgroundMusic from '../components/BackgroundMusic'
-import { HologramLayer } from '../components/HologramLayer'
+import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import FriendsPage from './FriendsPage'
 import Board from '../components/Board'
@@ -25,54 +26,51 @@ function InnerApp({ tutorialMode, onLogout }) {
     }
   }, [tutorialMode, state.gamePhase, dispatch])
 
-  if (state.gamePhase === 'START_MENU') {
-    return (
-      <>
-        <StartMenu />
-        <BackgroundMusic />
-      </>
-    )
-  }
-
-  if (state.gamePhase === 'FRIENDS') {
-    return (
-      <>
-        <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />
-        <BackgroundMusic />
-      </>
-    )
-  }
-
-  if (state.gamePhase === 'PASSIVE_SKILLS') {
-    return (
-      <>
-        <PassiveSkillsSetup />
-        <BackgroundMusic />
-      </>
-    )
-  }
-
-  if (state.gamePhase === 'SETUP') {
-    return (
-      <>
-        <DeckSetup />
-        <BackgroundMusic />
-      </>
-    )
-  }
-
-  if (state.gamePhase === 'HERO_POWER_OPTIONS') {
-    return (
-      <>
-        <HeroPowerSetup />
-        <BackgroundMusic />
-      </>
-    )
+  let screen
+  let key
+  switch (state.gamePhase) {
+    case 'START_MENU':
+      screen = <StartMenu />
+      key = 'START_MENU'
+      break
+    case 'FRIENDS':
+      screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />
+      key = 'FRIENDS'
+      break
+    case 'PASSIVE_SKILLS':
+      screen = <PassiveSkillsSetup />
+      key = 'PASSIVE_SKILLS'
+      break
+    case 'SETUP':
+      screen = <DeckSetup />
+      key = 'SETUP'
+      break
+    case 'HERO_POWER_OPTIONS':
+      screen = <HeroPowerSetup />
+      key = 'HERO_POWER_OPTIONS'
+      break
+    default:
+      // All in-game sub-phases share one key so the Board never remounts mid-match.
+      screen = <Board onLogout={onLogout} />
+      key = 'BOARD'
+      break
   }
 
   return (
     <>
-      <Board onLogout={onLogout} />
+      {/* Opacity-only crossfade — avoids leaving a transform that would break
+          position:fixed overlays (targeting / game-over / combat canvas). */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3, ease: 'easeInOut' }}
+        >
+          {screen}
+        </motion.div>
+      </AnimatePresence>
       <BackgroundMusic />
     </>
   )
@@ -82,7 +80,7 @@ export default function AppScreen({ tutorialMode, onLogout }) {
   return (
     <ErrorBoundary>
       <InnerApp tutorialMode={tutorialMode} onLogout={onLogout} />
-      <HologramLayer />
+      <CombatFXCanvas />
       <GlobalErrorCatcher />
     </ErrorBoundary>
   )

@@ -9,10 +9,14 @@ import GameOverModal from './GameOverModal.jsx'
 import InstructionsPanel from './InstructionsPanel.jsx'
 import GameLog from './GameLog.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
+import AmbientFX from './AmbientFX.jsx'
+import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import DynamicTutorialMessages from './DynamicTutorialMessages.jsx'
 import { HERO_IMAGES, HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
+import { gsap } from 'gsap'
+import '../styles/board-fx.css'
 
 // Sistema de sons MELHORADO
 const playSound = (type) => {
@@ -248,6 +252,51 @@ export default function Board({ onLogout }) {
   const { state, dispatch } = useContext(GameContext)
   const { language, switchLanguage, t } = useLanguage()
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage } = state
+
+  // Diff the battlefield between commits to fire summon/death/legendary VFX
+  // without touching the (pure) reducer. Positions are read straight from the
+  // DOM so effects land on the real cards.
+  const prevUnitsRef = React.useRef(null)
+  React.useLayoutEffect(() => {
+    const units = [
+      ...player1.field.melee, ...player1.field.ranged,
+      ...player2.field.melee, ...player2.field.ranged,
+    ]
+    const curr = new Map()
+    for (const c of units) {
+      const el = document.querySelector(`[data-card-id="${c.id}"]`)
+      curr.set(c.id, { card: c, rect: el ? el.getBoundingClientRect() : null })
+    }
+    const prev = prevUnitsRef.current
+    prevUnitsRef.current = curr
+    if (!prev || gameOver) return
+
+    // Deaths — a unit present last commit is gone now.
+    for (const [id, info] of prev) {
+      if (curr.has(id) || !info.rect || !info.rect.width) continue
+      const cx = info.rect.left + info.rect.width / 2
+      const cy = info.rect.top + info.rect.height / 2
+      combatFX.death(cx, cy)
+      if (info.card.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.impact(cx, cy, 'strike')
+    }
+
+    // Entries — a unit that just hit the battlefield (summon / battlecry).
+    for (const [id, info] of curr) {
+      if (prev.has(id)) continue
+      const faction = id.startsWith('p1_') ? 'luz' : 'trevas'
+      const isLegendary = (info.card.rarity || '').toLowerCase() === 'legendary'
+      // Re-query after the entrance animation settles for an accurate position.
+      setTimeout(() => {
+        const el = document.querySelector(`[data-card-id="${id}"]`)
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        const cx = r.left + r.width / 2
+        const cy = r.top + r.height / 2
+        if (isLegendary) combatFX.legendaryReveal(cx, cy)
+        else combatFX.cast(cx, cy, faction)
+      }, 240)
+    }
+  }, [player1, player2, gameOver])
 
   // Apply tutorial highlight classes
   const getTutorialHighlightClass = (elementType) => {
@@ -516,7 +565,7 @@ export default function Board({ onLogout }) {
     let animationPayload = {
       startRect,
       endRect,
-      duration: isMelee ? 1000 : 800, // Increased duration for drama
+      duration: isMelee ? 300 : 800, // melee impact lands at the lunge's peak
       damage: damageVal,
       callbackAction: {
         type: 'APPLY_ATTACK_DAMAGE',
@@ -530,105 +579,48 @@ export default function Board({ onLogout }) {
       }
     }
 
+    // Viewport-space delta between card centres (drives the lunge direction).
+    const aRect = attackerEl.getBoundingClientRect()
+    const tRect = targetEl.getBoundingClientRect()
+    const dx = (tRect.left + tRect.width / 2) - (aRect.left + aRect.width / 2)
+    const dy = (tRect.top + tRect.height / 2) - (aRect.top + aRect.height / 2)
+
     if (isMelee) {
-      // Enhanced melee attack anticipation with 2.5 collision physics
-      const originalTransform = attackerEl.style.transform
-      const originalScale = attackerEl.style.scale || 1
+      // Clean GSAP lunge: anticipate → strike toward target → elastic recoil.
+      // combatFX paints the slash/impact when AnimationLayer fires (duration=300ms),
+      // which lands right at the lunge's peak.
+      gsap.timeline({
+        onComplete: () => gsap.set(attackerEl, { clearProps: 'transform,zIndex,filter' }),
+      })
+        .set(attackerEl, { zIndex: 60 })
+        .to(attackerEl, { x: -dx * 0.12, y: -dy * 0.12, scale: 1.07, filter: 'brightness(1.2)', duration: 0.1, ease: 'power2.out' })
+        .to(attackerEl, { x: dx * 0.55, y: dy * 0.55, scale: 1.0, duration: 0.14, ease: 'power3.in' })
+        .to(attackerEl, { x: 0, y: 0, scale: 1, filter: 'brightness(1)', duration: 0.36, ease: 'elastic.out(1, 0.6)' })
 
-      // Phase 1: Anticipation - lean back with enhanced glow
-      attackerEl.style.transform = originalTransform + ' translateY(-20px) rotateX(-10deg) scale(1.05)'
-      attackerEl.style.boxShadow = '0 15px 40px rgba(245,192,107,0.6), inset 0 0 20px rgba(255,255,0,0.3)'
-      attackerEl.style.filter = 'brightness(1.2) saturate(1.3)'
-
-      setTimeout(() => {
-        // Phase 2: Lunge - move forward with collision prediction, constrained within board boundaries
-        const targetRect = targetEl.getBoundingClientRect()
-        const attackerRect = attackerEl.getBoundingClientRect()
-
-        // Get board container boundaries to constrain movement
-        const boardContainer = document.querySelector('.board-container')
-        const boardRect = boardContainer ? boardContainer.getBoundingClientRect() : {
-          left: 50, right: window.innerWidth - 50,
-          top: 50, bottom: window.innerHeight - 50
-        }
-
-        // Calculate desired movement
-        let deltaX = (targetRect.left - attackerRect.left) * 0.8
-        let deltaY = (targetRect.top - attackerRect.top) * 0.8
-
-        // Clamp movement to stay within board boundaries
-        const newCardLeft = attackerRect.left + deltaX
-        const newCardRight = newCardLeft + attackerRect.width
-        const newCardTop = attackerRect.top + deltaY
-        const newCardBottom = newCardTop + attackerRect.height
-
-        // Constrain horizontal movement
-        const leftBoundary = boardRect.left + 20
-        const rightBoundary = boardRect.right - 20
-        if (newCardLeft < leftBoundary) {
-          deltaX = leftBoundary - attackerRect.left
-        } else if (newCardRight > rightBoundary) {
-          deltaX = rightBoundary - attackerRect.width - attackerRect.left
-        }
-
-        // Constrain vertical movement to avoid card disappearing off screen
-        const topBoundary = boardRect.top + 20
-        const bottomBoundary = boardRect.bottom - 20
-        if (newCardTop < topBoundary) {
-          deltaY = topBoundary - attackerRect.top
-        } else if (newCardBottom > bottomBoundary) {
-          deltaY = bottomBoundary - attackerRect.height - attackerRect.top
-        }
-
-        attackerEl.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(0.95) rotateX(20deg)`
-        attackerEl.style.boxShadow = '0 10px 30px rgba(245,192,107,0.7), 0 0 40px rgba(255,200,0,0.5)'
-
-        // Add battle cry particle effect
-        const battleCry = document.createElement('div')
-        battleCry.className = 'battle-cry-particle'
-        battleCry.style.left = `${attackerRect.left + attackerRect.width / 2}px`
-        battleCry.style.top = `${attackerRect.top + attackerRect.height / 2}px`
-        document.body.appendChild(battleCry)
-
-        setTimeout(() => {
-          if (battleCry.parentNode) battleCry.parentNode.removeChild(battleCry)
-        }, 200)
-
-        setTimeout(() => {
-          // Phase 3: Final impact with enhanced after-effects
-          attackerEl.style.transform = originalTransform
-          attackerEl.style.boxShadow = ''
-          attackerEl.style.filter = ''
-          dispatch({
-            type: 'INITIATE_ANIMATION',
-            payload: animationPayload
-          })
-          dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
-        }, 500)
-      }, 400)
+      dispatch({ type: 'INITIATE_ANIMATION', payload: animationPayload })
+      dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
     } else {
-      // Ranged attack anticipation: slight glow and scale up
-      const originalTransform = attackerEl.style.transform
-      const originalBoxShadow = attackerEl.style.boxShadow
+      // Ranged / caster: pick projectile flavour, quick recoil, combatFX flies it.
+      let projectile = 'stone'
+      if (attacker.type?.name?.toLowerCase().includes('arqueiro')) projectile = 'arrow'
+      if (attacker.type?.name?.toLowerCase().includes('cler')) projectile = 'spark'
+      animationPayload.projectile = projectile
 
-      attackerEl.style.transform = originalTransform + ' scale(1.02)'
-      attackerEl.style.boxShadow = '0 0 20px rgba(245,192,107,0.4)'
+      gsap.fromTo(
+        attackerEl,
+        { scale: 1 },
+        {
+          scale: 1.06,
+          duration: 0.1,
+          yoyo: true,
+          repeat: 1,
+          ease: 'power2.out',
+          onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
+        }
+      )
 
-      setTimeout(() => {
-        attackerEl.style.transform = originalTransform
-        attackerEl.style.boxShadow = originalBoxShadow || ''
-
-        // For ranged, use projectile
-        let projectile = 'stone'
-        if (attacker.type?.name?.toLowerCase().includes('arqueiro')) projectile = 'arrow'
-        if (attacker.type?.name?.toLowerCase().includes('cler')) projectile = 'spark'
-        animationPayload.projectile = projectile
-        dispatch({
-          type: 'INITIATE_ANIMATION',
-          payload: animationPayload
-        })
-        dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
-      }, 200)
+      dispatch({ type: 'INITIATE_ANIMATION', payload: animationPayload })
+      dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
     }
   }
 
@@ -699,6 +691,7 @@ export default function Board({ onLogout }) {
       damage: power.effect === 'damage' ? damageVal : null,
       projectile,
       heroPowerEffect: power.effect,
+      faction: playerUsing === 'player1' ? 'luz' : 'trevas',
       callbackAction: {
         type: 'APPLY_HERO_POWER_WITH_TARGET',
         payload: {
@@ -823,6 +816,7 @@ export default function Board({ onLogout }) {
       )}
 
       <div className="board-root">
+      <AmbientFX />
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}>
         <div className="hero-area">
           <Hero

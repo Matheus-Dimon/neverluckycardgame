@@ -1,0 +1,107 @@
+/* ============================================================
+   NEVERLUCKY — BOARD ATMOSPHERE & DEPTH
+   Works together with AmbientFX (PixiJS) mounted inside board-root.
+   ============================================================ */
+
+.board-root {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.9),
+    inset 0 0 120px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* ornate gold↔violet rim */
+.board-root::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    rgba(227, 193, 90, 0.55) 0%,
+    rgba(120, 90, 40, 0.15) 35%,
+    rgba(60, 30, 80, 0.15) 65%,
+    rgba(177, 102, 230, 0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* deep cinematic vignette over the background photo */
+.board-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.78) 100%),
+    linear-gradient(180deg, rgba(10, 8, 18, 0.55) 0%, rgba(5, 4, 10, 0.2) 45%, rgba(18, 6, 26, 0.6) 100%);
+}
+
+/* Pixi atmosphere sits above the photo+vignette but below gameplay
+   content. Negative z-index keeps it there without forcing any
+   positioning onto the (sometimes fixed/absolute) board children.
+   board-root's `isolation: isolate` keeps this contained. */
+.ambient-fx {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ambient-fx canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+/* ── Lanes — give room for overhanging stat gems ───────────── */
+.lane {
+  overflow: visible;
+  min-height: 172px;
+  border-radius: 14px;
+  backdrop-filter: blur(2px);
+}
+.lane-cards {
+  gap: 16px;
+  padding: 12px 8px 16px;
+  min-height: 150px;
+  align-items: center;
+}
+.lane-header {
+  font-family: 'Cinzel', serif;
+  letter-spacing: 2px;
+}
+
+/* subtle rune sheen inside each lane */
+.lane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 50% -10%, rgba(255, 255, 255, 0.05), transparent 60%);
+  z-index: 0;
+}
+.lane > * { position: relative; z-index: 1; }
+
+/* ── Hand — breathing room for mana gem + stat gems ────────── */
+.hand {
+  overflow: visible;
+  padding: 18px 16px 22px;
+  perspective: 1200px;
+}
+
+/* ── Hero portrait depth polish ────────────────────────────── */
+.hero-portrait,
+.hero-card,
+.hero {
+  position: relative;
+}

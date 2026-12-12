@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { API_BASE_URL } from '../config/api.js';
 
-// In dev, same origin lets Vite proxy route /ws to the backend.
-// In prod, VITE_API_BASE_URL points to the Render backend directly.
-const API_BASE = import.meta.env.VITE_API_BASE_URL || window.location.origin;
+// Unify the WebSocket base with the REST base (config/api.js) so a single
+// env var (VITE_API_URL) drives both. In dev API_BASE_URL is '' → same-origin,
+// letting Vite's proxy route /ws to the backend. In prod it is the Render URL.
+const API_BASE = API_BASE_URL || window.location.origin;
 
 export function useWebSocket({ token, onMessage, enabled = true }) {
   const clientRef = useRef(null);

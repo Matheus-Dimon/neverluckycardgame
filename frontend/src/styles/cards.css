@@ -1,0 +1,408 @@
+/* ============================================================
+   NEVERLUCKY — CARD FRAME SYSTEM (dark fantasy)
+   Scoped under `.card.nl` so it overrides legacy `.card` rules
+   without !important. Inspired by Hearthstone / Magic framing.
+   ============================================================ */
+
+.card.nl {
+  --frame-a: #20242f;
+  --frame-b: #0b0d14;
+  --metal-lo: #2a2f3d;
+  --metal-hi: #565e72;
+  --rarity: #aeb6c4;
+  --rarity-glow: rgba(174, 182, 196, 0.35);
+  --faction: #d9b24a;
+  --faction-soft: rgba(217, 178, 74, 0.45);
+  --mx: 50;
+  --my: 50;
+
+  position: relative;
+  overflow: visible;
+  border: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 14px;
+  transition: filter 0.25s ease;
+  transform-style: preserve-3d;
+  perspective: 760px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Faction tint ------------------------------------------------ */
+.card.nl.faction-luz    { --faction: #e3c15a; --faction-soft: rgba(227, 193, 90, 0.5); }
+.card.nl.faction-trevas { --faction: #b166e6; --faction-soft: rgba(177, 102, 230, 0.5); }
+
+/* Rarity accent ---------------------------------------------- */
+.card.nl.rarity-common    { --rarity: #b4bccb; --rarity-glow: rgba(180, 188, 203, 0.30); }
+.card.nl.rarity-rare      { --rarity: #4aa3ff; --rarity-glow: rgba(74, 163, 255, 0.55); }
+.card.nl.rarity-epic      { --rarity: #b26bff; --rarity-glow: rgba(178, 107, 255, 0.60); }
+.card.nl.rarity-legendary { --rarity: #ffb63d; --rarity-glow: rgba(255, 182, 61, 0.65); }
+
+/* ── 3D tilt target (driven by GSAP in Card.jsx) ───────────── */
+.card.nl .nlc-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* ── Ornate metal frame ────────────────────────────────────── */
+.card.nl .nlc-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  padding: 6px;
+  box-sizing: border-box;
+  background:
+    linear-gradient(180deg, var(--frame-a), var(--frame-b)),
+    radial-gradient(120% 60% at 50% -10%, var(--faction-soft), transparent 60%);
+  background-blend-mode: normal;
+  border: 1.5px solid color-mix(in srgb, var(--rarity) 60%, #000 10%);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 14px rgba(0, 0, 0, 0.55),
+    0 0 20px var(--rarity-glow);
+}
+
+/* filigree corners */
+.card.nl .nlc-frame::before,
+.card.nl .nlc-frame::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--faction) 70%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.card.nl .nlc-frame::before { top: 3px; left: 3px; border-right: none; border-bottom: none; border-radius: 10px 0 0 0; }
+.card.nl .nlc-frame::after  { bottom: 3px; right: 3px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
+
+/* ── Art window ────────────────────────────────────────────── */
+.card.nl .nlc-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #05060a;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.8), inset 0 0 18px rgba(0, 0, 0, 0.7);
+}
+.card.nl .nlc-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  filter: saturate(1.05) contrast(1.05) brightness(0.92);
+}
+/* top-down vignette so overlays read */
+.card.nl .nlc-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 26%, transparent 55%, rgba(0,0,0,0.85) 100%),
+    radial-gradient(130% 80% at 50% 8%, transparent 55%, rgba(0,0,0,0.6) 100%);
+}
+
+/* Moving foil sheen — follows pointer via --mx/--my */
+.card.nl .nlc-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background:
+    radial-gradient(60% 55% at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+      color-mix(in srgb, var(--rarity) 55%, #ffffff) 0%,
+      transparent 60%);
+}
+.card.nl:hover .nlc-sheen { opacity: 0.4; }
+.card.nl.rarity-legendary .nlc-sheen,
+.card.nl.rarity-epic .nlc-sheen { opacity: 0.18; }
+.card.nl.rarity-legendary:hover .nlc-sheen { opacity: 0.55; }
+
+/* ── Mana gem (top-left, overhanging) ──────────────────────── */
+.card.nl .nlc-mana {
+  position: absolute;
+  z-index: 5;
+  top: -9px;
+  left: -9px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  font-size: 15px;
+  color: #eaf4ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background:
+    radial-gradient(circle at 35% 25%, #8fd0ff 0%, #2f7fe0 42%, #163f8c 100%);
+  box-shadow: 0 0 10px rgba(63, 142, 255, 0.7);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+.card.nl .nlc-mana::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 45%);
+  opacity: 0.8;
+}
+.card.nl .nlc-mana span { position: relative; z-index: 1; }
+
+/* ── Class sigil (top-right) ───────────────────────────────── */
+.card.nl .nlc-sigil {
+  position: absolute;
+  z-index: 5;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--faction);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.85));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--faction) 55%, transparent),
+              0 0 8px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 0 4px var(--faction-soft));
+}
+.card.nl .nlc-sigil svg { width: 15px; height: 15px; }
+
+/* ── Name plate ────────────────────────────────────────────── */
+.card.nl .nlc-name {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  width: calc(100% - 10px);
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.1;
+  letter-spacing: 0.3px;
+  color: #f6edd4;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.8);
+  padding: 3px 4px;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.72) 18%, rgba(0, 0, 0, 0.72) 82%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--faction) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--faction) 45%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Effect keyword chips ──────────────────────────────────── */
+.card.nl .nlc-keywords {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 13px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.card.nl .nlc-chip {
+  width: 17px;
+  height: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #e8edf5;
+  background: radial-gradient(circle at 50% 35%, rgba(30, 34, 46, 0.95), rgba(8, 9, 14, 0.98));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.card.nl .nlc-chip svg { width: 11px; height: 11px; }
+.card.nl .nlc-chip[data-kind="offense"] { color: #ff8b6b; box-shadow: inset 0 0 0 1px rgba(255, 110, 80, 0.55), 0 0 7px rgba(255, 90, 60, 0.4); }
+.card.nl .nlc-chip[data-kind="defense"] { color: #ffd76b; box-shadow: inset 0 0 0 1px rgba(255, 200, 90, 0.5), 0 0 7px rgba(255, 190, 80, 0.35); }
+.card.nl .nlc-chip[data-kind="holy"]    { color: #7bf0a8; box-shadow: inset 0 0 0 1px rgba(100, 230, 150, 0.5), 0 0 7px rgba(90, 220, 140, 0.35); }
+.card.nl .nlc-chip[data-kind="utility"] { color: #8fc4ff; box-shadow: inset 0 0 0 1px rgba(120, 180, 255, 0.5), 0 0 7px rgba(100, 160, 255, 0.35); }
+.card.nl .nlc-chip--more {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: #cbd3e0;
+}
+
+/* ── Rarity gem (bottom-center) ────────────────────────────── */
+.card.nl .nlc-rarity-gem {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--rarity) 45%, color-mix(in srgb, var(--rarity) 50%, #000) 100%);
+  box-shadow: 0 0 9px var(--rarity-glow), inset 0 0 3px rgba(255, 255, 255, 0.6);
+}
+.card.nl.rarity-common .nlc-rarity-gem { opacity: 0.85; }
+
+/* ── Stat badges ───────────────────────────────────────────── */
+.card.nl .nlc-stat {
+  position: absolute;
+  z-index: 6;
+  bottom: -8px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+.card.nl .nlc-stat span { position: relative; z-index: 1; }
+.card.nl .nlc-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent 50%);
+  opacity: 0.7;
+}
+
+.card.nl .nlc-stat--atk {
+  left: -8px;
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  background: radial-gradient(circle at 35% 25%, #ffb27a 0%, #e0392b 48%, #7e1410 100%);
+  box-shadow: 0 0 10px rgba(224, 57, 43, 0.6);
+}
+.card.nl .nlc-stat--heal {
+  left: -8px;
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  background: radial-gradient(circle at 35% 25%, #c6ffd8 0%, #35c46a 48%, #116b36 100%);
+  box-shadow: 0 0 10px rgba(53, 196, 106, 0.6);
+}
+.card.nl .nlc-stat--def {
+  right: -8px;
+  clip-path: polygon(50% 0, 100% 20%, 100% 62%, 50% 100%, 0 62%, 0 20%);
+  background: radial-gradient(circle at 35% 25%, #cfe3ff 0%, #3f74c9 48%, #15336b 100%);
+  box-shadow: 0 0 10px rgba(63, 116, 201, 0.55);
+}
+
+/* ── Field (board) cards — leaner ──────────────────────────── */
+.card.nl.card-field { width: 110px; height: 150px; }
+.card.nl.card-hand  { width: 122px; height: 176px; }
+
+.card.nl.card-field .nlc-name { display: none; }
+.card.nl.card-field .nlc-keywords { bottom: 8px; }
+.card.nl.card-field .nlc-stat,
+.card.nl.card-field .nlc-mana { width: 27px; height: 27px; font-size: 13.5px; }
+
+/* legacy children that may still mount — keep them hidden */
+.card.nl .card-frame,
+.card.nl .card-mana,
+.card.nl .card-type,
+.card.nl .card-stats,
+.card.nl .card-stats-overlay { display: none !important; }
+
+/* ── Legendary shimmer sweep ───────────────────────────────── */
+.card.nl.rarity-legendary .nlc-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 221, 150, 0.35) 48%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 221, 150, 0.35) 52%, transparent 62%);
+  background-size: 300% 100%;
+  animation: nlc-legendary-sweep 4.5s ease-in-out infinite;
+}
+@keyframes nlc-legendary-sweep {
+  0%, 100% { background-position: 150% 0; }
+  50%      { background-position: -50% 0; }
+}
+
+/* ── Interaction states ────────────────────────────────────── */
+.card.nl.playable .nlc-frame {
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 14px rgba(0, 0, 0, 0.55),
+    0 0 18px var(--rarity-glow),
+    0 0 22px color-mix(in srgb, var(--faction) 55%, transparent);
+  animation: nlc-playable-breathe 2.4s ease-in-out infinite;
+}
+@keyframes nlc-playable-breathe {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.12); }
+}
+.card.nl.not-playable { filter: grayscale(0.55) brightness(0.72); }
+
+.card.nl.selected .nlc-frame {
+  border-color: #7cc0ff;
+  box-shadow: 0 0 0 2px rgba(124, 192, 255, 0.9), 0 0 34px rgba(96, 165, 250, 0.7), 0 12px 30px rgba(0, 0, 0, 0.8);
+}
+
+.card.nl.target-highlight { cursor: crosshair; }
+.card.nl.target-highlight .nlc-frame {
+  border-color: #ff6a6a;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.9), 0 0 30px rgba(239, 68, 68, 0.6);
+  animation: nlc-target-pulse 1.1s ease-in-out infinite;
+}
+@keyframes nlc-target-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.8), 0 0 26px rgba(239, 68, 68, 0.5); }
+  50%      { box-shadow: 0 0 0 3px rgba(239, 68, 68, 1), 0 0 44px rgba(239, 68, 68, 0.85); }
+}
+
+/* just-played / cannot attack this turn */
+.card.nl.card-red-border .nlc-art { filter: grayscale(0.4) brightness(0.8); }
+.card.nl.card-red-border .nlc-frame { border-color: rgba(120, 130, 150, 0.6); }
+
+/* can attack — ready glow */
+.card.nl.unit-attackable .nlc-frame {
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 0 20px rgba(120, 255, 170, 0.45);
+}
+
+/* ── Supersede legacy outer-card decoration ────────────────────
+   The old stylesheet paints neon borders / glows / keyframes on the
+   OUTER `.card` for these states. We re-implement every state on the
+   inner `.nlc-frame`, so neutralise the outer treatment here. */
+.card.nl:hover,
+.card.nl.playable,
+.card.nl.not-playable,
+.card.nl.selected,
+.card.nl.target-highlight,
+.card.nl.unit-attackable,
+.card.nl.unit-unattackable,
+.card.nl.card-red-border {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: none !important;
+  animation: none !important;
+}
+.card.nl.not-playable { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.nl.rarity-legendary .nlc-art::before,
+  .card.nl.playable .nlc-frame,
+  .card.nl.target-highlight .nlc-frame { animation: none; }
+}
