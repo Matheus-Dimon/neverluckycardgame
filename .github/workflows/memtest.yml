@@ -12,13 +12,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: "final", j: "", e: "" }
-          - { n: "final-repeticao", j: "", e: "" }
-          - { n: "final-200threads", j: "", e: "SERVER_TOMCAT_THREADS_MAX=200 SERVER_TOMCAT_THREADS_MINSPARE=10" }
+          - { n: "20threads-1", j: "", e: "" }
+          - { n: "200threads-1", j: "", e: "SERVER_TOMCAT_THREADS_MAX=200 SERVER_TOMCAT_THREADS_MINSPARE=10" }
+          - { n: "20threads-2", j: "", e: "" }
+          - { n: "200threads-2", j: "", e: "SERVER_TOMCAT_THREADS_MAX=200 SERVER_TOMCAT_THREADS_MINSPARE=10" }
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -q -t app backend
-      - run: bash memtest/run.sh "${{ matrix.n }}" 900
+      - run: docker build -q -t app backend || (sleep 30; docker build -t app backend)
+      - run: bash memtest/run.sh "${{ matrix.n }}" 120
         env:
           JAVA_OPTS: ${{ matrix.j }}
           EXTRA: ${{ matrix.e }}
