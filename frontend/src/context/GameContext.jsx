@@ -7,6 +7,15 @@ import { useWebSocketContext } from './WebSocketContext.jsx'
 export const GameContext = createContext(null)
 const STARTING_DECK_SIZE = 15
 
+// Início de qualquer montagem: nada escolhido, nem deck salvo nem novo.
+const NO_SELECTION = {
+  selectedPassiveSkills: [],
+  selectedDeckCards: [],
+  selectedHeroPowers: [],
+  isNewLoadout: false,
+  presetEdit: null,
+}
+
 const initialState = {
   player1: {
     hp: STARTING_HP,
@@ -16,7 +25,7 @@ const initialState = {
     field: { melee: [], ranged: [] },
     deck: makeStartingDeck(CARD_OPTIONS.P1, STARTING_DECK_SIZE),
     heroPowers: makeStartingHeropower(HERO_POWER_OPTIONS.P1),
-    hasUsedHeroPower: false,
+    usedHeroPowers: [],
     armor: 0,
     passiveSkills: [],
     graveyard: [],
@@ -29,7 +38,7 @@ const initialState = {
     field: { melee: [], ranged: [] },
     deck: makeStartingDeck(CARD_OPTIONS.P2, STARTING_DECK_SIZE),
     heroPowers: makeStartingHeropower(HERO_POWER_OPTIONS.P2),
-    hasUsedHeroPower: false,
+    usedHeroPowers: [],
     armor: 0,
     passiveSkills: [],
     graveyard: [],
@@ -46,6 +55,8 @@ const initialState = {
   selectedPassiveSkillsP2: [],
   selectedDeckCardsP2: [],
   selectedHeroPowersP2: [],
+  isNewLoadout: false, // true = montando do zero; false = ainda escolhendo entre os decks salvos
+  presetEdit: null, // { slot, name } enquanto edita um deck salvo, fora de partida
   isMultiplayer: false,
   targeting: { active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0 },
   healingTarget: { active: false, healerId: null, healAmount: 0 },
@@ -258,7 +269,76 @@ function applyCardEffects(state, card, playerKey) {
   return newState
 }
 
+/* ------------------- MULTIPLAYER ------------------- */
+const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2]
+const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS']
+
+const convertCard = card => ({
+  ...card,
+  id: card.uniqueId,
+  type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
+})
+
+function convertPlayerState(backendState) {
+  return {
+    hp: backendState.hp,
+    mana: backendState.mana,
+    maxMana: backendState.maxMana,
+    armor: backendState.armor,
+    hand: (backendState.hand || []).map(convertCard),
+    deck: (backendState.deck || []).map(convertCard),
+    field: {
+      melee: (backendState.meleeField || []).map(convertCard),
+      ranged: (backendState.rangedField || []).map(convertCard)
+    },
+    heroPowers: (backendState.heroPowers || []).map(powerId => {
+      const power = ALL_HERO_POWERS.find(p => p.id === powerId)
+      return power ? {...power} : { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }
+    }),
+    usedHeroPowers: backendState.usedHeroPowers || [],
+    passiveSkills: backendState.passiveSkills || []
+  }
+}
+
+// Backend game → frontend state. The current user is always shown as player1.
+function multiplayerView(gameData, playerKey) {
+  const isPlayer1 = playerKey === 'player1'
+  const serverTurn = gameData.turn ? gameData.turn.toLowerCase() : null
+  const swappedTurn = serverTurn === 'player1' ? 'player2' : 'player1'
+
+  return {
+    gameId: gameData.id,
+    player1: convertPlayerState(isPlayer1 ? gameData.player1State : gameData.player2State),
+    player2: convertPlayerState(isPlayer1 ? gameData.player2State : gameData.player1State),
+    gamePhase: SETUP_PHASES.includes(gameData.gamePhase) ? gameData.gamePhase : 'PLAYING',
+    turn: serverTurn === null ? '1' : isPlayer1 ? serverTurn : swappedTurn,
+    turnCount: gameData.turnCount || 1,
+    gameOver: gameData.gameOver || false,
+    winner: gameData.winner,
+    isMultiplayer: true,
+    // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
+    player1PassiveSkillsComplete: gameData.player1PassiveSkillsComplete,
+    player2PassiveSkillsComplete: gameData.player2PassiveSkillsComplete,
+    player1DeckComplete: gameData.player1DeckComplete,
+    player2DeckComplete: gameData.player2DeckComplete,
+    player1HeroPowersComplete: gameData.player1HeroPowersComplete,
+    player2HeroPowersComplete: gameData.player2HeroPowersComplete
+  }
+}
+
 /* ------------------- HERO POWER ------------------- */
+const hasUsedPower = (player, power) => (player.usedHeroPowers || []).includes(power.id)
+
+// Cada poder vale uma vez por rodada, não importa quanta mana sobre.
+// Devolve o mesmo `state` quando o poder não pôde ser usado.
+function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero) {
+  if (hasUsedPower(state[playerKey], power)) return state
+  const next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero)
+  if (next === state) return state
+  const player = next[playerKey]
+  return {...next, [playerKey]: {...player, usedHeroPowers: [...(player.usedHeroPowers || []), power.id]}}
+}
+
 function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targetIsHero = false) {
   const opponentKey = playerKey === 'player1' ? 'player2' : 'player1'
   const player = {...state[playerKey]}
@@ -424,7 +504,43 @@ function reducer(state=initialState, action){
     }
 
     case 'GO_TO_PASSIVE_SKILLS': {
-      return { ...state, gamePhase: 'PASSIVE_SKILLS' };
+      return { ...state, ...NO_SELECTION, gamePhase: 'PASSIVE_SKILLS' };
+    }
+
+    case 'GO_TO_PRESETS': {
+      return { ...state, gamePhase: 'PRESETS' };
+    }
+
+    case 'CREATE_NEW_LOADOUT': {
+      return { ...state, isNewLoadout: true };
+    }
+
+    // Joga com as escolhas de um deck salvo
+    case 'APPLY_PRESET': {
+      const { passiveSkills, deckCards, heroPowers } = action.payload
+      return {
+        ...state,
+        selectedPassiveSkills: passiveSkills,
+        selectedDeckCards: deckCards,
+        selectedHeroPowers: heroPowers
+      };
+    }
+
+    case 'EDIT_PRESET': {
+      // Só o espaço é obrigatório: sem o resto, começa um deck salvo novo
+      const { slot, name = '', passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
+      return {
+        ...state,
+        gamePhase: 'PASSIVE_SKILLS',
+        presetEdit: { slot, name },
+        selectedPassiveSkills: passiveSkills,
+        selectedDeckCards: deckCards,
+        selectedHeroPowers: heroPowers
+      };
+    }
+
+    case 'SET_PRESET_NAME': {
+      return { ...state, presetEdit: { ...state.presetEdit, name: action.payload } };
     }
 
     case 'START_MULTIPLAYER_SETUP': {
@@ -464,92 +580,7 @@ function reducer(state=initialState, action){
 
     case 'UPDATE_GAME_STATE': {
       const gameData = action.payload
-      // Convert backend game data to frontend format (similar to LOAD_MULTIPLAYER_GAME)
-      const convertPlayerState = (backendState, isPlayer1) => {
-        const cardOptions = isPlayer1 ? CARD_OPTIONS.P1 : CARD_OPTIONS.P2
-        const heroOptions = isPlayer1 ? HERO_POWER_OPTIONS.P1 : HERO_POWER_OPTIONS.P2
-
-        return {
-          hp: backendState.hp,
-          mana: backendState.mana,
-          maxMana: backendState.maxMana,
-          armor: backendState.armor,
-          hand: backendState.hand ? backendState.hand.map(card => ({
-            ...card,
-            id: card.uniqueId,
-            type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-          })) : [],
-          deck: backendState.deck ? backendState.deck.map(card => ({
-            ...card,
-            id: card.uniqueId,
-            type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-          })) : [],
-          field: {
-            melee: backendState.meleeField ? backendState.meleeField.map(card => ({
-              ...card,
-              id: card.uniqueId,
-              type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-            })) : [],
-            ranged: backendState.rangedField ? backendState.rangedField.map(card => ({
-              ...card,
-              id: card.uniqueId,
-              type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-            })) : []
-          },
-          heroPowers: backendState.heroPowers ? backendState.heroPowers.map(powerId => {
-            const power = heroOptions.find(p => p.id === powerId)
-            return power ? {...power} : { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }
-          }) : [],
-          hasUsedHeroPower: backendState.hasUsedHeroPower,
-          passiveSkills: backendState.passiveSkills || []
-        }
-      }
-
-      let player1, player2, turn, gamePhase
-
-      // Determine the game phase based on backend data
-      const backendPhase = gameData.gamePhase
-      if (backendPhase === 'PASSIVE_SKILLS') {
-        gamePhase = 'PASSIVE_SKILLS'
-      } else if (backendPhase === 'SETUP') {
-        gamePhase = 'SETUP'
-      } else if (backendPhase === 'HERO_POWER_OPTIONS') {
-        gamePhase = 'HERO_POWER_OPTIONS'
-      } else {
-        gamePhase = 'PLAYING'
-      }
-
-      if (state.currentPlayerKey === 'player1') {
-        player1 = convertPlayerState(gameData.player1State, true)
-        player2 = convertPlayerState(gameData.player2State, false)
-        turn = gameData.turn ? gameData.turn.toLowerCase() : '1'
-      } else {
-        // If current user is player2, swap the players so player1 is always the current user
-        player1 = convertPlayerState(gameData.player2State, false)
-        player2 = convertPlayerState(gameData.player1State, true)
-        turn = gameData.turn ? (gameData.turn.toLowerCase() === 'player1' ? 'player2' : 'player1') : '1'
-      }
-
-      return {
-        ...state,
-        gameId: gameData.id,
-        player1,
-        player2,
-        gamePhase,
-        turn,
-        turnCount: gameData.turnCount || 1,
-        gameOver: gameData.gameOver || false,
-        winner: gameData.winner,
-        isMultiplayer: true,
-        currentPlayerKey: state.currentPlayerKey,
-        // Add completion status fields
-        player1PassiveSkillsComplete: gameData.player1PassiveSkillsComplete,
-        player2PassiveSkillsComplete: gameData.player2PassiveSkillsComplete,
-        player1DeckComplete: gameData.player1DeckComplete,
-        player2DeckComplete: gameData.player2DeckComplete,
-        player1HeroPowersComplete: gameData.player1HeroPowersComplete,
-        player2HeroPowersComplete: gameData.player2HeroPowersComplete
-      }
+      return { ...state, ...multiplayerView(gameData, state.currentPlayerKey) }
     }
 
     case 'GO_TO_HERO_POWER_OPTIONS': {
@@ -728,83 +759,10 @@ function reducer(state=initialState, action){
     case 'LOAD_MULTIPLAYER_GAME': {
       const { gameData, playerKey } = action.payload
 
-      // Convert backend game data to frontend format
-      const convertPlayerState = (backendState, isPlayer1) => {
-        const cardOptions = isPlayer1 ? CARD_OPTIONS.P1 : CARD_OPTIONS.P2
-        const heroOptions = isPlayer1 ? HERO_POWER_OPTIONS.P1 : HERO_POWER_OPTIONS.P2
-
-        return {
-          hp: backendState.hp,
-          mana: backendState.mana,
-          maxMana: backendState.maxMana,
-          armor: backendState.armor,
-          hand: backendState.hand ? backendState.hand.map(card => ({
-            ...card,
-            id: card.uniqueId,
-            type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-          })) : [],
-          deck: backendState.deck ? backendState.deck.map(card => ({
-            ...card,
-            id: card.uniqueId,
-            type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-          })) : [],
-          field: {
-            melee: backendState.meleeField ? backendState.meleeField.map(card => ({
-              ...card,
-              id: card.uniqueId,
-              type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-            })) : [],
-            ranged: backendState.rangedField ? backendState.rangedField.map(card => ({
-              ...card,
-              id: card.uniqueId,
-              type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-            })) : []
-          },
-          heroPowers: backendState.heroPowers ? backendState.heroPowers.map(powerId => {
-            const power = heroOptions.find(p => p.id === powerId)
-            return power ? {...power} : { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }
-          }) : [],
-          hasUsedHeroPower: backendState.hasUsedHeroPower,
-          passiveSkills: backendState.passiveSkills || []
-        }
-      }
-
-      let player1, player2, turn, gamePhase
-
-      // Determine the game phase based on backend data
-      const backendPhase = gameData.gamePhase
-      if (backendPhase === 'PASSIVE_SKILLS') {
-        gamePhase = 'PASSIVE_SKILLS'
-      } else if (backendPhase === 'SETUP') {
-        gamePhase = 'SETUP'
-      } else if (backendPhase === 'HERO_POWER_OPTIONS') {
-        gamePhase = 'HERO_POWER_OPTIONS'
-      } else {
-        gamePhase = 'PLAYING'
-      }
-
-      if (playerKey === 'player1') {
-        player1 = convertPlayerState(gameData.player1State, true)
-        player2 = convertPlayerState(gameData.player2State, false)
-        turn = gameData.turn ? gameData.turn.toLowerCase() : '1'
-      } else {
-        // If current user is player2, swap the players so player1 is always the current user
-        player1 = convertPlayerState(gameData.player2State, false)
-        player2 = convertPlayerState(gameData.player1State, true)
-        turn = gameData.turn ? (gameData.turn.toLowerCase() === 'player1' ? 'player2' : 'player1') : '1'
-      }
-
       return {
         ...state,
-        gameId: gameData.id,
-        player1,
-        player2,
-        gamePhase,
-        turn,
-        turnCount: gameData.turnCount || 1,
-        gameOver: gameData.gameOver || false,
-        winner: gameData.winner,
-        isMultiplayer: true,
+        ...multiplayerView(gameData, playerKey),
+        ...NO_SELECTION,
         currentPlayerKey: playerKey
       }
     }
@@ -892,7 +850,7 @@ function reducer(state=initialState, action){
       const heroPowers = Array.isArray(player.heroPowers) ? player.heroPowers : []
       const power = powerId ? heroPowers.find(p => p.id === powerId) : heroPowers[0]
       
-      if (!power) return state
+      if (!power || hasUsedPower(player, power)) return state
       
       let cost = power.cost
       // Passiva de custo reduzido
@@ -905,7 +863,7 @@ function reducer(state=initialState, action){
       const modifiedPower = {...power, cost}
       
       if (!power.requiresTarget) {
-        return applyHeroPowerEffect(state, playerKey, modifiedPower)
+        return spendHeroPower(state, playerKey, modifiedPower)
       }
       
       return {
@@ -920,10 +878,12 @@ function reducer(state=initialState, action){
 
     case 'APPLY_HERO_POWER_WITH_TARGET': {
       const {playerKey, power, targetCardId, targetIsHero} = action.payload
-      const newState = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero)
+      const newState = spendHeroPower(state, playerKey, power, targetCardId, targetIsHero)
+      const targeting = {active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0}
+      if (newState === state) return {...state, targeting}
 
       // Add log entry for hero power
-      let finalState = addGameLogEntry({...newState, targeting: {active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0}}, {
+      let finalState = addGameLogEntry({...newState, targeting}, {
         type: 'hero_power',
         player: playerKey,
         effect: power.effect,
@@ -1221,7 +1181,7 @@ function reducer(state=initialState, action){
 
       next.maxMana = Math.min((next.maxMana || 0) + 1, 10)
       next.mana = next.maxMana
-      next.hasUsedHeroPower = false
+      next.usedHeroPowers = []
 
       // Atualiza turno atual das cartas
       ;['melee', 'ranged'].forEach(lane => {
@@ -1623,7 +1583,7 @@ export function GameProvider({children}){
       let bestPower = null
       let bestPowerScore = -1
       heroPowers.forEach(power => {
-        if (currentState.player2.mana >= power.cost && !currentState.player2.hasUsedHeroPower) {
+        if (currentState.player2.mana >= power.cost && !hasUsedPower(currentState.player2, power)) {
           let score = 0
           score += (4 - power.cost) // Mana efficiency factor
           const opponent = currentState.player1

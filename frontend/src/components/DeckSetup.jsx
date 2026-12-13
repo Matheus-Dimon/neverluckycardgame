@@ -2,11 +2,15 @@ import React, { useContext } from 'react'
 import { CARD_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { gameAPI } from '../utils/api.js'
+import useSetupStep from '../hooks/useSetupStep.js'
+import SetupFooter from './SetupFooter.jsx'
 
 export default function DeckSetup() {
   const { state, dispatch } = useContext(GameContext)
   const pool = CARD_OPTIONS.P1
   const selected = state.selectedDeckCards || []
+  const step = useSetupStep('Deck')
+  const locked = step.confirmed || step.sending
   const maxAllowed = 3 // Max 3 copies per card
 
   const handleCardClick = (cardId, selectedCards) => {
@@ -22,37 +26,16 @@ export default function DeckSetup() {
     return newSelected
   }
 
-  const handleNext = async () => {
-    if (selected.length < 15) {
-      alert('Escolha exatamente 15 cartas para continuar!')
-      return
-    }
-
-    if (state.isMultiplayer && state.gameId) {
-      try {
-        // Submit to backend for online multiplayer
-        const updatedGame = await gameAPI.selectDeck(state.gameId, selected)
-        // Update local state with the response
-        dispatch({ type: 'UPDATE_GAME_STATE', payload: updatedGame })
-      } catch (error) {
-        console.error('Failed to submit deck:', error)
-        alert('Erro ao enviar deck. Tente novamente.')
-      }
+  const handleNext = () => {
+    if (step.online) {
+      step.confirm(
+        () => gameAPI.selectDeck(state.gameId, selected),
+        'Erro ao enviar deck. Tente novamente.'
+      )
     } else {
       dispatch({ type: 'GO_TO_HERO_POWER_OPTIONS' })
     }
   }
-
-  // Check if we're waiting for the other player in multiplayer
-  const hasOpponentCompletedDeck = state.isMultiplayer && state.gameId && (() => {
-    if (state.currentPlayerKey === 'player1') {
-      return state.player2DeckComplete === true
-    } else {
-      return state.player1DeckComplete === true
-    }
-  })()
-
-  const isWaitingForOtherPlayer = state.isMultiplayer && selected.length === 15 && !hasOpponentCompletedDeck
 
   const getEffectBadges = (effects) => {
     if (!effects || effects.length === 0) return null
@@ -72,6 +55,7 @@ export default function DeckSetup() {
   }
 
   const handleSelectedCardClick = (cardId) => {
+    if (locked) return
     const newSelected = selected.filter(id => id !== cardId)
     dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: newSelected })
   }
@@ -81,17 +65,14 @@ export default function DeckSetup() {
       <div className="setup-header">
         <h2>⚔️ Monte seu Deck</h2>
         <p className={`setup-subtitle ${selected.length === 15 ? 'deck-complete' : ''}`}>
-          {isWaitingForOtherPlayer
-            ? "Aguardando o outro jogador..."
-            : `Escolha exatamente 15 cartas • ${selected.length}/15 selecionadas`
-          }
-          {selected.length === 15 && !isWaitingForOtherPlayer && <span className="warning"> - Deck completo!</span>}
+          Escolha exatamente 15 cartas • {selected.length}/15 selecionadas
+          {selected.length === 15 && <span className="warning"> - Deck completo!</span>}
         </p>
-        {state.isMultiplayer && state.gameId && (
+        {step.online && (
           <p className="opponent-status">
-            {hasOpponentCompletedDeck
-              ? "✅ Oponente já escolheu o deck - Pronto para continuar!"
-              : "⏳ Aguardando oponente escolher deck..."
+            {step.opponentConfirmed
+              ? "✅ Oponente já confirmou o deck"
+              : "⏳ Oponente ainda está escolhendo o deck"
             }
           </p>
         )}
@@ -111,6 +92,7 @@ export default function DeckSetup() {
                 key={c.id}
                 className={`deck-card ${selected.includes(c.id) ? 'selected' : ''}`}
                 onClick={() => {
+                  if (locked) return
                   const newSelection = handleCardClick(c.id, selected)
                   if (newSelection.length > 15) {
                     alert('Você não pode selecionar mais de 15 cartas!')
@@ -180,20 +162,13 @@ export default function DeckSetup() {
         </div>
       </div>
 
-      <div className="setup-footer">
-        <button
-          onClick={handleNext}
-          className={`btn btn-primary ${selected.length === 15 && !isWaitingForOtherPlayer ? '' : 'btn-disabled'}`}
-          disabled={selected.length !== 15 || isWaitingForOtherPlayer}
-        >
-          {isWaitingForOtherPlayer
-            ? 'Aguardando o outro jogador...'
-            : selected.length === 15
-              ? 'Próximo: Escolher Poderes →'
-              : `Faltam ${15 - selected.length} cartas`
-          }
-        </button>
-      </div>
+      <SetupFooter
+        step={step}
+        ready={selected.length === 15}
+        missingLabel={`Faltam ${15 - selected.length} cartas`}
+        confirmLabel={step.online ? 'Confirmar Deck ✓' : 'Próximo: Escolher Poderes →'}
+        onConfirm={handleNext}
+      />
     </div>
   )
 }

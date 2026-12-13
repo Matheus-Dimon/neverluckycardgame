@@ -4,12 +4,15 @@ import { GameContext } from '../context/GameContext'
 import DeckSetup from '../components/DeckSetup'
 import HeroPowerSetup from '../components/HeroPowerSetup'
 import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
+import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
 import BackgroundMusic from '../components/BackgroundMusic'
 import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import FriendsPage from './FriendsPage'
+import LoadoutChoice from './LoadoutChoice'
+import PresetsPage from './PresetsPage'
 import Board from '../components/Board'
 
 function InnerApp({ tutorialMode, onLogout }) {
@@ -26,9 +29,13 @@ function InnerApp({ tutorialMode, onLogout }) {
     }
   }, [tutorialMode, state.gamePhase, dispatch])
 
+  const inSetup = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS'].includes(state.gamePhase)
+  // Before the first step, the player picks between a saved setup and a new one.
+  const choosingLoadout = state.gamePhase === 'PASSIVE_SKILLS' && !state.isNewLoadout && !state.presetEdit
+
   let screen
   let key
-  switch (state.gamePhase) {
+  switch (inSetup && isMySetupDone(state) ? 'WAITING' : choosingLoadout ? 'LOADOUT' : state.gamePhase) {
     case 'START_MENU':
       screen = <StartMenu />
       key = 'START_MENU'
@@ -36,6 +43,18 @@ function InnerApp({ tutorialMode, onLogout }) {
     case 'FRIENDS':
       screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />
       key = 'FRIENDS'
+      break
+    case 'PRESETS':
+      screen = <PresetsPage />
+      key = 'PRESETS'
+      break
+    case 'LOADOUT':
+      screen = <LoadoutChoice />
+      key = 'LOADOUT'
+      break
+    case 'WAITING':
+      screen = <WaitingOpponent />
+      key = 'WAITING'
       break
     case 'PASSIVE_SKILLS':
       screen = <PassiveSkillsSetup />

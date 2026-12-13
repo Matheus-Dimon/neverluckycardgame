@@ -7,26 +7,27 @@ export default function HeroPowerBadge({ powers = [], onClick, disabledProps = {
 
   if (!powers || powers.length === 0) return null
 
-  const { disabled = false, mana = 0, hasUsedHeroPower = false } = disabledProps
+  const { disabled = false, mana = 0, usedHeroPowers = [] } = disabledProps
 
   return (
     <div className="hero-powers-container">
       {powers.map((power, idx) => {
-        const isDisabled = disabled || power.cost > mana || hasUsedHeroPower || recentlyClicked
+        const isUsed = usedHeroPowers.includes(power.id)
+        const isDisabled = disabled || power.cost > mana || isUsed || recentlyClicked
         return (
           <div
             key={power.id || idx}
-            className={`hero-power ${isDisabled ? 'disabled' : ''}`}
+            className={`hero-power ${isDisabled ? 'disabled' : ''} ${isUsed ? 'used' : ''}`}
             onClick={() => {
               if (isDisabled || !onClick) return
               setRecentlyClicked(true)
               onClick(power.id)
               setTimeout(() => setRecentlyClicked(false), 100) // Reset after a short delay
             }}
-            style={{ cursor: isDisabled ? 'not-allowed' : 'pointer' }}
+            style={{ cursor: isDisabled || !onClick ? 'not-allowed' : 'pointer' }}
             onMouseEnter={() => setShowTooltip(power.id)}
             onMouseLeave={() => setShowTooltip(null)}
-            title={`${power.name} - ${power.cost} mana ${isDisabled ? '(Unavailable)' : ''}`}
+            title={`${power.name} - ${power.cost} mana ${isUsed ? '(Já usado nesta rodada)' : isDisabled ? '(Indisponível)' : ''}`}
           >
           {showTooltip === power.id && <HeroPowerTooltip power={power} />}
           <div className="hero-power-icon">
@@ -46,7 +47,7 @@ export default function HeroPowerBadge({ powers = [], onClick, disabledProps = {
 
           <div className="hero-power-info">
             <div className="hero-power-name">{power.name}</div>
-            <div className="hero-power-cost">{power.cost} 💎</div>
+            <div className="hero-power-cost">{isUsed ? 'Usado ✓' : `${power.cost} 💎`}</div>
           </div>
         </div>
         )

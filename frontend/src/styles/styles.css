@@ -2642,7 +2642,9 @@ body { overflow-x: hidden; }
   .start-menu-tagline { margin-bottom: 4px; letter-spacing: 4px; }
   .start-menu-factions { gap: 18px; margin-bottom: 6px; }
   .faction-crest-icon { font-size: 1.5em; }
-  .start-menu-button { width: 200px; padding: 9px 16px; }
+  .start-menu { gap: 9px; padding: 8px 20px; }
+  .start-menu-button { width: 240px; padding: 9px 16px; font-size: 0.85em; }
+  .start-menu-version { display: none; }
 }
 
 /* Último recurso para viewports muito baixos (qualquer orientação) */

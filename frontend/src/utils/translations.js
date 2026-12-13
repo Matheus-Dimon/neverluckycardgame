@@ -216,7 +216,7 @@ const translations = {
           title: "💎 Recursos",
           manaGain: "Ganhe +1 mana máxima por turno (máx. 10)",
           cardDraw: "Compre 1 carta no início do turno",
-          heroPower: "Use poderes de herói (1x por turno)"
+          heroPower: "Use cada poder de herói 1x por turno"
         },
         strategy: {
           title: "🎯 Estratégia",
@@ -445,7 +445,7 @@ const translations = {
           title: "💎 Resources",
           manaGain: "Gain +1 max mana per turn (max 10)",
           cardDraw: "Draw 1 card at the start of your turn",
-          heroPower: "Use hero powers (once per turn)"
+          heroPower: "Use each hero power once per turn"
         },
         strategy: {
           title: "🎯 Strategy",

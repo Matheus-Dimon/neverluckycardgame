@@ -830,8 +830,7 @@ export default function Board({ onLogout }) {
           />
           <HeroPowerBadge
             powers={player2.heroPowers}
-            onClick={(powerId) => dispatch({ type: "HERO_POWER_CLICK", payload: {player: "player2", powerId}})}
-            disabledProps={{ disabled: false, mana: 0, hasUsedHeroPower: player2.hasUsedHeroPower }}
+            disabledProps={{ disabled: false, mana: 0, usedHeroPowers: player2.usedHeroPowers }}
           />
           <div className="passive-skills-list">
             {player2.passiveSkills && player2.passiveSkills.map(skillId => {
@@ -914,7 +913,7 @@ export default function Board({ onLogout }) {
           <HeroPowerBadge
             powers={player1.heroPowers}
             onClick={(powerId) => dispatch({ type: "HERO_POWER_CLICK", payload: {player: "player1", powerId}})}
-            disabledProps={{ mana: player1.mana, hasUsedHeroPower: player1.hasUsedHeroPower }}
+            disabledProps={{ mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
           />
           <div className="passive-skills-list">
             {player1.passiveSkills && player1.passiveSkills.map(skillId => {

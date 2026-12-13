@@ -120,6 +120,11 @@ export const gameAPI = {
     });
   },
 
+  // Confirms passives, deck and hero powers at once, from a preset saved in the account
+  async usePreset(gameId, slot) {
+    return apiRequest(`/api/game/${gameId}/preset/${slot}`, { method: 'POST', headers: authHeader() });
+  },
+
   // In-game actions
   async playCard(gameId, cardId, targetId = null, targetIsHero = null) {
     return apiRequest(`/api/game/${gameId}/play-card`, {
@@ -151,6 +156,25 @@ export const gameAPI = {
 
   async surrender(gameId) {
     return apiRequest(`/api/game/${gameId}/surrender`, { method: 'POST', headers: authHeader() });
+  },
+};
+
+// Up to 3 saved setups per account: { slot, name, passiveSkills, deckCards, heroPowers }
+export const presetsAPI = {
+  async list() {
+    return apiRequest('/api/presets', { headers: authHeader() });
+  },
+
+  async save(slot, preset) {
+    return apiRequest(`/api/presets/${slot}`, {
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify(preset),
+    });
+  },
+
+  async remove(slot) {
+    return apiRequest(`/api/presets/${slot}`, { method: 'DELETE', headers: authHeader() });
   },
 };
 

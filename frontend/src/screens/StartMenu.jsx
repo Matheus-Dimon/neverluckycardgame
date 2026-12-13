@@ -66,6 +66,16 @@ const StartMenu = () => {
           variants={rise}
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.97 }}
+          onClick={() => dispatch({ type: 'GO_TO_PRESETS' })}
+        >
+          💾 &nbsp; Decks Salvos
+        </motion.button>
+
+        <motion.button
+          className="start-menu-button friends-button"
+          variants={rise}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => dispatch({ type: 'GO_TO_FRIENDS' })}
         >
           ✦ &nbsp; Amigos

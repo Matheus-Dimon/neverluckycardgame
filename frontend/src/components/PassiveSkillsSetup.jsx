@@ -2,13 +2,17 @@ import React, { useContext } from 'react'
 import { HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext.jsx'
 import { gameAPI } from '../utils/api.js'
+import useSetupStep from '../hooks/useSetupStep.js'
+import SetupFooter from './SetupFooter.jsx'
 
 export default function PassiveSkillsSetup() {
   const { state, dispatch } = useContext(GameContext)
   const pool = HERO_PASSIVE_OPTIONS.P1
   const selected = state.selectedPassiveSkills || []
+  const step = useSetupStep('PassiveSkills')
 
   const toggle = (id) => {
+    if (step.confirmed || step.sending) return
     const newSelected = selected.includes(id) 
       ? selected.filter(x => x !== id) 
       : [...selected, id]
@@ -16,55 +20,29 @@ export default function PassiveSkillsSetup() {
     dispatch({ type: 'SET_SELECTED_PASSIVE_SKILLS', payload: newSelected })
   }
 
-  const handleNext = async () => {
-    console.log('handleNext called, selected:', selected, 'length:', selected.length)
-    if (selected.length !== 3) {
-      alert('Escolha exatamente 3 habilidades passivas!')
-      return
-    }
-
-    if (state.isMultiplayer && state.gameId) {
-      try {
-        // Submit to backend for online multiplayer
-        const updatedGame = await gameAPI.selectPassiveSkills(state.gameId, selected)
-        // Update local state with the response
-        dispatch({ type: 'UPDATE_GAME_STATE', payload: updatedGame })
-      } catch (error) {
-        console.error('Failed to submit passive skills:', error)
-        alert('Erro ao enviar habilidades passivas. Tente novamente.')
-      }
+  const handleNext = () => {
+    if (step.online) {
+      step.confirm(
+        () => gameAPI.selectPassiveSkills(state.gameId, selected),
+        'Erro ao enviar habilidades passivas. Tente novamente.'
+      )
     } else {
-      console.log('Dispatching GO_TO_DECK_SETUP')
       dispatch({ type: 'GO_TO_DECK_SETUP' })
     }
   }
-
-  // Check if we're waiting for the other player in multiplayer
-  const hasOpponentCompletedPassiveSkills = state.isMultiplayer && state.gameId && (() => {
-    if (state.currentPlayerKey === 'player1') {
-      return state.player2PassiveSkillsComplete === true
-    } else {
-      return state.player1PassiveSkillsComplete === true
-    }
-  })()
-
-  const isWaitingForOtherPlayer = state.isMultiplayer && selected.length === 3 && !hasOpponentCompletedPassiveSkills
 
   return (
     <div className="passive-skills-setup">
       <div className="setup-header">
         <h2>⚡ Escolha Suas Habilidades Passivas</h2>
         <p className="setup-subtitle">
-          {isWaitingForOtherPlayer
-            ? "Aguardando o outro jogador..."
-            : `Escolha exatamente 3 habilidades • ${selected.length}/3 selecionadas`
-          }
+          Escolha exatamente 3 habilidades • {selected.length}/3 selecionadas
         </p>
-        {state.isMultiplayer && state.gameId && (
+        {step.online && (
           <p className="opponent-status">
-            {hasOpponentCompletedPassiveSkills
-              ? "✅ Oponente já escolheu habilidades passivas - Pronto para continuar!"
-              : "⏳ Aguardando oponente escolher habilidades passivas..."
+            {step.opponentConfirmed
+              ? "✅ Oponente já confirmou as habilidades passivas"
+              : "⏳ Oponente ainda está escolhendo habilidades passivas"
             }
           </p>
         )}
@@ -95,15 +73,13 @@ export default function PassiveSkillsSetup() {
         ))}
       </div>
 
-      <div className="setup-footer">
-        <button 
-          onClick={handleNext} 
-          className={`btn btn-primary ${selected.length === 3 ? '' : 'btn-disabled'}`}
-          disabled={selected.length !== 3}
-        >
-          {selected.length === 3 ? 'Próximo: Escolher Deck →' : `Escolha ${3 - selected.length} habilidade(s)`}
-        </button>
-      </div>
+      <SetupFooter
+        step={step}
+        ready={selected.length === 3}
+        missingLabel={`Escolha ${3 - selected.length} habilidade(s)`}
+        confirmLabel={step.online ? 'Confirmar Passivas ✓' : 'Próximo: Escolher Deck →'}
+        onConfirm={handleNext}
+      />
     </div>
   )
 }

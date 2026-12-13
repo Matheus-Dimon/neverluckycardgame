@@ -1,14 +1,21 @@
-import React, { useContext } from 'react'
+import React, { useContext, useState } from 'react'
 import { HERO_POWER_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
-import { gameAPI } from '../utils/api.js'
+import { gameAPI, presetsAPI } from '../utils/api.js'
+import useSetupStep from '../hooks/useSetupStep.js'
+import SavePresetPanel from './SavePresetPanel.jsx'
+import SetupFooter from './SetupFooter.jsx'
 
 export default function HeroPowerSetup() {
   const { state, dispatch } = useContext(GameContext)
-  const pool = state.isMultiplayer ? HERO_POWER_OPTIONS.P2 : HERO_POWER_OPTIONS.P1
+  const pool = HERO_POWER_OPTIONS.P1
   const selected = state.selectedHeroPowers || []
+  const step = useSetupStep('HeroPowers')
+  const [savingPreset, setSavingPreset] = useState(false)
+  const { presetEdit } = state
 
   const toggle = (id) => {
+    if (step.confirmed || step.sending || savingPreset) return
     const newSelected = selected.includes(id) 
       ? selected.filter(x => x !== id) 
       : [...selected, id]
@@ -16,39 +23,35 @@ export default function HeroPowerSetup() {
     dispatch({ type: 'SET_SELECTED_HERO_POWERS', payload: newSelected })
   }
 
-  const handleStart = async () => {
-    if (selected.length < 2) {
-      alert('Escolha exatamente 2 poderes de herói para continuar!')
-      return
+  const savePreset = async () => {
+    setSavingPreset(true)
+    try {
+      await presetsAPI.save(presetEdit.slot, {
+        name: presetEdit.name.trim() || `Deck ${presetEdit.slot}`,
+        passiveSkills: state.selectedPassiveSkills,
+        deckCards: state.selectedDeckCards,
+        heroPowers: selected,
+      })
+      dispatch({ type: 'GO_TO_PRESETS' })
+    } catch (error) {
+      console.error('Failed to save preset:', error)
+      alert('Não foi possível salvar a configuração. Tente novamente.')
+      setSavingPreset(false)
     }
+  }
 
-    if (state.isMultiplayer && state.gameId) {
-      try {
-        // Submit to backend for online multiplayer
-        const updatedGame = await gameAPI.selectHeroPowers(state.gameId, selected)
-        // Update local state with the response
-        dispatch({ type: 'UPDATE_GAME_STATE', payload: updatedGame })
-      } catch (error) {
-        console.error('Failed to submit hero powers:', error)
-        alert('Erro ao enviar poderes de herói. Tente novamente.')
-      }
-    } else if (state.isMultiplayer) {
-      dispatch({ type: 'START_MULTIPLAYER_GAME' })
+  const handleStart = () => {
+    if (presetEdit) {
+      savePreset()
+    } else if (step.online) {
+      step.confirm(
+        () => gameAPI.selectHeroPowers(state.gameId, selected),
+        'Erro ao enviar poderes de herói. Tente novamente.'
+      )
     } else {
       dispatch({ type: 'START_GAME' })
     }
   }
-
-  // Check if we're waiting for the other player in multiplayer
-  const hasOpponentCompletedHeroPowers = state.isMultiplayer && state.gameId && (() => {
-    if (state.currentPlayerKey === 'player1') {
-      return state.player2HeroPowersComplete === true
-    } else {
-      return state.player1HeroPowersComplete === true
-    }
-  })()
-
-  const isWaitingForOtherPlayer = state.isMultiplayer && state.gameId && selected.length === 2 && !hasOpponentCompletedHeroPowers
 
   const getEffectDescription = (power) => {
     switch(power.effect) {
@@ -65,16 +68,13 @@ export default function HeroPowerSetup() {
       <div className="setup-header">
         <h2>Escolha seus Poderes de Herói</h2>
         <p className="setup-subtitle">
-          {isWaitingForOtherPlayer
-            ? "Aguardando o outro jogador..."
-            : `Escolha exatamente 2 poderes • ${selected.length} selecionados`
-          }
+          Escolha exatamente 2 poderes • {selected.length} selecionados
         </p>
-        {state.isMultiplayer && state.gameId && (
+        {step.online && (
           <p className="opponent-status">
-            {hasOpponentCompletedHeroPowers
-              ? "✅ Oponente já escolheu poderes de herói - Pronto para começar!"
-              : "⏳ Aguardando oponente escolher poderes de herói..."
+            {step.opponentConfirmed
+              ? "✅ Oponente já confirmou os poderes de herói"
+              : "⏳ Oponente ainda está escolhendo poderes de herói"
             }
           </p>
         )}
@@ -106,20 +106,31 @@ export default function HeroPowerSetup() {
         ))}
       </div>
 
-      <div className="setup-footer">
-        <button
-          onClick={handleStart}
-          className={`btn btn-primary ${selected.length === 2 && !isWaitingForOtherPlayer ? '' : 'btn-disabled'}`}
-          disabled={selected.length !== 2 || isWaitingForOtherPlayer}
-        >
-          {isWaitingForOtherPlayer
-            ? 'Aguardando o outro jogador...'
-            : selected.length === 2
-              ? 'Começar Jogo! 🎮'
-              : `Escolha ${2 - selected.length} poder(es)`
-          }
-        </button>
-      </div>
+      {presetEdit ? (
+        <div className="save-preset">
+          <h3>💾 Nome da configuração</h3>
+          <div className="save-preset-row">
+            <input
+              type="text"
+              maxLength={30}
+              placeholder={`Deck ${presetEdit.slot}`}
+              aria-label="Nome da configuração"
+              value={presetEdit.name}
+              onChange={e => dispatch({ type: 'SET_PRESET_NAME', payload: e.target.value })}
+            />
+          </div>
+        </div>
+      ) : (
+        <SavePresetPanel />
+      )}
+
+      <SetupFooter
+        step={{ ...step, sending: step.sending || savingPreset }}
+        ready={selected.length === 2}
+        missingLabel={`Escolha ${2 - selected.length} poder(es)`}
+        confirmLabel={presetEdit ? 'Salvar configuração 💾' : step.online ? 'Confirmar Poderes ✓' : 'Começar Jogo! 🎮'}
+        onConfirm={handleStart}
+      />
     </div>
   )
 }
