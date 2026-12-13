@@ -27,6 +27,10 @@ public class PlayerState {
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     @JoinColumn(name = "deck_state_id")
+    // The chosen order IS the draw order. Without ORDER BY, PostgreSQL returns rows in physical
+    // order, which gets shuffled as it reuses the space of finished games. Ids follow the chosen
+    // order because the deck is inserted in sequence.
+    @OrderBy("id")
     private List<Card> deck;
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
