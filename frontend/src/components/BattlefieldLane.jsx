@@ -3,7 +3,19 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
 import Card from './Card'
 
-export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, turnCount }) {
+// Estado de combate da unidade no turno do dono (define a aura em cards.css):
+// 'ready' pode atacar · 'attacked' já atacou · 'summoned' invocada neste turno.
+// Fora do turno do dono não há aura.
+function getCombatState(card, isOwnerTurn, turnCount) {
+  if (!isOwnerTurn) return null
+  if (card.canAttack) return 'ready'
+  // O backend (multiplayer) não envia hasAttacked: sem poder atacar, só está
+  // "invocada" quem entrou neste turno e não tem Investida.
+  const summonedNow = card.turnPlayed === turnCount && !card.effects?.some(e => e.effect === 'CHARGE')
+  return card.hasAttacked || !summonedNow ? 'attacked' : 'summoned'
+}
+
+export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount }) {
   const { t } = useLanguage()
 
   const laneVariants = {
@@ -58,7 +70,6 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
           {cards.map(c => {
             const selected = selectedCardId === c.id
             const isTargetable = selectedCardId && selectedOwner && selectedOwner !== playerKey
-            const hasRedBorder = (c.turnPlayed === turnCount && !c.effects?.some(e => e.effect === 'CHARGE')) || !c.canAttack
             return (
               <motion.div
                 key={c.id}
@@ -76,7 +87,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                   onClick={() => onCardClick && onCardClick(c)}
                   selected={selected}
                   isTargetable={isTargetable}
-                  hasRedBorder={hasRedBorder}
+                  combatState={getCombatState(c, isOwnerTurn, turnCount)}
                 />
               </motion.div>
             )

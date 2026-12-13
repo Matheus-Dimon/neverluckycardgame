@@ -376,6 +376,30 @@
 }
 .card.nl.not-playable { filter: grayscale(0.55) brightness(0.72); }
 
+/* Aura de combate das unidades em campo (antes de .selected/.target-highlight,
+   que têm prioridade): verde = pode atacar, amarela = invocada neste turno,
+   vermelha = já atacou. */
+.card.nl.unit-attackable { --aura: 74, 222, 128; }
+.card.nl.unit-summoned   { --aura: 250, 204, 21; }
+.card.nl.unit-attacked   { --aura: 239, 68, 68; }
+
+.card.nl.unit-attackable .nlc-frame,
+.card.nl.unit-summoned .nlc-frame,
+.card.nl.unit-attacked .nlc-frame {
+  border-color: rgba(var(--aura), 0.7);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 0 0 1px rgba(var(--aura), 0.3),
+    0 0 14px rgba(var(--aura), 0.5);
+}
+
+/* Pronta para atacar: arte mais clara e com menos vinheta */
+.card.nl.unit-attackable .nlc-art img { filter: saturate(1.1) contrast(1.03) brightness(1.12); }
+.card.nl.unit-attackable .nlc-art::after { opacity: 0.5; }
+.card.nl.unit-summoned .nlc-art img { filter: saturate(0.9) brightness(0.82); }
+.card.nl.unit-attacked .nlc-art img { filter: saturate(0.65) brightness(0.74); }
+
 .card.nl.selected .nlc-frame {
   border-color: #7cc0ff;
   box-shadow: 0 0 0 2px rgba(124, 192, 255, 0.9), 0 0 34px rgba(96, 165, 250, 0.7), 0 12px 30px rgba(0, 0, 0, 0.8);
@@ -392,30 +416,19 @@
   50%      { box-shadow: 0 0 0 3px rgba(239, 68, 68, 1), 0 0 44px rgba(239, 68, 68, 0.85); }
 }
 
-/* just-played / cannot attack this turn */
-.card.nl.card-red-border .nlc-art { filter: grayscale(0.4) brightness(0.8); }
-.card.nl.card-red-border .nlc-frame { border-color: rgba(120, 130, 150, 0.6); }
-
-/* can attack — ready glow */
-.card.nl.unit-attackable .nlc-frame {
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 0 20px rgba(120, 255, 170, 0.45);
-}
-
 /* ── Supersede legacy outer-card decoration ────────────────────
    The old stylesheet paints neon borders / glows / keyframes on the
    OUTER `.card` for these states. We re-implement every state on the
    inner `.nlc-frame`, so neutralise the outer treatment here. */
 .card.nl:hover,
+.card.nl.card-field,
 .card.nl.playable,
 .card.nl.not-playable,
 .card.nl.selected,
 .card.nl.target-highlight,
 .card.nl.unit-attackable,
-.card.nl.unit-unattackable,
-.card.nl.card-red-border {
+.card.nl.unit-summoned,
+.card.nl.unit-attacked {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;

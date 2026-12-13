@@ -16,7 +16,7 @@ export default function Card({
   selected = false,
   isTargetable = false,
   playable = false,
-  hasRedBorder = false,
+  combatState = null, // 'ready' | 'summoned' | 'attacked' (só em campo)
 }) {
   const [showTooltip, setShowTooltip] = React.useState(false)
   const tiltRef = React.useRef(null)
@@ -77,10 +77,10 @@ export default function Card({
     className,
     selected ? 'selected' : '',
     isTargetable ? 'target-highlight' : '',
-    isField && card.canAttack ? 'unit-attackable' : '',
-    isField && !card.canAttack ? 'unit-unattackable' : '',
-    playable ? 'playable' : 'not-playable',
-    hasRedBorder ? 'card-red-border' : '',
+    combatState === 'ready' ? 'unit-attackable' : '',
+    combatState === 'summoned' ? 'unit-summoned' : '',
+    combatState === 'attacked' ? 'unit-attacked' : '',
+    isField ? '' : playable ? 'playable' : 'not-playable',
   ]
     .filter(Boolean)
     .join(' ')

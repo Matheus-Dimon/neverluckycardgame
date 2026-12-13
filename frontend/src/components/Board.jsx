@@ -850,6 +850,8 @@ export default function Board({ onLogout }) {
             cards={player2.field.ranged}
             laneType="ranged"
             playerKey="player2"
+            isOwnerTurn={turn === 2 || turn === 'player2'}
+            turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
@@ -859,6 +861,8 @@ export default function Board({ onLogout }) {
             cards={player2.field.melee}
             laneType="melee"
             playerKey="player2"
+            isOwnerTurn={turn === 2 || turn === 'player2'}
+            turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
@@ -877,6 +881,8 @@ export default function Board({ onLogout }) {
             cards={player1.field.melee}
             laneType="melee"
             playerKey="player1"
+            isOwnerTurn={turn === 1 || turn === 'player1'}
+            turnCount={state.turnCount}
             onCardClick={onPlayerFieldCardClick}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
@@ -886,6 +892,8 @@ export default function Board({ onLogout }) {
             cards={player1.field.ranged}
             laneType="ranged"
             playerKey="player1"
+            isOwnerTurn={turn === 1 || turn === 'player1'}
+            turnCount={state.turnCount}
             onCardClick={onPlayerFieldCardClick}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}

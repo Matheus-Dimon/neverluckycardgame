@@ -160,7 +160,7 @@ function markAttackerAsUsed(field, attackerId) {
   if (!attackerId) return field
   const safeField = safeLaneCopy(field)
   ;['melee','ranged'].forEach(lane => {
-    safeField[lane] = safeField[lane].map(c=> c.id===attackerId ? {...c, canAttack:false} : c)
+    safeField[lane] = safeField[lane].map(c=> c.id===attackerId ? {...c, canAttack:false, hasAttacked:true} : c)
   })
   return safeField
 }
@@ -863,6 +863,7 @@ function reducer(state=initialState, action){
 
       // IMPORTANTE: Immune não dá charge!
       card.canAttack = canAttack
+      card.hasAttacked = false
       card.immuneFirstTurn = immuneFirstTurn
       card.turnPlayed = state.turnCount
       card.currentTurn = state.turnCount
@@ -1227,6 +1228,7 @@ function reducer(state=initialState, action){
         next.field[lane] = next.field[lane].map(c => ({
           ...c,
           canAttack: true,
+          hasAttacked: false,
           currentTurn: newTurnCount
         }))
       })
