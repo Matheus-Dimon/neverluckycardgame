@@ -1,0 +1,28 @@
+name: memtest
+on:
+  push:
+    branches: [ci/memory-test]
+permissions:
+  contents: read
+jobs:
+  mem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: "0-atual", j: "", e: "" }
+          - { n: "1-heap256", j: "-Xms64m -Xmx256m", e: "" }
+          - { n: "2-jvm", j: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC", e: "" }
+          - { n: "3-threads", j: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC", e: "SERVER_TOMCAT_THREADS_MAX=20 SERVER_TOMCAT_THREADS_MINSPARE=4 SPRING_DATASOURCE_HIKARI_MINIMUMIDLE=1" }
+          - { n: "4-c1", j: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1", e: "" }
+          - { n: "5-lazy", j: "-Xms64m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC", e: "SPRING_MAIN_LAZYINITIALIZATION=true" }
+          - { n: "6-heap192", j: "-Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC", e: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t app backend
+      - run: bash memtest/run.sh "${{ matrix.n }}" 720
+        env:
+          JAVA_OPTS: ${{ matrix.j }}
+          EXTRA: ${{ matrix.e }}
