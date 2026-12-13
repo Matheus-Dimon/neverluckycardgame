@@ -1,0 +1,76 @@
+package com.neverlucky.login.service;
+
+import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Each hero power works once per turn, no matter how much mana is left. */
+@SpringBootTest
+class HeroPowerOncePerTurnTest {
+
+    @Autowired private GameService games;
+    @Autowired private UserRepository users;
+
+    private Long ana, game;
+
+    @BeforeEach
+    void gameInProgress() {
+        ana = user();
+        game = games.createQueueGame(ana, user()).getId();
+        for (String player : List.of("player1", "player2"))
+            games.selectPassiveSkills(game, player, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana);
+        for (String player : List.of("player1", "player2"))
+            games.selectDeck(game, player, Collections.nCopies(15, "p1_001"), ana);
+        for (String player : List.of("player1", "player2"))
+            games.selectHeroPowers(game, player, List.of("p1_armor", "p1_mana_boost"), ana);
+    }
+
+    @Test
+    void samePowerIsRefusedTheSecondTime() {
+        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(4);
+
+        assertThatThrownBy(() -> use("p1_armor")).isInstanceOf(IllegalStateException.class);
+        assertThat(games.getGame(game).getPlayer1State().getArmor()).isEqualTo(4);
+    }
+
+    @Test
+    void usingOnePowerLeavesTheOtherAvailable() {
+        use("p1_armor");
+
+        assertThat(use("p1_mana_boost").getPlayer1State().getUsedHeroPowers())
+                .containsExactly("p1_armor", "p1_mana_boost");
+        assertThatThrownBy(() -> use("p1_mana_boost")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void powersComeBackOnTheNextTurn() {
+        use("p1_armor");
+        games.endTurn(game, ana);
+        games.endTurn(game, ana);
+
+        assertThat(games.getGame(game).getPlayer1State().getUsedHeroPowers()).isEmpty();
+        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(8);
+    }
+
+    private GameDTO use(String power) {
+        return games.useHeroPower(game, "player1", power, null, null, ana);
+    }
+
+    private Long user() {
+        User user = new User();
+        user.setUsername("power_" + UUID.randomUUID());
+        user.setPassword("unused");
+        return users.save(user).getId();
+    }
+}

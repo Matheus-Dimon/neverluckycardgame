@@ -3,6 +3,7 @@ package com.neverlucky.login.service;
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.CardDTO;
 import com.neverlucky.login.dto.PlayerStateDTO;
+import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.model.*;
 import com.neverlucky.login.repository.GameRepository;
 import com.neverlucky.login.repository.UserRepository;
@@ -23,15 +24,18 @@ public class GameService {
     private final UserRepository userRepository;
     private final CardCatalogService catalog;
     private final NotificationService notificationService;
+    private final PresetService presets;
 
     public GameService(GameRepository gameRepository,
                        UserRepository userRepository,
                        CardCatalogService catalog,
-                       NotificationService notificationService) {
+                       NotificationService notificationService,
+                       PresetService presets) {
         this.gameRepository      = gameRepository;
         this.userRepository      = userRepository;
         this.catalog             = catalog;
         this.notificationService = notificationService;
+        this.presets             = presets;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -152,7 +156,7 @@ public class GameService {
 
     public GameDTO selectPassiveSkills(Long gameId, String playerKey,
                                        List<String> skills, Long viewerId) {
-        Game game = findGame(gameId);
+        Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
         if (skills == null || skills.size() < 3)
@@ -160,17 +164,12 @@ public class GameService {
 
         ps.setPassiveSkills(new ArrayList<>(skills.subList(0, Math.min(3, skills.size()))));
 
-        if (bothCompleted(game, Game.GamePhase.PASSIVE_SKILLS))
-            game.setGamePhase(Game.GamePhase.SETUP);
-
-        Game saved = gameRepository.save(game);
-        notifyGameUpdate(saved);
-        return convertToDTO(saved, viewerId);
+        return finishSetupStep(game, viewerId);
     }
 
     public GameDTO selectDeck(Long gameId, String playerKey,
                               List<String> cardIds, Long viewerId) {
-        Game game = findGame(gameId);
+        Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
         if (cardIds == null || cardIds.size() < 15)
@@ -179,22 +178,14 @@ public class GameService {
         for (String cid : cardIds)
             if (!catalog.exists(cid)) throw new IllegalArgumentException("Unknown card: " + cid);
 
-        ps.getDeck().clear();
-        int turn = game.getTurnCount();
-        for (String cid : cardIds)
-            ps.getDeck().add(catalog.buildCard(cid, turn));
+        buildDeck(ps, cardIds, game.getTurnCount());
 
-        if (bothCompleted(game, Game.GamePhase.SETUP))
-            game.setGamePhase(Game.GamePhase.HERO_POWER_OPTIONS);
-
-        Game saved = gameRepository.save(game);
-        notifyGameUpdate(saved);
-        return convertToDTO(saved, viewerId);
+        return finishSetupStep(game, viewerId);
     }
 
     public GameDTO selectHeroPowers(Long gameId, String playerKey,
                                     List<String> powers, Long viewerId) {
-        Game game = findGame(gameId);
+        Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
         if (powers == null || powers.size() < 2)
@@ -202,14 +193,20 @@ public class GameService {
 
         ps.setHeroPowers(new ArrayList<>(powers.subList(0, Math.min(2, powers.size()))));
 
-        if (bothCompleted(game, Game.GamePhase.HERO_POWER_OPTIONS)) {
-            drawInitialHands(game);
-            game.setGamePhase(Game.GamePhase.PLAYING);
-        }
+        return finishSetupStep(game, viewerId);
+    }
 
-        Game saved = gameRepository.save(game);
-        notifyGameUpdate(saved);
-        return convertToDTO(saved, viewerId);
+    /** Confirms the whole setup at once with one of the player's saved presets. */
+    public GameDTO usePreset(Long gameId, String playerKey, int slot, Long userId) {
+        PresetDTO preset = presets.get(userId, slot);
+        Game game = findGameInSetup(gameId);
+        PlayerState ps = resolveState(game, playerKey);
+
+        ps.setPassiveSkills(new ArrayList<>(preset.passiveSkills()));
+        buildDeck(ps, preset.deckCards(), game.getTurnCount());
+        ps.setHeroPowers(new ArrayList<>(preset.heroPowers()));
+
+        return finishSetupStep(game, userId);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -227,7 +224,7 @@ public class GameService {
         int newMax = Math.min(10, next.getMaxMana() + 1);
         next.setMaxMana(newMax);
         next.setMana(newMax);
-        next.setHasUsedHeroPower(false);
+        next.setUsedHeroPowers(new ArrayList<>());
 
         if (!next.getDeck().isEmpty())
             next.getHand().add(next.getDeck().remove(0));
@@ -340,7 +337,7 @@ public class GameService {
 
     public GameDTO useHeroPower(Long gameId, String playerKey, String powerId,
                                 String targetId, Boolean targetIsHero, Long viewerId) {
-        Game game = findGame(gameId);
+        Game game = findGameForUpdate(gameId);
         validateTurn(game, playerKey);
 
         PlayerState ps  = resolveState(game, playerKey);
@@ -348,11 +345,11 @@ public class GameService {
 
         if (!ps.getHeroPowers().contains(powerId))
             throw new IllegalArgumentException("Hero power not available");
-        if (Boolean.TRUE.equals(ps.getHasUsedHeroPower()))
+        if (ps.getUsedHeroPowers().contains(powerId))
             throw new IllegalStateException("Hero power already used this turn");
 
         applyHeroPower(powerId, ps, opp, game, targetId, targetIsHero);
-        ps.setHasUsedHeroPower(true);
+        ps.getUsedHeroPowers().add(powerId);
 
         checkGameOver(game);
         Game saved = gameRepository.save(game);
@@ -643,6 +640,35 @@ public class GameService {
     // PRIVATE — SETUP
     // ─────────────────────────────────────────────────────────────────────────
 
+    private void buildDeck(PlayerState ps, List<String> cardIds, int turn) {
+        ps.getDeck().clear();
+        for (String cid : cardIds)
+            ps.getDeck().add(catalog.buildCard(cid, turn));
+    }
+
+    /**
+     * Moves the game past every phase both players have completed and tells them about it.
+     * A preset completes all phases at once, so a single confirmation may skip several.
+     */
+    private GameDTO finishSetupStep(Game game, Long viewerId) {
+        if (completedPhase(game, Game.GamePhase.PASSIVE_SKILLS))
+            game.setGamePhase(Game.GamePhase.SETUP);
+        if (completedPhase(game, Game.GamePhase.SETUP))
+            game.setGamePhase(Game.GamePhase.HERO_POWER_OPTIONS);
+        if (completedPhase(game, Game.GamePhase.HERO_POWER_OPTIONS)) {
+            drawInitialHands(game);
+            game.setGamePhase(Game.GamePhase.PLAYING);
+        }
+
+        Game saved = gameRepository.save(game);
+        notifyGameUpdate(saved);
+        return convertToDTO(saved, viewerId);
+    }
+
+    private boolean completedPhase(Game game, Game.GamePhase phase) {
+        return game.getGamePhase() == phase && bothCompleted(game, phase);
+    }
+
     private boolean bothCompleted(Game game, Game.GamePhase phase) {
         return switch (phase) {
             case PASSIVE_SKILLS     -> skillsDone(game.getPlayer1State()) && skillsDone(game.getPlayer2State());
@@ -703,6 +729,19 @@ public class GameService {
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + id));
     }
 
+    private Game findGameForUpdate(Long id) {
+        return gameRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Game not found: " + id));
+    }
+
+    /** A late or repeated confirmation must not touch decks and hands of a match in progress. */
+    private Game findGameInSetup(Long id) {
+        Game game = findGameForUpdate(id);
+        if (game.getGamePhase() == Game.GamePhase.PLAYING)
+            throw new IllegalStateException("The game has already started");
+        return game;
+    }
+
     private User findUser(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
@@ -737,7 +776,7 @@ public class GameService {
         ps.setMana(1);
         ps.setMaxMana(1);
         ps.setArmor(0);
-        ps.setHasUsedHeroPower(false);
+        ps.setUsedHeroPowers(new ArrayList<>());
         ps.setHand(new ArrayList<>());
         ps.setDeck(new ArrayList<>());
         ps.setMeleeField(new ArrayList<>());
@@ -801,7 +840,7 @@ public class GameService {
         dto.setMana(ps.getMana());
         dto.setMaxMana(ps.getMaxMana());
         dto.setArmor(ps.getArmor());
-        dto.setHasUsedHeroPower(ps.getHasUsedHeroPower());
+        dto.setUsedHeroPowers(ps.getUsedHeroPowers());
         dto.setHeroPowers(ps.getHeroPowers());
         dto.setPassiveSkills(ps.getPassiveSkills());
         dto.setMeleeField(toCardDTOs(ps.getMeleeField()));

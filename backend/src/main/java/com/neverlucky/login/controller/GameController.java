@@ -203,6 +203,17 @@ public class GameController {
                 gameService.selectHeroPowers(gameId, playerKey, req.getHeroPowers(), user.getId()));
     }
 
+    /** Confirm passives, deck and hero powers at once, from a preset saved in the account. */
+    @PostMapping("/{gameId}/preset/{slot}")
+    public ResponseEntity<?> usePreset(@PathVariable Long gameId, @PathVariable int slot,
+                                        Authentication auth) {
+        User user = currentUser(auth);
+        GameDTO game = gameService.getGame(gameId);
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.usePreset(gameId, playerKey, slot, user.getId()));
+    }
+
     @PostMapping("/{gameId}/start")
     public ResponseEntity<?> start(@PathVariable Long gameId, Authentication auth) {
         User user = currentUser(auth);

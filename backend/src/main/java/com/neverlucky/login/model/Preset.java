@@ -1,0 +1,38 @@
+package com.neverlucky.login.model;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+import java.util.List;
+
+/** A setup saved by a player, ready to be used when entering a game. */
+@Entity
+@Data
+@Table(name = "presets", uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "slot"}))
+public class Preset {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long userId;
+
+    @Column(nullable = false)
+    private Integer slot;
+
+    @Column(nullable = false, length = 30)
+    private String name;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> passiveSkills;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> deckCards;
+
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> heroPowers;
+}

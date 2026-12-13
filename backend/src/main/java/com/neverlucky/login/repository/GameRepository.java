@@ -1,13 +1,28 @@
 package com.neverlucky.login.repository;
 
 import com.neverlucky.login.model.Game;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
+
+    /**
+     * Holds the game until the transaction ends, so that two simultaneous requests are applied
+     * one after the other. Otherwise two players confirming at the same instant would each miss
+     * the other's confirmation and the game would never leave the setup.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select g from Game g where g.id = :id")
+    Optional<Game> findByIdForUpdate(@Param("id") Long id);
+
     List<Game> findByStatusAndPlayer1Id(Game.GameStatus status, Long player1Id);
     List<Game> findByStatus(Game.GameStatus status);
     List<Game> findByPlayer1IdAndStatus(Long player1Id, Game.GameStatus status);

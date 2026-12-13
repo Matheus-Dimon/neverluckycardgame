@@ -2,6 +2,7 @@ package com.neverlucky.login.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -17,7 +18,11 @@ public class PlayerState {
     private Integer mana;
     private Integer maxMana;
     private Integer armor;
-    private Boolean hasUsedHeroPower;
+
+    // Powers used in the current turn: each one works once per turn.
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> usedHeroPowers = new ArrayList<>();
 
     // Each collection uses its OWN FK column in the cards table so that
     // Hibernate does not mix cards across collections when loading.

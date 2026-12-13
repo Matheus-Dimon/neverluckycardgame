@@ -1,0 +1,16 @@
+package com.neverlucky.login.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.util.List;
+
+public record PresetRequest(
+        @NotBlank(message = "Name is required")
+        @Size(max = 30, message = "Name must have at most 30 characters")
+        String name,
+        @NotNull(message = "passiveSkills is required") List<String> passiveSkills,
+        @NotNull(message = "deckCards is required") List<String> deckCards,
+        @NotNull(message = "heroPowers is required") List<String> heroPowers
+) {}

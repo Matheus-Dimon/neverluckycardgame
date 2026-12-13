@@ -45,6 +45,16 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /** An action the rules do not allow right now, e.g. a hero power already used this turn. */
+    @ExceptionHandler(IllegalStateException.class)
+    public ProblemDetail handleIllegalState(IllegalStateException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create("/errors/not-allowed-now"));
+        problem.setTitle("Not Allowed Now");
+        return problem;
+    }
+
     @ExceptionHandler(SecurityException.class)
     public ProblemDetail handleSecurity(SecurityException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(

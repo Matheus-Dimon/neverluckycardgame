@@ -1,0 +1,50 @@
+package com.neverlucky.login.controller;
+
+import com.neverlucky.login.dto.PresetDTO;
+import com.neverlucky.login.dto.PresetRequest;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.service.PresetService;
+import com.neverlucky.login.service.UserService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/** The logged-in player's saved setups. The owner always comes from the token. */
+@RestController
+@RequestMapping("/api/presets")
+public class PresetController {
+
+    private final PresetService presets;
+    private final UserService users;
+
+    public PresetController(PresetService presets, UserService users) {
+        this.presets = presets;
+        this.users = users;
+    }
+
+    private Long userId(Authentication auth) {
+        User user = users.findByUsername(auth.getName());
+        if (user == null) throw new SecurityException("User not found");
+        return user.getId();
+    }
+
+    @GetMapping
+    public List<PresetDTO> list(Authentication auth) {
+        return presets.list(userId(auth));
+    }
+
+    @PutMapping("/{slot}")
+    public PresetDTO save(@PathVariable int slot, @Valid @RequestBody PresetRequest request,
+                          Authentication auth) {
+        return presets.save(userId(auth), slot, request);
+    }
+
+    @DeleteMapping("/{slot}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable int slot, Authentication auth) {
+        presets.delete(userId(auth), slot);
+    }
+}

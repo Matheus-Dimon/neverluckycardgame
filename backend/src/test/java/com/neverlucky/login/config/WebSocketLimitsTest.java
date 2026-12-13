@@ -10,6 +10,7 @@ import com.neverlucky.login.repository.UserRepository;
 import com.neverlucky.login.service.CardCatalogService;
 import com.neverlucky.login.service.GameService;
 import com.neverlucky.login.service.NotificationService;
+import com.neverlucky.login.service.PresetService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,7 +62,7 @@ class WebSocketLimitsTest {
         GameRepository games = mock(GameRepository.class);
         when(games.findById(game.getId())).thenReturn(Optional.of(game));
         GameService service = new GameService(games, mock(UserRepository.class), catalog,
-                mock(NotificationService.class));
+                mock(NotificationService.class), mock(PresetService.class));
 
         int bytes = json.writeValueAsBytes(Map.of("type", "GAME_STATE_UPDATE",
                 "payload", service.getGameForPlayer(game.getId(), game.getPlayer1().getId()))).length;
@@ -85,8 +86,8 @@ class WebSocketLimitsTest {
         ps.setMana(10);
         ps.setMaxMana(10);
         ps.setArmor(30);
-        ps.setHasUsedHeroPower(true);
         ps.setHeroPowers(List.of(faction + "_divine_healing", faction + "_damage_all"));
+        ps.setUsedHeroPowers(ps.getHeroPowers());
         ps.setPassiveSkills(List.of("passive_cheaper_minions_p2", "passive_charge_melee_p2", "passive_ranged_damage_p2"));
         ps.setDeck(new ArrayList<>());
         ps.setGraveyard(new ArrayList<>());

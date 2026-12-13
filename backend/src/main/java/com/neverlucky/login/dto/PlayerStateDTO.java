@@ -10,7 +10,7 @@ public class PlayerStateDTO {
     private Integer mana;
     private Integer maxMana;
     private Integer armor;
-    private Boolean hasUsedHeroPower;
+    private List<String> usedHeroPowers; // used this turn
 
     // Always visible
     private List<CardDTO> meleeField;
