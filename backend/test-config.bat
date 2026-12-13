@@ -3,10 +3,10 @@ echo === NeverLucky Backend Configuration Test ===
 echo.
 
 echo 1. Checking application configuration files:
-if exist "src\main\resources\application.properties" (
-    echo    ✓ application.properties exists
+if exist "src\main\resources\application.yml" (
+    echo    ✓ application.yml exists
 ) else (
-    echo    ✗ application.properties missing
+    echo    ✗ application.yml missing
 )
 
 if exist "src\main\resources\application-dev.yml" (

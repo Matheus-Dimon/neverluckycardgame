@@ -5,10 +5,10 @@ echo ""
 
 # Check if application files exist
 echo "1. Checking application configuration files:"
-if [ -f "src/main/resources/application.properties" ]; then
-    echo "   ✓ application.properties exists"
+if [ -f "src/main/resources/application.yml" ]; then
+    echo "   ✓ application.yml exists"
 else
-    echo "   ✗ application.properties missing"
+    echo "   ✗ application.yml missing"
 fi
 
 if [ -f "src/main/resources/application-dev.yml" ]; then

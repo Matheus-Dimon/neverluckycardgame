@@ -114,7 +114,8 @@ The application supports CORS for frontend applications. Configure allowed origi
 JWT tokens are used for authentication. Configure via:
 
 - `JWT_SECRET` - Secret key for signing tokens
-- `JWT_EXPIRATION` - Token expiration time in milliseconds (default: 24 hours)
+
+Tokens expire after 24 hours (fixed in `JwtUtil`).
 
 ## Troubleshooting
 

@@ -240,7 +240,7 @@ O objetivo do projeto é demonstrar habilidades em **desenvolvimento Full Stack*
 git clone https://github.com/seu-usuario/seu-backend.git
 cd backend
 ./mvnw spring-boot:run
-Configure o arquivo application.properties ou application.yml com as variáveis de ambiente.
+Configure o arquivo application.yml com as variáveis de ambiente.
 
 Frontend (React)
 git clone https://github.com/seu-usuario/seu-frontend.git
