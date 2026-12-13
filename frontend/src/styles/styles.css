@@ -1531,6 +1531,26 @@ body{
   }
 }
 
+/* Game Log recolhido: na altura do divisor central, entre as lanes */
+.game-log-toggle{
+  position: fixed;
+  right: 10px;
+  top: 39%;
+  transform: translateY(-50%);
+  z-index: 1000;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 2px solid rgba(139,92,46,0.6);
+  background: linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98));
+  box-shadow: 0 4px 14px rgba(0,0,0,0.7);
+}
+.game-log-toggle:hover{ border-color: #f5c06b; }
+
 /* Responsividade — o painel de instruções é sempre um drawer fixo; o container
    do jogo permanece em viewport cheio para o campo caber por inteiro. */
 @media (max-width: 1400px){

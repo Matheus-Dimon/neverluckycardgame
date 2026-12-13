@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
 
+  // sockjs-client usa `global` (Node), que não existe no navegador
+  define: { global: 'globalThis' },
+
   server: {
     open: true,
     proxy: {

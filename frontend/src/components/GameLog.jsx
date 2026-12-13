@@ -1,9 +1,14 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+
+// Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
+// aberto cobriria as lanes, então ele começa recolhido.
+const MIN_WIDTH_OPEN = 1840
 
 export default function GameLog({ log = [], maxEntries = 20 }) {
   const { t } = useLanguage()
   const logEndRef = useRef(null)
+  const [isOpen, setIsOpen] = useState(() => window.innerWidth >= MIN_WIDTH_OPEN)
 
   const scrollToBottom = () => {
     logEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -11,7 +16,7 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
 
   useEffect(() => {
     scrollToBottom()
-  }, [log])
+  }, [log, isOpen])
 
   // Format log entries with icons and colors
   const formatLogEntry = (entry, index) => {
@@ -102,6 +107,21 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
 
   const recentLog = log.slice(-maxEntries)
 
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        className="game-log-panel game-log-toggle"
+        onClick={() => setIsOpen(true)}
+        aria-expanded={false}
+        aria-label="Game Log"
+        title="Game Log"
+      >
+        🏰
+      </button>
+    )
+  }
+
   return (
     <div className="game-log-panel" style={{
       position: 'fixed',
@@ -119,7 +139,20 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
       overflow: 'hidden'
     }}>
       {/* Header */}
-      <div style={{
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded
+        aria-label="Game Log"
+        onClick={() => setIsOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setIsOpen(false)
+          }
+        }}
+        style={{
+        cursor: 'pointer',
         padding: '12px 16px',
         borderBottom: '2px solid rgba(245,192,107,0.3)',
         background: 'linear-gradient(90deg, rgba(245,192,107,0.1), transparent)'
@@ -132,7 +165,7 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
           textAlign: 'center',
           textShadow: '0 2px 4px rgba(0,0,0,0.8)'
         }}>
-          🏰 Game Log
+          🏰 Game Log ▼
         </h4>
       </div>
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 
 export default function InstructionsPanel() {
-  const [isOpen, setIsOpen] = useState(true)
+  const [isOpen, setIsOpen] = useState(false)
   const { t } = useLanguage()
 
   return (
