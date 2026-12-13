@@ -1,0 +1,81 @@
+package com.neverlucky.login.service;
+
+import com.neverlucky.login.MutableClock;
+import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.QueueStatusDTO.State;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class MatchmakingServiceTest {
+
+    private static final long ANA = 1, BIA = 2;
+
+    private final MutableClock clock = new MutableClock();
+    private final GameService games = mock(GameService.class);
+    private final UserRepository users = mock(UserRepository.class);
+    private final MatchmakingService matchmaking =
+            new MatchmakingService(games, mock(NotificationService.class), users, clock);
+
+    @BeforeEach
+    void setUp() {
+        GameDTO game = new GameDTO();
+        game.setId(42L);
+        when(games.createQueueGame(any(), any())).thenReturn(game);
+        User ana = new User();
+        ana.setId(ANA);
+        when(users.findByUsername("ana")).thenReturn(ana);
+    }
+
+    @Test
+    void whoIsStillWaitingIsPairedFirstComeFirstServed() {
+        assertThat(matchmaking.join(ANA).getState()).isEqualTo(State.WAITING);
+        clock.advance(MatchmakingService.MAX_WAIT.minusSeconds(1));
+        assertThat(matchmaking.status(ANA).getPosition()).isEqualTo(1);
+
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.MATCHED);
+        verify(games).createQueueGame(ANA, BIA);
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.NOT_IN_QUEUE);
+    }
+
+    @Test
+    void expiredWaitIsNeverPaired() {
+        matchmaking.join(ANA);
+        clock.advance(MatchmakingService.MAX_WAIT);
+
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.WAITING);
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.NOT_IN_QUEUE);
+        assertThat(matchmaking.status(BIA).getPosition()).isEqualTo(1);
+        verify(games, never()).createQueueGame(any(), any());
+    }
+
+    @Test
+    void joiningAgainRenewsTheWaitWithoutDuplicating() {
+        matchmaking.join(ANA);
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(matchmaking.join(ANA).getPosition()).isEqualTo(1);
+        clock.advance(Duration.ofMinutes(4));
+
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.MATCHED);
+        verify(games).createQueueGame(ANA, BIA);
+    }
+
+    @Test
+    void disconnectedPlayerIsNotPairedAsAGhost() {
+        matchmaking.join(ANA);
+        matchmaking.disconnected("ana");
+
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.WAITING);
+        verify(games, never()).createQueueGame(any(), any());
+    }
+}

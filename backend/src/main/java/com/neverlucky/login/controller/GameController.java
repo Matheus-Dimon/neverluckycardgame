@@ -3,6 +3,7 @@ package com.neverlucky.login.controller;
 import com.neverlucky.login.dto.*;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.GameService;
+import com.neverlucky.login.service.InviteCodeStore;
 import com.neverlucky.login.service.MatchmakingService;
 import com.neverlucky.login.service.UserService;
 import jakarta.validation.Valid;
@@ -16,7 +17,6 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/game")
@@ -26,16 +26,16 @@ public class GameController {
     private final MatchmakingService matchmaking;
     private final UserService        userService;
 
-    // In-memory invite codes: code → gameId. TTL not enforced server-side — codes
-    // are single-use and the frontend shows them with a visual countdown.
-    private final ConcurrentHashMap<String, Long> inviteCodes = new ConcurrentHashMap<>();
+    private final InviteCodeStore    inviteCodes;
 
     public GameController(GameService gameService,
                            MatchmakingService matchmaking,
-                           UserService userService) {
+                           UserService userService,
+                           InviteCodeStore inviteCodes) {
         this.gameService  = gameService;
         this.matchmaking  = matchmaking;
         this.userService  = userService;
+        this.inviteCodes  = inviteCodes;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ public class GameController {
     @PostMapping("/invite/code/{code}/join")
     public ResponseEntity<?> joinByCode(@PathVariable String code, Authentication auth) {
         User user = currentUser(auth);
-        Long gameId = inviteCodes.remove(code.toUpperCase());
+        Long gameId = inviteCodes.take(code.toUpperCase());
         if (gameId == null)
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "Invalid or expired invite code"));

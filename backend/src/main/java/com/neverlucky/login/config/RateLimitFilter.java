@@ -10,8 +10,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Simple in-memory rate limiter for auth endpoints.
@@ -27,6 +28,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     // IP -> [attempt count, window start epoch seconds]
     private final ConcurrentHashMap<String, long[]> attempts = new ConcurrentHashMap<>();
+    private final AtomicLong nextSweep = new AtomicLong();
+    private final Clock clock;
+
+    public RateLimitFilter(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -42,10 +49,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         String ip = getClientIp(request);
-        long now = Instant.now().getEpochSecond();
+        long now = clock.instant().getEpochSecond();
+        forgetExpired(now);
 
         long[] state = attempts.compute(ip, (k, v) -> {
-            if (v == null || now - v[1] >= WINDOW_SECONDS) {
+            if (v == null || expired(v, now)) {
                 return new long[]{1, now};
             }
             v[0]++;
@@ -63,6 +71,25 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
 
         chain.doFilter(request, response);
+    }
+
+    private static boolean expired(long[] state, long now) {
+        return now - state[1] >= WINDOW_SECONDS;
+    }
+
+    /**
+     * Drop IPs whose window is over. They would start a fresh window anyway, so this
+     * never loosens the limit. Runs at most once per window to keep requests cheap.
+     */
+    private void forgetExpired(long now) {
+        long due = nextSweep.get();
+        if (now >= due && nextSweep.compareAndSet(due, now + WINDOW_SECONDS)) {
+            attempts.values().removeIf(state -> expired(state, now));
+        }
+    }
+
+    int trackedIps() {
+        return attempts.size();
     }
 
     private String getClientIp(HttpServletRequest request) {
