@@ -69,17 +69,24 @@
   border-radius: 14px;
   backdrop-filter: blur(2px);
 }
+/* Container de tamanho: .card-field se mede por ele (cqh/cqw), então a carta
+   sempre cabe na sua lane. --n = nº de cartas (BattlefieldLane.jsx). */
 .lane-cards {
-  gap: clamp(6px, 1vw, 16px);
-  padding: clamp(4px, 1vh, 12px) 8px;
+  --gap: clamp(8px, 1.2vw, 18px);
+  container-type: size;
+  gap: var(--gap);
+  padding: 2px 10px 6px;
   min-height: 0;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
+.lane-cards > * { flex: 0 0 auto; position: relative; }
+.lane-cards > *:hover { z-index: 5; } /* tooltip acima das cartas vizinhas */
+.lane:hover { z-index: 3; } /* tooltip da carta acima da lane vizinha */
 .lane-header {
   font-family: 'Cinzel', serif;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 
 /* subtle rune sheen inside each lane */
@@ -96,7 +103,10 @@
 
 /* ── Hand — breathing room for mana gem + stat gems ────────── */
 .hand {
-  padding: clamp(4px, 1vh, 14px) 16px;
+  --gap: clamp(8px, 1vw, 14px);
+  container-type: inline-size;
+  gap: var(--gap);
+  padding: clamp(5px, 1.4vh, 10px) 14px;
   perspective: 1200px;
 }
 

@@ -53,7 +53,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
   return (
     <div className={`lane lane-${laneType}`} data-lane={laneType} data-player={playerKey}>
       <div className="lane-header">{t(`lanes.${laneType}`)}</div>
-      <motion.div className="lane-cards" variants={laneVariants} initial="hidden" animate="visible">
+      <motion.div className="lane-cards" style={{ '--n': Math.max(cards.length, 1) }} variants={laneVariants} initial="hidden" animate="visible">
         <AnimatePresence>
           {cards.map(c => {
             const selected = selectedCardId === c.id

@@ -838,7 +838,7 @@ export default function Board({ onLogout }) {
               const skill = HERO_PASSIVE_OPTIONS.P2.find(s => s.id === skillId);
               return skill ? (
                 <div key={skillId} className="passive-skill-item" title={skill.description}>
-                  {skill.icon} {skill.name}
+                  {skill.icon} <span className="passive-skill-name">{skill.name}</span>
                 </div>
               ) : null;
             })}
@@ -913,7 +913,7 @@ export default function Board({ onLogout }) {
               const skill = HERO_PASSIVE_OPTIONS.P1.find(s => s.id === skillId);
               return skill ? (
                 <div key={skillId} className="passive-skill-item" title={skill.description}>
-                  {skill.icon} {skill.name}
+                  {skill.icon} <span className="passive-skill-name">{skill.name}</span>
                 </div>
               ) : null;
             })}
@@ -921,14 +921,16 @@ export default function Board({ onLogout }) {
         </div>
       </div>
 
-      <div className={getTutorialHighlightClass('hand')}>
-        <Hand cards={player1.hand} onPlayCard={playCard} playerMana={player1.mana} />
-      </div>
+      <div className="hand-row">
+        <div className={`hand-slot ${getTutorialHighlightClass('hand')}`}>
+          <Hand cards={player1.hand} onPlayCard={playCard} playerMana={player1.mana} />
+        </div>
 
-      <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
-        <button className="btn" data-tutorial="end-turn" onClick={endTurn} disabled={turn !== 1}>
-          {t('gameUI.endTurn')}
-        </button>
+        <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
+          <button className="btn" data-tutorial="end-turn" onClick={endTurn} disabled={turn !== 1}>
+            {t('gameUI.endTurn')}
+          </button>
+        </div>
       </div>
 
       {targeting.active && targeting.playerUsing === 'player1' && (

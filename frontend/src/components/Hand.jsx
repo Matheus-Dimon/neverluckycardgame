@@ -63,7 +63,7 @@ export default function Hand({ cards = [], onPlayCard, playerMana }) {
   }
 
   return (
-    <motion.div className="hand" variants={containerVariants} initial="hidden" animate="visible">
+    <motion.div className="hand" style={{ '--n': Math.max(cards.length, 1) }} variants={containerVariants} initial="hidden" animate="visible">
       <AnimatePresence>
         {cards.map((c, index) => (
           <motion.div

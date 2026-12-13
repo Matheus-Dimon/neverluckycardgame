@@ -40,7 +40,7 @@ body{
 .board-section{
   display: flex;
   gap: clamp(6px, 1.4vw, 20px);
-  padding: clamp(4px, 1vh, 16px);
+  padding: clamp(2px, 0.5vh, 8px) clamp(4px, 0.8vw, 16px);
   align-items: stretch;
   flex: 1 1 0;
   min-height: 0;
@@ -58,8 +58,15 @@ body{
   display: flex;
   flex-direction: column;
   gap: clamp(4px, 1vh, 12px);
-  min-width: clamp(118px, 15vw, 220px);
+  flex: 0 0 auto;
+  width: clamp(124px, 16vw, 220px);
+  min-height: 0;
   justify-content: center;
+  /* herói, poderes e passivas escalam pela altura real desta coluna (cqh) */
+  container: hero-area / size;
+  /* mantém o tooltip dos poderes acima das lanes */
+  position: relative;
+  z-index: 4;
 }
 
 .lanes-vertical{
@@ -67,6 +74,7 @@ body{
   flex-direction: column;
   gap: clamp(4px, 1vh, 12px);
   flex: 1;
+  min-width: 0;
   min-height: 0;
   justify-content: center;
 }
@@ -95,15 +103,14 @@ body{
 
 .lane{
   background: linear-gradient(135deg, rgba(30,41,59,0.6), rgba(15,23,42,0.8));
-  padding: clamp(4px, 1vh, 12px);
+  padding: clamp(2px, 0.5vh, 8px);
   border-radius: 12px;
   border: 2px solid rgba(139,92,46,0.2);
   box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
   min-height: 0;
   flex: 1 1 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
   position: relative;
   overflow: hidden;
 }
@@ -118,11 +125,14 @@ body{
   pointer-events: none;
 }
 
+/* Título na lateral: a altura inteira da lane fica para as cartas */
 .lane-header{
-  font-size: 13px;
+  flex: 0 0 auto;
+  width: clamp(58px, 8vw, 100px);
+  font-size: clamp(8px, 0.85vw, 12px);
+  line-height: 1.35;
   color: #f5c06b;
   text-align: center;
-  margin-bottom: 10px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 1.5px;
@@ -133,9 +143,9 @@ body{
 
 .lane-cards{
   display: flex;
-  gap: 8px;
-  justify-content: flex-start;
-  flex-wrap: wrap;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
   position: relative;
   z-index: 1;
 }
@@ -160,13 +170,6 @@ body{
   object-fit: cover;
   position: relative;
   z-index: 1;
-}
-
-.card-hand{
-  width: auto;
-  height: clamp(92px, 15.5vh, 160px);
-  aspect-ratio: 110 / 160;
-  flex: 0 0 auto;
 }
 
 .card-hand .card-stats-overlay{
@@ -199,13 +202,6 @@ body{
   display: flex;
   align-items: center;
   gap: 2px;
-}
-
-.card-field{
-  width: auto;
-  height: clamp(70px, 12.5vh, 145px);
-  aspect-ratio: 100 / 145;
-  flex: 0 0 auto;
 }
 
 .card-mana{
@@ -318,17 +314,24 @@ body{
   }
 }
 
+/* Mão + botão de finalizar turno na mesma linha */
+.hand-row{
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 0.8vw, 12px);
+  flex: 0 0 auto;
+}
+.hand-slot{
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 /* Hand */
 .hand{
   display: flex;
-  gap: clamp(4px, 0.8vw, 10px);
-  padding: clamp(4px, 1vh, 14px);
   justify-content: center;
   align-items: center;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: visible;
-  flex: 0 0 auto;
   background: linear-gradient(180deg, rgba(15,23,42,0.3), rgba(0,0,0,0.6));
   border-radius: 16px;
   margin: 0;
@@ -339,9 +342,10 @@ body{
 .hero{
   display: flex;
   align-items: center;
-  gap: clamp(6px, 0.9vw, 14px);
+  flex: 0 0 auto; /* nunca encolher: overflow hidden cortaria o retrato */
+  gap: clamp(5px, 4cqw, 12px);
   background: linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95));
-  padding: clamp(6px, 1vh, 14px);
+  padding: clamp(3px, 3cqh, 12px) clamp(4px, 4cqw, 12px);
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
   border: 2px solid rgba(139,92,46,0.3);
@@ -378,8 +382,11 @@ body{
 }
 
 .hero-img{
-  width: clamp(44px, 6.5vh, 80px);
-  height: clamp(44px, 6.5vh, 80px);
+  --hero-size: clamp(38px, min(36cqh, 38cqw), 96px);
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--hero-size);
+  height: var(--hero-size);
   border-radius: 50%;
   border: 3px solid rgba(139,92,46,0.6);
   box-shadow: 0 8px 20px rgba(0,0,0,0.7), inset 0 2px 0 rgba(255,255,255,0.2);
@@ -390,23 +397,29 @@ body{
 
 .hero-info{
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 2px 8px;
+  flex: 1 1 0;
+  min-width: 0;
   position: relative;
   z-index: 1;
 }
 
 .hero-name{
+  flex: 0 0 100%;
   font-weight: 900;
-  font-size: 16px;
+  font-size: clamp(11px, 7.5cqh, 16px);
+  line-height: 1.15;
   color: #f5c06b;
   text-shadow: 0 2px 8px rgba(0,0,0,0.9);
 }
 
 .hero-stats{
   display: flex;
-  gap: 12px;
-  font-size: 14px;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: clamp(10px, 6.5cqh, 14px);
   font-weight: 700;
 }
 
@@ -416,8 +429,6 @@ body{
 .hero-resources{
   display: flex;
   gap: 5px;
-  margin-top: 6px;
-  flex-wrap: wrap;
 }
 
 .hero-mana-container{
@@ -428,9 +439,10 @@ body{
 }
 
 .hero-crystal{
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  box-sizing: border-box;
+  width: clamp(18px, 13cqh, 30px);
+  height: clamp(18px, 13cqh, 30px);
+  border-radius: 7px;
   background: linear-gradient(135deg, #60a5fa, #3b82f6);
   box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4), 0 2px 8px rgba(96,165,250,0.4);
   border: 2px solid rgba(147,197,253,0.5);
@@ -441,7 +453,7 @@ body{
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 18px;
+  font-size: clamp(11px, 8cqh, 17px);
   font-weight: 900;
   color: #fff;
   text-shadow: 0 0 6px rgba(0,0,0,0.8), 1px 1px 2px rgba(0,0,0,0.9);
@@ -451,22 +463,25 @@ body{
 /* Hero Powers */
 .hero-powers-container{
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  flex: 0 0 auto;
 }
 
 .hero-power{
+  position: relative;
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   background: linear-gradient(135deg, rgba(139,92,46,0.3), rgba(101,67,33,0.4));
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: clamp(2px, 2cqh, 6px);
+  border-radius: 10px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
   border: 2px solid rgba(139,92,46,0.4);
   cursor: pointer;
   transition: all 0.2s ease;
-  max-width: 200px;
 }
 
 .hero-power:hover{
@@ -477,28 +492,34 @@ body{
 
 .hero-power-icon{
   background: linear-gradient(135deg, #fbbf24, #f59e0b);
-  padding: 8px;
-  border-radius: 10px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: clamp(22px, 15cqh, 34px);
+  height: clamp(22px, 15cqh, 34px);
+  border-radius: 8px;
   box-shadow: 0 4px 12px rgba(251,191,36,0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
 }
 
-.power-emoji{font-size: 22px;}
+.power-emoji{font-size: clamp(13px, 9cqh, 20px); line-height: 1;}
 
 .hero-power-info{
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .hero-power-name{
-  font-size: 13px;
+  font-size: 10.5px;
+  line-height: 1.15;
   font-weight: 800;
   color: #fbbf24;
-  letter-spacing: 0.5px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .hero-power-cost{
@@ -507,12 +528,46 @@ body{
   color: #60a5fa;
 }
 
+/* Passivas do herói */
+.passive-skills-list{
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.passive-skill-item{
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Coluna baixa: passivas viram uma linha só de ícones (nome no title) */
+@container hero-area (max-height: 215px){
+  .passive-skills-list{ flex-direction: row; justify-content: center; gap: 12px; }
+  .passive-skill-name{ display: none; }
+}
+/* Coluna estreita: poderes só com ícone e custo */
+@container hero-area (max-width: 175px){
+  .hero-power{ justify-content: center; gap: 4px; }
+  .hero-power-name{ display: none; }
+}
+
 /* Controls */
+/* À esquerda da mão, na coluna do herói: os painéis fixos (Como Jogar, log,
+   música) ficam à direita e cobririam o botão. */
 .controls{
+  order: -1;
   display: flex;
   justify-content: center;
-  padding: clamp(3px, 0.8vh, 12px);
   flex: 0 0 auto;
+  width: clamp(124px, 16vw, 220px);
+}
+.controls .btn{
+  max-width: 100%;
+  padding: clamp(6px, 1.4vh, 12px) clamp(8px, 1.2vw, 18px);
+  font-size: clamp(10px, 1vw, 14px);
 }
 
 .btn{
@@ -2335,7 +2390,7 @@ body{
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 56px;
+  height: clamp(16px, 4vh, 44px);
   margin: 0;
   flex-shrink: 0;
 }
@@ -2355,8 +2410,9 @@ body{
 .board-divider-circle {
   position: relative;
   z-index: 1;
-  width: 44px;
-  height: 44px;
+  box-sizing: border-box;
+  height: 100%;
+  aspect-ratio: 1;
   border-radius: 50%;
   border: 2px solid rgba(255,255,255,0.12);
   background: radial-gradient(circle,
@@ -2366,7 +2422,7 @@ body{
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: clamp(9px, 1.9vh, 18px);
   animation: divider-breathe 4s ease-in-out infinite;
 }
 
@@ -2576,16 +2632,9 @@ body { overflow-x: hidden; }
   .board-divider { margin: 1px 0; }
   .board-divider::before { padding: 2px 7px; font-size: 12px; }
   .lane { padding: 2px; }
-  .lane-cards { padding: 2px; gap: 6px; }
-  .card-field { height: clamp(44px, 17vh, 96px); }
-  .card-hand  { height: clamp(50px, 19vh, 108px); }
-  .hero-area  { min-width: 84px; gap: 3px; }
-  .hero       { padding: 4px; gap: 6px; }
-  .hero-img   { width: clamp(30px, 9vh, 50px); height: clamp(30px, 9vh, 50px); }
-  .lane-header { font-size: 9px; margin-bottom: 1px; letter-spacing: 1px; }
+  .hero-area  { gap: 3px; }
+  .lane-header { letter-spacing: 0.5px; }
   .passive-skills-list { display: none; }
-  .controls   { padding: 2px; }
-  .controls .btn { padding: 6px 16px; font-size: 12px; }
   /* painéis laterais não cobrem o campo pequeno */
   .instructions-panel, .game-log-panel { display: none; }
 
@@ -2599,7 +2648,5 @@ body { overflow-x: hidden; }
 
 /* Último recurso para viewports muito baixos (qualquer orientação) */
 @media (max-height: 400px){
-  .card-field { height: clamp(40px, 15vh, 84px); }
-  .card-hand  { height: clamp(46px, 17vh, 92px); }
   .instructions-panel, .game-log-panel { display: none; }
 }
