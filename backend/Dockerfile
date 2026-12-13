@@ -23,5 +23,9 @@ WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 
 EXPOSE ${PORT:-8080}
-ENV JAVA_OPTS="-Xms512m -Xmx1024m"
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar --spring.profiles.active=${SPRING_PROFILES_ACTIVE:-prod}"]
+# Orçamento para a instância de 512 MB do Render (RAM total, não só heap):
+# heap 192 + metaspace 128 + código 48 + direct 16 + stacks ~16 + JVM ~45 = ~445 MB no pior caso.
+# Só C1 (TieredStopAtLevel=1): o C2 custa ~150 MB e triplica o startup com 0.15 CPU.
+# A aplicação usa ~100 MB de metaspace: não reduza MaxMetaspaceSize para 96m.
+ENV JAVA_OPTS="-Xms64m -Xmx192m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar --spring.profiles.active=${SPRING_PROFILES_ACTIVE:-prod}"]

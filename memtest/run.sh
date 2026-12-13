@@ -23,6 +23,7 @@ if alive; then
   ( while alive; do curl -s -o /dev/null -m 5 -w '%{http_code} %{time_total}\n' localhost:8080/health >> h.txt; sleep 5; done ) &
   timeout $((SECS+120)) node memtest/load.mjs http://localhost:8080 $SECS 1000 > load.txt 2>&1
 fi
+cp h.txt h0.txt; M0=$(tail -1 mem.txt); timeout 400 node memtest/burst.mjs > b.txt 2>&1; sleep 6; M1=$(tail -1 mem.txt); cp h0.txt h.txt
 END=$(($(date +%s)-T0))
 ST=$(docker inspect -f 'running={{.State.Running}} oom={{.State.OOMKilled}} exit={{.State.ExitCode}} start={{.State.StartedAt}} fim={{.State.FinishedAt}}' app)
 docker logs app > app.txt 2>&1; docker stop app >/dev/null
@@ -30,6 +31,6 @@ note() { echo "::notice title=$N $1::$(tr '\n' '|' | sed 's/%/%25/g')"; }
 { echo "$ST up=${UP}s total=${END}s"; grep -o 'Started LoginApplication.*' app.txt
   echo "pico anon=$(sort -k2n mem.txt|tail -1|cut -d' ' -f2) pico cgroup=$(tail -1 mem.txt|cut -d' ' -f4)"
   echo "health ok=$(grep -c ^200 h.txt) falha=$(grep -vc ^200 h.txt) max=$(sort -k2n h.txt|tail -1)"
-  grep RESULT load.txt; } | note resumo
+  grep RESULT load.txt; echo "antes da rajada: $M0 / depois: $M1 (t anon cgroup pico)"; cat b.txt | head -3; } | note resumo
 awk 'NR%6==1{printf "%s:%s/%s ",$1,$2,$3}' mem.txt | note "serie t:anon/cgroup"
 { grep -c 'Pause' app.txt; grep 'Pause Full' app.txt | tail -3; grep 'Pause' app.txt | tail -3; grep -iE 'OutOfMemory|ERROR' app.txt | head -5; grep -E '^(ERR|WS|Error)' load.txt | sort | uniq -c | head; } | cut -c1-250 | note gc
