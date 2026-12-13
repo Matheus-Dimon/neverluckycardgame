@@ -27,7 +27,9 @@ public class HealthController {
         return response;
     }
 
-    @GetMapping("/health")
+    // /actuator/health is kept as an alias for health checks and keep-alive pings set up
+    // outside this repository, back when Spring Actuator served that path.
+    @GetMapping({"/health", "/actuator/health"})
     public Map<String, String> health() {
         Map<String, String> response = new HashMap<>();
         response.put("status", "UP");

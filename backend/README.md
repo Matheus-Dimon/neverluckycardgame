@@ -19,6 +19,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
+Always run locally through Maven (or your IDE): the packaged jar is production-only and
+does not include H2, so `java -jar` needs a PostgreSQL database.
+
 The application will be available at:
 - API: http://localhost:8081
 - H2 Console: http://localhost:8081/h2-console
