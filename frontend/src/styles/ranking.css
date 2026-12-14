@@ -1,0 +1,129 @@
+/* ============================================================
+   PONTUAÇÃO — Desafio e fila ranqueada
+   ============================================================ */
+
+.score-strip {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.score-strip > div {
+  flex: 1 1 110px;
+  max-width: 230px;
+  padding: 10px 14px;
+  border: 1px solid rgba(245, 192, 107, 0.35);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.75);
+  text-align: center;
+}
+.score-strip dt { color: #94a3b8; font-size: 12px; }
+.score-strip dd { margin: 2px 0 0; color: #fde68a; font-size: 20px; font-weight: 800; }
+.score-note { margin: 6px auto 14px; max-width: 680px; color: #94a3b8; font-size: 13px; line-height: 1.5; text-align: center; }
+
+/* ── Melhores jogadores ──────────────────────────────────── */
+.ranking {
+  width: 100%;
+  max-width: 620px;
+  margin: 10px auto 24px;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  border: 1px solid rgba(245, 192, 107, 0.3);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+}
+.ranking h3 { margin: 0 0 8px; color: #fbbf24; font-size: 18px; }
+.ranking p { margin: 0; color: #94a3b8; }
+.ranking ol { margin: 0; padding: 0; list-style: none; }
+.ranking li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.ranking li.is-me { border-radius: 8px; background: rgba(74, 222, 128, 0.14); }
+.ranking strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-place { width: 28px; text-align: center; }
+.ranking-detail { color: #94a3b8; font-size: 13px; white-space: nowrap; }
+.ranking-points { min-width: 46px; color: #fde68a; font-weight: 800; text-align: right; }
+
+/* ── Ranks ───────────────────────────────────────────────── */
+.rank-NEVER_LUCKY { --rank: #94a3b8; }
+.rank-LUCKY_NEVER { --rank: #38bdf8; }
+.rank-LUCKY       { --rank: #4ade80; }
+.rank-CHALLENGER  { --rank: #fbbf24; }
+
+.rank-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(300px, 86vw);
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--rank);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--rank) 34%, transparent), rgba(10, 15, 28, 0.94) 70%);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--rank) 35%, transparent);
+  color: #e2e8f0;
+}
+.rank-crest { font-size: 54px; line-height: 1.1; filter: drop-shadow(0 0 14px var(--rank)); }
+.rank-badge strong { color: var(--rank); font-size: 24px; font-weight: 900; }
+.rank-badge small { color: #94a3b8; font-size: 13px; }
+.rank-points { font-weight: 800; }
+.rank-bar { width: 100%; height: 10px; margin: 6px 0 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.rank-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rank); }
+
+.ranked-profile { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; margin-bottom: 18px; }
+.ranked-profile .score-strip { margin: 0; }
+
+.rank-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.rank-ladder li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border: 1px solid color-mix(in srgb, var(--rank) 45%, transparent);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.7);
+  text-align: center;
+  opacity: 0.6;
+}
+.rank-ladder li.is-mine { opacity: 1; border-width: 2px; box-shadow: 0 0 18px color-mix(in srgb, var(--rank) 45%, transparent); }
+.rank-ladder span { font-size: 26px; }
+.rank-ladder strong { color: var(--rank); font-size: 14px; }
+.rank-ladder small { color: #94a3b8; font-size: 12px; }
+
+.ranked-search { text-align: center; color: #e2e8f0; font-size: 18px; }
+.ranked-play { padding: 16px 34px; font-size: 18px; }
+.ranked-spinner { display: inline-block; animation: ranked-spin 1.2s linear infinite; }
+@keyframes ranked-spin { to { transform: rotate(360deg); } }
+
+/* ── Oponente que parou de jogar ─────────────────────────── */
+.claim-victory {
+  position: fixed;
+  left: 50%;
+  top: 12px;
+  z-index: 400;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 94vw;
+  padding: 10px 14px;
+  border: 2px solid #4ade80;
+  border-radius: 12px;
+  background: rgba(8, 20, 14, 0.96);
+  color: #e2e8f0;
+}
+.claim-victory .btn { padding: 9px 14px; font-size: 13px; white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .ranked-profile { grid-template-columns: 1fr; }
+  .rank-ladder { grid-template-columns: 1fr 1fr; }
+  .score-strip > div { flex-basis: 90px; padding: 8px; }
+  .score-strip dd { font-size: 16px; }
+}
+/* No fim da partida ele divide a tela com a arte e os botões */
+.game-over-overlay .rank-badge { margin-top: 6px; padding: 8px 14px; }
+.game-over-overlay .rank-crest { font-size: 30px; }
+.game-over-overlay .rank-badge strong { font-size: 18px; }

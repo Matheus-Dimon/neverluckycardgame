@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { GameContext } from '../context/GameContext';
 import { useWebSocketContext } from '../context/WebSocketContext';
 import { friendsAPI, gameAPI } from '../utils/api';
+import { openMatch } from '../utils/onlineMatch';
 import '../styles/styles.css';
 
 const FriendsPage = ({ onBack }) => {
@@ -79,10 +80,7 @@ const FriendsPage = ({ onBack }) => {
 
   const transitionToGame = async (gameId) => {
     try {
-      const game = await gameAPI.getGame(gameId);
-      const userId = Number(localStorage.getItem('userId'));
-      const playerKey = game.player2Id === userId ? 'player2' : 'player1';
-      dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: game, playerKey } });
+      dispatch(openMatch(await gameAPI.getGame(gameId)));
     } catch {}
   };
 

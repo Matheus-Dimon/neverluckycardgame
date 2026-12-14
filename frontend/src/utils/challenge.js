@@ -39,6 +39,16 @@ const LIFE = { id: 'passive_hp_hero_p2', description: '+15 de vida, já somados 
 const MANA = { id: 'passive_mana_regen_p2', description: '+1 de mana inicial, já somado acima' }
 const DIVINE = { id: 'passive_hero_power_cheap_p2', description: 'Os poderes dele custam 1 a menos (mín. 0)' }
 
+export const PASSIVES = { VIGOR, FURY, CARDS, ARMOR, CHARGE, SNIPER, LIFE, MANA, DIVINE }
+
+/** A row of the rivals' table with its passives, powers and cards complete. */
+export const dressRival = (rival, powers) => ({
+  ...rival,
+  passives: rival.passives.map(p => ({ ...HERO_PASSIVE_OPTIONS.P2.find(option => option.id === p.id), ...p })),
+  powers: rival.powers.map(key => powers[key]),
+  deck: rival.deck.map(n => `p2_${String(n).padStart(3, '0')}`),
+})
+
 // Balanced with simulated matches, so that each rival is clearly harder than the one before and the
 // last ones can be beaten, but rarely: a single mana point or passive moves the curve a lot.
 // growth: how much mana he gains each turn (the player gains 1); maxMana: where it stops (player: 10).
@@ -65,7 +75,7 @@ export function rivalOf(level) {
   const extra = Math.max(0, level - RIVALS.length)
   const round = Math.floor((level - 1) / RIVALS.length)
   const { skill, passives, deck, growth, maxMana } = extra > 0 ? LAST : rival
-  return {
+  return dressRival({
     level,
     name: rival.name + (ROMAN[round] ?? ` ${round + 1}`),
     icon: rival.icon,
@@ -74,37 +84,10 @@ export function rivalOf(level) {
     growth,
     maxMana,
     skill,
-    passives: passives.map(p => ({ ...HERO_PASSIVE_OPTIONS.P2.find(option => option.id === p.id), ...p })),
-    powers: rival.powers.map(key => POWERS[key]),
-    deck: deck.map(n => `p2_${String(n).padStart(3, '0')}`),
-  }
+    passives,
+    powers: rival.powers,
+    deck,
+  }, POWERS)
 }
 
 export const MAX_SKILL = Math.max(...RIVALS.map(r => r.skill))
-
-// Progress belongs to the account but is kept in this device
-const storageKey = () => `neverlucky.challenge.${localStorage.getItem('userId') || 'guest'}`
-const START = { level: 1, best: 1 }
-
-/** level: the rival to face now; best: the highest level ever reached. */
-export function loadProgress() {
-  try {
-    const { level, best } = JSON.parse(localStorage.getItem(storageKey()))
-    return level >= 1 && best >= level ? { level, best } : START
-  } catch {
-    return START
-  }
-}
-
-function saveProgress(progress) {
-  localStorage.setItem(storageKey(), JSON.stringify(progress))
-  return progress
-}
-
-export function recordVictory(level) {
-  const { level: current, best } = loadProgress()
-  const next = Math.max(current, level + 1)
-  return saveProgress({ level: next, best: Math.max(best, next) })
-}
-
-export const restartProgress = () => saveProgress({ ...loadProgress(), level: 1 })

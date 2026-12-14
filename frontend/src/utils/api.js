@@ -166,6 +166,64 @@ export const gameAPI = {
   async surrender(gameId) {
     return apiRequest(`/api/game/${gameId}/surrender`, { method: 'POST', headers: authHeader() });
   },
+
+  // Ranked only: the opponent stopped playing
+  async claimVictory(gameId) {
+    return apiRequest(`/api/game/${gameId}/claim-victory`, { method: 'POST', headers: authHeader() });
+  },
+
+  // Ranked queue. Each answer is { state: 'WAITING' | 'MATCHED' | 'NOT_IN_QUEUE', gameId }
+  async joinQueue() {
+    return apiRequest('/api/game/queue/join', { method: 'POST', headers: authHeader() });
+  },
+
+  async queueStatus() {
+    return apiRequest('/api/game/queue/status', { headers: authHeader() });
+  },
+
+  async leaveQueue() {
+    return apiRequest('/api/game/queue/leave', { method: 'DELETE', headers: authHeader() });
+  },
+};
+
+// Points and progress of the account
+export const progressAPI = {
+  async challenge() {
+    return apiRequest('/api/progress/challenge', { headers: authHeader() });
+  },
+
+  // result: { level, won, life, rounds }
+  async challengeResult(result) {
+    return apiRequest('/api/progress/challenge/result', {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(result),
+    });
+  },
+
+  async importChallenge({ level, best }) {
+    return apiRequest('/api/progress/challenge/import', {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ level, best }),
+    });
+  },
+
+  async restartChallenge() {
+    return apiRequest('/api/progress/challenge/restart', { method: 'POST', headers: authHeader() });
+  },
+
+  async story() {
+    return apiRequest('/api/progress/story', { headers: authHeader() });
+  },
+
+  async finishChapter(chapter) {
+    return apiRequest(`/api/progress/story/${chapter}`, { method: 'POST', headers: authHeader() });
+  },
+
+  async ranked() {
+    return apiRequest('/api/progress/ranked', { headers: authHeader() });
+  },
 };
 
 // Up to 3 saved setups per account: { slot, name, passiveSkills, deckCards, heroPowers }

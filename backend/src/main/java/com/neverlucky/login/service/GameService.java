@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -29,23 +31,28 @@ public class GameService {
     static final int MAX_LIFESTEAL_HP   = 45;
     static final int BATTLECRY_HEAL     = 3;
     static final int DEATHRATTLE_DAMAGE = 2;
+    /** In a ranked match, how long somebody can take before the other may claim the victory. */
+    static final Duration MAX_INACTIVITY = Duration.ofMinutes(2);
 
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
     private final CardCatalogService catalog;
     private final NotificationService notificationService;
     private final PresetService presets;
+    private final RankedService ranked;
 
     public GameService(GameRepository gameRepository,
                        UserRepository userRepository,
                        CardCatalogService catalog,
                        NotificationService notificationService,
-                       PresetService presets) {
+                       PresetService presets,
+                       RankedService ranked) {
         this.gameRepository      = gameRepository;
         this.userRepository      = userRepository;
         this.catalog             = catalog;
         this.notificationService = notificationService;
         this.presets             = presets;
+        this.ranked              = ranked;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -109,7 +116,7 @@ public class GameService {
         return dto;
     }
 
-    /** Create a game between two queue-matched players. */
+    /** Create a ranked game between two queue-matched players. */
     public GameDTO createQueueGame(Long player1Id, Long player2Id) {
         User player1 = findUser(player1Id);
         User player2 = findUser(player2Id);
@@ -117,6 +124,7 @@ public class GameService {
         Game game = new Game();
         game.setPlayer1(player1);
         game.setPlayer2(player2);
+        game.setRanked(true);
         game.setStatus(Game.GameStatus.ACTIVE);
         game.setGamePhase(Game.GamePhase.PASSIVE_SKILLS);
         game.setTurn(Game.Turn.PLAYER1);
@@ -363,6 +371,31 @@ public class GameService {
         return publish(game, GameActionDTO.of(Type.SURRENDER, playerKey), viewerId);
     }
 
+    /**
+     * Ends a ranked match whose opponent stopped playing, with the victory for the one who is
+     * waiting. Otherwise it would be enough to close the page so as not to lose points.
+     */
+    public GameDTO claimVictory(Long gameId, String playerKey, Long viewerId) {
+        Game game = findGameForUpdate(gameId);
+        String opponentKey = "player1".equals(playerKey) ? "player2" : "player1";
+        if (!Boolean.TRUE.equals(game.getRanked()) || game.getStatus() != Game.GameStatus.ACTIVE)
+            throw new IllegalStateException("Only a ranked game in progress can be claimed");
+        if (!isWaitingFor(game, opponentKey))
+            throw new IllegalStateException("The game is not waiting for the opponent");
+        if (game.getUpdatedAt().plus(MAX_INACTIVITY).isAfter(LocalDateTime.now()))
+            throw new IllegalStateException("The opponent still has time to play");
+        finish(game, playerKey);
+        return publish(game, GameActionDTO.of(Type.SURRENDER, opponentKey), viewerId);
+    }
+
+    /** Whether only that player can make the game go on. */
+    private boolean isWaitingFor(Game game, String playerKey) {
+        if (game.getGamePhase() == Game.GamePhase.PLAYING)
+            return game.getTurn().name().equalsIgnoreCase(playerKey);
+        return !completed(resolveState(game, playerKey), game.getGamePhase())
+                && completed(opposingState(game, playerKey), game.getGamePhase());
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // PRIVATE — GAME RULES
     // ─────────────────────────────────────────────────────────────────────────
@@ -565,6 +598,7 @@ public class GameService {
         game.setGameOver(true);
         game.setWinner(winner);
         game.setStatus(Game.GameStatus.FINISHED);
+        ranked.settle(game);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -668,12 +702,15 @@ public class GameService {
     }
 
     private boolean bothCompleted(Game game, Game.GamePhase phase) {
+        return completed(game.getPlayer1State(), phase) && completed(game.getPlayer2State(), phase);
+    }
+
+    private boolean completed(PlayerState ps, Game.GamePhase phase) {
         return switch (phase) {
-            case PASSIVE_SKILLS     -> skillsDone(game.getPlayer1State()) && skillsDone(game.getPlayer2State());
-            case SETUP              -> deckDone(game.getPlayer1State())   && deckDone(game.getPlayer2State());
-            case HERO_POWER_OPTIONS -> powersDone(game.getPlayer1State()) && powersDone(game.getPlayer2State());
-            case TURN_CHOICE        -> game.getPlayer1State().getWantsFirst() != null
-                                    && game.getPlayer2State().getWantsFirst() != null;
+            case PASSIVE_SKILLS     -> skillsDone(ps);
+            case SETUP              -> deckDone(ps);
+            case HERO_POWER_OPTIONS -> powersDone(ps);
+            case TURN_CHOICE        -> ps.getWantsFirst() != null;
             default -> false;
         };
     }
@@ -846,6 +883,9 @@ public class GameService {
         dto.setTurnCount(game.getTurnCount());
         dto.setGameOver(game.getGameOver());
         dto.setWinner(game.getWinner());
+        dto.setRanked(game.getRanked());
+        dto.setPlayer1RankChange(game.getPlayer1RankChange());
+        dto.setPlayer2RankChange(game.getPlayer2RankChange());
 
         if (game.getPlayer1() != null) {
             dto.setPlayer1Id(game.getPlayer1().getId());

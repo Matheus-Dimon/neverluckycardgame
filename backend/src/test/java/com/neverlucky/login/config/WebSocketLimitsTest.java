@@ -11,6 +11,7 @@ import com.neverlucky.login.service.CardCatalogService;
 import com.neverlucky.login.service.GameService;
 import com.neverlucky.login.service.NotificationService;
 import com.neverlucky.login.service.PresetService;
+import com.neverlucky.login.service.RankedService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -62,7 +63,7 @@ class WebSocketLimitsTest {
         GameRepository games = mock(GameRepository.class);
         when(games.findById(game.getId())).thenReturn(Optional.of(game));
         GameService service = new GameService(games, mock(UserRepository.class), catalog,
-                mock(NotificationService.class), mock(PresetService.class));
+                mock(NotificationService.class), mock(PresetService.class), mock(RankedService.class));
 
         int bytes = json.writeValueAsBytes(Map.of("type", "GAME_STATE_UPDATE",
                 "payload", service.getGameForPlayer(game.getId(), game.getPlayer1().getId()))).length;

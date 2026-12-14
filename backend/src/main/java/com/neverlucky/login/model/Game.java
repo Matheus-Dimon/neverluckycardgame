@@ -45,6 +45,17 @@ public class Game {
     private Integer revision = 0;
 
     private Boolean gameOver;
+
+    // Made by the ranked queue: the result gives and takes points.
+    @Column(nullable = false)
+    private Boolean ranked = false;
+
+    // Points won or lost by each player, once a ranked match is over.
+    @Column(name = "player1_rank_change")
+    private Integer player1RankChange;
+    @Column(name = "player2_rank_change")
+    private Integer player2RankChange;
+
     private String winner;
 
     @OneToOne(cascade = CascadeType.ALL)

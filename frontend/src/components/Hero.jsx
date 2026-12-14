@@ -7,6 +7,7 @@ export default function Hero({
   mana = 0,
   armor = 0,
   image,
+  portrait, // drawn in place of the image
   onClick,
   isTargetable = false,
   heroKey = 'player'
@@ -18,7 +19,7 @@ export default function Hero({
       className={`hero ${isTargetable ? 'targetable' : ''}`}
       onClick={onClick}
     >
-      <img src={image} alt={name} className="hero-img" />
+      {portrait || <img src={image} alt={name} className="hero-img" />}
 
       <div className="hero-info">
         <div className="hero-name">{name}</div>

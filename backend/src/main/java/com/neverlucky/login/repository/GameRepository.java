@@ -28,6 +28,10 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             + "from Game g left join g.player1 p1 left join g.player2 p2 where g.id = :id")
     Optional<GameSeats> findSeats(@Param("id") Long id);
 
+    @Query("select g.id from Game g where g.ranked = true and g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE "
+            + "and (g.player1.id = :userId or g.player2.id = :userId) order by g.id desc")
+    List<Long> findActiveRanked(@Param("userId") Long userId);
+
     List<Game> findByStatusAndPlayer1Id(Game.GameStatus status, Long player1Id);
     List<Game> findByStatus(Game.GameStatus status);
     List<Game> findByPlayer1IdAndStatus(Long player1Id, Game.GameStatus status);

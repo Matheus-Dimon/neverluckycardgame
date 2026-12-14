@@ -1,5 +1,6 @@
 import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
+import ClaimVictory from './ClaimVictory'
 import SavePresetPanel from './SavePresetPanel'
 import SurrenderButton from './SurrenderButton'
 import '../styles/presets.css'
@@ -34,6 +35,7 @@ export default function WaitingOpponent() {
         })}
       </ul>
       {state.isNewLoadout && <SavePresetPanel />}
+      <ClaimVictory waiting />
       <SurrenderButton className="leave-button" />
     </div>
   )

@@ -284,4 +284,13 @@ public class GameController {
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.surrender(gameId, playerKey, user.getId()));
     }
+
+    /** Ranked only: win against somebody who stopped playing. */
+    @PostMapping("/{gameId}/claim-victory")
+    public ResponseEntity<?> claimVictory(@PathVariable Long gameId, Authentication auth) {
+        User user = currentUser(auth);
+        String playerKey = gameService.getSeats(gameId).playerKeyOf(user.getId());
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.claimVictory(gameId, playerKey, user.getId()));
+    }
 }

@@ -21,6 +21,9 @@ public class GameDTO {
     }
     private Boolean gameOver;
     private String winner;
+    private Boolean ranked;
+    private Integer player1RankChange; // known when a ranked match is over
+    private Integer player2RankChange;
 
     private Long player1Id;
     private Long player2Id;

@@ -10,12 +10,16 @@ import InstructionsPanel from './InstructionsPanel.jsx'
 import GameLog from './GameLog.jsx'
 import PassiveList from './PassiveList.jsx'
 import SurrenderButton from './SurrenderButton.jsx'
+import StoryPortrait from './StoryPortrait.jsx'
+import LuckOverlay from './LuckOverlay.jsx'
+import ClaimVictory from './ClaimVictory.jsx'
 import { MusicToggle } from './BackgroundMusic.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES } from '../utils/constants.js'
+import { RIVAL_CAST } from '../utils/storyScenes.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
@@ -709,6 +713,7 @@ export default function Board({ onLogout }) {
             mana={player2.mana}
             armor={player2.armor}
             image={HERO_IMAGES.PLAYER2}
+            portrait={challenge?.story && <StoryPortrait who={RIVAL_CAST[challenge.level - 1]} mood="smug" className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player2')}
             isTargetable={isPlayer2HeroTargetable()}
           />
@@ -778,11 +783,12 @@ export default function Board({ onLogout }) {
         <div className={`hero-area ${getTutorialHighlightClass('hero')}`}>
           <Hero
             heroKey="player1"
-            name={t('gameUI.player')}
+            name={challenge?.story ? 'John' : t('gameUI.player')}
             hp={player1.hp}
             mana={player1.mana}
             armor={player1.armor}
             image={HERO_IMAGES.PLAYER1}
+            portrait={challenge?.story && <StoryPortrait who="john" className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player1')}
           />
           <HeroPowerBadge
@@ -857,6 +863,9 @@ export default function Board({ onLogout }) {
         </div>
       )}
 
+      <ClaimVictory waiting={turn !== 1} />
+      {state.luck && <LuckOverlay {...state.luck} rival={opponentName(state)} />}
+
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
           // Play appropriate sound based on animation type
@@ -877,6 +886,9 @@ export default function Board({ onLogout }) {
         <GameOverModal
           winner={winner}
           challenge={challenge}
+          challengeResult={state.challengeResult}
+          rankChange={state.ranked ? state.rankChange ?? 0 : null}
+          onRanked={() => dispatch({type: 'GO_TO_RANKED'})}
           onRestart={() => dispatch({type: 'RESTART_GAME'})}
           onChallenge={() => dispatch({type: 'GO_TO_CHALLENGE'})}
         />

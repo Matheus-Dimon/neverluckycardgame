@@ -3,14 +3,15 @@ import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost,
 import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
-import { recordVictory, rivalOf } from '../utils/challenge.js'
+import { finishChapter, recordChallenge } from '../utils/progress.js'
+import { rivalIn } from '../utils/rivals.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
 import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
-import { useWebSocketContext } from './WebSocketContext.jsx'
 
 export const GameContext = createContext(null)
 const STARTING_DECK_SIZE = 15
+const LUCK_MS = 2100 // quanto o sorteio de um poder de sorte fica na tela (ver LuckOverlay)
 
 // Início de qualquer montagem: nada escolhido, nem deck salvo nem novo.
 const NO_SELECTION = {
@@ -64,7 +65,13 @@ const initialState = {
   presetEdit: null, // { slot, name } enquanto edita um deck salvo, fora de partida
   isMultiplayer: false,
   predicted: false, // online: o tabuleiro mostra uma jogada que o servidor ainda não confirmou
-  challenge: null, // { level } no modo Desafio
+  ranked: false, // online: partida da fila ranqueada
+  rankChange: null, // pontos ganhos ou perdidos, quando uma partida ranqueada acaba
+  challenge: null, // { level, story }: story no modo História, senão é o Desafio
+  challengeResult: null, // o que a conta ganhou com a partida do Desafio que acabou
+  storyScene: null, // { level, part } com que a História reabre (ver StoryPage)
+  luck: null, // o poder de sorte que o rival está usando: { power, streak }
+  luckStreak: 0, // quantos ele já usou na partida, todos com o melhor resultado
   wantsFirst: null, // online: o que este jogador pediu, antes da partida
   turnDecision: null, // quem começa e os dados (ver decideTurn), enquanto o resultado está na tela
   targeting: { active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0 },
@@ -180,7 +187,7 @@ function addGameLogEntry(state, entry) {
   return { ...state, gameLog: newLog }
 }
 
-// O Desafio e as partidas online seguem as regras do servidor; o duelo solo é mais solto
+// O Desafio, a História e as partidas online seguem as regras do servidor; o duelo solo é mais solto
 const strictRules = (state) => state.isMultiplayer || !!state.challenge
 
 // A imunidade dura até a próxima vez do dono; no duelo solo, só o turno em que a carta foi jogada
@@ -234,7 +241,7 @@ function applyDamageToHero(player, damage) {
 function gainLife(state, playerKey, player, amount) {
   if (!strictRules(state)) return {...player, hp: player.hp + amount} // SEM limite!
   const limit = state.challenge && playerKey === 'player2'
-    ? Math.max(MAX_LIFESTEAL_HP, rivalOf(state.challenge.level).hp)
+    ? Math.max(MAX_LIFESTEAL_HP, rivalIn(state.challenge).hp)
     : MAX_LIFESTEAL_HP
   return {...player, hp: Math.max(player.hp, Math.min(limit, player.hp + amount))}
 }
@@ -460,7 +467,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       return {...state, [playerKey]: player}
     }
 
-    // Poderes que só os rivais do Desafio têm
+    // Poderes que só os rivais do Desafio e da História têm
     case 'drain': {
       const drained = applyDamageToHero(opponent, power.amount)
       return {
@@ -470,6 +477,12 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
         gameOver: drained.hp <= 0,
         winner: drained.hp <= 0 ? playerKey : null
       }
+    }
+
+    case 'destroy': {
+      if (!targetCardId) return state
+      const field = applyDamageToField(opponent.field, targetCardId, Infinity, state)
+      return {...state, [playerKey]: player, [opponentKey]: {...opponent, field}}
     }
 
     case 'summon': {
@@ -519,15 +532,27 @@ export function reducer(state=initialState, action){
       return { ...state, ...NO_SELECTION, gamePhase: 'PASSIVE_SKILLS' };
     }
 
-    // Entre as partidas do Desafio, o jogador continua com a mesma configuração
+    case 'GO_TO_STORY': {
+      return { ...initialState, gamePhase: 'STORY' };
+    }
+
+    case 'GO_TO_RANKED': {
+      return { ...initialState, gamePhase: 'RANKED' };
+    }
+
+    // Entre as partidas do Desafio ou da História, o jogador continua com a mesma configuração
     case 'GO_TO_CHALLENGE': {
       const { selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
-      return { ...initialState, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers, gamePhase: 'CHALLENGE' };
+      const next = { ...initialState, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
+      if (!state.challenge?.story) return { ...next, gamePhase: 'CHALLENGE' };
+
+      const part = !state.gameOver ? 'rival' : state.winner === 'player1' ? 'after' : 'lost'
+      return { ...next, gamePhase: 'STORY', storyScene: { level: state.challenge.level, part } };
     }
 
     case 'START_CHALLENGE': {
-      const { level, newLoadout } = action.payload
-      const next = { ...state, challenge: { level } }
+      const { level, story = false, newLoadout } = action.payload
+      const next = { ...state, challenge: { level, story }, storyScene: null }
       return newLoadout || state.selectedHeroPowers.length < 2
         ? { ...next, ...NO_SELECTION, gamePhase: 'PASSIVE_SKILLS' }
         : reducer(next, { type: 'START_GAME' });
@@ -682,7 +707,7 @@ export function reducer(state=initialState, action){
     case 'START_GAME': {
       if (state.selectedHeroPowers.length < 2) return state
 
-      const rival = state.challenge ? rivalOf(state.challenge.level) : {
+      const rival = state.challenge ? rivalIn(state.challenge) : {
         passives: selectAIPassives().map(id => ({id})),
         deck: selectAIDeck(),
         powers: selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))
@@ -713,6 +738,7 @@ export function reducer(state=initialState, action){
         player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : p2,
         gamePhase: 'TURN_CHOICE',
         turnCount: 1,
+        luckStreak: 0,
         isAITurnProcessing: false
       }
     }
@@ -1194,8 +1220,11 @@ export function reducer(state=initialState, action){
       const newTurnCount = state.turnCount + 1
       const next = {...state[nextKey], field: safeLaneCopy(state[nextKey].field)}
 
-      // Os rivais do Desafio ganham mais mana por turno e passam dos 10
-      const { growth, maxMana } = state.challenge && nextTurn === 2 ? rivalOf(state.challenge.level) : { growth: 1, maxMana: 10 }
+      // Os rivais podem ganhar mais mana por turno, passar dos 10 e ter passivas que rendem a cada turno
+      const rival = state.challenge && nextTurn === 2 ? rivalIn(state.challenge) : null
+      const { growth, maxMana } = rival || { growth: 1, maxMana: 10 }
+      const perTurn = (gain) => (rival?.passives || []).reduce((sum, p) => sum + (p.perTurn?.[gain] || 0), 0)
+      next.armor = Math.min(Math.max(MAX_ARMOR, next.armor), next.armor + perTurn('armor'))
       next.maxMana = Math.min((next.maxMana || 0) + growth, maxMana)
       next.mana = next.maxMana
       next.usedHeroPowers = []
@@ -1212,9 +1241,9 @@ export function reducer(state=initialState, action){
       })
 
       // Draw automático
-      const drawn = next.deck.slice(0, 1).map(c => ({...c, id: uid(c.id + '_')}))
+      const drawn = next.deck.slice(0, 1 + perTurn('cards')).map(c => ({...c, id: uid(c.id + '_')}))
       next.hand = [...next.hand, ...drawn]
-      next.deck = next.deck.slice(1)
+      next.deck = next.deck.slice(drawn.length)
 
       // Add log entry for turn change
       let newState = {...state, turn: nextTurn, turnCount: newTurnCount, [nextKey]: next}
@@ -1229,6 +1258,21 @@ export function reducer(state=initialState, action){
 
     case 'RESTART_GAME': {
       return { ...initialState }
+    }
+
+    // payload: o poder que está sendo sorteado na tela
+    case 'SHOW_LUCK': {
+      const luckStreak = state.luckStreak + 1
+      return { ...state, luckStreak, luck: { power: action.payload, streak: luckStreak } }
+    }
+
+    case 'HIDE_LUCK': {
+      return { ...state, luck: null }
+    }
+
+    // A resposta pode chegar quando o fim da partida já saiu da tela
+    case 'CHALLENGE_RECORDED': {
+      return state.gameOver && state.challenge ? { ...state, challengeResult: action.payload } : state
     }
 
     case 'SET_AI_PROCESSING': {
@@ -1446,18 +1490,6 @@ export function GameProvider({children}){
 
   const online = useOnlineMatch(state, dispatch)
 
-  // WebSocket push — QUEUE_MATCHED (useOnlineMatch handles the updates of a match)
-  const wsCtx = useWebSocketContext()
-  const wsLastMessage = wsCtx?.lastMessage
-  useEffect(() => {
-    if (!wsLastMessage) return
-    const { type, payload } = wsLastMessage
-    if (type === 'QUEUE_MATCHED') {
-      // payload: { gameId, playerKey }
-      dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: { id: payload.gameId, gamePhase: 'PASSIVE_SKILLS' }, playerKey: payload.playerKey } })
-    }
-  }, [wsLastMessage])
-
   // Handle tutorial message timeout
   useEffect(() => {
     if (state.tutorialMessageTimeout) {
@@ -1474,7 +1506,7 @@ export function GameProvider({children}){
     let cancelled = false
     const delay = ms => new Promise(r => setTimeout(r, ms))
 
-    // Rivais do Desafio a partir da inteligência 1: planejam o turno inteiro (ver ai.js)
+    // Rivais da História, e do Desafio a partir da inteligência 1: planejam o turno inteiro (ver ai.js)
     const runRival = async (skill) => {
       let plan = null
       for (;;) {
@@ -1490,6 +1522,14 @@ export function GameProvider({children}){
         const move = plan.shift()
         if (!move) break
 
+        const power = move.type === 'APPLY_HERO_POWER_WITH_TARGET' && move.payload.power
+        if (power?.luck) {
+          dispatch({type: 'SHOW_LUCK', payload: power})
+          await delay(LUCK_MS)
+          dispatch({type: 'HIDE_LUCK'})
+          if (cancelled) return
+        }
+
         const animation = aiMoveAnimation(move, current)
         dispatch(animation ? {type: 'INITIATE_ANIMATION', payload: {...animation, callbackAction: move}} : move)
         await delay(animation ? animation.duration + 400 : 700)
@@ -1503,7 +1543,7 @@ export function GameProvider({children}){
       await delay(800)
       if (cancelled) return
 
-      const skill = state.challenge ? rivalOf(state.challenge.level).skill : 0
+      const skill = state.challenge ? rivalIn(state.challenge).skill : 0
       if (skill > 0) return runRival(skill)
 
       let mana = stateRef.current.player2.mana
@@ -1821,7 +1861,19 @@ export function GameProvider({children}){
   }, [state.turn, state.gamePhase, state.turnDecision, state.gameOver])
 
   useEffect(() => {
-    if (state.challenge && state.gameOver && state.winner === 'player1') recordVictory(state.challenge.level)
+    if (!state.challenge || !state.gameOver) return
+    const { level, story } = state.challenge
+    const won = state.winner === 'player1'
+    if (story) {
+      if (won) finishChapter(level)
+      return
+    }
+    recordChallenge({ level, won, life: Math.max(0, state.player1.hp), rounds: Math.ceil(state.turnCount / 2) })
+      .then(payload => dispatch({ type: 'CHALLENGE_RECORDED', payload }))
+      .catch(error => {
+        console.error('Challenge result not saved yet:', error)
+        dispatch({ type: 'CHALLENGE_RECORDED', payload: { failed: true } })
+      })
   }, [state.challenge, state.gameOver, state.winner])
 
   // Reset AI processing when AI turn ends and turn changes

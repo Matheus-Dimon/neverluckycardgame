@@ -12,6 +12,8 @@ import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import ChallengePage from './ChallengePage'
 import FriendsPage from './FriendsPage'
+import StoryPage from './StoryPage'
+import RankedPage from './RankedPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
@@ -51,6 +53,14 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     case 'CHALLENGE':
       screen = <ChallengePage />
       key = 'CHALLENGE'
+      break
+    case 'STORY':
+      screen = <StoryPage />
+      key = 'STORY'
+      break
+    case 'RANKED':
+      screen = <RankedPage />
+      key = 'RANKED'
       break
     case 'FRIENDS':
       screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />

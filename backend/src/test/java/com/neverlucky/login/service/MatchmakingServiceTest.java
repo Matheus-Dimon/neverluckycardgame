@@ -3,12 +3,12 @@ package com.neverlucky.login.service;
 import com.neverlucky.login.MutableClock;
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.QueueStatusDTO.State;
+import com.neverlucky.login.model.Rank;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,8 +24,9 @@ class MatchmakingServiceTest {
     private final MutableClock clock = new MutableClock();
     private final GameService games = mock(GameService.class);
     private final UserRepository users = mock(UserRepository.class);
+    private final RankedService ranked = mock(RankedService.class);
     private final MatchmakingService matchmaking =
-            new MatchmakingService(games, mock(NotificationService.class), users, clock);
+            new MatchmakingService(games, mock(NotificationService.class), users, ranked, clock);
 
     @BeforeEach
     void setUp() {
@@ -35,6 +36,8 @@ class MatchmakingServiceTest {
         User ana = new User();
         ana.setId(ANA);
         when(users.findByUsername("ana")).thenReturn(ana);
+        when(ranked.rankOf(any())).thenReturn(Rank.NEVER_LUCKY);
+        when(ranked.activeGame(any())).thenReturn(null); // a mock would answer 0
     }
 
     @Test
@@ -62,12 +65,29 @@ class MatchmakingServiceTest {
     @Test
     void joiningAgainRenewsTheWaitWithoutDuplicating() {
         matchmaking.join(ANA);
-        clock.advance(Duration.ofMinutes(4));
+        clock.advance(MatchmakingService.MAX_WAIT.minusSeconds(1));
         assertThat(matchmaking.join(ANA).getPosition()).isEqualTo(1);
-        clock.advance(Duration.ofMinutes(4));
+        clock.advance(MatchmakingService.MAX_WAIT.minusSeconds(1));
 
         assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.MATCHED);
         verify(games).createQueueGame(ANA, BIA);
+    }
+
+    @Test
+    void distantRanksAreOnlyPairedAfterAWait() {
+        when(ranked.rankOf(BIA)).thenReturn(Rank.LUCKY);
+        matchmaking.join(ANA);
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.WAITING);
+
+        clock.advance(MatchmakingService.WIDEN_EVERY.multipliedBy(2));
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.MATCHED);
+    }
+
+    @Test
+    void whoLeftARankedMatchGoesBackToIt() {
+        when(ranked.activeGame(ANA)).thenReturn(7L);
+        assertThat(matchmaking.join(ANA).getGameId()).isEqualTo(7L);
+        assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.WAITING);
     }
 
     @Test

@@ -1,5 +1,5 @@
 import { HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_OPTIONS } from './constants.js'
-import { rivalOf } from './challenge.js'
+import { rivalIn } from './rivals.js'
 
 export const shuffle = (arr) => {
   const a = arr.slice()
@@ -45,9 +45,9 @@ export const cardCost = (player, card) =>
 export const heroPowerCost = (player, power) =>
   hasPassive(player, 'hero_power_cheap') ? Math.max(0, power.cost - 1) : power.cost
 
-/** Who is on the other side: a friend or a Challenge rival. The solo duel has no name for it. */
+/** Who is on the other side: a friend or a rival of the Challenge or of the Story. The solo duel has no name for it. */
 export const opponentName = ({ isMultiplayer, opponentName, challenge }) =>
-  isMultiplayer ? opponentName : challenge ? rivalOf(challenge.level).name : null
+  isMultiplayer ? opponentName : challenge ? rivalIn(challenge).name : null
 
 export function applyHeroPowerEffect(state, playerKey, power) {
   const opponentKey = playerKey === "player1" ? "player2" : "player1"

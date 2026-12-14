@@ -1,11 +1,12 @@
 import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
+import ClaimVictory from '../components/ClaimVictory'
 import SurrenderButton from '../components/SurrenderButton'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { opponentName } from '../utils/helpers'
-import { decideTurn } from '../utils/turnDecision'
+import { decideTurn, unluckyTurn } from '../utils/turnDecision'
 import '../styles/turn.css'
 
 /** Right before any match: each side says whether it wants to play first or second. */
@@ -17,7 +18,7 @@ export default function TurnChoice() {
 
   const choose = (first) => {
     if (online) confirm(() => gameAPI.chooseTurn(state.gameId, first), t('turn.sendError'))
-    else dispatch({ type: 'CHOOSE_TURN', payload: decideTurn(first) })
+    else dispatch({ type: 'CHOOSE_TURN', payload: (state.challenge?.story ? unluckyTurn : decideTurn)(first) })
   }
 
   return (
@@ -43,6 +44,7 @@ export default function TurnChoice() {
         </div>
       )}
 
+      <ClaimVictory waiting={waiting} />
       {online ? (
         <SurrenderButton className="leave-button" />
       ) : (

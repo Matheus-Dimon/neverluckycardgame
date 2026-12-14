@@ -167,7 +167,9 @@ const translations = {
 
     // Start menu
     menu: {
-      logout: "Sair da conta"
+      logout: "Sair da conta",
+      friends: "Amigos",
+      decks: "Decks Salvos"
     },
 
     // Game Log
@@ -236,7 +238,65 @@ const translations = {
       tryAgainHint: "Você continua no nível {{level}}. Tente de novo, com o mesmo deck ou com outro.",
       nextButton: "Próximo desafio",
       tryAgain: "Tentar de novo",
-      menu: "Menu principal"
+      menu: "Menu principal",
+      score: "Sua pontuação",
+      worth: "Esta vitória vale",
+      upToPoints: "até {{points}}",
+      penalty: "{{count}} derrota(s) neste nível: vale {{percent}}% a menos até você vencer.",
+      rules: "Vale mais quem vence com mais vida, em menos rodadas e sem perder antes. Conta o seu melhor resultado em cada nível.",
+      ranking: "Melhores do Desafio",
+      offline: "Sem conexão com o servidor: dá para jogar, e os pontos serão enviados depois.",
+      saving: "Salvando sua pontuação...",
+      savedLater: "Sem conexão agora. Seus pontos serão enviados depois.",
+      gained: "+{{points}} pontos!",
+      total: "Pontuação total: {{points}}",
+      place: "{{position}}º lugar"
+    },
+
+    // Story mode
+    story: {
+      title: "História",
+      subtitle: "John Neverlucky tem 16 anos e nenhuma sorte. Contra ele, só gente que nunca teve azar.",
+      chapter: "Capítulo {{chapter}}",
+      chapters: "Capítulos",
+      locked: "Termine o capítulo anterior",
+      skip: "Pular",
+      tap: "toque para continuar",
+      luckWarning: "Os poderes dele dependem da sorte. E a sorte está sempre do lado dele.",
+      uses: "{{name}} usa {{power}}",
+      streak: "{{count}}ª vez seguida nesta partida",
+      won: "Sem sorte nenhuma. Só esforço!",
+      continue: "Continuar a história",
+      champion: "John Neverlucky, campeão de NeverLucky",
+      moral: "Ele nunca teve sorte. Teve um pai que acreditou, uma amiga com guarda-chuva e duas mil partidas de treino."
+    },
+
+    // Ranked queue
+    ranked: {
+      title: "Ranqueada",
+      subtitle: "Enfrente outros jogadores e suba de rank.",
+      points: "{{points}} pontos",
+      toNext: "Faltam {{points}} para {{name}}",
+      top: "Você chegou ao topo",
+      from: "a partir de {{points}}",
+      wins: "Vitórias",
+      losses: "Derrotas",
+      position: "Posição",
+      record: "{{won}}V {{lost}}D",
+      ranking: "Melhores da ranqueada",
+      empty: "Ninguém pontuou ainda. O primeiro lugar está livre!",
+      play: "Procurar partida",
+      resume: "Voltar à partida",
+      searching: "Procurando um oponente...",
+      rules: "Primeiro procuramos alguém do seu rank; depois, dos ranks vizinhos. Vencer alguém mais forte vale mais. Quem fica 2 minutos sem jogar pode perder a partida.",
+      loading: "Carregando seu rank...",
+      offline: "Não foi possível falar com o servidor.",
+      change: "{{points}} pontos",
+      promoted: "Você subiu para {{name}}!",
+      demoted: "Você caiu para {{name}}.",
+      again: "Jogar outra ranqueada",
+      opponentGone: "{{name}} parou de jogar.",
+      claim: "Reivindicar vitória"
     },
 
     // End of the match
@@ -482,7 +542,9 @@ const translations = {
 
     // Start menu
     menu: {
-      logout: "Log out"
+      logout: "Log out",
+      friends: "Friends",
+      decks: "Saved Decks"
     },
 
     // Game Log
@@ -551,7 +613,65 @@ const translations = {
       tryAgainHint: "You are still on level {{level}}. Try again, with the same deck or another one.",
       nextButton: "Next challenge",
       tryAgain: "Try again",
-      menu: "Main menu"
+      menu: "Main menu",
+      score: "Your score",
+      worth: "This victory is worth",
+      upToPoints: "up to {{points}}",
+      penalty: "{{count}} defeat(s) at this level: worth {{percent}}% less until you win.",
+      rules: "Winning with more life, in fewer rounds and without losing first is worth more. Your best result at each level counts.",
+      ranking: "Best of the Challenge",
+      offline: "No connection to the server: you can play, and the points will be sent later.",
+      saving: "Saving your score...",
+      savedLater: "No connection now. Your points will be sent later.",
+      gained: "+{{points}} points!",
+      total: "Total score: {{points}}",
+      place: "place {{position}}"
+    },
+
+    // Story mode
+    story: {
+      title: "Story",
+      subtitle: "John Neverlucky is 16 and has no luck at all. He only faces people who never had bad luck.",
+      chapter: "Chapter {{chapter}}",
+      chapters: "Chapters",
+      locked: "Finish the previous chapter",
+      skip: "Skip",
+      tap: "tap to continue",
+      luckWarning: "These powers depend on luck. And luck is never on your side.",
+      uses: "{{name}} uses {{power}}",
+      streak: "{{count}} in a row in this match",
+      won: "No luck at all. Just hard work!",
+      continue: "Continue the story",
+      champion: "John Neverlucky, NeverLucky champion",
+      moral: "He never had luck. He had a father who believed, a friend with an umbrella and two thousand practice matches."
+    },
+
+    // Ranked queue
+    ranked: {
+      title: "Ranked",
+      subtitle: "Face other players and climb the ranks.",
+      points: "{{points}} points",
+      toNext: "{{points}} to go for {{name}}",
+      top: "You have reached the top",
+      from: "from {{points}}",
+      wins: "Wins",
+      losses: "Losses",
+      position: "Position",
+      record: "{{won}}W {{lost}}L",
+      ranking: "Best of the ranked queue",
+      empty: "Nobody has scored yet. First place is free!",
+      play: "Find a match",
+      resume: "Back to the match",
+      searching: "Looking for an opponent...",
+      rules: "We look for somebody of your rank first, then of the ones next to it. Beating a stronger player is worth more. Whoever spends 2 minutes without playing may lose the match.",
+      loading: "Loading your rank...",
+      offline: "Could not reach the server.",
+      change: "{{points}} points",
+      promoted: "You rose to {{name}}!",
+      demoted: "You fell to {{name}}.",
+      again: "Play another ranked match",
+      opponentGone: "{{name}} has stopped playing.",
+      claim: "Claim the victory"
     },
 
     // End of the match

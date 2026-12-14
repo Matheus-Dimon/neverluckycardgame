@@ -1,8 +1,12 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
+import { progressAPI } from '../utils/api'
 import { rivalOf } from '../utils/challenge'
+import { rankOf } from '../utils/ranks'
+import { rivalIn } from '../utils/rivals'
+import RankBadge from './RankBadge'
 import { HERO_IMAGES } from '../utils/constants'
 import ArtFrame, { NeverLucky } from './ArtFrame'
 import '../styles/game-over.css'
@@ -24,12 +28,56 @@ const ActionButton = ({ className, onClick, children }) => (
   </motion.button>
 )
 
-/** challenge: { level } in the Challenge mode, which goes on to the next rival or tries again. */
-export default function GameOverModal({ winner, challenge, onRestart, onChallenge }) {
+/** What a match of the Challenge did to the score. result: null until the server answers. */
+function ChallengeScore({ result }) {
+  const { t } = useLanguage()
+  if (!result) return <p className="go-points">{t('challenge.saving')}</p>
+  if (result.failed) return <p className="go-points">{t('challenge.savedLater')}</p>
+  return (
+    <p className="go-points">
+      {result.gained > 0 && <strong>{t('challenge.gained', { points: result.gained })}</strong>}{' '}
+      {t('challenge.total', { points: result.score })}
+      {result.position && ` · ${t('challenge.place', { position: result.position })}`}
+    </p>
+  )
+}
+
+/** What a ranked match did to the rank. */
+function RankedResult({ change }) {
+  const { t } = useLanguage()
+  const [points, setPoints] = useState(null)
+
+  useEffect(() => {
+    let current = true
+    progressAPI.ranked().then(
+      mine => { if (current) setPoints(mine.points) },
+      error => console.error('Rank not loaded:', error)
+    )
+    return () => { current = false }
+  }, [])
+
+  const rank = points !== null && rankOf(points)
+  const before = points !== null && rankOf(Math.max(0, points - change))
+  return (
+    <div className="go-points">
+      <strong className={change > 0 ? '' : 'is-loss'}>{t('ranked.change', { points: change > 0 ? `+${change}` : change })}</strong>
+      {rank && rank !== before && (
+        <p>{t(change > 0 ? 'ranked.promoted' : 'ranked.demoted', { name: rank.name })}</p>
+      )}
+      {points !== null && <RankBadge points={points} />}
+    </div>
+  )
+}
+
+/**
+ * challenge: { level, story } against a rival of the Challenge, which goes on to the next one or
+ * tries again, or of the Story, which has more to tell. rankChange: points, in a ranked match.
+ */
+export default function GameOverModal({ winner, challenge, challengeResult, rankChange, onRestart, onChallenge, onRanked }) {
   const { t } = useLanguage()
   const isVictory = winner === 'player1'
-  const rival = challenge && rivalOf(challenge.level)
-  const nextRival = challenge && rivalOf(challenge.level + 1)
+  const rival = challenge && rivalIn(challenge)
+  const nextRival = challenge && !challenge.story && rivalOf(challenge.level + 1)
 
   // Outside the board, whose blur would keep even a fixed element within its edges
   return createPortal(
@@ -48,7 +96,7 @@ export default function GameOverModal({ winner, challenge, onRestart, onChalleng
         </div>
       )}
 
-      <div className="go-stage">
+      <div className={`go-stage ${(challenge && !challenge.story) || rankChange !== null ? 'has-points' : ''}`}>
         {isVictory ? (
           <ArtFrame className="victory-art" image={HERO_IMAGES.PLAYER1} title={t('gameOver.victory')}>
             <span className="go-sheen" aria-hidden="true" />
@@ -62,26 +110,37 @@ export default function GameOverModal({ winner, challenge, onRestart, onChalleng
           transition={{ duration: 0.45, delay: 0.55 }}
         >
           <h1 className="go-title">
-            {isVictory ? t('gameOver.won') : <>{t('gameOver.lost')} <strong>{t('gameOver.mock')}</strong></>}
+            {isVictory ? t(challenge?.story ? 'story.won' : 'gameOver.won') : <>{t('gameOver.lost')} <strong>{t('gameOver.mock')}</strong></>}
           </h1>
 
           {challenge && (
             <div className="go-detail">
               <p>{rival.icon} {t(isVictory ? 'challenge.won' : 'challenge.lost', { name: rival.name })}</p>
-              <p>
-                {isVictory
-                  ? t('challenge.next', { name: nextRival.name, level: nextRival.level })
-                  : t('challenge.tryAgainHint', { level: challenge.level })}
-              </p>
+              {!challenge.story && (
+                <>
+                  <p>
+                    {isVictory
+                      ? t('challenge.next', { name: nextRival.name, level: nextRival.level })
+                      : t('challenge.tryAgainHint', { level: challenge.level })}
+                  </p>
+                  <ChallengeScore result={challengeResult} />
+                </>
+              )}
             </div>
           )}
+          {rankChange !== null && <RankedResult change={rankChange} />}
 
           <div className="game-over-actions">
             {challenge ? (
               <>
                 <ActionButton className="btn" onClick={onChallenge}>
-                  {t(isVictory ? 'challenge.nextButton' : 'challenge.tryAgain')}
+                  {t(challenge.story ? 'story.continue' : isVictory ? 'challenge.nextButton' : 'challenge.tryAgain')}
                 </ActionButton>
+                <ActionButton className="link-button" onClick={onRestart}>{t('challenge.menu')}</ActionButton>
+              </>
+            ) : rankChange !== null ? (
+              <>
+                <ActionButton className="btn" onClick={onRanked}>{t('ranked.again')}</ActionButton>
                 <ActionButton className="link-button" onClick={onRestart}>{t('challenge.menu')}</ActionButton>
               </>
             ) : (

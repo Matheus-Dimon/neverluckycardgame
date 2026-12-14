@@ -2,7 +2,7 @@ import { cardCost, heroPowerCost } from './helpers.js'
 import { MAX_LANE_SIZE, attackObstacle, unitsOf } from './rules.js'
 
 /*
- * The brain of the Challenge rivals. It tries whole turns on a copy of the game, with the game's
+ * The brain of the rivals of the Challenge and of the Story. It tries whole turns on a copy of the game, with the game's
  * own reducer, and plays the best one it finds. It follows the same rules as the player and never
  * looks at the player's hand or deck.
  */
@@ -44,9 +44,10 @@ export function possibleMoves(state, key, { cards = true } = {}) {
       use(null, false)
       continue
     }
-    const targets = power.effect === 'damage' ? unitsOf(enemy).filter(c => !c.immuneFirstTurn) : own
+    const harms = power.effect === 'damage' || power.effect === 'destroy'
+    const targets = harms ? unitsOf(enemy).filter(c => !c.immuneFirstTurn) : own
     for (const target of targets) use(target.id, false)
-    use(null, true)
+    if (power.effect !== 'destroy') use(null, true) // only units can be destroyed
   }
 
   for (const unit of own) {

@@ -37,6 +37,15 @@ function convertPlayerState(backendState) {
   }
 }
 
+/** Goes into an online match, be it new or one the player had left. */
+export const openMatch = (game) => ({
+  type: 'LOAD_MULTIPLAYER_GAME',
+  payload: {
+    gameData: game,
+    playerKey: game.player2Id === Number(localStorage.getItem('userId')) ? 'player2' : 'player1'
+  }
+})
+
 /**
  * Backend game → frontend state. Whoever is looking at the screen is always player1 and plays
  * in turn 1, as in the solo mode; `playerKey` says who that is for the server.
@@ -60,6 +69,8 @@ export function multiplayerView(game, playerKey) {
     gameOver: game.gameOver || false,
     winner: game.winner ? toLocal(game.winner) : null,
     isMultiplayer: true,
+    ranked: !!game.ranked,
+    rankChange: (isPlayer1 ? game.player1RankChange : game.player2RankChange) ?? null, // once it is over
     wantsFirst: me.wantsFirst ?? null, // what this player asked for, before the match
     // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
     player1PassiveSkillsComplete: game.player1PassiveSkillsComplete,

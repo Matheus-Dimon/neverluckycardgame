@@ -1,0 +1,157 @@
+import React, { useContext, useEffect, useRef, useState } from 'react'
+import { GameContext } from '../context/GameContext'
+import { useLanguage } from '../context/LanguageContext'
+import { useWebSocketContext } from '../context/WebSocketContext'
+import RankBadge from '../components/RankBadge'
+import RankingTable from '../components/RankingTable'
+import { gameAPI, progressAPI } from '../utils/api'
+import { openMatch } from '../utils/onlineMatch'
+import { RANKS, rankOf } from '../utils/ranks'
+import '../styles/presets.css'
+import '../styles/challenge.css'
+import '../styles/ranking.css'
+
+// Each question also looks for an opponent again (see MatchmakingService)
+const POLL_MS = 4000
+
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+/** The ranked queue: the player's rank, the best players and the search for an opponent. */
+export default function RankedPage() {
+  const { dispatch } = useContext(GameContext)
+  const { t } = useLanguage()
+  const message = useWebSocketContext()?.lastMessage
+  const [profile, setProfile] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [seconds, setSeconds] = useState(0)
+  const entering = useRef(false)
+
+  const load = () => {
+    setFailed(false)
+    progressAPI.ranked().then(setProfile, () => setFailed(true))
+  }
+  useEffect(load, [])
+
+  const enter = async (gameId) => {
+    if (entering.current) return // the push and the polling both tell it
+    entering.current = true
+    try {
+      dispatch(openMatch(await gameAPI.getGame(gameId)))
+    } catch (error) {
+      console.error('Failed to open the match:', error)
+      entering.current = false
+      setSearching(false)
+      setFailed(true)
+    }
+  }
+
+  useEffect(() => {
+    if (!searching) return
+    let active = true
+    const since = Date.now()
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - since) / 1000)), 1000)
+
+    const search = async () => {
+      let ask = gameAPI.joinQueue
+      while (active) {
+        try {
+          const { state, gameId } = await ask()
+          if (!active) { // gave up while the answer was on its way
+            if (!entering.current) gameAPI.leaveQueue().catch(() => {})
+            if (state === 'MATCHED') load()
+            return
+          }
+          if (state === 'MATCHED') return enter(gameId)
+          // The server forgets who stays silent for too long, or everyone when it restarts
+          ask = state === 'NOT_IN_QUEUE' ? gameAPI.joinQueue : gameAPI.queueStatus
+        } catch (error) {
+          console.error('Queue:', error)
+          if (!active) return
+          setSearching(false)
+          setFailed(true)
+          return
+        }
+        await new Promise(resolve => setTimeout(resolve, POLL_MS))
+      }
+    }
+    search()
+
+    return () => {
+      active = false
+      clearInterval(timer)
+      setSeconds(0)
+      if (!entering.current) gameAPI.leaveQueue().catch(() => {})
+    }
+  }, [searching])
+
+  useEffect(() => {
+    if (searching && message?.type === 'QUEUE_MATCHED') enter(message.payload.gameId)
+  }, [message])
+
+  const { points = 0, wins = 0, losses = 0, position, activeGameId } = profile || {}
+
+  return (
+    <div className="presets-page challenge-page ranked-page">
+      <div className="setup-header">
+        <h2><span className="emoji">🏅</span> {t('ranked.title')}</h2>
+        <p className="setup-subtitle">{t('ranked.subtitle')}</p>
+      </div>
+
+      {failed && (
+        <p className="presets-status presets-error">
+          {t('ranked.offline')} <button className="btn" onClick={load}>{t('challenge.tryAgain')}</button>
+        </p>
+      )}
+      {!profile && !failed && <p className="presets-status">{t('ranked.loading')}</p>}
+
+      {profile && (
+        <>
+          <section className="ranked-profile">
+            <RankBadge points={points} />
+            <div className="score-strip">
+              <div><dt>{t('ranked.wins')}</dt><dd>{wins}</dd></div>
+              <div><dt>{t('ranked.losses')}</dt><dd>{losses}</dd></div>
+              <div><dt>{t('ranked.position')}</dt><dd>{position ? `${position}º` : '—'}</dd></div>
+            </div>
+          </section>
+
+          <div className="ranked-search" aria-live="polite">
+            {searching ? (
+              <>
+                <p><span className="ranked-spinner" aria-hidden="true">🎲</span> {t('ranked.searching')} <strong>{clock(seconds)}</strong></p>
+                <button className="btn" onClick={() => setSearching(false)}>{t('targeting.cancel')}</button>
+              </>
+            ) : (
+              <button className="btn btn-primary ranked-play" onClick={() => activeGameId ? enter(activeGameId) : setSearching(true)}>
+                ⚔ {t(activeGameId ? 'ranked.resume' : 'ranked.play')}
+              </button>
+            )}
+            <p className="score-note">{t('ranked.rules')}</p>
+          </div>
+
+          <ol className="rank-ladder">
+            {RANKS.map(rank => (
+              <li key={rank.id} className={`rank-${rank.id} ${rank === rankOf(points) ? 'is-mine' : ''}`}>
+                <span aria-hidden="true">{rank.icon}</span>
+                <strong>{rank.name}</strong>
+                <small>{t('ranked.from', { points: rank.from })}</small>
+              </li>
+            ))}
+          </ol>
+
+          <RankingTable
+            title={t('ranked.ranking')}
+            rows={profile.ranking.map(({ username, points: score, wins: won, losses: lost }) => ({
+              username, points: score, detail: `${rankOf(score).icon} ${t('ranked.record', { won, lost })}`
+            }))}
+          />
+        </>
+      )}
+
+      <div className="presets-back">
+        <button className="btn" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>← {t('turn.back')}</button>
+      </div>
+    </div>
+  )
+}

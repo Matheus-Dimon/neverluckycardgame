@@ -8,6 +8,8 @@ import { moveAnimation } from '../utils/onlineMatch.js'
 const POLL_MS = 10000
 const POLL_WAITING_MS = 4000
 const NOTICE_MS = 4000
+// How the match ends is for the server to say
+const NOT_PREDICTED = ['SURRENDER', 'CLAIM_VICTORY']
 
 // Moves the server decides online. They are the same actions the reducer applies in the solo mode.
 const REQUESTS = {
@@ -21,6 +23,7 @@ const REQUESTS = {
     gameAPI.useHeroPower(gameId, power.id, targetCardId, targetIsHero),
   END_TURN: (gameId) => gameAPI.endTurn(gameId),
   SURRENDER: (gameId) => gameAPI.surrender(gameId),
+  CLAIM_VICTORY: (gameId) => gameAPI.claimVictory(gameId),
 }
 
 /**
@@ -112,7 +115,7 @@ export default function useOnlineMatch(state, dispatch) {
     if (animation) {
       striking.current = true
       dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: prediction } })
-    } else if (action.type !== 'SURRENDER') {
+    } else if (!NOT_PREDICTED.includes(action.type)) {
       dispatch(prediction)
     }
     const refusalsBefore = refusals.current

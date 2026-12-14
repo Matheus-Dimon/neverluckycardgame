@@ -1,21 +1,35 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
-import { MAX_SKILL, loadProgress, restartProgress, rivalOf } from '../utils/challenge'
+import RankingTable from '../components/RankingTable'
+import RivalCard from '../components/RivalCard'
+import { rivalOf } from '../utils/challenge'
+import { loadChallenge, localChallenge, restartChallenge } from '../utils/progress'
 import '../styles/presets.css'
 import '../styles/challenge.css'
+import '../styles/ranking.css'
 
-/** Between the matches of the Challenge mode: who comes next. */
+/** Between the matches of the Challenge mode: who comes next and how many points it is worth. */
 export default function ChallengePage() {
   const { state, dispatch } = useContext(GameContext)
   const { t } = useLanguage()
-  const [{ level, best }, setProgress] = useState(loadProgress)
-  const rival = rivalOf(level)
+  // The account's situation; until it arrives, what this device remembers is enough to play
+  const [account, setAccount] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const { level, best } = account || localChallenge()
   const hasLoadout = state.selectedHeroPowers.length === 2
+
+  const show = (request) => {
+    let current = true
+    setFailed(false)
+    request.then(mine => { if (current) setAccount(mine) }, () => { if (current) setFailed(true) })
+    return () => { current = false }
+  }
+  useEffect(() => show(loadChallenge()), [])
 
   const start = (newLoadout) => dispatch({ type: 'START_CHALLENGE', payload: { level, newLoadout } })
   const restart = () => {
-    if (window.confirm(t('challenge.confirmRestart'))) setProgress(restartProgress())
+    if (window.confirm(t('challenge.confirmRestart'))) show(restartChallenge())
   }
 
   return (
@@ -25,48 +39,20 @@ export default function ChallengePage() {
         <p className="setup-subtitle">{t('challenge.subtitle')}</p>
       </div>
 
-      <section className="rival" aria-label={rival.name}>
-        <div className="rival-portrait">
-          <span className="rival-level">{t('challenge.level', { level })}</span>
-          <span className="rival-icon" aria-hidden="true">{rival.icon}</span>
-          <h3>{rival.name}</h3>
-          <dl>
-            <div><dt>{t('challenge.life')}</dt><dd>❤️ {rival.hp}</dd></div>
-            <div><dt>{t('challenge.mana')}</dt><dd>💎 {rival.mana}</dd></div>
-            <div>
-              <dt>{t('challenge.growth')}</dt>
-              <dd>💎 +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
-            </div>
-            <div>
-              <dt>{t('challenge.skill')}</dt>
-              <dd aria-label={`${rival.skill + 1}/${MAX_SKILL + 1}`}>
-                {'🧠'.repeat(rival.skill + 1)}<span>{'🧠'.repeat(MAX_SKILL - rival.skill)}</span>
-              </dd>
-            </div>
-          </dl>
+      <div className="score-strip" aria-live="polite">
+        <div><dt>{t('challenge.score')}</dt><dd>{account ? `${account.score} ⭐` : '…'}</dd></div>
+        <div><dt>{t('ranked.position')}</dt><dd>{account?.position ? `${account.position}º` : '—'}</dd></div>
+        <div>
+          <dt>{t('challenge.worth')}</dt>
+          <dd>{account ? t('challenge.upToPoints', { points: account.worth }) : '…'}</dd>
         </div>
+      </div>
+      {account?.defeats > 0 && (
+        <p className="score-note">{t('challenge.penalty', { percent: Math.min(50, account.defeats * 10), count: account.defeats })}</p>
+      )}
+      {failed && <p className="score-note">{t('challenge.offline')}</p>}
 
-        <div className="rival-abilities">
-          <h4>{t('challenge.powers')}</h4>
-          <ul>
-            {rival.powers.map(power => (
-              <li key={power.id}>
-                <span>{power.icon}</span>
-                <div><strong>{power.name}</strong> <em>{power.cost} 💎</em><br />{power.description}</div>
-              </li>
-            ))}
-          </ul>
-          <h4>{t('challenge.passives')} ({rival.passives.length})</h4>
-          <ul className="rival-passives">
-            {rival.passives.map(passive => (
-              <li key={passive.id}>
-                <span>{passive.icon}</span>
-                <div><strong>{passive.name}</strong><br />{passive.description}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <RivalCard rival={rivalOf(level)} badge={t('challenge.level', { level })} />
 
       <p className="challenge-best">
         {t('challenge.best', { level: best })}
@@ -74,6 +60,16 @@ export default function ChallengePage() {
           <button type="button" className="link-button" onClick={restart}>{t('challenge.restart')}</button>
         )}
       </p>
+      <p className="score-note">{t('challenge.rules')}</p>
+
+      {account && (
+        <RankingTable
+          title={t('challenge.ranking')}
+          rows={account.ranking.map(({ username, score, level: reached }) => ({
+            username, points: score, detail: t('challenge.level', { level: reached })
+          }))}
+        />
+      )}
 
       <div className="setup-footer">
         <button className="btn" aria-label={t('turn.back')} onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>

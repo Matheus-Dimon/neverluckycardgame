@@ -24,6 +24,14 @@ const fromRight = {
   visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
 }
 
+const MODES = [
+  { action: 'GO_TO_STORY', icon: '📖', label: 'story.title', className: 'story-button' },
+  { action: 'GO_TO_CHALLENGE', icon: '🔥', label: 'challenge.title', className: 'challenge-button' },
+  { action: 'GO_TO_RANKED', icon: '🏅', label: 'ranked.title', className: 'ranked-button' },
+  { action: 'GO_TO_FRIENDS', icon: '✦', label: 'menu.friends', className: 'friends-button' },
+  { action: 'GO_TO_PRESETS', icon: '💾', label: 'menu.decks', className: 'friends-button wide' },
+]
+
 const StartMenu = ({ username, onLogout }) => {
   const { dispatch } = useContext(GameContext)
   const { t } = useLanguage()
@@ -68,35 +76,19 @@ const StartMenu = ({ username, onLogout }) => {
           ⚔ &nbsp; Iniciar Duelo
         </motion.button>
 
-        <motion.button
-          className="start-menu-button challenge-button"
-          variants={rise}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={() => dispatch({ type: 'GO_TO_CHALLENGE' })}
-        >
-          🔥 &nbsp; {t('challenge.title')}
-        </motion.button>
-
-        <motion.button
-          className="start-menu-button friends-button"
-          variants={rise}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={() => dispatch({ type: 'GO_TO_PRESETS' })}
-        >
-          💾 &nbsp; Decks Salvos
-        </motion.button>
-
-        <motion.button
-          className="start-menu-button friends-button"
-          variants={rise}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={() => dispatch({ type: 'GO_TO_FRIENDS' })}
-        >
-          ✦ &nbsp; Amigos
-        </motion.button>
+        <motion.div className="start-menu-modes" variants={rise}>
+          {MODES.map(({ action, icon, label, className }) => (
+            <motion.button
+              key={action}
+              className={`start-menu-button ${className}`}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => dispatch({ type: action })}
+            >
+              <span aria-hidden="true">{icon}</span> {t(label)}
+            </motion.button>
+          ))}
+        </motion.div>
       </motion.div>
 
       <span className="start-menu-version">v2.0 &nbsp;·&nbsp; Anti-RNG</span>

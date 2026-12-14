@@ -70,7 +70,7 @@ export async function apiRequest(endpoint, options = {}) {
       } catch {
         // body was not JSON — keep the status-code fallback
       }
-      throw new Error(detail);
+      throw Object.assign(new Error(detail), { status: response.status });
     }
 
     const contentType = response.headers.get('content-type') || '';

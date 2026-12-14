@@ -13,66 +13,61 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Simple in-memory FIFO matchmaking queue.
- * On free-tier Render the process may restart — this is an accepted trade-off.
- * Future work: persist queue to Redis or DB for resilience.
+ * The ranked queue, kept in memory: if the server restarts, the screens still searching join again.
+ *
+ * Players of the same rank are paired at once. The longer somebody waits, the further the rank of
+ * the opponent may be, so that a small number of players online never leaves anyone without a match.
+ * The screens ask for their status every few seconds, which is when the waiting ones are compared.
  */
 @Service
 public class MatchmakingService {
 
-    /**
-     * Longest wait without a new join. Closing the last WebSocket session already removes
-     * a player (see {@link #disconnected}); this only catches those who vanish without a
-     * disconnect event, so it can be generous to whoever is really waiting.
-     */
-    static final Duration MAX_WAIT = Duration.ofMinutes(5);
+    /** Longest silence: a screen that stopped asking is no longer there to play. */
+    static final Duration MAX_WAIT = Duration.ofSeconds(90);
+    /** Each time this passes, the opponent may be one more rank away... */
+    static final Duration WIDEN_EVERY = Duration.ofSeconds(12);
 
-    // userId → last join, in arrival order (re-inserting a key keeps its position)
-    private final Map<Long, Instant> queue = new LinkedHashMap<>();
+    private static final class Waiting {
+        final int rank;
+        final Instant since;
+        Instant seen;
+
+        Waiting(int rank, Instant now) {
+            this.rank = rank;
+            this.since = now;
+            this.seen = now;
+        }
+    }
+
+    // In order of arrival
+    private final Map<Long, Waiting> queue = new LinkedHashMap<>();
 
     private final GameService gameService;
     private final NotificationService notifications;
     private final UserRepository userRepository;
+    private final RankedService ranked;
     private final Clock clock;
 
     public MatchmakingService(GameService gameService,
                                NotificationService notifications,
                                UserRepository userRepository,
+                               RankedService ranked,
                                Clock clock) {
         this.gameService  = gameService;
         this.notifications = notifications;
         this.userRepository = userRepository;
+        this.ranked = ranked;
         this.clock = clock;
     }
 
-    /** Join the queue. If an opponent is already waiting, create a game immediately. */
+    /** Join the queue. Somebody who left a ranked match halfway goes back to it instead. */
     public synchronized QueueStatusDTO join(Long userId) {
-        dropExpired();
-
-        // Idempotent — don't add twice, just renew the wait
-        if (queue.containsKey(userId)) {
-            queue.put(userId, clock.instant());
-            return QueueStatusDTO.waiting(queue.size());
+        if (!queue.containsKey(userId)) {
+            Long unfinished = ranked.activeGame(userId);
+            if (unfinished != null) return QueueStatusDTO.matched(unfinished);
+            queue.put(userId, new Waiting(ranked.rankOf(userId).ordinal(), clock.instant()));
         }
-
-        if (!queue.isEmpty()) {
-            Long opponentId = queue.keySet().iterator().next();
-            queue.remove(opponentId);
-            GameDTO game = gameService.createQueueGame(opponentId, userId);
-
-            String p1Name = userRepository.findById(opponentId).map(u -> u.getUsername()).orElse("player1");
-            String p2Name = userRepository.findById(userId).map(u -> u.getUsername()).orElse("player2");
-
-            notifications.notifyUser(p1Name, "QUEUE_MATCHED",
-                    Map.of("gameId", game.getId(), "playerKey", "player1"));
-            notifications.notifyUser(p2Name, "QUEUE_MATCHED",
-                    Map.of("gameId", game.getId(), "playerKey", "player2"));
-
-            return QueueStatusDTO.matched(game.getId());
-        }
-
-        queue.put(userId, clock.instant());
-        return QueueStatusDTO.waiting(queue.size());
+        return search(userId);
     }
 
     /** Leave the queue (no-op if not in queue). */
@@ -87,20 +82,57 @@ public class MatchmakingService {
         if (user != null) queue.remove(user.getId());
     }
 
-    /** Current queue position/status. */
+    /** Where the player is, looking once more for an opponent. */
     public synchronized QueueStatusDTO status(Long userId) {
-        dropExpired();
-        if (!queue.containsKey(userId)) return QueueStatusDTO.notInQueue();
-        int pos = 1;
-        for (Long id : queue.keySet()) {
-            if (id.equals(userId)) break;
-            pos++;
-        }
-        return QueueStatusDTO.waiting(pos);
+        dropSilent();
+        if (queue.containsKey(userId)) return search(userId);
+        // Paired by the opponent's request: the notice may have been lost on the way
+        Long game = ranked.activeGame(userId);
+        return game != null ? QueueStatusDTO.matched(game) : QueueStatusDTO.notInQueue();
     }
 
-    private void dropExpired() {
+    private QueueStatusDTO search(Long userId) {
+        Waiting me = queue.get(userId);
+        me.seen = clock.instant();
+        dropSilent();
+
+        Long opponent = null;
+        int closest = Integer.MAX_VALUE;
+        int position = 0, index = 0;
+        for (Map.Entry<Long, Waiting> entry : queue.entrySet()) {
+            index++;
+            if (entry.getKey().equals(userId)) {
+                position = index;
+                continue;
+            }
+            Waiting other = entry.getValue();
+            int distance = Math.abs(other.rank - me.rank);
+            if (distance < closest && distance <= Math.max(reach(me), reach(other))) {
+                opponent = entry.getKey();
+                closest = distance;
+            }
+        }
+        return opponent == null ? QueueStatusDTO.waiting(position) : pair(opponent, userId);
+    }
+
+    /** How many ranks away an opponent can be by now. */
+    private long reach(Waiting player) {
+        return Duration.between(player.since, clock.instant()).dividedBy(WIDEN_EVERY);
+    }
+
+    private QueueStatusDTO pair(Long player1, Long player2) {
+        GameDTO game = gameService.createQueueGame(player1, player2);
+        queue.remove(player1);
+        queue.remove(player2);
+        for (Long player : new Long[] {player1, player2}) {
+            userRepository.findById(player).ifPresent(user -> notifications.notifyUser(
+                    user.getUsername(), "QUEUE_MATCHED", Map.of("gameId", game.getId())));
+        }
+        return QueueStatusDTO.matched(game.getId());
+    }
+
+    private void dropSilent() {
         Instant oldestAllowed = clock.instant().minus(MAX_WAIT);
-        queue.values().removeIf(joinedAt -> !joinedAt.isAfter(oldestAllowed));
+        queue.values().removeIf(player -> !player.seen.isAfter(oldestAllowed));
     }
 }

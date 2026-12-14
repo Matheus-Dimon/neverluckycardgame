@@ -53,6 +53,16 @@
 }
 .go-detail { margin: 0; color: #e7d9bd; font-size: clamp(14px, 1.7vw, 19px); line-height: 1.5; }
 .go-detail p { margin: 0; }
+/* Com a pontuação embaixo, a arte cede espaço para os botões caberem na tela */
+@media (min-height: 561px) {
+  .go-stage.has-points .art-frame { width: min(760px, 92vw, 72vh); }
+  .go-stage.has-points .art-frame figcaption { font-size: min(88px, 10.6vw, 8.3vh); }
+  .go-stage.has-points .victory-art figcaption { font-size: min(112px, 14vw, 10.6vh); }
+}
+.go-points { margin: 6px 0 0; color: #e7d9bd; font-size: clamp(14px, 1.7vw, 18px); }
+.go-points p { margin: 4px 0 8px; }
+.go-points > strong { color: #86efac; font-size: 1.35em; }
+.go-points > strong.is-loss { color: #fca5a5; }
 
 .game-over-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
 
