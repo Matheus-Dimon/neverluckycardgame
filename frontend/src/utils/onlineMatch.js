@@ -82,6 +82,22 @@ export function turnDecision(game, playerKey) {
   }
 }
 
+/** A move of this player as describeMove expects it, before the server tells it back. */
+export function ownMove({ type, payload }, playerKey) {
+  const { cardId, attackerId, targetId, targetIsHero, damage, power } = payload || {}
+  const move = { type, player: playerKey, cardId: cardId ?? attackerId, targetId, targetIsHero, amount: damage }
+  switch (type) {
+    case 'PLAY_CARD': return move
+    case 'APPLY_ATTACK_DAMAGE': return { ...move, type: 'ATTACK' }
+    case 'APPLY_HEAL_WITH_TARGET':
+      // Played from the hand, it has already been told as a card
+      return payload.fromHand ? null
+        : { ...move, type: 'HEAL', cardId: payload.healerId, targetId: payload.targetCardId, amount: payload.healAmount }
+    case 'APPLY_HERO_POWER_WITH_TARGET': return { ...move, type: 'HERO_POWER', powerId: power.id }
+    default: return null
+  }
+}
+
 /** Game log entry for the move that led from `before` to `after`, or null. */
 export function describeMove(move, before, after) {
   if (!move) return null

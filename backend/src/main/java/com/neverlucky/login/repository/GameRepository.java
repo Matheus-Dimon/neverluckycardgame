@@ -1,5 +1,6 @@
 package com.neverlucky.login.repository;
 
+import com.neverlucky.login.dto.GameSeats;
 import com.neverlucky.login.model.Game;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +23,10 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from Game g where g.id = :id")
     Optional<Game> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("select new com.neverlucky.login.dto.GameSeats(p1.id, p2.id, g.turn) "
+            + "from Game g left join g.player1 p1 left join g.player2 p2 where g.id = :id")
+    Optional<GameSeats> findSeats(@Param("id") Long id);
 
     List<Game> findByStatusAndPlayer1Id(Game.GameStatus status, Long player1Id);
     List<Game> findByStatus(Game.GameStatus status);

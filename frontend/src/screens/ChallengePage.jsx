@@ -34,6 +34,10 @@ export default function ChallengePage() {
             <div><dt>{t('challenge.life')}</dt><dd>❤️ {rival.hp}</dd></div>
             <div><dt>{t('challenge.mana')}</dt><dd>💎 {rival.mana}</dd></div>
             <div>
+              <dt>{t('challenge.growth')}</dt>
+              <dd>💎 +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
+            </div>
+            <div>
               <dt>{t('challenge.skill')}</dt>
               <dd aria-label={`${rival.skill + 1}/${MAX_SKILL + 1}`}>
                 {'🧠'.repeat(rival.skill + 1)}<span>{'🧠'.repeat(MAX_SKILL - rival.skill)}</span>
@@ -52,8 +56,8 @@ export default function ChallengePage() {
               </li>
             ))}
           </ul>
-          <h4>{t('challenge.passives')}</h4>
-          <ul>
+          <h4>{t('challenge.passives')} ({rival.passives.length})</h4>
+          <ul className="rival-passives">
             {rival.passives.map(passive => (
               <li key={passive.id}>
                 <span>{passive.icon}</span>

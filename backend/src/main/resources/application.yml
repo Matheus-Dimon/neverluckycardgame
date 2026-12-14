@@ -23,6 +23,11 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
+        # Vale para todos os perfis: carrega os efeitos de todas as cartas de uma partida em
+        # poucas consultas, em vez de uma por carta, e agrupa os UPDATEs de cada jogada.
+        default_batch_fetch_size: 100
+        jdbc.batch_size: 30
+        order_updates: true
     open-in-view: false
 
   flyway:

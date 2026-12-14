@@ -1,7 +1,7 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
-import { describeMove, multiplayerView, turnDecision } from '../utils/onlineMatch.js'
+import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { recordVictory, rivalOf } from '../utils/challenge.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
@@ -63,6 +63,7 @@ const initialState = {
   isNewLoadout: false, // true = montando do zero; false = ainda escolhendo entre os decks salvos
   presetEdit: null, // { slot, name } enquanto edita um deck salvo, fora de partida
   isMultiplayer: false,
+  predicted: false, // online: o tabuleiro mostra uma jogada que o servidor ainda não confirmou
   challenge: null, // { level } no modo Desafio
   wantsFirst: null, // online: o que este jogador pediu, antes da partida
   turnDecision: null, // quem começa e os dados (ver decideTurn), enquanto o resultado está na tela
@@ -179,8 +180,11 @@ function addGameLogEntry(state, entry) {
   return { ...state, gameLog: newLog }
 }
 
+// O Desafio e as partidas online seguem as regras do servidor; o duelo solo é mais solto
+const strictRules = (state) => state.isMultiplayer || !!state.challenge
+
 // A imunidade dura até a próxima vez do dono; no duelo solo, só o turno em que a carta foi jogada
-const isImmune = (card, state) => card.immuneFirstTurn && (!!state.challenge || card.turnPlayed === state.turnCount)
+const isImmune = (card, state) => card.immuneFirstTurn && (strictRules(state) || card.turnPlayed === state.turnCount)
 
 function applyDamageToField(field, targetId, dmg, state) {
   if (!targetId) return field
@@ -228,8 +232,8 @@ function applyDamageToHero(player, damage) {
 
 // O Desafio tem os mesmos tetos das partidas online; o rival recupera no máximo a vida com que começou
 function gainLife(state, playerKey, player, amount) {
-  if (!state.challenge) return {...player, hp: player.hp + amount} // SEM limite!
-  const limit = playerKey === 'player2'
+  if (!strictRules(state)) return {...player, hp: player.hp + amount} // SEM limite!
+  const limit = state.challenge && playerKey === 'player2'
     ? Math.max(MAX_LIFESTEAL_HP, rivalOf(state.challenge.level).hp)
     : MAX_LIFESTEAL_HP
   return {...player, hp: Math.max(player.hp, Math.min(limit, player.hp + amount))}
@@ -297,7 +301,7 @@ function applyCardEffects(state, card, playerKey) {
         const player = {...newState[playerKey]}
         player.field = safeLaneCopy(player.field)
         ;['melee', 'ranged'].forEach(lane => {
-          player.field[lane] = player.field[lane].map(c => ({
+          player.field[lane] = player.field[lane].map(c => state.isMultiplayer && c.id === card.id ? c : ({
             ...c,
             attack: c.attack + effect.value,
             defense: c.defense + effect.value
@@ -386,7 +390,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     case 'armor': {
       const armor = power.amount || 2
       player.armor = (player.armor || 0) + armor
-      if (state.challenge) player.armor = Math.min(MAX_ARMOR, player.armor)
+      if (strictRules(state)) player.armor = Math.min(MAX_ARMOR, player.armor)
       return {...state, [playerKey]: player}
     }
 
@@ -480,6 +484,19 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     default:
       return state
   }
+}
+
+/* ------------------- ONLINE ------------------- */
+// O que uma jogada deve causar, com as regras deste arquivo, até a resposta do servidor chegar.
+// Cartas compradas e o fim da partida só o servidor sabe.
+function predictMove(state, move) {
+  if (move.type === 'END_TURN') {
+    return {...state, turn: 2, selectedCardId: null, targeting: initialState.targeting}
+  }
+  const { gameLog, targeting, gameOver, winner } = state
+  const next = {...reducer({...state, gameLog: null}, move), gameLog, targeting, gameOver, winner}
+  const told = describeMove(ownMove(move, state.currentPlayerKey), state, next)
+  return told ? addGameLogEntry(next, told) : next
 }
 
 /* ------------------- REDUCER ------------------- */
@@ -590,10 +607,12 @@ export function reducer(state=initialState, action){
     case 'UPDATE_GAME_STATE': {
       const game = action.payload
       // Each state arrives by more than one route (answer, WebSocket, polling) and may come late
-      if (game.id !== state.gameId || game.revision <= state.revision) return state
+      if (game.id !== state.gameId || game.revision < state.revision) return state
+      // The same revision again only matters to take back a move the server refused
+      if (game.revision === state.revision && !state.predicted) return state
 
       const view = multiplayerView(game, state.currentPlayerKey)
-      const next = { ...state, ...view }
+      const next = { ...state, ...view, predicted: false }
       if (state.gamePhase === 'TURN_CHOICE' && view.gamePhase === 'PLAYING' && !view.gameOver) {
         next.turnDecision = turnDecision(game, state.currentPlayerKey)
       }
@@ -601,7 +620,10 @@ export function reducer(state=initialState, action){
         next.selectedCardId = null
         next.targeting = initialState.targeting
       }
-      const move = describeMove(game.lastAction, state, view)
+      const { lastAction } = game
+      // The player's own moves were written down when they were predicted
+      const told = lastAction?.player === state.currentPlayerKey && lastAction.type !== 'END_TURN'
+      const move = told ? null : describeMove(lastAction, state, view)
       return move ? addGameLogEntry(next, move) : next
     }
 
@@ -649,6 +671,12 @@ export function reducer(state=initialState, action){
           deck: p2Deck
         }
       }
+    }
+
+
+    case 'PREDICT_MOVE': {
+      if (!state.isMultiplayer || state.gameOver) return state
+      return {...predictMove(state, action.payload), predicted: true}
     }
 
     case 'START_GAME': {
@@ -798,6 +826,7 @@ export function reducer(state=initialState, action){
         currentPlayerKey: playerKey,
         // Nothing from a previous match
         challenge: null,
+        predicted: false,
         turnDecision: null,
         selectedCardId: null,
         targeting: initialState.targeting,
@@ -912,8 +941,8 @@ export function reducer(state=initialState, action){
     }
 
     case 'APPLY_HEAL_WITH_TARGET': {
-      const { targetCardId, targetIsHero } = action.payload
-      const { healerId, healAmount, playerUsing } = state.targeting
+      const { healerId, healAmount, targetCardId, targetIsHero } = action.payload
+      const { playerUsing } = state.targeting
       const healingKey = playerUsing || 'player1'
       const player = { ...state[healingKey] }
 
@@ -1165,7 +1194,9 @@ export function reducer(state=initialState, action){
       const newTurnCount = state.turnCount + 1
       const next = {...state[nextKey], field: safeLaneCopy(state[nextKey].field)}
 
-      next.maxMana = Math.min((next.maxMana || 0) + 1, 10)
+      // Os rivais do Desafio ganham mais mana por turno e passam dos 10
+      const { growth, maxMana } = state.challenge && nextTurn === 2 ? rivalOf(state.challenge.level) : { growth: 1, maxMana: 10 }
+      next.maxMana = Math.min((next.maxMana || 0) + growth, maxMana)
       next.mana = next.maxMana
       next.usedHeroPowers = []
 

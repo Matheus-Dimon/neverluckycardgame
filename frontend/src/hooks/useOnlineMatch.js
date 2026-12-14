@@ -3,7 +3,10 @@ import { useWebSocketContext } from '../context/WebSocketContext.jsx'
 import { gameAPI } from '../utils/api.js'
 import { moveAnimation } from '../utils/onlineMatch.js'
 
-const POLL_MS = 10000 // only a fallback: the WebSocket push is what normally brings the changes
+// Only a fallback: the WebSocket push is what normally brings the changes. It is checked more often
+// while the opponent plays, because then a connection that died would freeze the board.
+const POLL_MS = 10000
+const POLL_WAITING_MS = 4000
 const NOTICE_MS = 4000
 
 // Moves the server decides online. They are the same actions the reducer applies in the solo mode.
@@ -21,11 +24,13 @@ const REQUESTS = {
 }
 
 /**
- * Keeps an online match in step with the server, which owns the rules and the state: moves are
- * sent to it and the board only ever shows what it answers.
+ * Keeps an online match in step with the server, which owns the rules and the state.
+ *
+ * Moves leave for the server at once, and the board shows what they should lead to (PREDICT_MOVE)
+ * without waiting for the answer, which then replaces the prediction.
  */
 export default function useOnlineMatch(state, dispatch) {
-  const { isMultiplayer, gameId, gameOver } = state
+  const { isMultiplayer, gameId, gameOver, turn } = state
   const message = useWebSocketContext()?.lastMessage
   const stateRef = useRef(state)
   stateRef.current = state
@@ -35,11 +40,21 @@ export default function useOnlineMatch(state, dispatch) {
   const queue = useRef(Promise.resolve())
   const waiting = useRef(new Set())
   const animated = useRef(null) // state held back until the opponent's move has been shown
+  const striking = useRef(false) // a move of this player is on its way to the target on screen...
+  const held = useRef(null) // ...and the state that arrived in the meantime
+  const expected = useRef(0) // revision that includes every move sent so far
+  const refusals = useRef(0)
 
   /** Takes a game sent by the server, by any route. The reducer drops the outdated ones. */
   const receive = useCallback((game) => {
     const current = stateRef.current
     if (!current.isMultiplayer || game.id !== current.gameId) return
+    // Older than the moves already on the board: showing it would undo them for an instant
+    if (game.revision < expected.current && !game.gameOver) return
+    if (striking.current) {
+      if (!(held.current?.revision > game.revision)) held.current = game
+      return
+    }
     if (animated.current) {
       dispatch({ type: 'UPDATE_GAME_STATE', payload: animated.current })
       animated.current = null
@@ -63,8 +78,21 @@ export default function useOnlineMatch(state, dispatch) {
     }
   }, [receive])
 
-  /** Makes a move. Moves go out one at a time, in the order they were made. */
-  const send = useCallback((action) => {
+  /**
+   * Makes a move. Moves go out one at a time, in the order they were made.
+   * animation: what the move looks like; its result is shown when the animation ends.
+   */
+  const send = useCallback((action, animation) => {
+    if (action.type === 'PREDICT_MOVE') { // the animation of a move has just ended
+      dispatch(action)
+      striking.current = false
+      const game = held.current
+      held.current = null
+      if (game) receive(game)
+      return
+    }
+    if (action.type === 'UPDATE_GAME_STATE') animated.current = null // the opponent's has
+
     const request = REQUESTS[action.type]
     if (!request) return dispatch(action)
 
@@ -73,14 +101,35 @@ export default function useOnlineMatch(state, dispatch) {
     if (waiting.current.has(key)) return // double click
     waiting.current.add(key)
     setSending(true)
+    expected.current = Math.max(expected.current, stateRef.current.revision || 0) + 1
+
+    const { fromHand, healerId } = action.payload || {}
+    if (fromHand) {
+      // The card leaves the hand at once, so it cannot be played again while it heals
+      dispatch({ type: 'PREDICT_MOVE', payload: { type: 'PLAY_CARD', payload: { cardId: healerId, playerKey: 'player1' } } })
+    }
+    const prediction = { type: 'PREDICT_MOVE', payload: action }
+    if (animation) {
+      striking.current = true
+      dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: prediction } })
+    } else if (action.type !== 'SURRENDER') {
+      dispatch(prediction)
+    }
+    const refusalsBefore = refusals.current
 
     queue.current = queue.current.then(async () => {
       try {
+        // A move made on top of one that was refused no longer makes sense
+        if (refusals.current !== refusalsBefore) return
         receive(await request(stateRef.current.gameId, action.payload || {}))
       } catch (error) {
         console.error('Move refused:', action.type, error)
-        setNotice(error.message === 'connection_failed' ? 'online.offline' : 'online.refused')
-        await refresh()
+        refusals.current++
+        expected.current = 0
+        if (!stateRef.current.gameOver) {
+          setNotice(error.message === 'connection_failed' ? 'online.offline' : 'online.refused')
+        }
+        await refresh() // takes back what had been predicted
       } finally {
         waiting.current.delete(key)
         setSending(waiting.current.size > 0)
@@ -89,14 +138,29 @@ export default function useOnlineMatch(state, dispatch) {
   }, [dispatch, receive, refresh])
 
   useEffect(() => {
+    // Another match: nothing is left of the previous one
+    animated.current = null
+    striking.current = false
+    held.current = null
+    expected.current = 0
+    refusals.current++
+  }, [isMultiplayer, gameId])
+
+  useEffect(() => {
     if (message?.type === 'GAME_STATE_UPDATE') receive(message.payload)
   }, [message, receive])
 
   useEffect(() => {
     if (!isMultiplayer || !gameId || gameOver) return
-    const timer = setInterval(refresh, POLL_MS)
-    return () => clearInterval(timer)
-  }, [isMultiplayer, gameId, gameOver, refresh])
+    const timer = setInterval(refresh, turn === 2 ? POLL_WAITING_MS : POLL_MS)
+    // A phone drops the connection while its screen is off
+    const onVisible = () => { if (!document.hidden) refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [isMultiplayer, gameId, gameOver, turn, refresh])
 
   useEffect(() => {
     if (!notice) return

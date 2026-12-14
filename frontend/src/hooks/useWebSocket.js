@@ -27,7 +27,7 @@ export function useWebSocket({ token, onMessage, enabled = true }) {
           }
         });
       },
-      reconnectDelay: 5000,
+      reconnectDelay: 2000,
       onStompError: () => {},   // suppress console noise on auth failure
     });
 

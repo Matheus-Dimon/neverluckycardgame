@@ -221,6 +221,8 @@ const translations = {
       best: "Nível mais alto que você alcançou: {{level}}.",
       life: "Vida",
       mana: "Mana inicial",
+      growth: "Mana por turno",
+      upTo: "(até {{max}})",
       skill: "Inteligência",
       powers: "Poderes",
       passives: "Passivas",
@@ -235,6 +237,15 @@ const translations = {
       nextButton: "Próximo desafio",
       tryAgain: "Tentar de novo",
       menu: "Menu principal"
+    },
+
+    // End of the match
+    gameOver: {
+      victory: "VITÓRIA",
+      won: "Hoje a sorte foi sua!",
+      lost: "Você perdeu,",
+      mock: "OTÁRIO!",
+      playAgain: "Jogar novamente"
     },
 
     // Online match
@@ -525,6 +536,8 @@ const translations = {
       best: "Highest level you have reached: {{level}}.",
       life: "Life",
       mana: "Starting mana",
+      growth: "Mana per turn",
+      upTo: "(up to {{max}})",
       skill: "Intelligence",
       powers: "Powers",
       passives: "Passives",
@@ -539,6 +552,15 @@ const translations = {
       nextButton: "Next challenge",
       tryAgain: "Try again",
       menu: "Main menu"
+    },
+
+    // End of the match
+    gameOver: {
+      victory: "VICTORY",
+      won: "Today luck was yours!",
+      lost: "You lost,",
+      mock: "SUCKER!",
+      playAgain: "Play again"
     },
 
     // Online match

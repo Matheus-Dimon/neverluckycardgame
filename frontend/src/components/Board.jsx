@@ -225,6 +225,7 @@ const playSound = (type) => {
         noise.start(ctx.currentTime)
       },
       victory: () => {
+        const ctx = new AudioContext()
         const notes = [523, 659, 784, 1047]
         notes.forEach((freq, i) => {
           const osc = ctx.createOscillator()
@@ -265,6 +266,12 @@ export default function Board({ onLogout }) {
 
   // Every move goes through here: online the server decides it, otherwise the reducer does.
   const play = isMultiplayer ? online.send : dispatch
+
+  // A move with an animation: online it is sent right away, otherwise it is applied on impact
+  const animate = (animation, move) => {
+    if (isMultiplayer) online.send(move, animation)
+    else dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: move } })
+  }
 
   // Diff the battlefield between commits to fire summon/death/legendary VFX
   // without touching the (pure) reducer. Positions are read straight from the
@@ -351,6 +358,8 @@ export default function Board({ onLogout }) {
 
   const playCard = (card) => {
     if (turn !== 1) return
+    // A card already played can still be clicked while it fades out of the hand
+    if (!player1.hand.some(c => c.id === card.id)) return
     if (player1.mana < cardCost(player1, card)) return
     if (cardRules && player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
       online.notify('online.laneFull')
@@ -377,14 +386,17 @@ export default function Board({ onLogout }) {
 
   const endTurn = () => {
     if (turn !== 1) return
-    if (isMultiplayer && animation.active) return // the attack on screen has not been sent yet
+    if (isMultiplayer && animation.active) return // the result of the attack is not on screen yet
     play({ type: 'END_TURN' })
   }
 
   const onHeroPowerClick = (powerId) => {
     const power = player1.heroPowers.find(p => p.id === powerId)
     if (isMultiplayer && !power.requiresTarget) {
-      play({ type: 'APPLY_HERO_POWER_WITH_TARGET', payload: { playerKey: 'player1', power } })
+      play({
+        type: 'APPLY_HERO_POWER_WITH_TARGET',
+        payload: { playerKey: 'player1', power: { ...power, cost: heroPowerCost(player1, power) } }
+      })
     } else {
       dispatch({ type: 'HERO_POWER_CLICK', payload: { player: 'player1', powerId } })
     }
@@ -448,15 +460,12 @@ export default function Board({ onLogout }) {
       const { healerId, healAmount, fromHand } = targeting
       const heal = {
         type: 'APPLY_HEAL_WITH_TARGET',
-        payload: { healerId, fromHand, targetCardId: isHero ? null : target.id, targetIsHero: isHero }
+        payload: { healerId, healAmount, fromHand, targetCardId: isHero ? null : target.id, targetIsHero: isHero }
       }
       const healerEl = cardElement(healerId)
       const targetEl = isHero ? heroElement('player1') : cardElement(target.id)
       if (healerEl && targetEl) {
-        dispatch({
-          type: 'INITIATE_ANIMATION',
-          payload: { ...healAnimation(healAmount, healerEl, targetEl), callbackAction: heal }
-        })
+        animate(healAnimation(healAmount, healerEl, targetEl), heal)
       } else {
         play(heal)
       }
@@ -523,10 +532,7 @@ export default function Board({ onLogout }) {
     }
 
     if (attackerEl && targetEl) {
-      dispatch({
-        type: 'INITIATE_ANIMATION',
-        payload: { ...attackAnimation(attacker, attackerEl, targetEl), callbackAction: attack }
-      })
+      animate(attackAnimation(attacker, attackerEl, targetEl), attack)
     } else {
       play(attack)
     }
@@ -582,10 +588,7 @@ export default function Board({ onLogout }) {
     }
 
     if (heroElement(playerUsing) && targetEl) {
-      dispatch({
-        type: 'INITIATE_ANIMATION',
-        payload: { ...heroPowerAnimation(power, playerUsing, targetEl), callbackAction: usePower }
-      })
+      animate(heroPowerAnimation(power, playerUsing, targetEl), usePower)
     } else {
       play(usePower)
     }

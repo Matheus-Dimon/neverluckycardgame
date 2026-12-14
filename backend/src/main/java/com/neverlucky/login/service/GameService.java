@@ -3,6 +3,7 @@ package com.neverlucky.login.service;
 import com.neverlucky.login.dto.GameActionDTO;
 import com.neverlucky.login.dto.GameActionDTO.Type;
 import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.GameSeats;
 import com.neverlucky.login.dto.CardDTO;
 import com.neverlucky.login.dto.PlayerStateDTO;
 import com.neverlucky.login.dto.PresetDTO;
@@ -145,6 +146,12 @@ public class GameService {
 
     public GameDTO getGame(Long gameId) {
         return convertToDTO(findGame(gameId), null);
+    }
+
+    @Transactional(readOnly = true)
+    public GameSeats getSeats(Long gameId) {
+        return gameRepository.findSeats(gameId)
+                .orElseThrow(() -> new IllegalArgumentException("Game not found: " + gameId));
     }
 
     public GameDTO getGameForPlayer(Long gameId, Long viewerId) {

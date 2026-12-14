@@ -4,7 +4,7 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { combatFX } from '../components/CombatFX'
 import Die from '../components/Die'
-import logo from '../images/background.jpg'
+import { NeverLucky } from '../components/ArtFrame'
 import { opponentName } from '../utils/helpers'
 import '../styles/turn.css'
 
@@ -47,17 +47,7 @@ export default function TurnResult() {
 
   return (
     <div className="turn-page turn-result" onClick={next}>
-      {lost && (
-        <motion.figure
-          className="neverlucky"
-          initial={{ opacity: 0, scale: 1.7, rotate: -5 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 17 }}
-        >
-          <img src={logo} alt="Never Lucky" />
-          <figcaption>NEVERLUCKY</figcaption>
-        </motion.figure>
-      )}
+      {lost && <NeverLucky />}
       <motion.h1
         className={lost ? 'turn-order' : 'turn-order turn-order-aura'}
         initial={{ opacity: 0, scale: 0.6 }}

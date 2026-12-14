@@ -42,6 +42,7 @@
 }
 .rival dt { color: #94a3b8; }
 .rival dd { margin: 0; font-weight: 800; white-space: nowrap; }
+.rival dd small { color: #94a3b8; font-weight: 600; }
 .rival dd span { filter: grayscale(1); opacity: 0.3; }
 
 .rival-abilities h4 { margin: 0 0 6px; color: #f5c06b; }
@@ -50,6 +51,11 @@
 .rival-abilities li > span { font-size: 24px; line-height: 1.3; }
 .rival-abilities strong { color: #fde68a; }
 .rival-abilities em { color: #93c5fd; font-style: normal; font-size: 12px; }
+
+/* Os chefes têm até 7 passivas: na tela larga, em duas colunas */
+@media (min-width: 900px) {
+  .rival-passives { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+}
 
 .challenge-best { margin: 18px 0 0; text-align: center; color: #94a3b8; }
 

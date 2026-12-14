@@ -49,12 +49,6 @@ public class GameController {
         return u;
     }
 
-    private String resolvePlayerKey(User user, GameDTO game) {
-        if (user.getId().equals(game.getPlayer1Id())) return "player1";
-        if (user.getId().equals(game.getPlayer2Id())) return "player2";
-        return null;
-    }
-
     private ResponseEntity<ProblemDetail> forbidden(String detail) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, detail);
         p.setType(URI.create("/errors/forbidden"));
@@ -157,8 +151,8 @@ public class GameController {
     @GetMapping("/{gameId}")
     public ResponseEntity<?> getGame(@PathVariable Long gameId, Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.getGameForPlayer(gameId, user.getId()));
     }
@@ -172,8 +166,8 @@ public class GameController {
                                                   @Valid @RequestBody SetupRequest req,
                                                   Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(
                 gameService.selectPassiveSkills(gameId, playerKey, req.getPassiveSkills(), user.getId()));
@@ -184,8 +178,8 @@ public class GameController {
                                          @Valid @RequestBody SetupRequest req,
                                          Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(
                 gameService.selectDeck(gameId, playerKey, req.getDeckCards(), user.getId()));
@@ -196,8 +190,8 @@ public class GameController {
                                                @Valid @RequestBody SetupRequest req,
                                                Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(
                 gameService.selectHeroPowers(gameId, playerKey, req.getHeroPowers(), user.getId()));
@@ -208,8 +202,8 @@ public class GameController {
     public ResponseEntity<?> usePreset(@PathVariable Long gameId, @PathVariable int slot,
                                         Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.usePreset(gameId, playerKey, slot, user.getId()));
     }
@@ -220,8 +214,8 @@ public class GameController {
                                          @Valid @RequestBody TurnChoiceRequest req,
                                          Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.chooseTurn(gameId, playerKey, req.first(), user.getId()));
     }
@@ -233,9 +227,9 @@ public class GameController {
     @PostMapping("/{gameId}/end-turn")
     public ResponseEntity<?> endTurn(@PathVariable Long gameId, Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
-        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
+        if (playerKey == null || !game.isTurnOf(playerKey))
             return forbidden("It is not your turn");
         return ResponseEntity.ok(gameService.endTurn(gameId, playerKey, user.getId()));
     }
@@ -245,9 +239,9 @@ public class GameController {
                                        @Valid @RequestBody PlayCardRequest req,
                                        Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
-        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
+        if (playerKey == null || !game.isTurnOf(playerKey))
             return forbidden("It is not your turn");
         return ResponseEntity.ok(
                 gameService.playCard(gameId, req.getCardId(), playerKey,
@@ -259,9 +253,9 @@ public class GameController {
                                      @Valid @RequestBody AttackRequest req,
                                      Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
-        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
+        if (playerKey == null || !game.isTurnOf(playerKey))
             return forbidden("It is not your turn");
         return ResponseEntity.ok(
                 gameService.attack(gameId, req.getAttackerId(),
@@ -273,9 +267,9 @@ public class GameController {
                                            @Valid @RequestBody HeroPowerRequest req,
                                            Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
-        if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
+        if (playerKey == null || !game.isTurnOf(playerKey))
             return forbidden("It is not your turn");
         return ResponseEntity.ok(
                 gameService.useHeroPower(gameId, playerKey, req.getPowerId(),
@@ -285,8 +279,8 @@ public class GameController {
     @PostMapping("/{gameId}/surrender")
     public ResponseEntity<?> surrender(@PathVariable Long gameId, Authentication auth) {
         User user = currentUser(auth);
-        GameDTO game = gameService.getGame(gameId);
-        String playerKey = resolvePlayerKey(user, game);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.surrender(gameId, playerKey, user.getId()));
     }
