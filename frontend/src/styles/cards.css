@@ -249,10 +249,10 @@
   position: absolute;
   z-index: 6;
   left: 50%;
-  bottom: -5px;
+  bottom: calc(var(--u) * -5);
   transform: translateX(-50%) rotate(45deg);
-  width: 12px;
-  height: 12px;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
   border-radius: 2px;
   background: radial-gradient(circle at 35% 30%, #fff 0%, var(--rarity) 45%, color-mix(in srgb, var(--rarity) 50%, #000) 100%);
   box-shadow: 0 0 9px var(--rarity-glow), inset 0 0 3px rgba(255, 255, 255, 0.6);

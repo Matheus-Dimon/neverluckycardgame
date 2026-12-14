@@ -63,8 +63,8 @@ export default function AmbientFX({ className = '' }) {
 
         host.appendChild(app.canvas)
         const glow = makeGlowTexture()
-        const W = () => app.renderer.width / app.renderer.resolution
-        const H = () => app.renderer.height / app.renderer.resolution
+        const W = () => app.screen.width
+        const H = () => app.screen.height
 
         /* ── Faction light (top = gold, bottom = violet) ─────── */
         const lightTop = new Sprite(glow)

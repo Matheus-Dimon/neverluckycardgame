@@ -1,6 +1,7 @@
 import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
 import PresetCard from '../components/PresetCard'
+import SurrenderButton from '../components/SurrenderButton'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
@@ -57,11 +58,18 @@ export default function LoadoutChoice() {
         </div>
       )}
 
-      {!online && (
-        <div className="presets-back">
-          <button className="btn" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>← Voltar</button>
-        </div>
-      )}
+      <div className="presets-back">
+        {online ? (
+          <SurrenderButton className="leave-button" />
+        ) : (
+          <button
+            className="btn"
+            onClick={() => dispatch({ type: state.challenge ? 'GO_TO_CHALLENGE' : 'GO_TO_START_MENU' })}
+          >
+            ← Voltar
+          </button>
+        )}
+      </div>
     </div>
   )
 }

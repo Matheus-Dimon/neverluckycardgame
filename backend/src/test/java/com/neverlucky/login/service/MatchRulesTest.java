@@ -258,6 +258,8 @@ class MatchRulesTest {
         for (String p : List.of("player1", "player2")) games.selectPassiveSkills(id, p, passives, ana);
         for (String p : List.of("player1", "player2")) games.selectDeck(id, p, Collections.nCopies(15, TAUNT), ana);
         for (String p : List.of("player1", "player2")) games.selectHeroPowers(id, p, powers, ana);
+        games.chooseTurn(id, "player1", true, ana);
+        games.chooseTurn(id, "player2", false, ana);
         return id;
     }
 

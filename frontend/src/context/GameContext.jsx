@@ -1,7 +1,11 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
-import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
+import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
-import { describeMove, multiplayerView } from '../utils/onlineMatch.js'
+import { describeMove, multiplayerView, turnDecision } from '../utils/onlineMatch.js'
+import { isPossible, planTurn } from '../utils/ai.js'
+import { recordVictory, rivalOf } from '../utils/challenge.js'
+import { opponentAnimation } from '../utils/combatAnimation.js'
+import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 import { useWebSocketContext } from './WebSocketContext.jsx'
 
@@ -59,6 +63,9 @@ const initialState = {
   isNewLoadout: false, // true = montando do zero; false = ainda escolhendo entre os decks salvos
   presetEdit: null, // { slot, name } enquanto edita um deck salvo, fora de partida
   isMultiplayer: false,
+  challenge: null, // { level } no modo Desafio
+  wantsFirst: null, // online: o que este jogador pediu, antes da partida
+  turnDecision: null, // quem começa e os dados (ver decideTurn), enquanto o resultado está na tela
   targeting: { active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0 },
   healingTarget: { active: false, healerId: null, healAmount: 0 },
   animation: { active: false, element: null, startRect: null, endRect: null, callbackAction: null },
@@ -139,7 +146,32 @@ function safeLaneCopy(field = {}) {
   }
 }
 
+const drawCards = (player, count) => ({
+  ...player,
+  hand: [...player.hand, ...player.deck.slice(0, count).map(c => ({...c, id: uid(c.id + '_')}))],
+  deck: player.deck.slice(count)
+})
+
+/** A carta como entra em campo: com as passivas do dono, pronta ou não para atacar. */
+function asUnit(card, player, turnCount) {
+  const effects = (card.effects || []).map(e => e.effect)
+  const { lane } = card.type
+  return {
+    ...card,
+    defense: card.defense + (hasPassive(player, 'hp_boost') ? 3 : 0),
+    attack: card.attack + (hasPassive(player, 'atk_boost') ? 3 : 0)
+      + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? 4 : 0),
+    // IMPORTANTE: Immune não dá charge!
+    canAttack: effects.includes('CHARGE') || (lane === 'melee' && hasPassive(player, 'charge_melee')),
+    hasAttacked: false,
+    immuneFirstTurn: effects.includes('IMMUNE_FIRST_TURN'),
+    turnPlayed: turnCount,
+    currentTurn: turnCount
+  }
+}
+
 function addGameLogEntry(state, entry) {
+  if (!state.gameLog) return state // a IA testando jogadas
   const newLog = [...state.gameLog, {
     ...entry,
     timestamp: new Date().toLocaleTimeString()
@@ -147,16 +179,16 @@ function addGameLogEntry(state, entry) {
   return { ...state, gameLog: newLog }
 }
 
-function applyDamageToField(field, targetId, dmg, turnCount) {
+// A imunidade dura até a próxima vez do dono; no duelo solo, só o turno em que a carta foi jogada
+const isImmune = (card, state) => card.immuneFirstTurn && (!!state.challenge || card.turnPlayed === state.turnCount)
+
+function applyDamageToField(field, targetId, dmg, state) {
   if (!targetId) return field
   const safeField = safeLaneCopy(field)
   ;['melee','ranged'].forEach(lane => {
     safeField[lane] = safeField[lane].map(c => {
       if (c.id === targetId) {
-        // Verifica imunidade primeira rodada
-        if (c.immuneFirstTurn && c.turnPlayed === turnCount) {
-          return c // Imune ao dano
-        }
+        if (isImmune(c, state)) return c
         return {...c, defense: c.defense - dmg}
       }
       return c
@@ -192,6 +224,15 @@ function applyDamageToHero(player, damage) {
   }
   
   return newPlayer
+}
+
+// O Desafio tem os mesmos tetos das partidas online; o rival recupera no máximo a vida com que começou
+function gainLife(state, playerKey, player, amount) {
+  if (!state.challenge) return {...player, hp: player.hp + amount} // SEM limite!
+  const limit = playerKey === 'player2'
+    ? Math.max(MAX_LIFESTEAL_HP, rivalOf(state.challenge.level).hp)
+    : MAX_LIFESTEAL_HP
+  return {...player, hp: Math.max(player.hp, Math.min(limit, player.hp + amount))}
 }
 
 function applyCardEffects(state, card, playerKey) {
@@ -305,7 +346,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
           winner: updatedOpponent.hp <= 0 ? playerKey : null
         }
       } else if (targetCardId) {
-        const updatedField = applyDamageToField(opponent.field, targetCardId, dmg, state.turnCount)
+        const updatedField = applyDamageToField(opponent.field, targetCardId, dmg, state)
         return {
           ...state,
           [playerKey]: player,
@@ -339,13 +380,13 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
 
     case 'heal': {
       const heal = power.amount || 2
-      player.hp = player.hp + heal // SEM limite!
-      return {...state, [playerKey]: player}
+      return {...state, [playerKey]: gainLife(state, playerKey, player, heal)}
     }
 
     case 'armor': {
       const armor = power.amount || 2
       player.armor = (player.armor || 0) + armor
+      if (state.challenge) player.armor = Math.min(MAX_ARMOR, player.armor)
       return {...state, [playerKey]: player}
     }
 
@@ -364,7 +405,6 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     }
 
     case 'charge_melee': {
-      const player = {...state[playerKey]}
       player.field = safeLaneCopy(player.field)
       ;['melee'].forEach(lane => {
         player.field[lane] = player.field[lane].map(c => ({
@@ -376,10 +416,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     }
 
     case 'buff_all': {
-      console.log(`Aplicando Bênção: +${power.amount || 2}/+${power.amount || 2} a todas unidades de ${playerKey}`)
       const amount = power.amount || 2
-      const player = {...state[playerKey]}
-      const oldField = player.field
       player.field = safeLaneCopy(player.field)
       ;['melee', 'ranged'].forEach(lane => {
         player.field[lane] = player.field[lane].map(c => ({
@@ -387,26 +424,19 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
           attack: c.attack + amount,
           defense: c.defense + amount
         }))
-        console.log(`Bênção aplicada a ${lane}: ${player.field[lane].length} unidades buffs`)
       })
-      console.log('Campo antes:', oldField)
-      console.log('Campo depois da Bênção:', player.field)
       return {...state, [playerKey]: player}
     }
 
     case 'damage_all_enemies': {
-      console.log(`Aplicando Tempestade: ${power.amount || 2} dano a todas unidades inimigas`)
       const dmg = power.amount || 2
       const opponent = {...state[opponentKey]}
       opponent.field = safeLaneCopy(opponent.field)
       ;['melee', 'ranged'].forEach(lane => {
-        const initialCount = opponent.field[lane].length
         opponent.field[lane] = opponent.field[lane].map(c => ({
           ...c,
           defense: c.defense - dmg
         })).filter(c => c.defense > 0)
-        const finalCount = opponent.field[lane].length
-        console.log(`Tempestade em ${lane}: ${initialCount} -> ${finalCount} unidades restantes`)
       })
       return {
         ...state,
@@ -426,17 +456,38 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       return {...state, [playerKey]: player}
     }
 
+    // Poderes que só os rivais do Desafio têm
+    case 'drain': {
+      const drained = applyDamageToHero(opponent, power.amount)
+      return {
+        ...state,
+        [playerKey]: gainLife(state, playerKey, player, power.amount),
+        [opponentKey]: drained,
+        gameOver: drained.hp <= 0,
+        winner: drained.hp <= 0 ? playerKey : null
+      }
+    }
+
+    case 'summon': {
+      const card = CARD_OPTIONS.P2.find(c => c.id === power.unit)
+      const { lane } = card.type
+      if (player.field[lane].length >= MAX_LANE_SIZE) return state
+      player.field = safeLaneCopy(player.field)
+      player.field[lane].push(asUnit({...card, id: uid(card.id + '_')}, player, state.turnCount))
+      return {...state, [playerKey]: player}
+    }
+
     default:
       return state
   }
 }
 
 /* ------------------- REDUCER ------------------- */
-function reducer(state=initialState, action){
+export function reducer(state=initialState, action){
   switch(action.type){
 
     case 'GO_TO_START_MENU': {
-      return { ...state, gamePhase: 'START_MENU', tutorialMode: false };
+      return { ...state, gamePhase: 'START_MENU', tutorialMode: false, challenge: null };
     }
 
     case 'GO_TO_FRIENDS': {
@@ -449,6 +500,20 @@ function reducer(state=initialState, action){
 
     case 'GO_TO_PASSIVE_SKILLS': {
       return { ...state, ...NO_SELECTION, gamePhase: 'PASSIVE_SKILLS' };
+    }
+
+    // Entre as partidas do Desafio, o jogador continua com a mesma configuração
+    case 'GO_TO_CHALLENGE': {
+      const { selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
+      return { ...initialState, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers, gamePhase: 'CHALLENGE' };
+    }
+
+    case 'START_CHALLENGE': {
+      const { level, newLoadout } = action.payload
+      const next = { ...state, challenge: { level } }
+      return newLoadout || state.selectedHeroPowers.length < 2
+        ? { ...next, ...NO_SELECTION, gamePhase: 'PASSIVE_SKILLS' }
+        : reducer(next, { type: 'START_GAME' });
     }
 
     case 'GO_TO_PRESETS': {
@@ -529,6 +594,9 @@ function reducer(state=initialState, action){
 
       const view = multiplayerView(game, state.currentPlayerKey)
       const next = { ...state, ...view }
+      if (state.gamePhase === 'TURN_CHOICE' && view.gamePhase === 'PLAYING' && !view.gameOver) {
+        next.turnDecision = turnDecision(game, state.currentPlayerKey)
+      }
       if (view.turn !== 1) {
         next.selectedCardId = null
         next.targeting = initialState.targeting
@@ -586,63 +654,73 @@ function reducer(state=initialState, action){
     case 'START_GAME': {
       if (state.selectedHeroPowers.length < 2) return state
 
-      // AI selections
-      const aiPassives = selectAIPassives()
-      const aiDeckCards = selectAIDeck()
-      const aiPowers = selectAIPowers()
-
-      const p1Powers = state.selectedHeroPowers.map(powerId => {
-        const power = HERO_POWER_OPTIONS.P1.find(p => p.id === powerId)
-        return {...power}
-      })
-
-      const p2Powers = aiPowers.map(powerId => {
-        const power = HERO_POWER_OPTIONS.P2.find(p => p.id === powerId)
-        return {...power}
-      })
-
-      // Ordered decks
-      const p1Deck = makeOrderedDeck(CARD_OPTIONS.P1, state.selectedDeckCards)
-      const p2Deck = makeOrderedDeck(CARD_OPTIONS.P2, aiDeckCards)
-
-      let p1 = {
-        ...state.player1,
-        heroPowers: p1Powers,
-        deck: p1Deck,
-        passiveSkills: state.selectedPassiveSkills,
-        hand: [],
+      const rival = state.challenge ? rivalOf(state.challenge.level) : {
+        passives: selectAIPassives().map(id => ({id})),
+        deck: selectAIDeck(),
+        powers: selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))
       }
+      const rivalPassives = rival.passives.map(p => p.id)
 
-      let p2 = {
-        ...state.player2,
+      const p1 = applyPassiveEffects({
+        ...initialState.player1,
+        heroPowers: state.selectedHeroPowers.map(id => ({...HERO_POWER_OPTIONS.P1.find(p => p.id === id)})),
+        deck: makeOrderedDeck(CARD_OPTIONS.P1, state.selectedDeckCards),
+        passiveSkills: state.selectedPassiveSkills
+      }, state.selectedPassiveSkills)
+
+      const p2 = applyPassiveEffects({
+        ...initialState.player2,
         // IA do modo solo começa com os mesmos recursos do jogador
         mana: STARTING_MANA,
         maxMana: STARTING_MANA,
-        heroPowers: p2Powers,
-        deck: p2Deck,
-        passiveSkills: aiPassives,
-        hand: [],
+        heroPowers: rival.powers.map(p => ({...p})),
+        deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck),
+        passiveSkills: rivalPassives
+      }, rivalPassives)
+
+      return {
+        ...state,
+        player1: p1,
+        // No Desafio, o rival tem a própria vida e começa com mais mana
+        player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : p2,
+        gamePhase: 'TURN_CHOICE',
+        turnCount: 1,
+        isAITurnProcessing: false
       }
+    }
 
-      // Apply passive effects
-      p1 = applyPassiveEffects(p1, state.selectedPassiveSkills)
-      p2 = applyPassiveEffects(p2, aiPassives)
+    // payload: ver decideTurn. As mãos iniciais saem só agora porque quem joga em segundo recebe
+    // uma carta a mais, como nas partidas online.
+    case 'CHOOSE_TURN': {
+      if (state.gamePhase !== 'TURN_CHOICE') return state // segundo clique, com a tela já saindo
+      const { playsFirst } = action.payload
+      const openingHand = (player, first) =>
+        drawCards(player, INITIAL_HAND + (hasPassive(player, 'card_draw') ? 3 : 0) + (first ? 0 : 1))
 
-      const draw = (p, n) => {
-        const drawn = p.deck.slice(0, n).map(c => ({...c, id: uid(c.id + '_')}))
-        p.hand = [...p.hand, ...drawn]
-        p.deck = p.deck.slice(n)
+      return {
+        ...state,
+        player1: openingHand(state.player1, playsFirst),
+        player2: openingHand(state.player2, !playsFirst),
+        turn: playsFirst ? 1 : 2,
+        gamePhase: 'PLAYING',
+        turnDecision: action.payload
       }
+    }
 
-      let startHandP1 = 4
+    // O resultado já foi mostrado: a partida começa
+    case 'START_FIRST_TURN': {
+      return { ...state, turnDecision: null }
+    }
 
-      // Mesma mão inicial do jogador (paridade)
-      let startHandP2 = startHandP1
-
-      draw(p1, startHandP1)
-      draw(p2, startHandP2)
-
-      return {...state, player1: p1, player2: p2, gamePhase: 'PLAYING', turnCount: 1, selectedPassiveSkillsP2: aiPassives, selectedDeckCardsP2: aiDeckCards, selectedHeroPowersP2: aiPowers}
+    case 'SURRENDER': {
+      return {
+        ...state,
+        gameOver: true,
+        winner: 'player2',
+        selectedCardId: null,
+        targeting: initialState.targeting,
+        animation: initialState.animation
+      }
     }
 
     case 'START_MULTIPLAYER_GAME': {
@@ -719,6 +797,8 @@ function reducer(state=initialState, action){
         ...NO_SELECTION,
         currentPlayerKey: playerKey,
         // Nothing from a previous match
+        challenge: null,
+        turnDecision: null,
         selectedCardId: null,
         targeting: initialState.targeting,
         animation: initialState.animation,
@@ -732,55 +812,15 @@ function reducer(state=initialState, action){
       const index = player.hand.findIndex(c => c.id === cardId)
       if (index === -1) return state
 
-      let card = {...player.hand[index]}
-      card.mana = cardCost(player, card)
+      const cost = cardCost(player, player.hand[index])
+      if (player.mana < cost) return state
 
-      if (player.mana < card.mana) return state
-
-      player.mana -= card.mana
+      const card = asUnit({...player.hand[index], mana: cost}, player, state.turnCount)
+      player.mana -= cost
       player.hand = player.hand.filter(c => c.id !== cardId)
 
-      // Aplica buffs de passivas (valores corretos: +3 HP/ATK, +4 ranged)
-      if (player.passiveSkills?.some(id => id.includes('hp_boost'))) {
-        card.defense += 3
-      }
-      if (player.passiveSkills?.some(id => id.includes('atk_boost'))) {
-        card.attack += 3
-      }
-      if (card.type?.lane === 'ranged' && player.passiveSkills?.some(id => id.includes('ranged_damage'))) {
-        card.attack += 4
-      }
-
-      // Verifica efeitos da carta
-      let canAttack = false
-      let immuneFirstTurn = false
-
-      if (card.effects) {
-        card.effects.forEach(effect => {
-          if (effect.effect === 'CHARGE') canAttack = true
-          if (effect.effect === 'IMMUNE_FIRST_TURN') immuneFirstTurn = true
-        })
-      }
-
-      // Passiva charge_melee: todas as unidades melee ganham Charge ao jogar
-      if (card.type?.lane === 'melee' && player.passiveSkills?.some(id => id.includes('charge_melee'))) {
-        canAttack = true
-      }
-      // Passiva charge_melee pode já estar no passive skill (passiva tipo CHARGE no campo)
-      if (!canAttack && card.type?.lane === 'melee') {
-        // Field melee units gain charge each turn start, not at play — so just track passive
-      }
-
-      const lane = card.type?.lane || 'melee'
+      const { lane } = card.type
       const field = safeLaneCopy(player.field)
-
-      // IMPORTANTE: Immune não dá charge!
-      card.canAttack = canAttack
-      card.hasAttacked = false
-      card.immuneFirstTurn = immuneFirstTurn
-      card.turnPlayed = state.turnCount
-      card.currentTurn = state.turnCount
-
       field[lane] = [...field[lane], card]
 
       let newState = {...state, [playerKey]: {...player, field}}
@@ -945,10 +985,8 @@ function reducer(state=initialState, action){
       if (targetIsHero) {
         if (isCleric) {
           // Clérigo cura herói aliado
-          const player = {...state[playerKey]}
           const healValue = attackerCard.healValue || damage
-          player.hp = player.hp + healValue // SEM limite (overheal)
-          newState = {...newState, [playerKey]: {...player, field: safeLaneCopy(state[playerKey].field)}}
+          newState = {...newState, [playerKey]: {...attacker, hp: attacker.hp + healValue}} // SEM limite (overheal)
 
           // Add log entry for healing
           newState = addGameLogEntry(newState, {
@@ -974,9 +1012,7 @@ function reducer(state=initialState, action){
 
           // Lifesteal
           if (attackerCard?.effects?.some(e => e.effect === 'LIFESTEAL')) {
-            const newAttacker = {...newState[playerKey]}
-            newAttacker.hp = newAttacker.hp + damage
-            newState[playerKey] = newAttacker
+            newState[playerKey] = gainLife(state, playerKey, newState[playerKey], damage)
           }
 
           if (opp.hp <= 0) {
@@ -987,7 +1023,6 @@ function reducer(state=initialState, action){
       }
 
       // Ataque/heal a minion
-      let player = {...state[playerKey]}
       let opp = {...state[opponentKey]}
 
       if (isCleric) {
@@ -997,16 +1032,16 @@ function reducer(state=initialState, action){
 
         if (targetCard) {
           const healValue = attackerCard.healValue || damage
-          player.field = safeLaneCopy(player.field)
+          const field = safeLaneCopy(attacker.field)
           ;['melee', 'ranged'].forEach(lane => {
-            player.field[lane] = player.field[lane].map(c => {
+            field[lane] = field[lane].map(c => {
               if (c.id === targetId) {
                 return {...c, defense: c.defense + healValue} // SEM limite (overheal)
               }
               return c
             })
           })
-          newState = {...newState, [playerKey]: {...player}, [opponentKey]: {...opp, field: safeLaneCopy(state[opponentKey].field)}}
+          newState = {...newState, [playerKey]: {...attacker, field}}
 
           // Add log entry for healing unit
           newState = addGameLogEntry(newState, {
@@ -1023,7 +1058,7 @@ function reducer(state=initialState, action){
           .find(c => c.id === targetId)
 
         const preOppCards = [...opp.field.melee, ...opp.field.ranged]
-        opp.field = applyDamageToField(opp.field, targetId, damage, state.turnCount)
+        opp.field = applyDamageToField(opp.field, targetId, damage, state)
         const postOppCards = [...opp.field.melee, ...opp.field.ranged]
         const deadOppCards = preOppCards.filter(c => !postOppCards.find(pc => pc.id === c.id))
         opp.graveyard = [...(opp.graveyard || []), ...deadOppCards]
@@ -1045,7 +1080,7 @@ function reducer(state=initialState, action){
             if (attackerAllUnits.length > 0) {
               const dtTarget = attackerAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, attackerAllUnits[0])
               const preDtCards = [...attacker.field.melee, ...attacker.field.ranged]
-              attacker.field = applyDamageToField(attacker.field, dtTarget.id, dr.value, state.turnCount)
+              attacker.field = applyDamageToField(attacker.field, dtTarget.id, dr.value, state)
               const deadFromDt = preDtCards.filter(c => !findCardInField(attacker.field, c.id))
               attacker.graveyard = [...(attacker.graveyard || []), ...deadFromDt]
             } else {
@@ -1061,7 +1096,7 @@ function reducer(state=initialState, action){
         if (attackerCard?.type?.lane === 'melee' && targetCard?.type?.lane === 'melee') {
           const counterDamage = targetCard.attack || 0
           const preAttCards = [...attacker.field.melee, ...attacker.field.ranged]
-          attacker.field = applyDamageToField(attacker.field, attackerId, counterDamage, state.turnCount)
+          attacker.field = applyDamageToField(attacker.field, attackerId, counterDamage, state)
           const deadAttCards = preAttCards.filter(c => !findCardInField(attacker.field, c.id))
           attacker.graveyard = [...(attacker.graveyard || []), ...deadAttCards]
 
@@ -1073,7 +1108,7 @@ function reducer(state=initialState, action){
               if (oppAllUnits.length > 0) {
                 const dtTarget = oppAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, oppAllUnits[0])
                 const preDtOpp = [...opp.field.melee, ...opp.field.ranged]
-                opp.field = applyDamageToField(opp.field, dtTarget.id, dr.value, state.turnCount)
+                opp.field = applyDamageToField(opp.field, dtTarget.id, dr.value, state)
                 const deadFromDt = preDtOpp.filter(c => !findCardInField(opp.field, c.id))
                 opp.graveyard = [...(opp.graveyard || []), ...deadFromDt]
               } else {
@@ -1097,7 +1132,7 @@ function reducer(state=initialState, action){
 
         // Lifesteal
         if (attackerCard?.effects?.some(e => e.effect === 'LIFESTEAL')) {
-          attacker.hp = attacker.hp + damage
+          attacker = gainLife(state, playerKey, attacker, damage)
         }
 
         newState = {...newState, [playerKey]: attacker, [opponentKey]: opp}
@@ -1140,6 +1175,7 @@ function reducer(state=initialState, action){
           ...c,
           canAttack: true,
           hasAttacked: false,
+          immuneFirstTurn: false, // durou a vez do oponente
           currentTurn: newTurnCount
         }))
       })
@@ -1357,6 +1393,20 @@ function reducer(state=initialState, action){
       return state
   }
 }
+
+/** Animação de uma jogada planejada pela IA, como a das jogadas de um amigo. */
+function aiMoveAnimation({ type, payload }, state) {
+  const { targetIsHero } = payload
+  if (type === 'APPLY_HERO_POWER_WITH_TARGET') {
+    return opponentAnimation({ type: 'HERO_POWER', power: payload.power, targetId: payload.targetCardId, targetIsHero }, state)
+  }
+  if (type !== 'APPLY_ATTACK_DAMAGE') return null
+  const { healValue } = findCardInField(state.player2.field, payload.attackerId)
+  return opponentAnimation({
+    type: healValue ? 'HEAL' : 'ATTACK', unitId: payload.attackerId, targetId: payload.targetId, targetIsHero, amount: healValue
+  }, state)
+}
+
 /* ------------------- PROVIDER COM IA ------------------- */
 export function GameProvider({children}){
   const [state, dispatch] = useReducer(reducer, initialState)
@@ -1388,15 +1438,42 @@ export function GameProvider({children}){
   }, [state.tutorialMessageTimeout])
 
   useEffect(() => {
-    if (state.turn !== 2 || state.gamePhase !== 'PLAYING' || state.isAITurnProcessing || state.gameOver || state.isMultiplayer) return
+    if (state.turn !== 2 || state.gamePhase !== 'PLAYING' || state.turnDecision || state.isAITurnProcessing || state.gameOver || state.isMultiplayer) return
 
     let cancelled = false
     const delay = ms => new Promise(r => setTimeout(r, ms))
+
+    // Rivais do Desafio a partir da inteligência 1: planejam o turno inteiro (ver ai.js)
+    const runRival = async (skill) => {
+      let plan = null
+      for (;;) {
+        // Um golpe que ainda está na tela só vale quando a animação termina
+        while (stateRef.current.animation.active) await delay(100)
+        if (cancelled) return
+
+        const current = stateRef.current
+        if (!plan || (plan.length > 0 && !isPossible(plan[0], current))) {
+          plan = await planTurn(current, reducer, skill)
+          if (cancelled) return
+        }
+        const move = plan.shift()
+        if (!move) break
+
+        const animation = aiMoveAnimation(move, current)
+        dispatch(animation ? {type: 'INITIATE_ANIMATION', payload: {...animation, callbackAction: move}} : move)
+        await delay(animation ? animation.duration + 400 : 700)
+        if (cancelled) return
+      }
+      dispatch({type: 'END_TURN'})
+    }
 
     const runAI = async () => {
       dispatch({type: 'SET_AI_PROCESSING', payload: true})
       await delay(800)
       if (cancelled) return
+
+      const skill = state.challenge ? rivalOf(state.challenge.level).skill : 0
+      if (skill > 0) return runRival(skill)
 
       let mana = stateRef.current.player2.mana
       const aiPlayer = state.player2
@@ -1710,7 +1787,11 @@ export function GameProvider({children}){
     return () => {
       cancelled = true
     }
-  }, [state.turn, state.gamePhase, state.gameOver])
+  }, [state.turn, state.gamePhase, state.turnDecision, state.gameOver])
+
+  useEffect(() => {
+    if (state.challenge && state.gameOver && state.winner === 'player1') recordVictory(state.challenge.level)
+  }, [state.challenge, state.gameOver, state.winner])
 
   // Reset AI processing when AI turn ends and turn changes
   useEffect(() => {

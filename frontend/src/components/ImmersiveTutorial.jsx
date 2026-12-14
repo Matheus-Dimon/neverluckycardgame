@@ -144,7 +144,7 @@ const CHAPTERS = [
       {
         type: 'read',
         title: 'NeverLucky = Zero Sorte',
-        text: 'Este jogo elimina completamente a aleatoriedade das regras. Não há dados nem azar envolvido. O vencedor é sempre o jogador mais estratégico — a habilidade é o único fator.',
+        text: 'Este jogo elimina completamente a aleatoriedade das regras. Os dados só aparecem antes da partida, quando os dois jogadores querem começar do mesmo jeito. O vencedor é sempre o jogador mais estratégico — a habilidade é o único fator.',
         highlights: [],
       },
       {

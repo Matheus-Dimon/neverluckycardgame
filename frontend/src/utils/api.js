@@ -125,6 +125,15 @@ export const gameAPI = {
     return apiRequest(`/api/game/${gameId}/preset/${slot}`, { method: 'POST', headers: authHeader() });
   },
 
+  // Last step of the setup: to play first or second
+  async chooseTurn(gameId, first) {
+    return apiRequest(`/api/game/${gameId}/turn-choice`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ first }),
+    });
+  },
+
   // In-game actions
   async playCard(gameId, cardId, targetId = null, targetIsHero = null) {
     return apiRequest(`/api/game/${gameId}/play-card`, {

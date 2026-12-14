@@ -1,29 +1,19 @@
-import React from 'react';
-import '../styles/styles.css';
+import React from 'react'
+import { useLanguage } from '../context/LanguageContext'
+import FloatingInfo from './FloatingInfo'
 
-const CardTooltip = ({ card }) => {
-  if (!card) return null;
+export default function CardTooltip({ card, anchor }) {
+  const { t } = useLanguage()
+  const attack = card.healValue ? `${card.healValue} 💚` : `${card.attack} ⚔️`
 
   return (
-    <div className="card-tooltip">
-      <div className="card-tooltip-content">
-        <h3>{card.name || 'Unknown'}</h3>
-        <p>Type: {card.type && card.type.name ? card.type.name : 'Unknown'}</p>
-        <p>Attack: {card.attack || 0}</p>
-        <p>Health: {card.defense || 0}</p>
-        {card.effects && card.effects.length > 0 && (
-          <div>
-            <strong>Ability:</strong>
-            <ul>
-              {card.effects.map((effect, index) => (
-                <li key={index}>{effect.description || 'No description'}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-export default CardTooltip;
+    <FloatingInfo anchor={anchor}>
+      <strong>{card.name}</strong>
+      <div className="floating-info-stats">{card.mana} 💎 &nbsp;{attack} &nbsp;{card.defense} 🛡️</div>
+      <div>{card.type.name} · {t(`lanes.${card.type.lane}`).toLowerCase()}</div>
+      {card.effects?.map((effect, index) => (
+        <div key={index}>{effect.icon} {effect.description}</div>
+      ))}
+    </FloatingInfo>
+  )
+}

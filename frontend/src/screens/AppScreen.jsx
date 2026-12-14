@@ -7,15 +7,18 @@ import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
-import BackgroundMusic from '../components/BackgroundMusic'
+import { MusicProvider, MusicToggle } from '../components/BackgroundMusic'
 import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
+import ChallengePage from './ChallengePage'
 import FriendsPage from './FriendsPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
+import TurnChoice from './TurnChoice'
+import TurnResult from './TurnResult'
 import Board from '../components/Board'
 
-function InnerApp({ tutorialMode, onLogout }) {
+function InnerApp({ tutorialMode, currentUser, onLogout }) {
   const context = useContext(GameContext)
   if (!context) {
     return <div>Loading...</div>
@@ -33,12 +36,21 @@ function InnerApp({ tutorialMode, onLogout }) {
   // Before the first step, the player picks between a saved setup and a new one.
   const choosingLoadout = state.gamePhase === 'PASSIVE_SKILLS' && !state.isNewLoadout && !state.presetEdit
 
+  const current = state.turnDecision ? 'TURN_RESULT'
+    : inSetup && isMySetupDone(state) ? 'WAITING'
+      : choosingLoadout ? 'LOADOUT'
+        : state.gamePhase
+
   let screen
   let key
-  switch (inSetup && isMySetupDone(state) ? 'WAITING' : choosingLoadout ? 'LOADOUT' : state.gamePhase) {
+  switch (current) {
     case 'START_MENU':
-      screen = <StartMenu />
+      screen = <StartMenu username={currentUser?.username} onLogout={onLogout} />
       key = 'START_MENU'
+      break
+    case 'CHALLENGE':
+      screen = <ChallengePage />
+      key = 'CHALLENGE'
       break
     case 'FRIENDS':
       screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />
@@ -68,6 +80,14 @@ function InnerApp({ tutorialMode, onLogout }) {
       screen = <HeroPowerSetup />
       key = 'HERO_POWER_OPTIONS'
       break
+    case 'TURN_CHOICE':
+      screen = <TurnChoice />
+      key = 'TURN_CHOICE'
+      break
+    case 'TURN_RESULT':
+      screen = <TurnResult />
+      key = 'TURN_RESULT'
+      break
     default:
       // All in-game sub-phases share one key so the Board never remounts mid-match.
       screen = <Board onLogout={onLogout} />
@@ -76,7 +96,7 @@ function InnerApp({ tutorialMode, onLogout }) {
   }
 
   return (
-    <>
+    <MusicProvider>
       {/* Opacity-only crossfade — avoids leaving a transform that would break
           position:fixed overlays (targeting / game-over / combat canvas). */}
       <AnimatePresence mode="wait">
@@ -90,15 +110,16 @@ function InnerApp({ tutorialMode, onLogout }) {
           {screen}
         </motion.div>
       </AnimatePresence>
-      <BackgroundMusic />
-    </>
+      {/* The board has its own, among its other buttons */}
+      {key !== 'BOARD' && <MusicToggle className="music-corner" />}
+    </MusicProvider>
   )
 }
 
-export default function AppScreen({ tutorialMode, onLogout }) {
+export default function AppScreen({ tutorialMode, currentUser, onLogout }) {
   return (
     <ErrorBoundary>
-      <InnerApp tutorialMode={tutorialMode} onLogout={onLogout} />
+      <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} />
       <CombatFXCanvas />
       <GlobalErrorCatcher />
     </ErrorBoundary>

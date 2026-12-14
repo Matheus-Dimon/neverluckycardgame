@@ -15,12 +15,14 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class GameService {
 
+    static final int INITIAL_HAND   = 4;
     static final int MAX_LANE_SIZE  = 7;
     static final int MAX_ARMOR      = 30;
     static final int MAX_LIFESTEAL_HP   = 45;
@@ -149,12 +151,6 @@ public class GameService {
         return convertToDTO(findGame(gameId), viewerId);
     }
 
-    public GameDTO startGame(Long gameId, Long viewerId) {
-        Game game = findGameForUpdate(gameId);
-        game.setGamePhase(Game.GamePhase.PLAYING);
-        return publish(game, null, viewerId);
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // SETUP PHASES
     // ─────────────────────────────────────────────────────────────────────────
@@ -215,6 +211,13 @@ public class GameService {
         return finishSetupStep(game, userId);
     }
 
+    public GameDTO chooseTurn(Long gameId, String playerKey, boolean first, Long viewerId) {
+        Game game = findGameInSetup(gameId);
+        resolveState(game, playerKey).setWantsFirst(first);
+
+        return finishSetupStep(game, viewerId);
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // IN-GAME ACTIONS
     // ─────────────────────────────────────────────────────────────────────────
@@ -222,9 +225,8 @@ public class GameService {
     public GameDTO endTurn(Long gameId, String playerKey, Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
 
-        boolean wasPlayer1Turn = game.getTurn() == Game.Turn.PLAYER1;
-        game.setTurn(wasPlayer1Turn ? Game.Turn.PLAYER2 : Game.Turn.PLAYER1);
-        if (!wasPlayer1Turn) game.setTurnCount(game.getTurnCount() + 1);
+        game.setTurn(game.getTurn() == Game.Turn.PLAYER1 ? Game.Turn.PLAYER2 : Game.Turn.PLAYER1);
+        if (game.getTurn() == game.getFirstTurn()) game.setTurnCount(game.getTurnCount() + 1);
 
         PlayerState next = opposingState(game, playerKey);
         int newMax = Math.min(10, next.getMaxMana() + 1);
@@ -643,7 +645,10 @@ public class GameService {
             game.setGamePhase(Game.GamePhase.SETUP);
         if (completedPhase(game, Game.GamePhase.SETUP))
             game.setGamePhase(Game.GamePhase.HERO_POWER_OPTIONS);
-        if (completedPhase(game, Game.GamePhase.HERO_POWER_OPTIONS)) {
+        if (completedPhase(game, Game.GamePhase.HERO_POWER_OPTIONS))
+            game.setGamePhase(Game.GamePhase.TURN_CHOICE);
+        if (completedPhase(game, Game.GamePhase.TURN_CHOICE)) {
+            decideWhoStarts(game);
             drawInitialHands(game);
             game.setGamePhase(Game.GamePhase.PLAYING);
         }
@@ -660,6 +665,8 @@ public class GameService {
             case PASSIVE_SKILLS     -> skillsDone(game.getPlayer1State()) && skillsDone(game.getPlayer2State());
             case SETUP              -> deckDone(game.getPlayer1State())   && deckDone(game.getPlayer2State());
             case HERO_POWER_OPTIONS -> powersDone(game.getPlayer1State()) && powersDone(game.getPlayer2State());
+            case TURN_CHOICE        -> game.getPlayer1State().getWantsFirst() != null
+                                    && game.getPlayer2State().getWantsFirst() != null;
             default -> false;
         };
     }
@@ -668,18 +675,37 @@ public class GameService {
     private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= 15; }
     private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= 2; }
 
+    /** Both get what they want; if they want the same, the one with the higher die does. */
+    private void decideWhoStarts(Game game) {
+        PlayerState p1 = game.getPlayer1State(), p2 = game.getPlayer2State();
+        boolean p1First = p1.getWantsFirst();
+
+        if (p1.getWantsFirst().equals(p2.getWantsFirst())) {
+            do {
+                p1.setDiceRoll(rollDie());
+                p2.setDiceRoll(rollDie());
+            } while (p1.getDiceRoll().equals(p2.getDiceRoll()));
+            boolean p1Wins = p1.getDiceRoll() > p2.getDiceRoll();
+            p1First = p1Wins == p1.getWantsFirst();
+        }
+
+        game.setFirstTurn(p1First ? Game.Turn.PLAYER1 : Game.Turn.PLAYER2);
+        game.setTurn(game.getFirstTurn());
+    }
+
+    private int rollDie() { return ThreadLocalRandom.current().nextInt(1, 7); }
+
     private void drawInitialHands(Game game) {
-        // Apply starting passives first (HP, armor, mana)
-        applyStartingPassives(game.getPlayer1State());
-        applyStartingPassives(game.getPlayer2State());
+        drawInitialHand(game.getPlayer1State(), game.getFirstTurn() == Game.Turn.PLAYER1, game);
+        drawInitialHand(game.getPlayer2State(), game.getFirstTurn() == Game.Turn.PLAYER2, game);
+    }
 
-        // Base hand sizes: P1=4, P2=4; Sabedoria Antiga/Conhecimento Profano grants +3 extra
-        int p1Hand = 4 + (hasPassive(game.getPlayer1State(), "passive_card_draw", "passive_card_draw_p2") ? 3 : 0);
-        int p2Hand = 4 + (hasPassive(game.getPlayer2State(), "passive_card_draw", "passive_card_draw_p2") ? 3 : 0);
-
-        // P2 always gets one extra card as compensation for going second
-        draw(game.getPlayer1State(), p1Hand, game);
-        draw(game.getPlayer2State(), p2Hand + 1, game);
+    private void drawInitialHand(PlayerState ps, boolean playsFirst, Game game) {
+        applyStartingPassives(ps);
+        int cards = INITIAL_HAND;
+        if (hasPassive(ps, "passive_card_draw", "passive_card_draw_p2")) cards += 3;
+        if (!playsFirst) cards++; // compensation for going second
+        draw(ps, cards, game);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -737,11 +763,11 @@ public class GameService {
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + id));
     }
 
-    /** A late or repeated confirmation must not touch decks and hands of a match in progress. */
+    /** A late or repeated confirmation must not touch a match that has started or that someone left. */
     private Game findGameInSetup(Long id) {
         Game game = findGameForUpdate(id);
-        if (game.getGamePhase() == Game.GamePhase.PLAYING)
-            throw new IllegalStateException("The game has already started");
+        if (game.getGamePhase() == Game.GamePhase.PLAYING || Boolean.TRUE.equals(game.getGameOver()))
+            throw new IllegalStateException("The setup of this game is over");
         return game;
     }
 
@@ -809,6 +835,7 @@ public class GameService {
         dto.setRevision(game.getRevision());
         dto.setGamePhase(game.getGamePhase());
         dto.setTurn(game.getTurn());
+        dto.setFirstTurn(game.getFirstTurn());
         dto.setTurnCount(game.getTurnCount());
         dto.setGameOver(game.getGameOver());
         dto.setWinner(game.getWinner());
@@ -856,11 +883,13 @@ public class GameService {
         dto.setUsedHeroPowers(ps.getUsedHeroPowers());
         dto.setHeroPowers(ps.getHeroPowers());
         dto.setPassiveSkills(ps.getPassiveSkills());
+        dto.setDiceRoll(ps.getDiceRoll());
         dto.setMeleeField(toCardDTOs(ps.getMeleeField()));
         dto.setRangedField(toCardDTOs(ps.getRangedField()));
         dto.setGraveyardSize(ps.getGraveyard() != null ? ps.getGraveyard().size() : 0);
 
         if (includePrivate) {
+            dto.setWantsFirst(ps.getWantsFirst());
             dto.setHand(toCardDTOs(ps.getHand()));
             dto.setDeckSize(ps.getDeck().size());
             dto.setDeck(List.of());

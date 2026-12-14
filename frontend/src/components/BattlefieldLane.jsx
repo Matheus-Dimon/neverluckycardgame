@@ -15,7 +15,8 @@ function getCombatState(card, isOwnerTurn, turnCount) {
   return card.hasAttacked || !summonedNow ? 'attacked' : 'summoned'
 }
 
-export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount }) {
+// choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
+export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
   const { t } = useLanguage()
 
   const laneVariants = {
@@ -70,6 +71,8 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
           {cards.map(c => {
             const selected = selectedCardId === c.id
             const isTargetable = selectedCardId && selectedOwner && selectedOwner !== playerKey
+            const combatState = getCombatState(c, isOwnerTurn, turnCount)
+            const actsOnClick = choosingTarget || (playerKey === 'player1' ? combatState === 'ready' : isTargetable)
             return (
               <motion.div
                 key={c.id}
@@ -87,7 +90,8 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                   onClick={() => onCardClick && onCardClick(c)}
                   selected={selected}
                   isTargetable={isTargetable}
-                  combatState={getCombatState(c, isOwnerTurn, turnCount)}
+                  combatState={combatState}
+                  inert={!actsOnClick}
                 />
               </motion.div>
             )

@@ -33,6 +33,11 @@ public class Game {
     @Enumerated(EnumType.STRING)
     private Turn turn;
 
+    // Who made the first move; decided when the match starts.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Turn firstTurn = Turn.PLAYER1;
+
     private Integer turnCount;
 
     // Grows with every change, so a client can tell a newer state from an older one.
@@ -69,7 +74,7 @@ public class Game {
     }
 
     public enum GamePhase {
-        START_MENU, PASSIVE_SKILLS, SETUP, HERO_POWER_OPTIONS, PLAYING
+        START_MENU, PASSIVE_SKILLS, SETUP, HERO_POWER_OPTIONS, TURN_CHOICE, PLAYING
     }
 
     public enum Turn {

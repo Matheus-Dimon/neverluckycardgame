@@ -165,8 +165,14 @@ const translations = {
       }
     },
 
+    // Start menu
+    menu: {
+      logout: "Sair da conta"
+    },
+
     // Game Log
     gamelog: {
+      title: "Histórico",
       empty: "Nenhuma ação ainda...",
       entries: "entradas"
     },
@@ -175,13 +181,65 @@ const translations = {
     gameUI: {
       endTurn: "Finalizar Turno",
       player: "Jogador",
-      enemy: "Inimigo"
+      enemy: "Inimigo",
+      surrender: "Desistir",
+      confirmSurrender: "Desistir da partida? Ela conta como derrota.",
+      close: "Fechar",
+      musicOn: "Ligar música",
+      musicOff: "Desligar música",
+      needsTarget: "Escolha um alvo",
+      powerUsed: "Usado ✓"
+    },
+
+    // Who plays first
+    turn: {
+      title: "Quem começa?",
+      subtitle: "Se os dois escolherem a mesma coisa, os dados decidem.",
+      first: "Jogar primeiro",
+      firstDetails: "Você age antes do oponente",
+      second: "Jogar em segundo",
+      secondDetails: "Você começa com 1 carta e 1 de mana a mais",
+      waitingFirst: "Você pediu para jogar primeiro. Esperando {{name}} escolher...",
+      waitingSecond: "Você pediu para jogar em segundo. Esperando {{name}} escolher...",
+      sendError: "Não foi possível enviar sua escolha. Tente de novo.",
+      back: "Voltar",
+      you: "Você",
+      bothFirst: "Os dois querem jogar primeiro!",
+      bothSecond: "Os dois querem jogar em segundo!",
+      diceDecide: "Os dados decidem...",
+      playsFirst: "Você joga primeiro",
+      playsSecond: "Você joga em segundo",
+      diceResult: "Você tirou {{mine}} e {{name}} tirou {{theirs}}",
+      noDice: "{{name}} escolheu o contrário, nem precisou de dados"
+    },
+
+    // Challenge mode
+    challenge: {
+      title: "Desafio",
+      subtitle: "Cada vitória traz um rival mais forte, mais esperto e com outros poderes.",
+      level: "Nível {{level}}",
+      best: "Nível mais alto que você alcançou: {{level}}.",
+      life: "Vida",
+      mana: "Mana inicial",
+      skill: "Inteligência",
+      powers: "Poderes",
+      passives: "Passivas",
+      face: "Enfrentar",
+      changeDeck: "Trocar deck",
+      restart: "Recomeçar do nível 1",
+      confirmRestart: "Voltar ao nível 1? O nível mais alto que você alcançou continua guardado.",
+      won: "Você derrotou {{name}}!",
+      lost: "{{name}} venceu desta vez.",
+      next: "Próximo: {{name}}, nível {{level}}",
+      tryAgainHint: "Você continua no nível {{level}}. Tente de novo, com o mesmo deck ou com outro.",
+      nextButton: "Próximo desafio",
+      tryAgain: "Tentar de novo",
+      menu: "Menu principal"
     },
 
     // Online match
     online: {
       opponentTurn: "Vez de {{name}}",
-      surrender: "Desistir",
       confirmSurrender: "Desistir da partida? A vitória será do outro jogador.",
       sending: "Enviando...",
       refused: "Essa jogada não é permitida agora.",
@@ -207,10 +265,12 @@ const translations = {
 
     // Instructions Panel
     instructions: {
-      title: "📜 Como Jogar",
-      toggleOpen: "📖 ▼",
-      toggleClosed: "📖 ►",
+      title: "📖 Como Jogar",
       sections: {
+        interface: {
+          title: "👆 Cartas e poderes",
+          details: "No celular, segure uma carta ou um poder para ver o que faz. No computador, passe o mouse."
+        },
         combat: {
           title: "⚔️ Combate",
           melee: "Melee: Ataca corpo a corpo. Recebe dano ao atacar melee.",
@@ -230,6 +290,7 @@ const translations = {
           title: "💎 Recursos",
           manaGain: "Ganhe +1 mana máxima por turno (máx. 10)",
           cardDraw: "Compre 1 carta no início do turno",
+          second: "Quem joga em segundo começa com 1 carta e 1 de mana a mais",
           heroPower: "Use cada poder de herói 1x por turno"
         },
         strategy: {
@@ -408,8 +469,14 @@ const translations = {
       }
     },
 
+    // Start menu
+    menu: {
+      logout: "Log out"
+    },
+
     // Game Log
     gamelog: {
+      title: "Game Log",
       empty: "No actions yet...",
       entries: "entries"
     },
@@ -418,13 +485,65 @@ const translations = {
     gameUI: {
       endTurn: "End Turn",
       player: "Player",
-      enemy: "Enemy"
+      enemy: "Enemy",
+      surrender: "Surrender",
+      confirmSurrender: "Surrender the match? It counts as a defeat.",
+      close: "Close",
+      musicOn: "Turn music on",
+      musicOff: "Turn music off",
+      needsTarget: "Choose a target",
+      powerUsed: "Used ✓"
+    },
+
+    // Who plays first
+    turn: {
+      title: "Who goes first?",
+      subtitle: "If both choose the same, the dice decide.",
+      first: "Play first",
+      firstDetails: "You act before your opponent",
+      second: "Play second",
+      secondDetails: "You start with 1 more card and 1 more mana",
+      waitingFirst: "You asked to play first. Waiting for {{name}} to choose...",
+      waitingSecond: "You asked to play second. Waiting for {{name}} to choose...",
+      sendError: "Your choice could not be sent. Try again.",
+      back: "Back",
+      you: "You",
+      bothFirst: "Both want to play first!",
+      bothSecond: "Both want to play second!",
+      diceDecide: "The dice decide...",
+      playsFirst: "You play first",
+      playsSecond: "You play second",
+      diceResult: "You rolled {{mine}} and {{name}} rolled {{theirs}}",
+      noDice: "{{name}} chose the opposite, no dice needed"
+    },
+
+    // Challenge mode
+    challenge: {
+      title: "Challenge",
+      subtitle: "Each victory brings a stronger, smarter rival with other powers.",
+      level: "Level {{level}}",
+      best: "Highest level you have reached: {{level}}.",
+      life: "Life",
+      mana: "Starting mana",
+      skill: "Intelligence",
+      powers: "Powers",
+      passives: "Passives",
+      face: "Face it",
+      changeDeck: "Change deck",
+      restart: "Start over from level 1",
+      confirmRestart: "Go back to level 1? The highest level you have reached is kept.",
+      won: "You defeated {{name}}!",
+      lost: "{{name}} won this time.",
+      next: "Next: {{name}}, level {{level}}",
+      tryAgainHint: "You are still on level {{level}}. Try again, with the same deck or another one.",
+      nextButton: "Next challenge",
+      tryAgain: "Try again",
+      menu: "Main menu"
     },
 
     // Online match
     online: {
       opponentTurn: "{{name}}'s turn",
-      surrender: "Surrender",
       confirmSurrender: "Surrender the match? The other player will win.",
       sending: "Sending...",
       refused: "That move is not allowed right now.",
@@ -450,10 +569,12 @@ const translations = {
 
     // Instructions Panel
     instructions: {
-      title: "📜 How to Play",
-      toggleOpen: "📖 ▼",
-      toggleClosed: "📖 ►",
+      title: "📖 How to Play",
       sections: {
+        interface: {
+          title: "👆 Cards and powers",
+          details: "On a phone, hold a card or a power to see what it does. On a computer, point at it."
+        },
         combat: {
           title: "⚔️ Combat",
           melee: "Melee: Attacks in close combat. Takes damage when attacking melee units.",
@@ -473,6 +594,7 @@ const translations = {
           title: "💎 Resources",
           manaGain: "Gain +1 max mana per turn (max 10)",
           cardDraw: "Draw 1 card at the start of your turn",
+          second: "Whoever plays second starts with 1 more card and 1 more mana",
           heroPower: "Use each hero power once per turn"
         },
         strategy: {

@@ -1,0 +1,162 @@
+import { cardCost, heroPowerCost } from './helpers.js'
+import { MAX_LANE_SIZE, attackObstacle, unitsOf } from './rules.js'
+
+/*
+ * The brain of the Challenge rivals. It tries whole turns on a copy of the game, with the game's
+ * own reducer, and plays the best one it finds. It follows the same rules as the player and never
+ * looks at the player's hand or deck.
+ */
+
+const AI = 'player2'
+const other = (key) => (key === 'player1' ? 'player2' : 'player1')
+
+// width: how many lines of play it compares at each move.
+// foresees: whether it also considers how the player can answer with what is on the board.
+const SKILLS = {
+  1: { width: 1, foresees: false },
+  2: { width: 5, foresees: false },
+  3: { width: 20, foresees: true },
+}
+const FORESEEN_LINES = 24
+
+/** Every move `key` can make now, as reducer actions. */
+export function possibleMoves(state, key, { cards = true } = {}) {
+  const player = state[key]
+  const enemy = state[other(key)]
+  const own = unitsOf(player)
+  const moves = []
+
+  if (cards) {
+    for (const card of player.hand) {
+      if (cardCost(player, card) > player.mana || player.field[card.type.lane].length >= MAX_LANE_SIZE) continue
+      moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key } })
+    }
+  }
+
+  for (const power of player.heroPowers) {
+    const cost = heroPowerCost(player, power)
+    if (cost > player.mana || player.usedHeroPowers.includes(power.id)) continue
+    const use = (targetCardId, targetIsHero) => moves.push({
+      type: 'APPLY_HERO_POWER_WITH_TARGET',
+      payload: { playerKey: key, power: { ...power, cost }, targetCardId, targetIsHero },
+    })
+    if (!power.requiresTarget) {
+      use(null, false)
+      continue
+    }
+    const targets = power.effect === 'damage' ? unitsOf(enemy).filter(c => !c.immuneFirstTurn) : own
+    for (const target of targets) use(target.id, false)
+    use(null, true)
+  }
+
+  for (const unit of own) {
+    if (!unit.canAttack) continue
+    const targets = unit.healValue
+      ? [...own, null]
+      : [...unitsOf(enemy), null].filter(target => !attackObstacle(unit, target, enemy, true))
+    for (const target of targets) {
+      moves.push({
+        type: 'APPLY_ATTACK_DAMAGE',
+        payload: {
+          attackerId: unit.id, targetId: target?.id ?? null, targetIsHero: !target,
+          damage: unit.attack, playerKey: key,
+        },
+      })
+    }
+  }
+  return moves
+}
+
+const WIN = 1e6
+const unitValue = (c) => (c.healValue ? c.healValue * 0.7 : c.attack * 1.2) + c.defense * 0.8 + (c.effects?.length || 0)
+// The closer to zero, the more each point is worth
+const heroValue = (p) => 10 * Math.sqrt(p.hp + p.armor)
+const sideValue = (p) => heroValue(p) + p.hand.length * 1.5 + unitsOf(p).reduce((sum, c) => sum + unitValue(c), 0)
+
+/** How good the position is for `key`. */
+function evaluate(state, key) {
+  if (state.gameOver) return state.winner === key ? WIN : -WIN
+  return sideValue(state[key]) - sideValue(state[other(key)])
+}
+
+/** What can still be done this turn: only matters while comparing unfinished lines. */
+const potential = (p) =>
+  p.mana * 0.3 + unitsOf(p).reduce((sum, c) => sum + (c.canAttack ? (c.healValue || c.attack) * 0.3 : 0), 0)
+
+const unitKey = (c) => `${c.name}${c.attack}/${c.defense}${c.canAttack ? '!' : ''}`
+const sideKey = (p) => [p.hp, p.armor, p.mana, p.usedHeroPowers, p.hand.map(c => c.name).sort(), unitsOf(p).map(unitKey).sort()].join('|')
+const signature = (state) => `${sideKey(state.player1)}#${sideKey(state.player2)}`
+
+/** The position after the player's best answer with the units and powers everyone can see. */
+function afterAnswer(state, reduce) {
+  const player = other(AI)
+  let current = reduce(state, { type: 'END_TURN' })
+  for (;;) {
+    let best = current
+    let bestValue = evaluate(current, player)
+    for (const move of possibleMoves(current, player, { cards: false })) {
+      const next = reduce(current, move)
+      const value = evaluate(next, player)
+      if (value > bestValue) [best, bestValue] = [next, value]
+    }
+    if (best === current || best.gameOver) return best
+    current = best
+  }
+}
+
+// The search is sliced so that the screen keeps moving while the rival thinks
+const SLICE_MS = 10
+const pause = () => new Promise(resolve => setTimeout(resolve))
+
+/** The AI's moves until the end of its turn (END_TURN not included). */
+export async function planTurn(start, reduce, skill) {
+  const { width, foresees } = SKILLS[skill]
+  const first = { state: { ...start, gameLog: null }, moves: [] }
+  const all = [first]
+  const seen = new Set([signature(first.state)])
+  let lines = [first]
+  let sliceEnd = performance.now() + SLICE_MS
+
+  const breathe = async () => {
+    if (performance.now() < sliceEnd) return
+    await pause()
+    sliceEnd = performance.now() + SLICE_MS
+  }
+
+  while (lines.length) {
+    const next = []
+    for (const line of lines) {
+      for (const move of possibleMoves(line.state, AI)) {
+        const state = reduce(line.state, move)
+        const moves = [...line.moves, move]
+        if (state.gameOver && state.winner === AI) return moves
+        const key = signature(state)
+        if (seen.has(key)) continue
+        seen.add(key)
+        const value = evaluate(state, AI)
+        next.push({ state, moves, value, rank: value + potential(state[AI]) })
+      }
+      await breathe()
+    }
+    lines = next.sort((a, b) => b.rank - a.rank).slice(0, width)
+    all.push(...lines)
+  }
+
+  first.value = evaluate(first.state, AI)
+  all.sort((a, b) => b.value - a.value)
+  if (!foresees) return all[0].moves
+
+  let best = null
+  for (const line of all.slice(0, FORESEEN_LINES)) {
+    const value = evaluate(afterAnswer(line.state, reduce), AI)
+    if (!best || value > best.value) best = { moves: line.moves, value }
+    await breathe()
+  }
+  return best.moves
+}
+
+/** Whether a planned move still makes sense: cards drawn since the plan have other ids. */
+export function isPossible(move, state) {
+  const wanted = JSON.stringify(move)
+  return possibleMoves(state, AI).some(m => JSON.stringify(m) === wanted)
+}

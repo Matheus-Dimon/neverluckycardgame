@@ -333,10 +333,9 @@ class CombatFXEngine {
   /* ── full-screen colour flash ──────────────────────────────── */
   screenFlash(color = 0xffffff, alpha = 0.5, duration = 0.6) {
     if (!this.ready) return
-    const w = this.app.renderer.width / this.app.renderer.resolution
-    const h = this.app.renderer.height / this.app.renderer.resolution
+    const { width, height } = this.app.screen
     const g = new Graphics()
-    g.rect(0, 0, w, h).fill({ color, alpha })
+    g.rect(0, 0, width, height).fill({ color, alpha })
     g.blendMode = 'screen'
     this._add(g)
     gsap.to(g, { alpha: 0, duration, ease: 'power2.out', onComplete: () => this._kill(g) })

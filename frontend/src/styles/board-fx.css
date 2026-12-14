@@ -82,8 +82,8 @@
   flex-wrap: nowrap;
 }
 .lane-cards > * { flex: 0 0 auto; position: relative; }
-.lane-cards > *:hover { z-index: 5; } /* tooltip acima das cartas vizinhas */
-.lane:hover { z-index: 3; } /* tooltip da carta acima da lane vizinha */
+.lane-cards > *:hover { z-index: 5; } /* a carta ampliada fica acima das vizinhas */
+.lane:hover { z-index: 3; } /* e da lane vizinha */
 .lane-header {
   font-family: 'Cinzel', serif;
   letter-spacing: 1px;

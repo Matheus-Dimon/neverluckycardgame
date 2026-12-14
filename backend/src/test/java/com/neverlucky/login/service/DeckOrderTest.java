@@ -46,6 +46,8 @@ class DeckOrderTest {
         for (String player : List.of("player1", "player2")) games.selectPassiveSkills(game, player, passives, ana);
         for (String player : List.of("player1", "player2")) games.selectDeck(game, player, chosen, ana);
         for (String player : List.of("player1", "player2")) games.selectHeroPowers(game, player, powers, ana);
+        games.chooseTurn(game, "player1", true, ana);
+        games.chooseTurn(game, "player2", false, ana);
 
         List<String> drawn = new ArrayList<>();
         GameDTO state = games.getGameForPlayer(game, ana);

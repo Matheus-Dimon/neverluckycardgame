@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { unitsOf } from './rules.js'
 
 /*
  * What a move looks like, whoever makes it. Each function returns the payload of
@@ -69,4 +70,25 @@ export function heroPowerAnimation(power, playerKey, targetEl) {
     heroPowerEffect: power.effect,
     faction: playerKey === 'player1' ? 'luz' : 'trevas',
   }
+}
+
+/**
+ * A move by the opponent, be it a friend or the AI; null if there is nothing to show.
+ * type: 'ATTACK' | 'HEAL' | 'HERO_POWER'; amount: how much a unit heals.
+ */
+export function opponentAnimation({ type, unitId, power, targetId, targetIsHero, amount }, state) {
+  const helpsOwner = type === 'HEAL' || power?.effect === 'heal_target'
+  const targetEl = targetIsHero
+    ? heroElement(helpsOwner ? 'player2' : 'player1')
+    : targetId && cardElement(targetId)
+  if (!targetEl) return null
+
+  if (type === 'HERO_POWER') return heroPowerAnimation(power, 'player2', targetEl)
+
+  const unit = unitsOf(state.player2).find(c => c.id === unitId)
+  const unitEl = unit && cardElement(unit.id)
+  if (!unitEl) return null
+  if (type === 'ATTACK') return attackAnimation(unit, unitEl, targetEl)
+  if (type === 'HEAL') return healAnimation(amount, unitEl, targetEl)
+  return null
 }

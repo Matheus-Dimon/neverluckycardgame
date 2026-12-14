@@ -1,5 +1,6 @@
 import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
+import SurrenderButton from './SurrenderButton'
 import '../styles/presets.css'
 
 /** Confirm bar of a setup step. Stays visible while the options scroll behind it. */
@@ -10,6 +11,7 @@ export default function SetupFooter({ step, ready, missingLabel, confirmLabel, o
 
   return (
     <div className="setup-footer">
+      {step.online && <SurrenderButton className="leave-button" />}
       {state.presetEdit && (
         <button className="btn" onClick={() => dispatch({ type: 'GO_TO_PRESETS' })}>
           Cancelar

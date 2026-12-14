@@ -8,36 +8,36 @@ import HeroPowerBadge from './HeroPowerBadge.jsx'
 import GameOverModal from './GameOverModal.jsx'
 import InstructionsPanel from './InstructionsPanel.jsx'
 import GameLog from './GameLog.jsx'
+import PassiveList from './PassiveList.jsx'
+import SurrenderButton from './SurrenderButton.jsx'
+import { MusicToggle } from './BackgroundMusic.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
-import { HERO_IMAGES, HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
+import { HERO_IMAGES } from '../utils/constants.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
-import { cardCost, heroPowerCost } from '../utils/helpers.js'
-import { MAX_LANE_SIZE, unitsOf } from '../utils/onlineMatch.js'
+import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
+import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
+import warriorSound from '../SoundEffects/guerreiros.wav'
+import archerSound from '../SoundEffects/arqueiros.wav'
+import clericSound from '../SoundEffects/clerigos.wav'
 import '../styles/board-fx.css'
+
+const playFile = (src) => {
+  const audio = new Audio(src)
+  audio.volume = 0.8
+  audio.play().catch(err => console.log('Audio play error:', err))
+}
 
 // Sistema de sons MELHORADO
 const playSound = (type) => {
   try {
     const sounds = {
-      warrior_attack: () => {
-        const audio = new Audio('/src/SoundEffects/guerreiros.wav')
-        audio.volume = 0.8
-        audio.play().catch(err => console.log('Audio play error:', err))
-      },
-      archer_attack: () => {
-        const audio = new Audio('/src/SoundEffects/arqueiros.wav')
-        audio.volume = 0.8
-        audio.play().catch(err => console.log('Audio play error:', err))
-      },
-      cleric_attack: () => {
-        const audio = new Audio('/src/SoundEffects/clerigos.wav')
-        audio.volume = 0.8
-        audio.play().catch(err => console.log('Audio play error:', err))
-      },
+      warrior_attack: () => playFile(warriorSound),
+      archer_attack: () => playFile(archerSound),
+      cleric_attack: () => playFile(clericSound),
       cardPlaySynth: () => {
         const ctx = new AudioContext()
         const osc = ctx.createOscillator()
@@ -249,15 +249,19 @@ const playSound = (type) => {
   }
 }
 
-const hasTaunt = (card) => !!card.effects?.some(e => e.effect === 'TAUNT')
-
-// Online the opponent's passives come from the same list as the player's
-const ALL_PASSIVES = [...HERO_PASSIVE_OPTIONS.P1, ...HERO_PASSIVE_OPTIONS.P2]
+// Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
+// aberto cobriria as lanes, então ele começa fechado.
+const MIN_WIDTH_WITH_LOG = 1840
 
 export default function Board({ onLogout }) {
   const { state, dispatch, online } = useContext(GameContext)
   const { language, switchLanguage, t } = useLanguage()
-  const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer } = state
+  const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
+  const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
+  const togglePanel = (name) => setPanel(panel === name ? null : name)
+
+  // Taunt, imunidade e o limite por fileira valem em todos os modos, menos no duelo solo
+  const cardRules = isMultiplayer || !!challenge
 
   // Every move goes through here: online the server decides it, otherwise the reducer does.
   const play = isMultiplayer ? online.send : dispatch
@@ -347,21 +351,20 @@ export default function Board({ onLogout }) {
 
   const playCard = (card) => {
     if (turn !== 1) return
+    if (player1.mana < cardCost(player1, card)) return
+    if (cardRules && player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
+      online.notify('online.laneFull')
+      return
+    }
+
     const healsTarget = card.effects?.find(e => e.effect === 'HEAL_TARGET' && e.type === 'BATTLECRY')
-    if (isMultiplayer) {
-      if (player1.mana < cardCost(player1, card)) return
-      if (player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
-        online.notify('online.laneFull')
-        return
-      }
-      if (healsTarget) {
-        // The server needs to know who is healed when the card is played
-        dispatch({
-          type: 'INITIATE_HEAL_TARGETING',
-          payload: { healerId: card.id, healAmount: healsTarget.value, fromHand: true }
-        })
-        return
-      }
+    if (isMultiplayer && healsTarget) {
+      // The server needs to know who is healed when the card is played
+      dispatch({
+        type: 'INITIATE_HEAL_TARGETING',
+        payload: { healerId: card.id, healAmount: healsTarget.value, fromHand: true }
+      })
+      return
     }
     playSound('cardPlaySynth')
     play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
@@ -376,10 +379,6 @@ export default function Board({ onLogout }) {
     if (turn !== 1) return
     if (isMultiplayer && animation.active) return // the attack on screen has not been sent yet
     play({ type: 'END_TURN' })
-  }
-
-  const surrender = () => {
-    if (window.confirm(t('online.confirmSurrender'))) play({ type: 'SURRENDER' })
   }
 
   const onHeroPowerClick = (powerId) => {
@@ -480,9 +479,10 @@ export default function Board({ onLogout }) {
       return
     }
 
-    const obstacle = attackObstacle(attacker, target, isHero, targetHeroKey)
+    if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) return
+    const obstacle = attackObstacle(attacker, target, player2, cardRules)
     if (obstacle) {
-      if (isMultiplayer && obstacle !== 'own') online.notify(`online.${obstacle}`)
+      online.notify(`online.${obstacle}`)
       return
     }
 
@@ -503,23 +503,6 @@ export default function Board({ onLogout }) {
     }
 
     processAttack(attacker, target, isHero, targetHeroKey)
-  }
-
-  /** Why the attack is not allowed, or null if it is. */
-  const attackObstacle = (attacker, target, isHero, targetHeroKey) => {
-    if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) return 'own'
-
-    // Rules that only the online match enforces
-    if (isMultiplayer) {
-      const tauntUp = unitsOf(player2).some(hasTaunt)
-      if (tauntUp && !(target && hasTaunt(target))) return 'taunt'
-      if (target?.immuneFirstTurn) return 'immune'
-      if (tauntUp) return null
-    }
-
-    // MELEE só alcança o herói e as unidades RANGED se não houver nenhuma unidade MELEE inimiga
-    const reachesMeleeOnly = attacker.type.lane === 'melee' && player2.field.melee.length > 0
-    return reachesMeleeOnly && (isHero || target.type.lane !== 'melee') ? 'meleeFirst' : null
   }
 
   const processAttack = (attacker, target, isHero, targetHeroKey) => {
@@ -577,7 +560,7 @@ export default function Board({ onLogout }) {
       return
     }
 
-    if (isMultiplayer && power.effect === 'damage' && target?.immuneFirstTurn) {
+    if (cardRules && power.effect === 'damage' && target?.immuneFirstTurn) {
       online.notify('online.immune')
       return
     }
@@ -622,12 +605,13 @@ export default function Board({ onLogout }) {
   }
 
   const selectedOwner = findOwnerOfCard(state.selectedCardId)
+  const choosingTarget = targeting.active || !!targeting.healingActive
 
   const isPlayer2HeroTargetable = () => {
     if (targeting.active && targeting.playerUsing === 'player1') return true
     if (state.selectedCardId && selectedOwner === 'player1') {
       const attacker = unitsOf(player1).find(c => c.id === state.selectedCardId)
-      return !!attacker && !attackObstacle(attacker, null, true, 'player2')
+      return !!attacker && !attackObstacle(attacker, null, player2, cardRules)
     }
     return false
   }
@@ -717,7 +701,7 @@ export default function Board({ onLogout }) {
         <div className="hero-area">
           <Hero
             heroKey="player2"
-            name={(isMultiplayer && state.opponentName) || t('gameUI.enemy')}
+            name={opponentName(state) || t('gameUI.enemy')}
             hp={player2.hp}
             mana={player2.mana}
             armor={player2.armor}
@@ -729,16 +713,7 @@ export default function Board({ onLogout }) {
             powers={player2.heroPowers}
             disabledProps={{ disabled: false, mana: 0, usedHeroPowers: player2.usedHeroPowers }}
           />
-          <div className="passive-skills-list">
-            {player2.passiveSkills && player2.passiveSkills.map(skillId => {
-              const skill = ALL_PASSIVES.find(s => s.id === skillId);
-              return skill ? (
-                <div key={skillId} className="passive-skill-item" title={skill.description}>
-                  {skill.icon} <span className="passive-skill-name">{skill.name}</span>
-                </div>
-              ) : null;
-            })}
-          </div>
+          <PassiveList ids={player2.passiveSkills} />
         </div>
 
         <div className="lanes-vertical">
@@ -751,7 +726,7 @@ export default function Board({ onLogout }) {
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
-            targetingActive={targeting.active && targeting.playerUsing === 'player1'}
+            choosingTarget={choosingTarget}
           />
           <BattlefieldLane
             cards={player2.field.melee}
@@ -762,7 +737,7 @@ export default function Board({ onLogout }) {
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
-            targetingActive={targeting.active && targeting.playerUsing === 'player1'}
+            choosingTarget={choosingTarget}
           />
         </div>
       </div>
@@ -782,7 +757,7 @@ export default function Board({ onLogout }) {
             onCardClick={onPlayerFieldCardClick}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
-            targetingActive={false}
+            choosingTarget={choosingTarget}
           />
           <BattlefieldLane
             cards={player1.field.ranged}
@@ -793,7 +768,7 @@ export default function Board({ onLogout }) {
             onCardClick={onPlayerFieldCardClick}
             selectedCardId={state.selectedCardId}
             selectedOwner={selectedOwner}
-            targetingActive={false}
+            choosingTarget={choosingTarget}
           />
         </div>
 
@@ -810,18 +785,9 @@ export default function Board({ onLogout }) {
           <HeroPowerBadge
             powers={player1.heroPowers.map(p => ({ ...p, cost: heroPowerCost(player1, p) }))}
             onClick={onHeroPowerClick}
-            disabledProps={{ disabled: isMultiplayer && turn !== 1, mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
+            disabledProps={{ disabled: turn !== 1, mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
           />
-          <div className="passive-skills-list">
-            {player1.passiveSkills && player1.passiveSkills.map(skillId => {
-              const skill = ALL_PASSIVES.find(s => s.id === skillId);
-              return skill ? (
-                <div key={skillId} className="passive-skill-item" title={skill.description}>
-                  {skill.icon} <span className="passive-skill-name">{skill.name}</span>
-                </div>
-              ) : null;
-            })}
-          </div>
+          <PassiveList ids={player1.passiveSkills} />
         </div>
       </div>
 
@@ -836,9 +802,27 @@ export default function Board({ onLogout }) {
               ? t('online.opponentTurn', { name: state.opponentName })
               : t('gameUI.endTurn')}
           </button>
-          {isMultiplayer && !gameOver && (
-            <button className="btn-surrender" onClick={surrender}>{t('online.surrender')}</button>
-          )}
+          {/* Sem a classe btn: o tutorial destaca `.controls .btn` */}
+          <div className="board-tools">
+            <MusicToggle className="board-tool" />
+            {!tutorialMode && (
+              <>
+                <button type="button" className="board-tool" onClick={() => togglePanel('help')}
+                  aria-expanded={panel === 'help'} aria-label={t('instructions.title')} title={t('instructions.title')}>
+                  📖
+                </button>
+                <button type="button" className="board-tool" onClick={() => togglePanel('log')}
+                  aria-expanded={panel === 'log'} aria-label={t('gamelog.title')} title={t('gamelog.title')}>
+                  📜
+                </button>
+                {!gameOver && (
+                  <SurrenderButton className="board-tool board-tool-surrender">
+                    🏳️ <span>{t('gameUI.surrender')}</span>
+                  </SurrenderButton>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -864,7 +848,7 @@ export default function Board({ onLogout }) {
         </div>
       )}
 
-      {isMultiplayer && (online.notice || online.sending) && (
+      {(online.notice || online.sending) && (
         <div className={`online-notice ${online.notice ? '' : 'sending'}`} role="status">
           {t(online.notice || 'online.sending')}
         </div>
@@ -886,11 +870,18 @@ export default function Board({ onLogout }) {
         }
       }} />
 
-      {gameOver && <GameOverModal winner={winner} onRestart={() => dispatch({type: 'RESTART_GAME'})} />}
+      {gameOver && (
+        <GameOverModal
+          winner={winner}
+          challenge={challenge}
+          onRestart={() => dispatch({type: 'RESTART_GAME'})}
+          onChallenge={() => dispatch({type: 'GO_TO_CHALLENGE'})}
+        />
+      )}
     </div>
 
-    {!tutorialMode && <InstructionsPanel />}
-    {!tutorialMode && <GameLog log={gameLog} />}
+    {!tutorialMode && panel === 'help' && <InstructionsPanel onClose={() => setPanel(null)} />}
+    {!tutorialMode && panel === 'log' && <GameLog log={gameLog} onClose={() => setPanel(null)} />}
 
     {tutorialMode && (
       <ImmersiveTutorial

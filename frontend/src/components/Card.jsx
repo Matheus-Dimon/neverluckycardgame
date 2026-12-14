@@ -2,11 +2,10 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { gsap } from 'gsap'
 import CardTooltip from './CardTooltip'
+import useInfo from '../hooks/useInfo.js'
+import { showClassArt } from '../utils/helpers.js'
 import { UnitSigil, EffectIcon, effectKind } from './icons.jsx'
 import '../styles/cards.css'
-
-const FALLBACK_ART =
-  'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=200&h=300&fit=crop&q=80'
 
 export default function Card({
   card,
@@ -17,8 +16,9 @@ export default function Card({
   isTargetable = false,
   playable = false,
   combatState = null, // 'ready' | 'summoned' | 'attacked' (só em campo)
+  inert = false, // clicar nela agora não faz nada: no celular, o toque mostra a descrição
 }) {
-  const [showTooltip, setShowTooltip] = React.useState(false)
+  const [info, infoHandlers] = useInfo({ inert })
   const tiltRef = React.useRef(null)
   const rotX = React.useRef(null)
   const rotY = React.useRef(null)
@@ -47,7 +47,7 @@ export default function Card({
 
   const handleMove = (e) => {
     const el = tiltRef.current
-    if (!el) return
+    if (!el || e.pointerType !== 'mouse') return
     const r = el.getBoundingClientRect()
     const px = (e.clientX - r.left) / r.width
     const py = (e.clientY - r.top) / r.height
@@ -57,8 +57,8 @@ export default function Card({
     el.style.setProperty('--my', (py * 100).toFixed(1))
   }
 
-  const handleLeave = () => {
-    setShowTooltip(false)
+  const handleLeave = (e) => {
+    infoHandlers.onPointerLeave(e)
     rotX.current?.(0)
     rotY.current?.(0)
     const el = tiltRef.current
@@ -90,9 +90,9 @@ export default function Card({
       data-card-id={card.id}
       onClick={() => onClick && onClick(card)}
       className={outerClass}
-      onMouseEnter={() => setShowTooltip(true)}
-      onMouseLeave={handleLeave}
-      onMouseMove={handleMove}
+      {...infoHandlers}
+      onPointerLeave={handleLeave}
+      onPointerMove={handleMove}
       whileHover={{ scale: 1.06, transition: { duration: 0.18 } }}
       whileTap={{ scale: 0.96, transition: { duration: 0.1 } }}
       initial={{ opacity: 0, y: 18 }}
@@ -100,7 +100,7 @@ export default function Card({
       exit={{ opacity: 0, scale: 0.82 }}
       transition={{ type: 'spring', stiffness: 300, damping: 28 }}
     >
-      {showTooltip && <CardTooltip card={card} />}
+      {info && <CardTooltip card={card} anchor={info} />}
 
       <div className="nlc-tilt" ref={tiltRef}>
         <div className="nlc-frame">
@@ -109,7 +109,7 @@ export default function Card({
               src={card.image}
               alt={card.name}
               draggable={false}
-              onError={(e) => (e.currentTarget.src = FALLBACK_ART)}
+              onError={showClassArt(card.type)}
             />
             <div className="nlc-sheen" />
           </div>
@@ -133,7 +133,6 @@ export default function Card({
                   key={idx}
                   className="nlc-chip"
                   data-kind={effectKind(eff.effect)}
-                  title={eff.description}
                 >
                   <EffectIcon effect={eff.effect} />
                 </span>

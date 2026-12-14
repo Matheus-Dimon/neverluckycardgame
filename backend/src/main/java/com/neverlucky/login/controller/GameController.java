@@ -214,13 +214,16 @@ public class GameController {
         return ResponseEntity.ok(gameService.usePreset(gameId, playerKey, slot, user.getId()));
     }
 
-    @PostMapping("/{gameId}/start")
-    public ResponseEntity<?> start(@PathVariable Long gameId, Authentication auth) {
+    /** Last step before the match: ask to play first or second. */
+    @PostMapping("/{gameId}/turn-choice")
+    public ResponseEntity<?> chooseTurn(@PathVariable Long gameId,
+                                         @Valid @RequestBody TurnChoiceRequest req,
+                                         Authentication auth) {
         User user = currentUser(auth);
         GameDTO game = gameService.getGame(gameId);
-        if (!user.getId().equals(game.getPlayer1Id()))
-            return forbidden("Only the host can start the game");
-        return ResponseEntity.ok(gameService.startGame(gameId, user.getId()));
+        String playerKey = resolvePlayerKey(user, game);
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.chooseTurn(gameId, playerKey, req.first(), user.getId()));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

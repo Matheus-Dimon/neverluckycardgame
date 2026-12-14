@@ -34,6 +34,8 @@ class HeroPowerOncePerTurnTest {
             games.selectDeck(game, player, Collections.nCopies(15, "p1_001"), ana);
         for (String player : List.of("player1", "player2"))
             games.selectHeroPowers(game, player, List.of("p1_armor", "p1_mana_boost"), ana);
+        games.chooseTurn(game, "player1", true, ana);
+        games.chooseTurn(game, "player2", false, ana);
     }
 
     @Test

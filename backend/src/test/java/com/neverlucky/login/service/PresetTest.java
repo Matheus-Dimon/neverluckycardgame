@@ -99,7 +99,7 @@ class PresetTest {
     // ── Entering a game ──────────────────────────────────────────────────────
 
     @Test
-    void twoPresetsStartTheGameRightAway() {
+    void twoPresetsOnlyLeaveTheTurnToChoose() {
         Long game = games.createQueueGame(ana, bia).getId();
         presets.save(ana, 1, request("A", DECK));
         presets.save(bia, 3, request("B", DECK));
@@ -108,8 +108,10 @@ class PresetTest {
         assertThat(waiting.getGamePhase()).isEqualTo(GamePhase.PASSIVE_SKILLS);
         assertThat(waiting.getPlayer1HeroPowersComplete()).isTrue();
 
-        assertThat(games.usePreset(game, "player2", 3, bia).getGamePhase()).isEqualTo(GamePhase.PLAYING);
-        GameDTO view = games.getGameForPlayer(game, ana);
+        assertThat(games.usePreset(game, "player2", 3, bia).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
+        assertThat(games.chooseTurn(game, "player2", false, bia).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
+        GameDTO view = games.chooseTurn(game, "player1", true, ana);
+        assertThat(view.getGamePhase()).isEqualTo(GamePhase.PLAYING);
         assertThat(view.getPlayer1State().getHeroPowers()).containsExactlyInAnyOrderElementsOf(POWERS);
         assertThat(view.getPlayer1State().getHp()).isEqualTo(45);
         assertThat(drawnCards(game)).isEqualTo(DECK);
@@ -123,17 +125,18 @@ class PresetTest {
         games.selectPassiveSkills(game, "player1", PASSIVES, ana);
         assertThat(games.usePreset(game, "player2", 1, bia).getGamePhase()).isEqualTo(GamePhase.SETUP);
         assertThat(games.selectDeck(game, "player1", DECK, ana).getGamePhase()).isEqualTo(GamePhase.HERO_POWER_OPTIONS);
-        assertThat(games.selectHeroPowers(game, "player1", POWERS, ana).getGamePhase()).isEqualTo(GamePhase.PLAYING);
+        assertThat(games.selectHeroPowers(game, "player1", POWERS, ana).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
     }
 
     @Test
     void confirmingAgainAfterTheStartChangesNothing() {
-        twoPresetsStartTheGameRightAway();
+        twoPresetsOnlyLeaveTheTurnToChoose();
         Long game = games.getActiveGamesForUser(ana).get(0).getId();
         int hand = games.getGameForPlayer(game, ana).getPlayer1State().getHand().size();
 
         assertThatThrownBy(() -> games.selectHeroPowers(game, "player1", POWERS, ana)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> games.usePreset(game, "player1", 1, ana)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> games.chooseTurn(game, "player1", false, ana)).isInstanceOf(IllegalStateException.class);
         assertThat(games.getGameForPlayer(game, ana).getPlayer1State().getHand()).hasSize(hand);
     }
 
@@ -150,6 +153,9 @@ class PresetTest {
             assertThat(games.getGame(game).getGamePhase()).isEqualTo(GamePhase.HERO_POWER_OPTIONS);
             together(() -> games.selectHeroPowers(game, "player1", POWERS, ana),
                      () -> games.selectHeroPowers(game, "player2", POWERS, bia));
+            assertThat(games.getGame(game).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
+            together(() -> games.chooseTurn(game, "player1", true, ana),
+                     () -> games.chooseTurn(game, "player2", true, bia));
             assertThat(games.getGame(game).getGamePhase()).isEqualTo(GamePhase.PLAYING);
         }
     }

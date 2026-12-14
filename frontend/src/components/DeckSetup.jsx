@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import { CARD_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { gameAPI } from '../utils/api.js'
+import { showClassArt } from '../utils/helpers.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import SetupFooter from './SetupFooter.jsx'
 
@@ -101,7 +102,7 @@ export default function DeckSetup() {
                   dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: newSelection })
                 }}
               >
-                <img src={c.image} alt={c.name} onError={(e) => e.currentTarget.src = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=200&h=300&fit=crop&q=80'} />
+                <img src={c.image} alt={c.name} onError={showClassArt(c.type)} />
                 <div className="deck-card-info">
                   <div className="deck-name">{c.name}</div>
                   <div className="deck-stats">
@@ -138,7 +139,7 @@ export default function DeckSetup() {
                   >
                     <span className="selected-card-number">{idx + 1}.</span>
                     <div className="selected-card-image">
-                      <img src={card?.image || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=50&h=75&fit=crop&q=80'} alt={card?.name || cardId} />
+                      {card && <img src={card.image} alt={card.name} onError={showClassArt(card.type)} />}
                     </div>
                     <div className="selected-card-info">
                       <div className="selected-card-name">{card?.name || cardId}</div>

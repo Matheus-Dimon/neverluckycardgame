@@ -86,6 +86,7 @@ export default function Hand({ cards = [], onPlayCard, playerMana }) {
               card={c}
               onClick={() => handleCardClick(c, index)}
               playable={playerMana >= c.mana && isCardEnabled(index)}
+              inert={state.turn !== 1 || playerMana < c.mana}
             />
           </motion.div>
         ))}

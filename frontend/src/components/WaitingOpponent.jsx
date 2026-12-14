@@ -1,6 +1,7 @@
 import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
 import SavePresetPanel from './SavePresetPanel'
+import SurrenderButton from './SurrenderButton'
 import '../styles/presets.css'
 
 const STEPS = [
@@ -14,7 +15,7 @@ export const isMySetupDone = (state) =>
   state.isMultiplayer && !!state.gameId
   && STEPS.every(([step]) => state[`${state.currentPlayerKey}${step}Complete`] === true)
 
-/** Everything is confirmed on this side: the match starts as soon as the opponent finishes. */
+/** Everything is confirmed on this side: once the opponent finishes, both choose who plays first. */
 export default function WaitingOpponent() {
   const { state } = useContext(GameContext)
   const opponent = state.currentPlayerKey === 'player1' ? 'player2' : 'player1'
@@ -23,7 +24,7 @@ export default function WaitingOpponent() {
     <div className="presets-page waiting-opponent">
       <div className="setup-header">
         <h2>Tudo pronto!</h2>
-        <p className="setup-subtitle">A partida começa assim que o outro jogador confirmar.</p>
+        <p className="setup-subtitle">Assim que o outro jogador confirmar, vocês escolhem quem começa.</p>
       </div>
       <ul className="waiting-steps" aria-label="Escolhas do oponente">
         <li>Escolhas do oponente:</li>
@@ -33,6 +34,7 @@ export default function WaitingOpponent() {
         })}
       </ul>
       {state.isNewLoadout && <SavePresetPanel />}
+      <SurrenderButton className="leave-button" />
     </div>
   )
 }

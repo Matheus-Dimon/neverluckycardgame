@@ -1,4 +1,5 @@
 import { HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_OPTIONS } from './constants.js'
+import { rivalOf } from './challenge.js'
 
 export const shuffle = (arr) => {
   const a = arr.slice()
@@ -33,7 +34,8 @@ export const makeStartingHeropower = (pool) => {
 
 export const HERO_POWERS_PER_HERO = 2
 
-const hasPassive = (player, name) => !!player.passiveSkills?.some(id => id.includes(name))
+/** Passives have the same name in both factions, with a suffix in the dark one. */
+export const hasPassive = (player, name) => !!player.passiveSkills?.some(id => id.includes(name))
 
 /** What a card in the player's hand really costs, with the passives applied. */
 export const cardCost = (player, card) =>
@@ -42,6 +44,10 @@ export const cardCost = (player, card) =>
 /** What a hero power really costs, with the passives applied. */
 export const heroPowerCost = (player, power) =>
   hasPassive(player, 'hero_power_cheap') ? Math.max(0, power.cost - 1) : power.cost
+
+/** Who is on the other side: a friend or a Challenge rival. The solo duel has no name for it. */
+export const opponentName = ({ isMultiplayer, opponentName, challenge }) =>
+  isMultiplayer ? opponentName : challenge ? rivalOf(challenge.level).name : null
 
 export function applyHeroPowerEffect(state, playerKey, power) {
   const opponentKey = playerKey === "player1" ? "player2" : "player1"
@@ -125,6 +131,13 @@ export function applyPassiveEffects(player, passiveSkillIds) {
   })
 
   return modifiedPlayer
+}
+
+/** onError of a card picture: tries the one of its class (only once, since that could fail too). */
+export const showClassArt = (type) => ({ currentTarget: img }) => {
+  if (img.dataset.failed) return
+  img.dataset.failed = 'true'
+  img.src = type.backgroundImage
 }
 
 let _uidCounter = 0

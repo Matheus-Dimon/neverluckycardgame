@@ -1,14 +1,10 @@
 import { CARD_EFFECTS, CARD_OPTIONS, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
-import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from './combatAnimation.js'
+import { opponentAnimation } from './combatAnimation.js'
+import { unitsOf } from './rules.js'
 
 const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
 const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2]
-const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS']
-
-/** Same limit as MAX_LANE_SIZE in the backend's GameService. */
-export const MAX_LANE_SIZE = 7
-
-export const unitsOf = (player) => [...player.field.melee, ...player.field.ranged]
+const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE']
 
 const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
 
@@ -47,14 +43,16 @@ function convertPlayerState(backendState) {
  */
 export function multiplayerView(game, playerKey) {
   const isPlayer1 = playerKey === 'player1'
+  const me = isPlayer1 ? game.player1State : game.player2State
+  const opponent = isPlayer1 ? game.player2State : game.player1State
   const toLocal = (serverKey) => serverKey === playerKey ? 'player1' : 'player2'
   const inSetup = SETUP_PHASES.includes(game.gamePhase) && !game.gameOver
 
   return {
     gameId: game.id,
     revision: game.revision,
-    player1: convertPlayerState(isPlayer1 ? game.player1State : game.player2State),
-    player2: convertPlayerState(isPlayer1 ? game.player2State : game.player1State),
+    player1: convertPlayerState(me),
+    player2: convertPlayerState(opponent),
     opponentName: isPlayer1 ? game.player2Username : game.player1Username,
     gamePhase: inSetup ? game.gamePhase : 'PLAYING',
     turn: game.turn && toLocal(game.turn.toLowerCase()) === 'player2' ? 2 : 1,
@@ -62,6 +60,7 @@ export function multiplayerView(game, playerKey) {
     gameOver: game.gameOver || false,
     winner: game.winner ? toLocal(game.winner) : null,
     isMultiplayer: true,
+    wantsFirst: me.wantsFirst ?? null, // what this player asked for, before the match
     // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
     player1PassiveSkillsComplete: game.player1PassiveSkillsComplete,
     player2PassiveSkillsComplete: game.player2PassiveSkillsComplete,
@@ -69,6 +68,17 @@ export function multiplayerView(game, playerKey) {
     player2DeckComplete: game.player2DeckComplete,
     player1HeroPowersComplete: game.player1HeroPowersComplete,
     player2HeroPowersComplete: game.player2HeroPowersComplete
+  }
+}
+
+/** How it was decided who plays first; same shape as decideTurn. */
+export function turnDecision(game, playerKey) {
+  const [me, opponent] = playerKey === 'player1'
+    ? [game.player1State, game.player2State]
+    : [game.player2State, game.player1State]
+  return {
+    playsFirst: game.firstTurn.toLowerCase() === playerKey,
+    dice: me.diceRoll ? { mine: me.diceRoll, theirs: opponent.diceRoll } : null
   }
 }
 
@@ -103,21 +113,7 @@ export function describeMove(move, before, after) {
 }
 
 /** Animation for a move the opponent has just made, or null if it has none. */
-export function opponentAnimation(move, state) {
+export function moveAnimation(move, state) {
   if (!move || move.player === state.currentPlayerKey || state.gamePhase !== 'PLAYING') return null
-  const power = findPower(move.powerId)
-  const helpsOwner = move.type === 'HEAL' || power?.effect === 'heal_target'
-  const targetEl = move.targetIsHero
-    ? heroElement(helpsOwner ? 'player2' : 'player1')
-    : move.targetId && cardElement(move.targetId)
-  if (!targetEl) return null
-
-  if (move.type === 'HERO_POWER') return heroPowerAnimation(power, 'player2', targetEl)
-
-  const unit = unitsOf(state.player2).find(c => c.id === move.cardId)
-  const unitEl = unit && cardElement(unit.id)
-  if (!unitEl) return null
-  if (move.type === 'ATTACK') return attackAnimation(unit, unitEl, targetEl)
-  if (move.type === 'HEAL') return healAnimation(move.amount, unitEl, targetEl)
-  return null
+  return opponentAnimation({ ...move, unitId: move.cardId, power: findPower(move.powerId) }, state)
 }

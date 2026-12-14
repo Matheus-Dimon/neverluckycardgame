@@ -24,6 +24,12 @@ public class PlayerState {
     @Column(nullable = false)
     private List<String> usedHeroPowers = new ArrayList<>();
 
+    // Whether the player wants to make the first move; null until they say it.
+    private Boolean wantsFirst;
+
+    // Rolled only when both players want the same: the higher one gets their wish.
+    private Integer diceRoll;
+
     // Each collection uses its OWN FK column in the cards table so that
     // Hibernate does not mix cards across collections when loading.
     // Every pile needs an explicit order: without ORDER BY, PostgreSQL returns rows in physical

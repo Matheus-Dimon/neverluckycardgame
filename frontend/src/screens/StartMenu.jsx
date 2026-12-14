@@ -1,6 +1,7 @@
 import React, { useContext } from 'react'
 import { motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
+import { useLanguage } from '../context/LanguageContext'
 import AmbientFX from '../components/AmbientFX'
 import '../styles/styles.css'
 import '../styles/board-fx.css'
@@ -23,12 +24,18 @@ const fromRight = {
   visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
 }
 
-const StartMenu = () => {
+const StartMenu = ({ username, onLogout }) => {
   const { dispatch } = useContext(GameContext)
+  const { t } = useLanguage()
 
   return (
     <div className="start-menu-container nl-menu">
       <AmbientFX />
+
+      <div className="account-bar">
+        {username && <span>👤 {username}</span>}
+        <button type="button" className="leave-button" onClick={onLogout}>{t('menu.logout')}</button>
+      </div>
 
       <motion.div className="start-menu" variants={container} initial="hidden" animate="visible">
         <motion.div className="start-menu-logo" variants={rise}>
@@ -59,6 +66,16 @@ const StartMenu = () => {
           onClick={() => dispatch({ type: 'GO_TO_PASSIVE_SKILLS' })}
         >
           ⚔ &nbsp; Iniciar Duelo
+        </motion.button>
+
+        <motion.button
+          className="start-menu-button challenge-button"
+          variants={rise}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={() => dispatch({ type: 'GO_TO_CHALLENGE' })}
+        >
+          🔥 &nbsp; {t('challenge.title')}
         </motion.button>
 
         <motion.button

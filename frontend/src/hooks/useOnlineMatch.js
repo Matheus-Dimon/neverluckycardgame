@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWebSocketContext } from '../context/WebSocketContext.jsx'
 import { gameAPI } from '../utils/api.js'
-import { opponentAnimation } from '../utils/onlineMatch.js'
+import { moveAnimation } from '../utils/onlineMatch.js'
 
 const POLL_MS = 10000 // only a fallback: the WebSocket push is what normally brings the changes
 const NOTICE_MS = 4000
@@ -46,7 +46,7 @@ export default function useOnlineMatch(state, dispatch) {
     }
 
     const update = { type: 'UPDATE_GAME_STATE', payload: game }
-    const animation = !(game.revision <= current.revision) && opponentAnimation(game.lastAction, current)
+    const animation = !(game.revision <= current.revision) && moveAnimation(game.lastAction, current)
     if (animation) {
       animated.current = game
       dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: update } })

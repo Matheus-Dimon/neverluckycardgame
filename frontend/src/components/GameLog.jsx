@@ -1,14 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 
-// Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
-// aberto cobriria as lanes, então ele começa recolhido.
-const MIN_WIDTH_OPEN = 1840
-
-export default function GameLog({ log = [], maxEntries = 20 }) {
+export default function GameLog({ log = [], maxEntries = 20, onClose }) {
   const { t } = useLanguage()
   const logEndRef = useRef(null)
-  const [isOpen, setIsOpen] = useState(() => window.innerWidth >= MIN_WIDTH_OPEN)
 
   const scrollToBottom = () => {
     logEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -16,7 +11,7 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
 
   useEffect(() => {
     scrollToBottom()
-  }, [log, isOpen])
+  }, [log])
 
   // Format log entries with icons and colors
   const formatLogEntry = (entry, index) => {
@@ -107,21 +102,6 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
 
   const recentLog = log.slice(-maxEntries)
 
-  if (!isOpen) {
-    return (
-      <button
-        type="button"
-        className="game-log-panel game-log-toggle"
-        onClick={() => setIsOpen(true)}
-        aria-expanded={false}
-        aria-label="Game Log"
-        title="Game Log"
-      >
-        🏰
-      </button>
-    )
-  }
-
   return (
     <div className="game-log-panel" style={{
       position: 'fixed',
@@ -129,30 +109,19 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
       top: '50%',
       transform: 'translateY(-50%)',
       width: '300px',
-      maxHeight: '400px',
+      maxHeight: 'min(400px, 100dvh - 20px)',
+      display: 'flex',
+      flexDirection: 'column',
       background: 'linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98))',
       borderRadius: '12px',
       border: '2px solid rgba(139,92,46,0.4)',
       boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
       fontFamily: "'MedievalSharp', cursive",
-      zIndex: 1000,
+      zIndex: 1500,
       overflow: 'hidden'
     }}>
       {/* Header */}
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded
-        aria-label="Game Log"
-        onClick={() => setIsOpen(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            setIsOpen(false)
-          }
-        }}
-        style={{
-        cursor: 'pointer',
+      <div style={{
         padding: '12px 16px',
         borderBottom: '2px solid rgba(245,192,107,0.3)',
         background: 'linear-gradient(90deg, rgba(245,192,107,0.1), transparent)'
@@ -165,13 +134,15 @@ export default function GameLog({ log = [], maxEntries = 20 }) {
           textAlign: 'center',
           textShadow: '0 2px 4px rgba(0,0,0,0.8)'
         }}>
-          🏰 Game Log ▼
+          📜 {t('gamelog.title')}
         </h4>
+        <button type="button" className="panel-close" onClick={onClose} aria-label={t('gameUI.close')}>✕</button>
       </div>
 
       {/* Log Entries */}
       <div style={{
-        maxHeight: '320px',
+        flex: '1 1 auto',
+        minHeight: 0,
         overflowY: 'auto',
         padding: '8px'
       }}>

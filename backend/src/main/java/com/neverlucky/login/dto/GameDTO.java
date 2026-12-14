@@ -9,6 +9,7 @@ public class GameDTO {
     private Long id;
     private Game.GamePhase gamePhase;
     private Game.Turn turn;
+    private Game.Turn firstTurn;      // who made the first move of the match
     private Integer turnCount;
     private Integer revision;         // newer states have a higher one
     private GameActionDTO lastAction; // the move that led here; absent when just reading the game

@@ -17,9 +17,13 @@ public class PlayerStateDTO {
     private List<CardDTO> rangedField;
     private List<String> heroPowers;
     private List<String> passiveSkills;
+    private Integer diceRoll;     // only when a die decided who plays first
 
     // Own view: full hand; opponent view: empty list
     private List<CardDTO> hand;
+
+    // Own view only: null until the player chooses to play first or second
+    private Boolean wantsFirst;
 
     // Always a count, never the full deck list (even for the owner)
     private List<CardDTO> deck;   // always empty — use deckSize
