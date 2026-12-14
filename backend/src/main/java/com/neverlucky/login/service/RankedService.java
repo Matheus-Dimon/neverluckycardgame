@@ -17,7 +17,7 @@ import java.util.Arrays;
 @Transactional
 public class RankedService {
 
-    private static final int RANKING_SIZE = 10;
+    private static final int RANKING_SIZE = 50;
     private static final int STAKES = 50;        // won by beating somebody of the same level: half of it
     private static final int MIN_CHANGE = 10;
     private static final double LOSS_FACTOR = 0.8; // playing a lot pays off, even at 50% of victories

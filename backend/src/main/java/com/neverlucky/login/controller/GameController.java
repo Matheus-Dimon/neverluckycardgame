@@ -197,7 +197,18 @@ public class GameController {
                 gameService.selectHeroPowers(gameId, playerKey, req.getHeroPowers(), user.getId()));
     }
 
-    /** Confirm passives, deck and hero powers at once, from a preset saved in the account. */
+    @PostMapping("/{gameId}/hero")
+    public ResponseEntity<?> selectHero(@PathVariable Long gameId,
+                                         @Valid @RequestBody HeroRequest req,
+                                         Authentication auth) {
+        User user = currentUser(auth);
+        GameSeats game = gameService.getSeats(gameId);
+        String playerKey = game.playerKeyOf(user.getId());
+        if (playerKey == null) return forbidden("You are not a participant in this game");
+        return ResponseEntity.ok(gameService.selectHero(gameId, playerKey, req.hero(), user.getId()));
+    }
+
+    /** Confirm hero, passives, deck and hero powers at once, from a preset saved in the account. */
     @PostMapping("/{gameId}/preset/{slot}")
     public ResponseEntity<?> usePreset(@PathVariable Long gameId, @PathVariable int slot,
                                         Authentication auth) {
@@ -273,7 +284,8 @@ public class GameController {
             return forbidden("It is not your turn");
         return ResponseEntity.ok(
                 gameService.useHeroPower(gameId, playerKey, req.getPowerId(),
-                                         req.getTargetId(), req.getTargetIsHero(), user.getId()));
+                                         req.getTargetId(), req.getTargetIsHero(),
+                                         req.getSecondTargetId(), user.getId()));
     }
 
     @PostMapping("/{gameId}/surrender")

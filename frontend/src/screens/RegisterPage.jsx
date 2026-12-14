@@ -4,7 +4,7 @@ import { authAPI } from '../utils/api';
 import ErrorNote from '../components/ErrorNote';
 
 const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
-  const { t } = useLanguage();
+  const { t, serverMessage } = useLanguage();
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -37,7 +37,7 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
       return;
     }
 
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       setError(t('passwordTooShort'));
       return;
     }
@@ -51,7 +51,7 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
       alert(t('registrationSuccess'));
       onNavigateToLogin();
     } catch (error) {
-      setError(error.message || t('registrationError'));
+      setError(serverMessage(error));
     } finally {
       setLoading(false);
     }

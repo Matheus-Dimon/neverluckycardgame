@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { GameContext } from '../context/GameContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useWebSocketContext } from '../context/WebSocketContext';
 import { friendsAPI, gameAPI } from '../utils/api';
 import { openMatch } from '../utils/onlineMatch';
@@ -9,6 +10,7 @@ import { sfx } from '../utils/sfx';
 
 const FriendsPage = ({ onBack }) => {
   const { dispatch } = useContext(GameContext);
+  const { t, serverMessage } = useLanguage();
   const { lastMessage } = useWebSocketContext() || {};
 
   const [friends, setFriends] = useState([]);
@@ -69,7 +71,7 @@ const FriendsPage = ({ onBack }) => {
       setGameInvites(invitesData);
       setActiveGames(activeData);
     } catch {
-      setError('Failed to load friends data');
+      setError(t('friends.loadError'));
     } finally {
       setLoading(false);
     }
@@ -105,81 +107,81 @@ const FriendsPage = ({ onBack }) => {
   const handleSendRequest = async (userId) => {
     try {
       await friendsAPI.sendFriendRequest(userId);
-      setSuccess('Friend request sent!');
+      setSuccess(t('friends.requestSent'));
       setSearchResults([]);
       setSearchQuery('');
       setSentRequests(await friendsAPI.getSentRequests());
     } catch (err) {
-      setError(err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleAcceptRequest = async (requestId) => {
     try {
       await friendsAPI.acceptFriendRequest(requestId);
-      setSuccess('Friend request accepted!');
+      setSuccess(t('friends.requestAccepted'));
       await loadAll();
     } catch (err) {
-      setError(err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleRejectRequest = async (requestId) => {
     try {
       await friendsAPI.rejectFriendRequest(requestId);
-      setSuccess('Friend request rejected.');
+      setSuccess(t('friends.requestRejected'));
       setPendingRequests(prev => prev.filter(r => r.id !== requestId));
     } catch (err) {
-      setError(err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleRemoveFriend = async (friendId) => {
     try {
       await friendsAPI.removeFriend(friendId);
-      setSuccess('Friend removed.');
+      setSuccess(t('friends.removed'));
       setFriends(prev => prev.filter(f => f.id !== friendId));
     } catch (err) {
-      setError(err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleInviteFriend = async (friendId) => {
     try {
       await gameAPI.inviteFriend(friendId);
-      setSuccess('Game invitation sent!');
+      setSuccess(t('friends.inviteSent'));
     } catch (err) {
-      setError('Failed to send invite: ' + err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleAcceptGameInvite = async (gameId) => {
     try {
       await gameAPI.acceptInvite(gameId);
-      setSuccess('Invite accepted! Loading game...');
+      setSuccess(t('friends.inviteAccepted'));
       await transitionToGame(gameId);
     } catch (err) {
-      setError('Failed to accept invite: ' + err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleDeclineGameInvite = async (gameId) => {
     try {
       await gameAPI.declineInvite(gameId);
-      setSuccess('Invite declined.');
+      setSuccess(t('friends.inviteDeclined'));
       setGameInvites(prev => prev.filter(i => i.id !== gameId));
     } catch (err) {
-      setError('Failed to decline invite: ' + err.message);
+      setError(serverMessage(err));
     }
   };
 
   const handleSurrender = async (gameId) => {
-    if (!window.confirm('Desistir da partida? A vitória será do outro jogador.')) return;
+    if (!window.confirm(t('online.confirmSurrender'))) return;
     try {
       await gameAPI.surrender(gameId);
       setActiveGames(prev => prev.filter(g => g.id !== gameId));
     } catch (err) {
-      setError(err.message);
+      setError(serverMessage(err));
     }
   };
 
@@ -192,47 +194,47 @@ const FriendsPage = ({ onBack }) => {
     <button className={`btn btn-small ${look}`} onClick={onClick}>{label}</button>
   );
   const dismiss = (
-    <button className="btn btn-tool" aria-label="Fechar" data-sfx="back" onClick={clearMessages}><Icon name="close" /></button>
+    <button className="btn btn-tool" aria-label={t('gameUI.close')} data-sfx="back" onClick={clearMessages}><Icon name="close" /></button>
   );
 
   return (
     <div className="friends-page-container">
       <div className="friends-page-content panel">
         <div className="friends-header">
-          <h1>Amigos</h1>
-          <button className="btn btn-small" data-sfx="back" onClick={onBack}><Icon name="back" /> Voltar</button>
+          <h1>{t('friends.title')}</h1>
+          <button className="btn btn-small" data-sfx="back" onClick={onBack}><Icon name="back" /> {t('common.back')}</button>
         </div>
 
         <ErrorNote action={dismiss}>{error}</ErrorNote>
         {success && <div className="note" role="status"><span>{success}</span>{dismiss}</div>}
 
         <section className="friends-section">
-          <h3>Buscar Usuários</h3>
+          <h3>{t('friends.search')}</h3>
           <input
             type="text"
-            placeholder="Digite o nome de usuário..."
-            aria-label="Nome de usuário"
+            placeholder={t('friends.searchPlaceholder')}
+            aria-label={t('usernameLabel')}
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); handleSearch(e.target.value); }}
           />
           {searchResults.map(user => (
             <div key={user.id} className="record">
               <span className="friend-name">{user.username}</span>
-              {btn('Enviar Solicitação', () => handleSendRequest(user.id))}
+              {btn(t('friends.sendRequest'), () => handleSendRequest(user.id))}
             </div>
           ))}
         </section>
 
         {pendingRequests.length > 0 && (
           <section className="friends-section">
-            <h3>Solicitações Pendentes ({pendingRequests.length})</h3>
+            <h3>{t('friends.pending')} ({pendingRequests.length})</h3>
             <div className="panel-flat">
               {pendingRequests.map(req => (
                 <div key={req.id} className="record">
                   <span className="friend-name">{req.sender.username}</span>
                   <div className="record-actions">
-                    {btn('Aceitar', () => handleAcceptRequest(req.id))}
-                    {btn('Rejeitar', () => handleRejectRequest(req.id), 'btn-danger')}
+                    {btn(t('friends.accept'), () => handleAcceptRequest(req.id))}
+                    {btn(t('friends.reject'), () => handleRejectRequest(req.id), 'btn-danger')}
                   </div>
                 </div>
               ))}
@@ -242,14 +244,14 @@ const FriendsPage = ({ onBack }) => {
 
         {gameInvites.length > 0 && (
           <section className="friends-section">
-            <h3>Convites para Jogar ({gameInvites.length})</h3>
+            <h3>{t('friends.invites')} ({gameInvites.length})</h3>
             <div className="panel-flat">
               {gameInvites.map(invite => (
                 <div key={invite.id} className="record">
-                  <span>Convite de <span className="friend-name">{invite.player1Username || 'Jogador'}</span></span>
+                  <span>{t('friends.inviteFrom')} <span className="friend-name">{invite.player1Username || t('gameUI.player')}</span></span>
                   <div className="record-actions">
-                    {btn('Aceitar', () => handleAcceptGameInvite(invite.id))}
-                    {btn('Rejeitar', () => handleDeclineGameInvite(invite.id), 'btn-danger')}
+                    {btn(t('friends.accept'), () => handleAcceptGameInvite(invite.id))}
+                    {btn(t('friends.reject'), () => handleDeclineGameInvite(invite.id), 'btn-danger')}
                   </div>
                 </div>
               ))}
@@ -260,14 +262,14 @@ const FriendsPage = ({ onBack }) => {
         {/* Matches in progress: the way back after closing or reloading the page */}
         {activeGames.length > 0 && (
           <section className="friends-section">
-            <h3>Partidas em Andamento ({activeGames.length})</h3>
+            <h3>{t('friends.active')} ({activeGames.length})</h3>
             <div className="panel-flat">
               {activeGames.map(game => (
                 <div key={game.id} className="record">
-                  <span>Contra <span className="friend-name">{opponentOf(game)}</span></span>
+                  <span>{t('friends.against')} <span className="friend-name">{opponentOf(game)}</span></span>
                   <div className="record-actions">
-                    {btn('Continuar', () => transitionToGame(game.id))}
-                    {btn('Desistir', () => handleSurrender(game.id), 'btn-danger')}
+                    {btn(t('friends.resume'), () => transitionToGame(game.id))}
+                    {btn(t('gameUI.surrender'), () => handleSurrender(game.id), 'btn-danger')}
                   </div>
                 </div>
               ))}
@@ -276,21 +278,21 @@ const FriendsPage = ({ onBack }) => {
         )}
 
         <section className="friends-section">
-          <h3>Lista de Amigos ({friends.length})</h3>
+          <h3>{t('friends.list')} ({friends.length})</h3>
           <div className="panel-flat">
-            {loading ? <p className="empty">Carregando...</p>
-              : friends.length === 0 ? <p className="empty">Nenhum amigo adicionado ainda.</p>
+            {loading ? <p className="empty">{t('common.loading')}</p>
+              : friends.length === 0 ? <p className="empty">{t('friends.none')}</p>
                 : friends.map(friend => (
                   <div key={friend.id} className="record">
                     <span>
                       <span className="friend-name">{friend.username}</span>
                       <span className={`friend-status ${friend.online ? 'online' : ''}`}>
-                        <Icon name={friend.online ? 'flame' : 'moon'} /> {friend.online ? 'Online' : 'Offline'}
+                        <Icon name={friend.online ? 'flame' : 'moon'} /> {t(friend.online ? 'friends.online' : 'friends.offline')}
                       </span>
                     </span>
                     <div className="record-actions">
-                      {btn('Convidar para Jogar', () => handleInviteFriend(friend.id))}
-                      {btn('Remover', () => handleRemoveFriend(friend.id), 'btn-danger')}
+                      {btn(t('friends.invite'), () => handleInviteFriend(friend.id))}
+                      {btn(t('friends.remove'), () => handleRemoveFriend(friend.id), 'btn-danger')}
                     </div>
                   </div>
                 ))}

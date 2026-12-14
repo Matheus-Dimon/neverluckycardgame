@@ -14,7 +14,7 @@ import '../styles/turn.css'
 export default function TurnChoice() {
   const { state, dispatch } = useContext(GameContext)
   const { online, sending, confirm } = useSetupStep('TurnChoice')
-  const { t } = useLanguage()
+  const { t, tr } = useLanguage()
   const waiting = online && state.wantsFirst !== null
 
   const choose = (first) => {
@@ -28,7 +28,7 @@ export default function TurnChoice() {
         <h2>{t('turn.title')}</h2>
         <p className="setup-subtitle">
           {waiting
-            ? t(state.wantsFirst ? 'turn.waitingFirst' : 'turn.waitingSecond', { name: opponentName(state) })
+            ? t(state.wantsFirst ? 'turn.waitingFirst' : 'turn.waitingSecond', { name: opponentName(state, tr) })
             : t('turn.subtitle')}
         </p>
       </div>

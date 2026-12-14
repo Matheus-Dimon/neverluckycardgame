@@ -66,7 +66,7 @@ class HeroPowerOncePerTurnTest {
     }
 
     private GameDTO use(String power) {
-        return games.useHeroPower(game, "player1", power, null, null, ana);
+        return games.useHeroPower(game, "player1", power, null, null, null, ana);
     }
 
     private Long user() {

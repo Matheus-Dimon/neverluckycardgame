@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react'
 import { GameContext } from '../context/GameContext'
+import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import '../styles/presets.css'
@@ -7,6 +8,7 @@ import '../styles/presets.css'
 /** Saves the setup just assembled for a game into one of the account's 3 slots. */
 export default function SavePresetPanel() {
   const { state } = useContext(GameContext)
+  const { t } = useLanguage()
   const { presets, failed, load, save } = usePresets()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,21 +19,22 @@ export default function SavePresetPanel() {
     && state.selectedHeroPowers.length === 2
 
   const handleSave = async (slot, current) => {
-    if (current && !window.confirm(`Substituir "${current.name}"? A configuração antiga será perdida.`)) return
+    if (current && !window.confirm(t('presets.confirmReplace', { name: current.name }))) return
     const presetName = name.trim() || current?.name || `Deck ${slot}`
     setBusy(true)
     setMessage('')
     try {
       await save(slot, {
         name: presetName,
+        hero: state.selectedHero,
         passiveSkills: state.selectedPassiveSkills,
         deckCards: state.selectedDeckCards,
         heroPowers: state.selectedHeroPowers,
       })
-      setMessage(`"${presetName}" salvo no espaço ${slot}.`)
+      setMessage(t('presets.saved', { name: presetName, slot }))
     } catch (error) {
       console.error('Failed to save preset:', error)
-      setMessage('Não foi possível salvar. Tente novamente.')
+      setMessage(t('presets.saveError'))
     } finally {
       setBusy(false)
     }
@@ -39,20 +42,20 @@ export default function SavePresetPanel() {
 
   return (
     <div className="save-preset panel-flat">
-      <h3><Icon name="chest" /> Salvar esta configuração (opcional)</h3>
-      <p>Passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.</p>
+      <h3><Icon name="chest" /> {t('presets.saveTitle')}</h3>
+      <p>{t('presets.saveDetails')}</p>
 
       {failed ? (
-        <button className="btn" onClick={load}>Não foi possível carregar — tentar de novo</button>
+        <p>{t('presets.loadError')} <button className="btn btn-small" onClick={load}>{t('common.retry')}</button></p>
       ) : !presets ? (
-        <p>Carregando seus decks salvos...</p>
+        <p>{t('presets.loading')}</p>
       ) : (
         <div className="save-preset-row">
           <input
             type="text"
             maxLength={30}
-            placeholder="Nome da configuração"
-            aria-label="Nome da configuração"
+            placeholder={t('presets.name')}
+            aria-label={t('presets.name')}
             value={name}
             onChange={e => setName(e.target.value)}
           />
@@ -60,13 +63,13 @@ export default function SavePresetPanel() {
             const current = presets.find(p => p.slot === slot)
             return (
               <button key={slot} className="btn btn-small" disabled={!complete || busy} onClick={() => handleSave(slot, current)}>
-                {current ? `Substituir "${current.name}"` : `Espaço ${slot} (vazio)`}
+                {current ? t('presets.replace', { name: current.name }) : t('presets.slotEmpty', { slot })}
               </button>
             )
           })}
         </div>
       )}
-      {!complete && <p>Escolha os 2 poderes para poder salvar.</p>}
+      {!complete && <p>{t('presets.incomplete')}</p>}
       {message && <p className="save-preset-message" role="status">{message}</p>}
     </div>
   )

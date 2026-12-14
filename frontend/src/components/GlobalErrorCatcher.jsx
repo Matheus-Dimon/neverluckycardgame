@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
+import { useLanguage } from '../context/LanguageContext'
 
 export default function GlobalErrorCatcher() {
+  const { t } = useLanguage()
   const [error, setError] = useState(null)
   const [promiseError, setPromiseError] = useState(null)
 
@@ -49,12 +51,12 @@ export default function GlobalErrorCatcher() {
   return (
     <div className="crash-page">
       <div className="panel">
-        <h2>Algo deu errado</h2>
+        <h2>{t('common.crashed')}</h2>
         <pre>{e.message}</pre>
         {e.stack && <details><pre>{e.stack}</pre></details>}
         <div className="record-actions">
-          <button className="btn" onClick={() => window.location.reload()}>Recarregar</button>
-          <button className="btn" onClick={() => { setError(null); setPromiseError(null) }}>Continuar</button>
+          <button className="btn" onClick={() => window.location.reload()}>{t('common.reload')}</button>
+          <button className="btn" onClick={() => { setError(null); setPromiseError(null) }}>{t('common.carryOn')}</button>
         </div>
       </div>
     </div>

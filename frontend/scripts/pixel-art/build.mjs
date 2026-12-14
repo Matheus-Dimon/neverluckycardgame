@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { png, sheet } from './engine.mjs'
 import { CAST, H, W } from './cast.mjs'
+import { HEROES } from './heroes.mjs'
 import { MONSTERS } from './monsters.mjs'
 import { SCENES, W as SCENE_W, H as SCENE_H } from './scenes.mjs'
 import { ICONS, SIZE, icon } from './icons.mjs'
@@ -16,7 +17,7 @@ const save = (name, images, w, h) => writeFileSync(`${out}${name}.png`, png(shee
 
 // Portraits: one file per character, with the moods side by side
 const moods = {}
-for (const [who, [draw, faces]] of Object.entries(CAST)) {
+for (const [who, [draw, faces]] of Object.entries({ ...CAST, ...HEROES })) {
   moods[who] = faces
   save(`retrato-${who}`, faces.map(mood => draw(mood).render()), W, H)
 }

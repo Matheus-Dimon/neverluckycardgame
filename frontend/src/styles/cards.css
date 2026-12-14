@@ -9,7 +9,10 @@
      sangue       ataque           à esquerda
      pergaminho   cura             à esquerda, no lugar do ataque
      ferro        defesa           à direita
-     moldura dourada    pode agir ou ser jogada
+     moldura dourada    na mão: pode ser jogada
+     névoa verde        no campo: pode atacar
+     névoa amarela      chegou nesta rodada e ainda não ataca
+     névoa vermelha     já atacou
      moldura branca     escolhida
      moldura vermelha   alvo
    ============================================================ */
@@ -201,13 +204,32 @@
 .card.playable { --state: #d9a441; }
 .card.not-playable { filter: grayscale(0.6) brightness(0.6); }
 
-/* No campo, na vez do dono: pode atacar · chegou agora · já atacou */
-.card.unit-attackable { --state: #eeb54a; }
-.card.unit-attackable .nlc-art img { filter: sepia(0.12) contrast(1.05) brightness(1.18); }
+/* No campo, na vez do dono: pode atacar · chegou agora · já atacou.
+   A névoa cobre a arte e passa por baixo dos números. */
+.card.unit-attackable { --state: #6f9c3f; --mist: #86c14a; }
+.card.unit-attackable .nlc-art img { filter: sepia(0.12) contrast(1.05) brightness(1.1); }
 .card.unit-attackable .nlc-art::after { opacity: 0.6; }
-.card.unit-summoned { --state: #6d665c; }
-.card.unit-summoned .nlc-art img { filter: sepia(0.2) brightness(0.72); }
-.card.unit-attacked .nlc-art img { filter: grayscale(0.75) brightness(0.55); }
+.card.unit-summoned { --state: #a98a2c; --mist: #e6c33c; }
+.card.unit-summoned .nlc-art img { filter: sepia(0.2) brightness(0.8); }
+.card.unit-attacked { --state: #7a241d; --mist: #cf3023; }
+.card.unit-attacked .nlc-art img { filter: grayscale(0.75) brightness(0.6); }
+
+.card:is(.unit-attackable, .unit-summoned, .unit-attacked) .nlc-art::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 200%; /* duas voltas da textura: ao andar uma, o desenho se repete sem emenda */
+  background: var(--mist);
+  opacity: 0.78;
+  -webkit-mask: url('../images/stone/nevoa.png') 0 0 / 50% auto;
+  mask: url('../images/stone/nevoa.png') 0 0 / 50% auto;
+  pointer-events: none;
+  animation: mist-drift 16s linear infinite;
+}
+.card.unit-attacked .nlc-art::before { animation-direction: reverse; animation-duration: 24s; }
+@keyframes mist-drift { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .nlc-art::before { animation: none !important; } }
 
 .card.selected { --state: #fff1cd; }
 .card.selected .nlc-frame { transform: translateY(calc(var(--u) * -6)); }

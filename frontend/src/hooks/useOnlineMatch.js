@@ -19,8 +19,8 @@ const REQUESTS = {
   // A card that heals when played is only played once its target is known
   APPLY_HEAL_WITH_TARGET: (gameId, { healerId, fromHand, targetCardId, targetIsHero }) =>
     (fromHand ? gameAPI.playCard : gameAPI.attack)(gameId, healerId, targetCardId, targetIsHero),
-  APPLY_HERO_POWER_WITH_TARGET: (gameId, { power, targetCardId, targetIsHero }) =>
-    gameAPI.useHeroPower(gameId, power.id, targetCardId, targetIsHero),
+  APPLY_HERO_POWER_WITH_TARGET: (gameId, { power, targetCardId, targetIsHero, secondTargetId }) =>
+    gameAPI.useHeroPower(gameId, power.id, targetCardId, targetIsHero, secondTargetId),
   END_TURN: (gameId) => gameAPI.endTurn(gameId),
   SURRENDER: (gameId) => gameAPI.surrender(gameId),
   CLAIM_VICTORY: (gameId) => gameAPI.claimVictory(gameId),

@@ -1,9 +1,9 @@
-import { CARD_EFFECTS, CARD_OPTIONS, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
+import { CARD_EFFECTS, CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
 import { opponentAnimation } from './combatAnimation.js'
 import { unitsOf } from './rules.js'
 
 const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
-const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2]
+const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2, ...HEROES.map(hero => hero.power)]
 const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE']
 
 const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
@@ -19,7 +19,9 @@ const convertCard = (card) => ({
 })
 
 function convertPlayerState(backendState) {
+  const hero = heroOf(backendState.hero) // none in a match from before there were heroes
   return {
+    hero: hero?.id ?? null,
     hp: backendState.hp,
     mana: backendState.mana,
     maxMana: backendState.maxMana,
@@ -30,8 +32,7 @@ function convertPlayerState(backendState) {
       melee: (backendState.meleeField || []).map(convertCard),
       ranged: (backendState.rangedField || []).map(convertCard)
     },
-    heroPowers: (backendState.heroPowers || []).map(powerId =>
-      findPower(powerId) || { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }),
+    heroPowers: [hero?.power, ...(backendState.heroPowers || []).map(findPower)].filter(Boolean),
     usedHeroPowers: backendState.usedHeroPowers || [],
     passiveSkills: backendState.passiveSkills || []
   }
@@ -73,6 +74,8 @@ export function multiplayerView(game, playerKey) {
     rankChange: (isPlayer1 ? game.player1RankChange : game.player2RankChange) ?? null, // once it is over
     wantsFirst: me.wantsFirst ?? null, // what this player asked for, before the match
     // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
+    player1HeroComplete: !!game.player1State.hero,
+    player2HeroComplete: !!game.player2State.hero,
     player1PassiveSkillsComplete: game.player1PassiveSkillsComplete,
     player2PassiveSkillsComplete: game.player2PassiveSkillsComplete,
     player1DeckComplete: game.player1DeckComplete,
@@ -115,7 +118,6 @@ export function describeMove(move, before, after) {
   const player = move.player === before.currentPlayerKey ? 'player1' : 'player2'
   const units = [before.player1, before.player2, after.player1, after.player2].flatMap(unitsOf)
   const find = (id) => units.find(c => c.id === id)
-  const hero = (key) => ({ name: key === 'player1' ? 'Your Hero' : 'Enemy Hero' })
 
   switch (move.type) {
     case 'PLAY_CARD':
@@ -123,12 +125,12 @@ export function describeMove(move, before, after) {
     case 'ATTACK':
       return {
         type: 'attack', player, card: find(move.cardId), damage: move.amount,
-        target: move.targetIsHero ? hero(player === 'player1' ? 'player2' : 'player1') : find(move.targetId)
+        target: move.targetIsHero ? { hero: player === 'player1' ? 'player2' : 'player1' } : find(move.targetId)
       }
     case 'HEAL':
       return {
         type: 'heal', player, card: find(move.cardId), damage: move.amount,
-        target: move.targetIsHero ? hero(player) : find(move.targetId)
+        target: move.targetIsHero ? { hero: player } : find(move.targetId)
       }
     case 'HERO_POWER':
       return { type: 'hero_power', player, effect: findPower(move.powerId)?.name, turn: after.turnCount }

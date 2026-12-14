@@ -24,6 +24,10 @@ public class Preset {
     @Column(nullable = false, length = 30)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Hero hero = Hero.WARRIOR;
+
     @Convert(converter = StringListConverter.class)
     @Column(nullable = false)
     private List<String> passiveSkills;

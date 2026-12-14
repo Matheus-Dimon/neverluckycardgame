@@ -24,6 +24,7 @@ export default function InstructionsPanel({ onClose }) {
             <li>{t('instructions.sections.combat.melee')}</li>
             <li>{t('instructions.sections.combat.ranged')}</li>
             <li>{t('instructions.sections.combat.meleeVsRanged')}</li>
+            <li>{t('instructions.sections.combat.mists')}</li>
           </ul>
         </div>
 

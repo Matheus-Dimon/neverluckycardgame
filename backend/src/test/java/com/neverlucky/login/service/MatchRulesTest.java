@@ -154,7 +154,7 @@ class MatchRulesTest {
     void heroPowersCostMana() {
         arrange((me, enemy) -> me.setMana(1));
         assertThat(fireblastHero().getPlayer1State().getMana()).isZero();
-        assertRefused(() -> games.useHeroPower(game, "player1", "p1_resurrect", null, null, ana), "Not enough mana");
+        assertRefused(() -> games.useHeroPower(game, "player1", "p1_resurrect", null, null, null, ana), "Not enough mana");
         assertThat(games.getGame(game).getPlayer1State().getUsedHeroPowers()).containsExactly("p1_fireblast");
     }
 
@@ -165,7 +165,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.setMana(1));
 
         assertThat(fireblastHero().getPlayer1State().getMana()).isEqualTo(1);
-        assertThat(games.useHeroPower(game, "player1", "p1_draw", null, null, ana).getPlayer1State().getMana()).isZero();
+        assertThat(games.useHeroPower(game, "player1", "p1_draw", null, null, null, ana).getPlayer1State().getMana()).isZero();
     }
 
     @Test
@@ -185,7 +185,7 @@ class MatchRulesTest {
         end("player1");
         arrange((p1, p2) -> p2.setMana(5));
 
-        GameDTO after = games.useHeroPower(game, "player2", "p1_resurrect", null, null, bia);
+        GameDTO after = games.useHeroPower(game, "player2", "p1_resurrect", null, null, null, bia);
         CardDTO revived = last(after.getPlayer2State().getHand());
         assertThat(revived.getUniqueId()).isEqualTo(first);
         assertThat(revived.getDefense()).isEqualTo(3);
@@ -292,8 +292,8 @@ class MatchRulesTest {
 
     private GameDTO attack(String attacker, String target) { return games.attack(game, attacker, target, false, "player1", ana); }
     private GameDTO attackHero(String attacker) { return games.attack(game, attacker, null, true, "player1", ana); }
-    private GameDTO fireblast(String target) { return games.useHeroPower(game, "player1", "p1_fireblast", target, false, ana); }
-    private GameDTO fireblastHero() { return games.useHeroPower(game, "player1", "p1_fireblast", null, true, ana); }
+    private GameDTO fireblast(String target) { return games.useHeroPower(game, "player1", "p1_fireblast", target, false, null, ana); }
+    private GameDTO fireblastHero() { return games.useHeroPower(game, "player1", "p1_fireblast", null, true, null, ana); }
     private GameDTO end(String player) { return games.endTurn(game, player, viewer(player)); }
 
     private PlayerStateDTO me() { return state("player1"); }

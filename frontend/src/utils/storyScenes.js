@@ -5,9 +5,12 @@
  * Each line is [who, text, mood]: who is a key of CAST (see Portrait), or null for the narrator.
  * intro comes before the match, after when John wins it and lost when he does not.
  * place.art is the background (cena-*.png) and place.tint the colour of its light.
+ *
+ * The English is in storyScenes.en.js: only the words, in the same order as here.
  */
+import { CAST_EN, WORDS_EN } from './storyScenes.en.js'
 
-export const CAST = {
+const CAST = {
   john: 'John',
   james: 'James, o pai',
   bia: 'Bia',
@@ -23,7 +26,7 @@ export const CAST = {
   fortunato: 'Rei Fortunato',
 }
 
-export const SCENES = [
+const SCENES = [
   {
     title: 'A Maldição do Sangue',
     summary: 'John faz 16 invernos e descobre por que o bolo sempre cai.',
@@ -353,3 +356,22 @@ export const SCENES = [
     ],
   },
 ]
+
+// The English words over who says them, the moods and the places, which are the same
+const inEnglish = (lines, words) => lines.map(([who, , mood], i) => [who, words[i], mood])
+const SCENES_EN = SCENES.map((scene, i) => {
+  const { title, summary, place, intro, after, lost } = WORDS_EN[i]
+  return {
+    title,
+    summary,
+    place: { ...scene.place, name: place },
+    intro: inEnglish(scene.intro, intro),
+    after: inEnglish(scene.after, after),
+    lost: inEnglish(scene.lost, lost),
+  }
+})
+
+/** Who is who and what happens in each chapter, in the language of the game. */
+export const storyIn = (language) => language === 'en'
+  ? { cast: CAST_EN, scenes: SCENES_EN }
+  : { cast: CAST, scenes: SCENES }

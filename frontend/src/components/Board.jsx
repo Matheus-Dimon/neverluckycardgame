@@ -15,13 +15,14 @@ import LuckOverlay from './LuckOverlay.jsx'
 import ClaimVictory from './ClaimVictory.jsx'
 import { SoundToggle } from './BackgroundMusic.jsx'
 import Icon from './icons.jsx'
+import LanguageButton from './LanguageButton.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
-import { HERO_IMAGES } from '../utils/constants.js'
+import { HERO_IMAGES, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
-import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
+import { POWERS_WITH_DAMAGE, attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
 import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
 import { sfx } from '../utils/sfx.js'
@@ -34,10 +35,15 @@ const MIN_WIDTH_WITH_LOG = 1840
 
 export default function Board({ onLogout }) {
   const { state, dispatch, online } = useContext(GameContext)
-  const { language, switchLanguage, t } = useLanguage()
+  const { t, tr } = useLanguage()
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
   const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
   useMatchSounds(state)
+
+  // In the Story it is John who fights, whoever lent him the power
+  const myHero = heroOf(player1.hero)
+  const myPortrait = challenge?.story ? 'john' : myHero?.portrait
+  const theirPortrait = challenge ? rivalIn(challenge).portrait : heroOf(player2.hero)?.portrait
 
   // Why a move is not allowed
   const refuse = (reason) => {
@@ -330,28 +336,54 @@ export default function Board({ onLogout }) {
       return
     }
 
-    if (cardRules && power.effect === 'damage' && target?.immuneFirstTurn) {
+    if (isHero && power.unitsOnly) {
+      refuse('unitsOnly')
+      return
+    }
+
+    if (cardRules && POWERS_WITH_DAMAGE.includes(power.effect) && target?.immuneFirstTurn) {
       refuse('immune')
       return
     }
 
-    processHeroPower(power, playerUsing, target, isHero, targetHeroKey)
+    const picked = isHero ? { isHero, heroKey: targetHeroKey } : { cardId: target.id }
+    if (power.targets !== 2) {
+      processHeroPower(power, playerUsing, [picked])
+      return
+    }
+
+    const { firstTarget } = targeting
+    if (firstTarget && firstTarget.cardId === picked.cardId) { // the same one again: undoes it
+      dispatch({ type: 'PICK_FIRST_TARGET', payload: null })
+      return
+    }
+    // With nobody but the hero to hit, there is no second target to wait for
+    const hasAnother = !isHero || unitsOf(player2).some(c => !(cardRules && c.immuneFirstTurn))
+    if (!firstTarget && hasAnother) {
+      sfx.play('select')
+      dispatch({ type: 'PICK_FIRST_TARGET', payload: picked })
+      return
+    }
+    processHeroPower(power, playerUsing, [firstTarget, picked].filter(Boolean))
   }
 
-  const processHeroPower = (power, playerUsing, target, isHero, targetHeroKey) => {
-    const targetEl = isHero ? heroElement(targetHeroKey) : (target ? cardElement(target.id) : null)
+  // targets: one or two of { cardId } or { isHero, heroKey }
+  const processHeroPower = (power, playerUsing, targets) => {
+    const [firstEl, secondEl] = targets.map(({ isHero, heroKey, cardId }) => isHero ? heroElement(heroKey) : cardElement(cardId))
+    const [first, second] = targets.filter(target => !target.isHero)
     const usePower = {
       type: 'APPLY_HERO_POWER_WITH_TARGET',
       payload: {
         playerKey: playerUsing,
         power,
-        targetCardId: isHero ? null : (target ? target.id : null),
-        targetIsHero: isHero
+        targetCardId: first?.cardId ?? null,
+        targetIsHero: targets.some(target => target.isHero),
+        secondTargetId: second?.cardId ?? null
       }
     }
 
-    if (heroElement(playerUsing) && targetEl) {
-      animate(heroPowerAnimation(power, playerUsing, targetEl), usePower)
+    if (heroElement(playerUsing) && firstEl) {
+      animate(heroPowerAnimation(power, playerUsing, firstEl, secondEl), usePower)
     } else {
       play(usePower)
     }
@@ -374,7 +406,9 @@ export default function Board({ onLogout }) {
   const choosingTarget = targeting.active || !!targeting.healingActive
 
   const isPlayer2HeroTargetable = () => {
-    if (targeting.active && targeting.playerUsing === 'player1') return true
+    if (targeting.active && targeting.playerUsing === 'player1') {
+      return !targeting.power.unitsOnly && targeting.power.effect !== 'heal_target'
+    }
     if (state.selectedCardId && selectedOwner === 'player1') {
       const attacker = unitsOf(player1).find(c => c.id === state.selectedCardId)
       return !!attacker && !attackObstacle(attacker, null, player2, cardRules)
@@ -425,21 +459,10 @@ export default function Board({ onLogout }) {
     }
   }, [tutorialMode, tutorialStep, player1.field, player2.field, dispatch])
 
-  const handleLanguageSwitch = () => {
-    switchLanguage(language === 'pt' ? 'en' : 'pt');
-  };
-
   return (
     <div className="board-container">
       {/* Language Switcher - Only show during tutorial mode */}
-      {tutorialMode && (
-        <button
-          className="btn btn-small corner-top"
-          onClick={handleLanguageSwitch}
-        >
-          {language === 'pt' ? t('switchToEnglish') : t('switchToPortuguese')}
-        </button>
-      )}
+      {tutorialMode && <LanguageButton className="corner-top" />}
 
       <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'}>
       <AmbientFX />
@@ -447,14 +470,15 @@ export default function Board({ onLogout }) {
         <div className="hero-area">
           <Hero
             heroKey="player2"
-            name={opponentName(state) || t('gameUI.enemy')}
+            name={opponentName(state, tr) || t('gameUI.enemy')}
             hp={player2.hp}
             mana={player2.mana}
             armor={player2.armor}
             image={HERO_IMAGES.PLAYER2}
-            portrait={challenge && <Portrait who={rivalIn(challenge).portrait} mood="smug" face className="hero-img" />}
+            portrait={theirPortrait && <Portrait who={theirPortrait} mood="smug" face className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player2')}
             isTargetable={isPlayer2HeroTargetable()}
+            isPicked={!!targeting.firstTarget?.isHero}
           />
           <HeroPowerBadge
             powers={player2.heroPowers}
@@ -471,7 +495,7 @@ export default function Board({ onLogout }) {
             isOwnerTurn={turn === 2 || turn === 'player2'}
             turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
-            selectedCardId={state.selectedCardId}
+            selectedCardId={targeting.firstTarget?.cardId || state.selectedCardId}
             selectedOwner={selectedOwner}
             choosingTarget={choosingTarget}
           />
@@ -482,7 +506,7 @@ export default function Board({ onLogout }) {
             isOwnerTurn={turn === 2 || turn === 'player2'}
             turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
-            selectedCardId={state.selectedCardId}
+            selectedCardId={targeting.firstTarget?.cardId || state.selectedCardId}
             selectedOwner={selectedOwner}
             choosingTarget={choosingTarget}
           />
@@ -522,12 +546,12 @@ export default function Board({ onLogout }) {
         <div className={`hero-area ${getTutorialHighlightClass('hero')}`}>
           <Hero
             heroKey="player1"
-            name={challenge?.story ? 'John' : t('gameUI.player')}
+            name={challenge?.story ? 'John' : tr(myHero?.name) || t('gameUI.player')}
             hp={player1.hp}
             mana={player1.mana}
             armor={player1.armor}
             image={HERO_IMAGES.PLAYER1}
-            portrait={challenge?.story && <Portrait who="john" face className="hero-img" />}
+            portrait={myPortrait && <Portrait who={myPortrait} face className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player1')}
           />
           <HeroPowerBadge
@@ -576,7 +600,7 @@ export default function Board({ onLogout }) {
       {targeting.active && targeting.playerUsing === 'player1' && (
         <div className="targeting-overlay">
           <div className="targeting-message panel">
-            {t('targeting.select_target', { powerName: targeting.power?.name })}
+            {t(`targeting.${targeting.power.targets !== 2 ? 'select_target' : targeting.firstTarget ? 'select_second' : 'select_first'}`, { powerName: tr(targeting.power.name) })}
             <button className="btn btn-small btn-danger" data-sfx="back" onClick={() => dispatch({type: 'CANCEL_TARGETING'})}>
               {t('targeting.cancel')}
             </button>
@@ -602,7 +626,7 @@ export default function Board({ onLogout }) {
       )}
 
       <ClaimVictory waiting={turn !== 1} />
-      {state.luck && <LuckOverlay {...state.luck} rival={opponentName(state)} />}
+      {state.luck && <LuckOverlay {...state.luck} rival={opponentName(state, tr)} />}
 
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
@@ -619,6 +643,7 @@ export default function Board({ onLogout }) {
           winner={winner}
           challenge={challenge}
           challengeResult={state.challengeResult}
+          hero={myPortrait}
           rankChange={state.ranked ? state.rankChange ?? 0 : null}
           onRanked={() => dispatch({type: 'GO_TO_RANKED'})}
           onRestart={() => dispatch({type: 'RESTART_GAME'})}

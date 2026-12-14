@@ -9,6 +9,7 @@ import { rivalIn } from '../utils/rivals'
 import RankBadge from './RankBadge'
 import { HERO_IMAGES } from '../utils/constants'
 import ArtFrame, { NeverLucky } from './ArtFrame'
+import { Portrait } from './PixelArt'
 import '../styles/game-over.css'
 
 const COLORS = ['#e0c078', '#f2e3b8', '#b78f3d', '#7a1c18', '#d9762b'] // gold leaf, blood and embers
@@ -24,14 +25,14 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
 
 /** What a match of the Challenge did to the score. result: null until the server answers. */
 function ChallengeScore({ result }) {
-  const { t } = useLanguage()
+  const { t, place } = useLanguage()
   if (!result) return <p className="go-points">{t('challenge.saving')}</p>
   if (result.failed) return <p className="go-points">{t('challenge.savedLater')}</p>
   return (
     <p className="go-points">
       {result.gained > 0 && <strong>{t('challenge.gained', { points: result.gained })}</strong>}{' '}
       {t('challenge.total', { points: result.score })}
-      {result.position && ` · ${t('challenge.place', { position: result.position })}`}
+      {result.position && ` · ${t('challenge.place', { position: place(result.position) })}`}
     </p>
   )
 }
@@ -66,9 +67,10 @@ function RankedResult({ change }) {
 /**
  * challenge: { level, story } against a rival of the Challenge, which goes on to the next one or
  * tries again, or of the Story, which has more to tell. rankChange: points, in a ranked match.
+ * hero: whose portrait celebrates the victory, if there is one (see Portrait).
  */
-export default function GameOverModal({ winner, challenge, challengeResult, rankChange, onRestart, onChallenge, onRanked }) {
-  const { t } = useLanguage()
+export default function GameOverModal({ winner, challenge, challengeResult, rankChange, hero, onRestart, onChallenge, onRanked }) {
+  const { t, tr } = useLanguage()
   const isVictory = winner === 'player1'
   const rival = challenge && rivalIn(challenge)
   const nextRival = challenge && !challenge.story && rivalOf(challenge.level + 1)
@@ -92,7 +94,7 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
 
       <div className={`go-stage ${(challenge && !challenge.story) || rankChange !== null ? 'has-points' : ''}`}>
         {isVictory ? (
-          <ArtFrame className="victory-art" image={HERO_IMAGES.PLAYER1} title={t('gameOver.victory')}>
+          <ArtFrame className="victory-art" image={HERO_IMAGES.PLAYER1} art={hero && <Portrait who={hero} mood="happy" />} title={t('gameOver.victory')}>
             <span className="go-sheen" aria-hidden="true" />
           </ArtFrame>
         ) : <NeverLucky />}
@@ -109,12 +111,12 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
 
           {challenge && (
             <div className="go-detail">
-              <p>{t(isVictory ? 'challenge.won' : 'challenge.lost', { name: rival.name })}</p>
+              <p>{t(isVictory ? 'challenge.won' : 'challenge.lost', { name: tr(rival.name) })}</p>
               {!challenge.story && (
                 <>
                   <p>
                     {isVictory
-                      ? t('challenge.next', { name: nextRival.name, level: nextRival.level })
+                      ? t('challenge.next', { name: tr(nextRival.name), level: nextRival.level })
                       : t('challenge.tryAgainHint', { level: challenge.level })}
                   </p>
                   <ChallengeScore result={challengeResult} />

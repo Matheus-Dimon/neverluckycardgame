@@ -96,6 +96,14 @@ export const gameAPI = {
   },
 
   // Setup phases — playerKey is derived server-side from JWT, never sent by client
+  async selectHero(gameId, hero) {
+    return apiRequest(`/api/game/${gameId}/hero`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ hero }),
+    });
+  },
+
   async selectPassiveSkills(gameId, skills) {
     return apiRequest(`/api/game/${gameId}/passive-skills`, {
       method: 'POST',
@@ -120,7 +128,7 @@ export const gameAPI = {
     });
   },
 
-  // Confirms passives, deck and hero powers at once, from a preset saved in the account
+  // Confirms hero, passives, deck and hero powers at once, from a preset saved in the account
   async usePreset(gameId, slot) {
     return apiRequest(`/api/game/${gameId}/preset/${slot}`, { method: 'POST', headers: authHeader() });
   },
@@ -155,11 +163,11 @@ export const gameAPI = {
     return apiRequest(`/api/game/${gameId}/end-turn`, { method: 'POST', headers: authHeader() });
   },
 
-  async useHeroPower(gameId, powerId, targetId = null, targetIsHero = null) {
+  async useHeroPower(gameId, powerId, targetId = null, targetIsHero = null, secondTargetId = null) {
     return apiRequest(`/api/game/${gameId}/hero-power`, {
       method: 'POST',
       headers: authHeader(),
-      body: JSON.stringify({ powerId, targetId, targetIsHero }),
+      body: JSON.stringify({ powerId, targetId, targetIsHero, secondTargetId }),
     });
   },
 
@@ -226,7 +234,7 @@ export const progressAPI = {
   },
 };
 
-// Up to 3 saved setups per account: { slot, name, passiveSkills, deckCards, heroPowers }
+// Up to 3 saved setups per account: { slot, name, hero, passiveSkills, deckCards, heroPowers }
 export const presetsAPI = {
   async list() {
     return apiRequest('/api/presets', { headers: authHeader() });

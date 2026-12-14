@@ -3,8 +3,8 @@ import { motion } from 'framer-motion'
 import logo from '../images/background.jpg'
 import '../styles/art-frame.css'
 
-/** A picture stamped on the middle of the screen, with a word over it. */
-export default function ArtFrame({ className = '', image, alt = '', title, children }) {
+/** A picture stamped on the middle of the screen, with a word over it. art: drawn in place of the image. */
+export default function ArtFrame({ className = '', image, alt = '', art, title, children }) {
   return (
     <motion.figure
       className={`art-frame panel ${className}`}
@@ -12,7 +12,7 @@ export default function ArtFrame({ className = '', image, alt = '', title, child
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 17 }}
     >
-      <img src={image} alt={alt} />
+      {art || <img src={image} alt={alt} />}
       {children}
       <figcaption>{title}</figcaption>
     </motion.figure>

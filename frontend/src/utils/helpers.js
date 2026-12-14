@@ -1,4 +1,4 @@
-import { HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_OPTIONS } from './constants.js'
+import { heroOf, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_OPTIONS } from './constants.js'
 import { rivalIn } from './rivals.js'
 
 export const shuffle = (arr) => {
@@ -45,9 +45,12 @@ export const cardCost = (player, card) =>
 export const heroPowerCost = (player, power) =>
   hasPassive(player, 'hero_power_cheap') ? Math.max(0, power.cost - 1) : power.cost
 
-/** Who is on the other side: a friend or a rival of the Challenge or of the Story. The solo duel has no name for it. */
-export const opponentName = ({ isMultiplayer, opponentName, challenge }) =>
-  isMultiplayer ? opponentName : challenge ? rivalIn(challenge).name : null
+/**
+ * Who is on the other side: another player, a rival of the Challenge or of the Story or, in the solo
+ * duel, a hero. null if nobody in particular. tr: from useLanguage; the name of a player has no translation.
+ */
+export const opponentName = ({ isMultiplayer, opponentName, challenge, player2 }, tr) =>
+  isMultiplayer ? opponentName : tr(challenge ? rivalIn(challenge).name : heroOf(player2.hero)?.name) ?? null
 
 export function applyHeroPowerEffect(state, playerKey, power) {
   const opponentKey = playerKey === "player1" ? "player2" : "player1"

@@ -1,12 +1,12 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
-import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
+import { CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
-import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP } from '../utils/rules.js'
+import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
@@ -15,6 +15,8 @@ const LUCK_MS = 2100 // quanto o sorteio de um poder de sorte fica na tela (ver 
 
 // Início de qualquer montagem: nada escolhido, nem deck salvo nem novo.
 const NO_SELECTION = {
+  selectedHero: null,
+  heroChosen: false, // a tela do herói, a primeira da montagem, já foi confirmada
   selectedPassiveSkills: [],
   selectedDeckCards: [],
   selectedHeroPowers: [],
@@ -55,6 +57,8 @@ const initialState = {
   gameOver: false,
   winner: null,
   selectedCardId: null,
+  selectedHero: null, // id em HEROES
+  heroChosen: false,
   selectedPassiveSkills: [],
   selectedDeckCards: [],
   selectedHeroPowers: [],
@@ -74,7 +78,8 @@ const initialState = {
   luckStreak: 0, // quantos ele já usou na partida, todos com o melhor resultado
   wantsFirst: null, // online: o que este jogador pediu, antes da partida
   turnDecision: null, // quem começa e os dados (ver decideTurn), enquanto o resultado está na tela
-  targeting: { active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0 },
+  // firstTarget: { cardId } ou { isHero }, depois do primeiro dos dois alvos de um poder
+  targeting: { active: false, playerUsing: null, power: null, firstTarget: null, healingActive: false, healerId: null, healAmount: 0 },
   healingTarget: { active: false, healerId: null, healAmount: 0 },
   animation: { active: false, element: null, startRect: null, endRect: null, callbackAction: null },
   isAITurnProcessing: false,
@@ -141,6 +146,9 @@ function selectAIPowers() {
   }
   return selected.slice(0, 2)
 }
+
+// O rival do duelo solo também é um herói, e nunca o mesmo do jogador
+const selectAIHero = (mine) => HEROES[(HEROES.indexOf(mine) + 1) % HEROES.length]
 
 /* ------------------- AUXILIARES ------------------- */
 function findCardInField(field, id) {
@@ -327,15 +335,15 @@ const hasUsedPower = (player, power) => (player.usedHeroPowers || []).includes(p
 
 // Cada poder vale uma vez por rodada, não importa quanta mana sobre.
 // Devolve o mesmo `state` quando o poder não pôde ser usado.
-function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero) {
+function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, secondTargetId) {
   if (hasUsedPower(state[playerKey], power)) return state
-  const next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero)
+  const next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
   if (next === state) return state
   const player = next[playerKey]
   return {...next, [playerKey]: {...player, usedHeroPowers: [...(player.usedHeroPowers || []), power.id]}}
 }
 
-function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targetIsHero = false) {
+function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targetIsHero = false, secondTargetId = null) {
   const opponentKey = playerKey === 'player1' ? 'player2' : 'player1'
   const player = {...state[playerKey]}
   const opponent = {...state[opponentKey]}
@@ -365,6 +373,34 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
         }
       }
       return state
+    }
+
+    // Poder do guerreiro: ele vai até lá, e quem luta corpo a corpo revida mesmo que morra
+    case 'strike': {
+      const target = findCardInField(opponent.field, targetCardId)
+      if (!target || isImmune(target, state)) return state
+      const hero = target.type.lane === 'melee' ? applyDamageToHero(player, target.attack || 0) : player
+      const field = applyDamageToField(opponent.field, targetCardId, power.amount, state)
+      return {
+        ...state,
+        [playerKey]: hero,
+        [opponentKey]: {...opponent, field},
+        ...(hero.hp <= 0 && {gameOver: true, winner: opponentKey})
+      }
+    }
+
+    // Poder do arqueiro: duas unidades, ou uma e o herói (targetIsHero junto com targetCardId)
+    case 'double_shot': {
+      const units = [targetCardId, secondTargetId].filter(Boolean)
+      if (!units.length && !targetIsHero) return state
+      const field = units.reduce((hit, id) => applyDamageToField(hit, id, power.amount, state), opponent.field)
+      const hero = targetIsHero ? applyDamageToHero(opponent, power.amount) : opponent
+      return {
+        ...state,
+        [playerKey]: player,
+        [opponentKey]: {...hero, field},
+        ...(hero.hp <= 0 && {gameOver: true, winner: playerKey})
+      }
     }
 
     case 'heal_target': {
@@ -536,14 +572,18 @@ export function reducer(state=initialState, action){
       return { ...initialState, gamePhase: 'STORY' };
     }
 
+    case 'GO_TO_RANKING': {
+      return { ...initialState, gamePhase: 'RANKING' };
+    }
+
     case 'GO_TO_RANKED': {
       return { ...initialState, gamePhase: 'RANKED' };
     }
 
     // Entre as partidas do Desafio ou da História, o jogador continua com a mesma configuração
     case 'GO_TO_CHALLENGE': {
-      const { selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
-      const next = { ...initialState, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
+      const { selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
+      const next = { ...initialState, selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
       if (!state.challenge?.story) return { ...next, gamePhase: 'CHALLENGE' };
 
       const part = !state.gameOver ? 'rival' : state.winner === 'player1' ? 'after' : 'lost'
@@ -568,9 +608,10 @@ export function reducer(state=initialState, action){
 
     // Joga com as escolhas de um deck salvo
     case 'APPLY_PRESET': {
-      const { passiveSkills, deckCards, heroPowers } = action.payload
+      const { hero, passiveSkills, deckCards, heroPowers } = action.payload
       return {
         ...state,
+        selectedHero: hero,
         selectedPassiveSkills: passiveSkills,
         selectedDeckCards: deckCards,
         selectedHeroPowers: heroPowers
@@ -579,11 +620,13 @@ export function reducer(state=initialState, action){
 
     case 'EDIT_PRESET': {
       // Só o espaço é obrigatório: sem o resto, começa um deck salvo novo
-      const { slot, name = '', passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
+      const { slot, name = '', hero = null, passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
       return {
         ...state,
         gamePhase: 'PASSIVE_SKILLS',
         presetEdit: { slot, name },
+        selectedHero: hero,
+        heroChosen: false,
         selectedPassiveSkills: passiveSkills,
         selectedDeckCards: deckCards,
         selectedHeroPowers: heroPowers
@@ -600,6 +643,14 @@ export function reducer(state=initialState, action){
 
     case 'GO_TO_DECK_SETUP_DIRECT': {
       return {...state, gamePhase: 'SETUP', selectedPassiveSkills: []};
+    }
+
+    case 'SET_SELECTED_HERO': {
+      return { ...state, selectedHero: action.payload }
+    }
+
+    case 'CONFIRM_HERO': {
+      return state.selectedHero ? { ...state, heroChosen: true } : state
     }
 
     case 'SET_SELECTED_PASSIVE_SKILLS': {
@@ -707,22 +758,26 @@ export function reducer(state=initialState, action){
     case 'START_GAME': {
       if (state.selectedHeroPowers.length < 2) return state
 
+      const hero = heroOf(state.selectedHero) || HEROES[0]
+      const rivalHero = state.challenge ? null : selectAIHero(hero)
       const rival = state.challenge ? rivalIn(state.challenge) : {
         passives: selectAIPassives().map(id => ({id})),
         deck: selectAIDeck(),
-        powers: selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))
+        powers: [rivalHero.power, ...selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))]
       }
       const rivalPassives = rival.passives.map(p => p.id)
 
       const p1 = applyPassiveEffects({
         ...initialState.player1,
-        heroPowers: state.selectedHeroPowers.map(id => ({...HERO_POWER_OPTIONS.P1.find(p => p.id === id)})),
+        hero: hero.id,
+        heroPowers: [hero.power, ...state.selectedHeroPowers.map(id => HERO_POWER_OPTIONS.P1.find(p => p.id === id))],
         deck: makeOrderedDeck(CARD_OPTIONS.P1, state.selectedDeckCards),
         passiveSkills: state.selectedPassiveSkills
       }, state.selectedPassiveSkills)
 
       const p2 = applyPassiveEffects({
         ...initialState.player2,
+        hero: rivalHero?.id,
         // IA do modo solo começa com os mesmos recursos do jogador
         mana: STARTING_MANA,
         maxMana: STARTING_MANA,
@@ -922,22 +977,27 @@ export function reducer(state=initialState, action){
     }
 
     case 'APPLY_HERO_POWER_WITH_TARGET': {
-      const {playerKey, power, targetCardId, targetIsHero} = action.payload
-      const newState = spendHeroPower(state, playerKey, power, targetCardId, targetIsHero)
-      const targeting = {active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0}
+      const {playerKey, power, targetCardId, targetIsHero, secondTargetId} = action.payload
+      const newState = spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
+      const { targeting } = initialState
       if (newState === state) return {...state, targeting}
 
       // Add log entry for hero power
       let finalState = addGameLogEntry({...newState, targeting}, {
         type: 'hero_power',
         player: playerKey,
-        effect: power.effect,
+        effect: power.name,
         turn: state.turnCount
       })
 
       // Tutorial message for first hero power use is handled automatically by DynamicTutorialMessages component
 
       return finalState
+    }
+
+    // payload: o primeiro alvo de um poder com dois, ou null para escolher de novo
+    case 'PICK_FIRST_TARGET': {
+      return {...state, targeting: {...state.targeting, firstTarget: action.payload}}
     }
 
     case 'INITIATE_HEAL_TARGETING': {
@@ -995,7 +1055,7 @@ export function reducer(state=initialState, action){
     }
 
     case 'CANCEL_TARGETING': {
-      return {...state, targeting: {active: false, playerUsing: null, power: null, healingActive: false, healerId: null, healAmount: 0}}
+      return {...state, targeting: initialState.targeting}
     }
 
     case 'DRAW_CARD': {
@@ -1049,7 +1109,7 @@ export function reducer(state=initialState, action){
             player: playerKey,
             card: attackerCard,
             damage: healValue,
-            target: { name: playerKey === 'player1' ? 'Your Hero' : 'Enemy Hero' }
+            target: { hero: playerKey }
           })
         } else {
           // Unidade normal ataca herói inimigo
@@ -1062,7 +1122,7 @@ export function reducer(state=initialState, action){
             player: playerKey,
             card: attackerCard,
             damage: damage,
-            target: { name: opponentKey === 'player1' ? 'Your Hero' : 'Enemy Hero' }
+            target: { hero: opponentKey }
           })
 
           // Lifesteal
@@ -1324,6 +1384,7 @@ export function reducer(state=initialState, action){
 
       let p1 = {
         ...state.player1,
+        hero: null,
         heroPowers: tutorialPowers.map(powerId => {
           const power = HERO_POWER_OPTIONS.P1.find(p => p.id === powerId)
           return {...power}
@@ -1469,11 +1530,18 @@ export function reducer(state=initialState, action){
   }
 }
 
+/** Em quem a IA do duelo solo usa o golpe do guerreiro: a mais perigosa que ele derruba sem morrer. */
+function strikeTarget(opponent, hp) {
+  const answer = (c) => c.type.lane === 'melee' ? c.attack : 0
+  return unitsOf(opponent).filter(c => answer(c) * 3 < hp)
+    .sort((a, b) => (b.defense <= 5) - (a.defense <= 5) || answer(a) - answer(b) || b.attack - a.attack)[0]
+}
+
 /** Animação de uma jogada planejada pela IA, como a das jogadas de um amigo. */
 function aiMoveAnimation({ type, payload }, state) {
   const { targetIsHero } = payload
   if (type === 'APPLY_HERO_POWER_WITH_TARGET') {
-    return opponentAnimation({ type: 'HERO_POWER', power: payload.power, targetId: payload.targetCardId, targetIsHero }, state)
+    return opponentAnimation({ type: 'HERO_POWER', power: payload.power, targetId: payload.targetCardId, targetIsHero, secondTargetId: payload.secondTargetId }, state)
   }
   if (type !== 'APPLY_ATTACK_DAMAGE') return null
   const { healValue } = findCardInField(state.player2.field, payload.attackerId)
@@ -1704,6 +1772,15 @@ export function GameProvider({children}){
                 score += Math.max(0, 8 - oppHp / 10) // Less useful against high HP heroes
               }
               break
+            case 'strike': {
+              // Só vale a pena se o troco não doer demais
+              const target = strikeTarget(opponent, aiHp)
+              score = target ? score + (target.defense <= power.amount ? 7 : 3) : -1
+              break
+            }
+            case 'double_shot':
+              score += hasEnemyMinions ? 5 : oppHp <= power.amount ? 10 : 2
+              break
             case 'heal_target':
               if (aiHp < 15) score += 8
               else if (aiHp < 25) score += 6
@@ -1763,8 +1840,16 @@ export function GameProvider({children}){
           const postPowerState = stateRef.current
           let targetId = null
           let targetIsHero = false
+          let secondTargetId = null
 
-          if (bestPower.effect === 'damage') {
+          if (bestPower.effect === 'strike') {
+            targetId = strikeTarget(postPowerState.player1, postPowerState.player2.hp)?.id
+          } else if (bestPower.effect === 'double_shot') {
+            const [first, second] = unitsOf(postPowerState.player1).filter(c => !isImmune(c, postPowerState)).sort((a, b) => a.defense - b.defense)
+            targetId = first?.id
+            secondTargetId = second?.id
+            targetIsHero = !second
+          } else if (bestPower.effect === 'damage') {
             // Target weakest minion or hero if low HP
             const minions = [...postPowerState.player1.field.melee, ...postPowerState.player1.field.ranged].sort((a,b) => a.defense - b.defense)
             if (minions.length > 0) targetId = minions[0].id
@@ -1780,7 +1865,7 @@ export function GameProvider({children}){
           }
 
           if (targetId || targetIsHero) {
-            dispatch({type: 'APPLY_HERO_POWER_WITH_TARGET', payload: {playerKey: 'player2', power: bestPower, targetCardId: targetId, targetIsHero}})
+            dispatch({type: 'APPLY_HERO_POWER_WITH_TARGET', payload: {playerKey: 'player2', power: bestPower, targetCardId: targetId, targetIsHero, secondTargetId}})
           }
         }
         await delay(800)

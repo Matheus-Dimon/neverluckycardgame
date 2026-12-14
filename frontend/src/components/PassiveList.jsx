@@ -1,6 +1,7 @@
 import React from 'react'
 import { HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { LUCK_PASSIVES } from '../utils/story.js'
+import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import FloatingInfo from './FloatingInfo'
 import { AbilityIcon } from './PixelArt'
@@ -9,15 +10,16 @@ import { AbilityIcon } from './PixelArt'
 const ALL_PASSIVES = [...HERO_PASSIVE_OPTIONS.P1, ...HERO_PASSIVE_OPTIONS.P2, ...LUCK_PASSIVES]
 
 function Passive({ skill }) {
+  const { tr } = useLanguage()
   const [info, infoHandlers] = useInfo({ inert: true })
 
   return (
     <div className="passive-skill-item" {...infoHandlers}>
-      <AbilityIcon of={skill} /> <span className="passive-skill-name">{skill.name}</span>
+      <AbilityIcon of={skill} /> <span className="passive-skill-name">{tr(skill.name)}</span>
       {info && (
         <FloatingInfo anchor={info}>
-          <strong>{skill.name}</strong>
-          <div>{skill.description}</div>
+          <strong>{tr(skill.name)}</strong>
+          <div>{tr(skill.description)}</div>
         </FloatingInfo>
       )}
     </div>

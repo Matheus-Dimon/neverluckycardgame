@@ -16,11 +16,11 @@ const RESULT_MS = 4000
 /** Who plays first, after the dice if both wanted the same. A tap skips to the next part. */
 export default function TurnResult() {
   const { state, dispatch } = useContext(GameContext)
-  const { t } = useLanguage()
+  const { t, tr } = useLanguage()
   // Kept: the match clears it while this screen is still fading out
   const [{ playsFirst, dice }] = useState(state.turnDecision)
   const [rolling, setRolling] = useState(!!dice)
-  const name = opponentName(state) || t('gameUI.enemy')
+  const name = opponentName(state, tr) || t('gameUI.enemy')
   const wonDice = dice && dice.mine > dice.theirs
   const lost = dice && !wonDice
 

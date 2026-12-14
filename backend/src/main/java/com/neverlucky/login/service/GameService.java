@@ -170,6 +170,13 @@ public class GameService {
     // SETUP PHASES
     // ─────────────────────────────────────────────────────────────────────────
 
+    public GameDTO selectHero(Long gameId, String playerKey, Hero hero, Long viewerId) {
+        Game game = findGameInSetup(gameId);
+        resolveState(game, playerKey).setHero(hero);
+
+        return finishSetupStep(game, viewerId);
+    }
+
     public GameDTO selectPassiveSkills(Long gameId, String playerKey,
                                        List<String> skills, Long viewerId) {
         Game game = findGameInSetup(gameId);
@@ -206,7 +213,7 @@ public class GameService {
 
         if (powers == null || powers.size() < 2)
             throw new IllegalArgumentException("Select at least 2 hero powers");
-        powers.forEach(HeroPower::of); // refuses unknown ones
+        powers.forEach(HeroPower::requireChoosable);
 
         ps.setHeroPowers(new ArrayList<>(powers.subList(0, Math.min(2, powers.size()))));
 
@@ -219,6 +226,7 @@ public class GameService {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
+        ps.setHero(preset.hero());
         ps.setPassiveSkills(new ArrayList<>(preset.passiveSkills()));
         buildDeck(ps, preset.deckCards(), game.getTurnCount());
         ps.setHeroPowers(new ArrayList<>(preset.heroPowers()));
@@ -299,7 +307,7 @@ public class GameService {
         applyBattlecry(card, ps, opp, game, targetId, targetIsHero);
 
         return publish(game, new GameActionDTO(Type.PLAY_CARD, playerKey, cardId, null,
-                targetId, targetIsHero, null), viewerId);
+                targetId, targetIsHero, null, null), viewerId);
     }
 
     /** A unit acts: clerics heal their own side, everyone else attacks the enemy's. */
@@ -335,17 +343,19 @@ public class GameService {
         attacker.setCanAttack(false);
 
         return publish(game, new GameActionDTO(heals ? Type.HEAL : Type.ATTACK, playerKey, attackerId, null,
-                targetId, targetIsHero, amount), viewerId);
+                targetId, targetIsHero, null, amount), viewerId);
     }
 
     public GameDTO useHeroPower(Long gameId, String playerKey, String powerId,
-                                String targetId, Boolean targetIsHero, Long viewerId) {
+                                String targetId, Boolean targetIsHero, String secondTargetId,
+                                Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
 
         PlayerState ps  = resolveState(game, playerKey);
         PlayerState opp = opposingState(game, playerKey);
 
-        if (!ps.getHeroPowers().contains(powerId))
+        boolean ownPower = ps.getHero() != null && ps.getHero().powerId().equals(powerId);
+        if (!ownPower && !ps.getHeroPowers().contains(powerId))
             throw new IllegalArgumentException("Hero power not available");
         if (ps.getUsedHeroPowers().contains(powerId))
             throw new IllegalStateException("Hero power already used this turn");
@@ -355,11 +365,11 @@ public class GameService {
         spendMana(ps, hasPassive(ps, "passive_hero_power_cheap", "passive_hero_power_cheap_p2")
                 ? Math.max(0, power.cost() - 1) : power.cost());
 
-        applyHeroPower(powerId, power.amount(), ps, opp, game, targetId, targetIsHero);
+        applyHeroPower(powerId, power.amount(), ps, opp, game, targetId, targetIsHero, secondTargetId);
         ps.getUsedHeroPowers().add(powerId);
 
         return publish(game, new GameActionDTO(Type.HERO_POWER, playerKey, null, powerId,
-                targetId, targetIsHero, power.needsTarget() ? power.amount() : null), viewerId);
+                targetId, targetIsHero, secondTargetId, power.needsTarget() ? power.amount() : null), viewerId);
     }
 
     /** Possible at any moment, the opponent's turn and the setup included. */
@@ -428,14 +438,16 @@ public class GameService {
     }
 
     private void applyHeroPower(String powerId, int amount, PlayerState ps, PlayerState opp,
-                                 Game game, String targetId, Boolean targetIsHero) {
+                                 Game game, String targetId, Boolean targetIsHero, String secondTargetId) {
         switch (HeroPower.nameOf(powerId)) {
             case "fireblast"      -> applyDamage(ps, opp, game, targetId, targetIsHero, amount);
             case "divine_healing" -> applyHeal(ps, targetId, targetIsHero, amount);
             case "armor"          -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + amount));
             case "draw"           -> draw(ps, amount, game);
             case "charge"         -> ps.getMeleeField().forEach(c -> c.setCanAttack(true));
-            case "damage_all"     -> damageAll(opp, amount, game);
+            case "damage_all", "hero_mage" -> damageAll(opp, amount, game);
+            case "hero_warrior"   -> strikeUnit(ps, opp, game, targetId, targetIsHero, amount);
+            case "hero_archer"    -> shootTwo(ps, opp, game, targetId, secondTargetId, targetIsHero, amount);
             case "mana_boost"     -> ps.setMana(ps.getMana() + amount);
             case "resurrect" -> {
                 // No luck involved: always the unit that has been in the graveyard the longest
@@ -510,6 +522,38 @@ public class GameService {
         if (target == null) throw new IllegalArgumentException("Target not found");
         requireNotImmune(target);
         damageUnit(target, amount, opp, own, game);
+    }
+
+    /** The warrior goes there in person: a melee unit hits them back, even if it dies. */
+    private void strikeUnit(PlayerState own, PlayerState opp, Game game,
+                             String targetId, Boolean targetIsHero, int amount) {
+        if (Boolean.TRUE.equals(targetIsHero)) throw new IllegalArgumentException("Only units can be struck");
+        Card target = findInField(opp, targetId);
+        int answer = target != null && target.getLane() == Card.Lane.MELEE ? target.getAttack() : 0;
+
+        applyDamage(own, opp, game, targetId, false, amount);
+        damageHero(own, answer);
+    }
+
+    /** Two different targets, the enemy hero included. A single one only when there is no other. */
+    private void shootTwo(PlayerState own, PlayerState opp, Game game, String targetId,
+                           String secondTargetId, Boolean targetIsHero, int amount) {
+        boolean atHero = Boolean.TRUE.equals(targetIsHero);
+        List<Card> targets = new ArrayList<>();
+        for (String id : new LinkedHashSet<>(Arrays.asList(targetId, secondTargetId))) {
+            if (id == null) continue;
+            Card target = findInField(opp, id);
+            if (target == null) throw new IllegalArgumentException("Target not found");
+            requireNotImmune(target);
+            targets.add(target);
+        }
+        long possible = 1 + field(opp).stream().filter(c -> !Boolean.TRUE.equals(c.getImmuneFirstTurn())).count();
+        if (targets.size() + (atHero ? 1 : 0) != Math.min(2, possible))
+            throw new IllegalArgumentException("Choose two targets");
+
+        for (Card target : targets) // the first one's deathrattle may have led to the second one's death
+            if (findInField(opp, target.getUniqueId()) != null) damageUnit(target, amount, opp, own, game);
+        if (atHero) damageHero(opp, amount);
     }
 
     /** Heals the player's own hero or one of their units. Overheal allowed (design decision). */
@@ -929,6 +973,7 @@ public class GameService {
         dto.setArmor(ps.getArmor());
         dto.setUsedHeroPowers(ps.getUsedHeroPowers());
         dto.setHeroPowers(ps.getHeroPowers());
+        dto.setHero(ps.getHero());
         dto.setPassiveSkills(ps.getPassiveSkills());
         dto.setDiceRoll(ps.getDiceRoll());
         dto.setMeleeField(toCardDTOs(ps.getMeleeField()));

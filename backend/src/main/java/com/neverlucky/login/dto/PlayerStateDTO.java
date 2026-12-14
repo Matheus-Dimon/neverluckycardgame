@@ -1,5 +1,6 @@
 package com.neverlucky.login.dto;
 
+import com.neverlucky.login.model.Hero;
 import lombok.Data;
 import java.util.List;
 
@@ -13,6 +14,7 @@ public class PlayerStateDTO {
     private List<String> usedHeroPowers; // used this turn
 
     // Always visible
+    private Hero hero;
     private List<CardDTO> meleeField;
     private List<CardDTO> rangedField;
     private List<String> heroPowers;

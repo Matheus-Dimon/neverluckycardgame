@@ -2,6 +2,7 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { gsap } from 'gsap'
 import CardTooltip from './CardTooltip'
+import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import { showClassArt } from '../utils/helpers.js'
 import { UnitSigil, EffectIcon, effectKind } from './icons.jsx'
@@ -18,6 +19,7 @@ export default function Card({
   combatState = null, // 'ready' | 'summoned' | 'attacked' (só em campo)
   inert = false, // clicar nela agora não faz nada: no celular, o toque mostra a descrição
 }) {
+  const { tr } = useLanguage()
   const [info, infoHandlers] = useInfo({ inert })
   const tiltRef = React.useRef(null)
   const rotX = React.useRef(null)
@@ -107,7 +109,7 @@ export default function Card({
           <div className="nlc-art">
             <img
               src={card.image}
-              alt={card.name}
+              alt={tr(card.name)}
               draggable={false}
               onError={showClassArt(card.type)}
             />
@@ -124,7 +126,7 @@ export default function Card({
             <UnitSigil type={card.type} />
           </div>
 
-          {!isField && <div className="nlc-name">{card.name}</div>}
+          {!isField && <div className="nlc-name">{tr(card.name)}</div>}
 
           {shownEffects.length > 0 && (
             <div className="nlc-keywords">

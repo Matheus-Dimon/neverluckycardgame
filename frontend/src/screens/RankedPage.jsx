@@ -22,7 +22,7 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).p
 /** The ranked queue: the player's rank, the best players and the search for an opponent. */
 export default function RankedPage() {
   const { dispatch } = useContext(GameContext)
-  const { t } = useLanguage()
+  const { t, place } = useLanguage()
   const message = useWebSocketContext()?.lastMessage
   const [profile, setProfile] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -117,7 +117,7 @@ export default function RankedPage() {
             <div className="score-strip">
               <div className="panel-flat"><dt>{t('ranked.wins')}</dt><dd>{wins}</dd></div>
               <div className="panel-flat"><dt>{t('ranked.losses')}</dt><dd>{losses}</dd></div>
-              <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{position ? `${position}º` : '—'}</dd></div>
+              <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{position ? place(position) : '—'}</dd></div>
             </div>
           </section>
 
@@ -147,7 +147,7 @@ export default function RankedPage() {
 
           <RankingTable
             title={t('ranked.ranking')}
-            rows={profile.ranking.map(({ username, points: score, wins: won, losses: lost }) => ({
+            rows={profile.ranking.slice(0, 10).map(({ username, points: score, wins: won, losses: lost }) => ({
               username, points: score, detail: <><Icon name={rankOf(score).icon} /> {t('ranked.record', { won, lost })}</>
             }))}
           />

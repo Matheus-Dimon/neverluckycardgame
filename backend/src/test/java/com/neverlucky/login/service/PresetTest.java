@@ -5,6 +5,7 @@ import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
 import com.neverlucky.login.model.Game.GamePhase;
+import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +50,7 @@ class PresetTest {
     void keepsTheChosenOrderAndBelongsToOneAccountOnly() {
         presets.save(ana, 2, request("Controle", DECK));
 
-        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", PASSIVES, DECK, POWERS));
+        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", Hero.ARCHER, PASSIVES, DECK, POWERS));
         assertThat(presets.list(bia)).isEmpty();
         assertThatThrownBy(() -> presets.get(bia, 2)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -184,7 +185,7 @@ class PresetTest {
     }
 
     private void refused(List<String> passives, List<String> deck, List<String> powers) {
-        assertThatThrownBy(() -> presets.save(ana, 1, new PresetRequest("X", passives, deck, powers)))
+        assertThatThrownBy(() -> presets.save(ana, 1, new PresetRequest("X", Hero.MAGE, passives, deck, powers)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -195,7 +196,7 @@ class PresetTest {
     }
 
     private PresetRequest request(String name, List<String> deck) {
-        return new PresetRequest(name, PASSIVES, deck, POWERS);
+        return new PresetRequest(name, Hero.ARCHER, PASSIVES, deck, POWERS);
     }
 
     private Long user() {

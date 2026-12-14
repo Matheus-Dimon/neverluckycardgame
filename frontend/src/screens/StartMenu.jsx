@@ -4,6 +4,7 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import AmbientFX from '../components/AmbientFX'
 import Icon from '../components/icons'
+import LanguageButton from '../components/LanguageButton'
 import '../styles/board.css'
 
 const container = {
@@ -14,21 +15,14 @@ const rise = {
   hidden: { opacity: 0, y: 26 },
   visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 200, damping: 22 } },
 }
-const fromLeft = {
-  hidden: { opacity: 0, x: -44 },
-  visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
-}
-const fromRight = {
-  hidden: { opacity: 0, x: 44 },
-  visible: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 180, damping: 20 } },
-}
 
 const MODES = [
   { action: 'GO_TO_STORY', icon: 'book', label: 'story.title' },
   { action: 'GO_TO_CHALLENGE', icon: 'skull', label: 'challenge.title' },
   { action: 'GO_TO_RANKED', icon: 'medal', label: 'ranked.title' },
   { action: 'GO_TO_FRIENDS', icon: 'chain', label: 'menu.friends' },
-  { action: 'GO_TO_PRESETS', icon: 'chest', label: 'menu.decks', className: 'wide' },
+  { action: 'GO_TO_PRESETS', icon: 'chest', label: 'menu.decks' },
+  { action: 'GO_TO_RANKING', icon: 'crown', label: 'leaderboard.title' },
 ]
 
 const StartMenu = ({ username, onLogout }) => {
@@ -41,6 +35,7 @@ const StartMenu = ({ username, onLogout }) => {
 
       <div className="account-bar">
         {username && <span><Icon name="helm" /> {username}</span>}
+        <LanguageButton />
         <button type="button" className="btn btn-small" data-sfx="back" onClick={onLogout}>{t('menu.logout')}</button>
       </div>
 
@@ -50,33 +45,23 @@ const StartMenu = ({ username, onLogout }) => {
           <span className="trevas-half">Lucky</span>
         </motion.div>
         <motion.p className="start-menu-tagline" variants={rise}>
-          Zero luck &middot; Pure skill
+          {t('menu.tagline')}
         </motion.p>
-
-        <motion.div className="start-menu-factions" variants={rise}>
-          <motion.div className="faction-crest crest-luz" variants={fromLeft}>
-            <Icon name="sun" /> Luz
-          </motion.div>
-          <span className="faction-vs">VS</span>
-          <motion.div className="faction-crest crest-trevas" variants={fromRight}>
-            Trevas <Icon name="moon" />
-          </motion.div>
-        </motion.div>
 
         <motion.button
           className="btn btn-grand"
           variants={rise}
           onClick={() => dispatch({ type: 'GO_TO_PASSIVE_SKILLS' })}
         >
-          <Icon name="swords" /> Iniciar Duelo
+          <Icon name="swords" /> {t('menu.duel')}
         </motion.button>
 
         <motion.div className="start-menu-modes" variants={rise}>
-          {MODES.map(({ action, icon, label, className = '' }) => (
+          {MODES.map(({ action, icon, label }) => (
             <button
               type="button"
               key={action}
-              className={`btn ${className}`}
+              className="btn"
               onClick={() => dispatch({ type: action })}
             >
               <Icon name={icon} /> {t(label)}

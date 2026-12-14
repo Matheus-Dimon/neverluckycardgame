@@ -3,20 +3,24 @@ package com.neverlucky.login.service;
 import java.util.Map;
 
 /**
- * Cost and value of each hero power — mirrors HERO_POWER_OPTIONS in
+ * Cost and value of each hero power — mirrors HERO_POWER_OPTIONS and HEROES in
  * frontend/src/utils/constants.js. Both factions have the same powers.
  */
 record HeroPower(int cost, int amount, boolean needsTarget) {
 
-    private static final Map<String, HeroPower> BY_NAME = Map.of(
-            "fireblast",      new HeroPower(1, 5, true),
-            "divine_healing", new HeroPower(1, 5, true),
-            "armor",          new HeroPower(0, 4, false),
-            "draw",           new HeroPower(2, 2, false),
-            "charge",         new HeroPower(0, 1, false),
-            "damage_all",     new HeroPower(1, 2, false),
-            "mana_boost",     new HeroPower(0, 2, false),
-            "resurrect",      new HeroPower(1, 1, false));
+    private static final Map<String, HeroPower> BY_NAME = Map.ofEntries(
+            Map.entry("fireblast",      new HeroPower(1, 5, true)),
+            Map.entry("divine_healing", new HeroPower(1, 5, true)),
+            Map.entry("armor",          new HeroPower(0, 4, false)),
+            Map.entry("draw",           new HeroPower(2, 2, false)),
+            Map.entry("charge",         new HeroPower(0, 1, false)),
+            Map.entry("damage_all",     new HeroPower(1, 2, false)),
+            Map.entry("mana_boost",     new HeroPower(0, 2, false)),
+            Map.entry("resurrect",      new HeroPower(1, 1, false)),
+            // Each one belongs to a hero (see Hero.powerId) and cannot be chosen
+            Map.entry("hero_warrior",   new HeroPower(1, 5, true)),
+            Map.entry("hero_mage",      new HeroPower(1, 2, false)),
+            Map.entry("hero_archer",    new HeroPower(1, 2, true)));
 
     /** "p1_fireblast" and "p2_fireblast" are the same power. */
     static String nameOf(String powerId) {
@@ -27,5 +31,10 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
         HeroPower power = BY_NAME.get(nameOf(powerId));
         if (power == null) throw new IllegalArgumentException("Unknown hero power: " + powerId);
         return power;
+    }
+
+    static void requireChoosable(String powerId) {
+        of(powerId);
+        if (powerId.startsWith("hero_")) throw new IllegalArgumentException("This power belongs to a hero");
     }
 }

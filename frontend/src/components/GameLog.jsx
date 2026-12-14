@@ -3,9 +3,10 @@ import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 
 const CLASS_ICON = { 'Clérigo': 'chalice', Arqueiro: 'bow' }
+const ENTRY_ICON = { card_played: 'sword', attack: 'swords', heal: 'cross', hero_power: 'flame', turn_start: 'hourglass' }
 
 export default function GameLog({ log = [], maxEntries = 20, onClose }) {
-  const { t } = useLanguage()
+  const { t, tr } = useLanguage()
   const logEndRef = useRef(null)
 
   const scrollToBottom = () => {
@@ -17,31 +18,20 @@ export default function GameLog({ log = [], maxEntries = 20, onClose }) {
   }, [log])
 
   const describe = (entry) => {
-    const { type, player, card, damage, mana, turn, target, effect } = entry
-    const mine = player === 'player1'
+    const { type, player, card, target, turn, damage, effect } = entry
+    const who = t(player === 'player1' ? 'gamelog.you' : 'gamelog.opponent')
+    const nameOf = (unit) => unit?.hero
+      ? t(unit.hero === 'player1' ? 'gamelog.myHero' : 'gamelog.enemyHero')
+      : tr(unit?.name) || t('gamelog.unit')
 
-    switch (type) {
-      case 'card_played':
-        return [CLASS_ICON[card?.type?.name] || 'sword', `${mine ? 'You' : 'Opponent'} played ${card?.name || 'a card'} (${card?.mana || 0} mana)`]
-      case 'attack':
-        return ['swords', `${card?.name || 'Unit'} attacked ${target?.name || 'target'} for ${damage} damage`]
-      case 'heal':
-        return ['cross', `${card?.name || 'Unit'} healed ${target?.name || 'target'} for ${damage} HP`]
-      case 'hero_power':
-        return ['flame', `${mine ? 'You' : 'Opponent'} used hero power: ${effect || 'special ability'}`]
-      case 'turn_start':
-        return ['hourglass', `Turn ${turn} - ${mine ? 'Your' : "Opponent's"} turn`]
-      case 'mana_gain':
-        return ['mana', `Gained ${mana} mana (total: ${mana})`]
-      case 'card_draw':
-        return ['cards', 'Drew a card']
-      case 'death':
-        return ['skull', `${card?.name || 'Unit'} died`]
-      case 'battlecry':
-        return ['horn', `${card?.name || 'Card'} battlecry: ${effect || 'special effect'}`]
-      default:
-        return ['quill', entry.text || 'Unknown action']
-    }
+    const text = {
+      card_played: () => t('gamelog.card_played', { who, card: nameOf(card), mana: card?.mana || 0 }),
+      attack: () => t('gamelog.attack', { card: nameOf(card), target: nameOf(target), damage }),
+      heal: () => t('gamelog.heal', { card: nameOf(card), target: nameOf(target), damage }),
+      hero_power: () => t('gamelog.hero_power', { who, effect: tr(effect) }),
+      turn_start: () => t(player === 'player1' ? 'gamelog.my_turn' : 'gamelog.their_turn', { turn }),
+    }[type]
+    return [type === 'card_played' && CLASS_ICON[card?.type?.name] || ENTRY_ICON[type] || 'quill', text?.()]
   }
 
   const recentLog = log.slice(-maxEntries)
@@ -54,9 +44,9 @@ export default function GameLog({ log = [], maxEntries = 20, onClose }) {
       </button>
 
       <div className="game-log-entries">
-        {recentLog.length === 0 && <p className="empty">{t('gamelog.empty') || 'No actions yet...'}</p>}
+        {recentLog.length === 0 && <p className="empty">{t('gamelog.empty')}</p>}
         {recentLog.map((entry, index) => {
-          const [icon, text] = typeof entry === 'string' ? ['quill', entry] : describe(entry)
+          const [icon, text] = describe(entry)
           return (
             <div key={index} className={`record log-entry ${{ player1: 'mine', player2: 'theirs' }[entry.player] || ''}`}>
               <Icon name={icon} />
@@ -69,8 +59,8 @@ export default function GameLog({ log = [], maxEntries = 20, onClose }) {
 
       {recentLog.length > 0 && (
         <footer>
-          {recentLog.length} {t('gamelog.entries') || 'entries'}
-          {log.length > maxEntries && ` (${log.length - maxEntries} hidden)`}
+          {recentLog.length} {t('gamelog.entries')}
+          {log.length > maxEntries && ` ${t('gamelog.hidden', { count: log.length - maxEntries })}`}
         </footer>
       )}
     </div>

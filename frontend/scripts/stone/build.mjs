@@ -1,6 +1,7 @@
 /* Draws the stone of the whole interface: `npm run stone`.
-   Both tiles repeat without a seam and average mid grey, so that CSS can tint them with
-   `background-blend-mode: overlay` over any colour (see src/styles/stone.css). */
+   Every tile repeats without a seam. Stone and wall average mid grey, so that CSS can tint them
+   with `background-blend-mode: overlay` over any colour (see src/styles/stone.css). The mist is
+   only transparency: CSS uses it as a mask over the colour it wants (see src/styles/cards.css). */
 import { deflateSync, crc32 } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -47,7 +48,8 @@ function light(size, height, tone, strength) {
   return pixels
 }
 
-function png(size, pixels) {
+/** alpha: `pixels` is how opaque each point of a white image is, instead of its shade. */
+function png(size, pixels, alpha) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data])
     const out = Buffer.alloc(body.length + 8)
@@ -60,8 +62,11 @@ function png(size, pixels) {
   header.writeUInt32BE(size, 0)
   header.writeUInt32BE(size, 4)
   header[8] = 8 // 8 bits, grey
-  const rows = Buffer.alloc(size * (size + 1))
-  for (let y = 0; y < size; y++) pixels.copy(rows, y * (size + 1) + 1, y * size, (y + 1) * size)
+  header[9] = alpha ? 4 : 0
+  const data = alpha ? Buffer.from([...pixels].flatMap(a => [255, a])) : pixels
+  const row = data.length / size
+  const rows = Buffer.alloc(size * (row + 1))
+  for (let y = 0; y < size; y++) data.copy(rows, y * (row + 1) + 1, y * row, (y + 1) * row)
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0)),
@@ -113,9 +118,21 @@ function wall(size) {
   return light(size, height, tone, 0.42)
 }
 
+/* ── Mist: banks with holes between them ─────────────────────── */
+function mist(size) {
+  const pixels = Buffer.alloc(size * size)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size
+    const bend = fbm(u, v, 3, 3, 110) * 0.35 // curls the banks
+    const bank = smooth(Math.min(1, Math.max(0, (fbm(u + bend, v + bend, 3, 5, 120) - 0.3) / 0.42)))
+    pixels[y * size + x] = Math.round(Math.round(bank * (LEVELS - 1)) / (LEVELS - 1) * 255)
+  }
+  return pixels
+}
+
 mkdirSync(OUT, { recursive: true })
-for (const [name, size, draw] of [['pedra', 256, slab], ['muro', 320, wall]]) {
-  const file = png(size, draw(size))
+for (const [name, size, draw, alpha] of [['pedra', 256, slab], ['muro', 320, wall], ['nevoa', 160, mist, true]]) {
+  const file = png(size, draw(size), alpha)
   writeFileSync(join(OUT, `${name}.png`), file)
   console.log(`${name}.png ${(file.length / 1024).toFixed(0)} KB`)
 }

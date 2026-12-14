@@ -6,7 +6,7 @@ import Icon from './icons'
 import { AbilityIcon } from './PixelArt'
 
 function HeroPower({ power, used, disabled, onClick }) {
-  const { t } = useLanguage()
+  const { t, tr } = useLanguage()
   const [info, infoHandlers] = useInfo({ inert: disabled || !onClick })
 
   return (
@@ -20,7 +20,7 @@ function HeroPower({ power, used, disabled, onClick }) {
         <AbilityIcon of={power} />
       </div>
       <div className="hero-power-info">
-        <div className="hero-power-name">{power.name}</div>
+        <div className="hero-power-name">{tr(power.name)}</div>
         <div className="hero-power-cost">{used ? t('gameUI.powerUsed') : <>{power.cost}<Icon name="mana" /></>}</div>
       </div>
     </div>
@@ -40,7 +40,7 @@ export default function HeroPowerBadge({ powers = [], onClick, disabledProps = {
   })
 
   return (
-    <div className="hero-powers-container">
+    <div className={`hero-powers-container ${powers.length > 2 ? 'many' : ''}`}>
       {powers.map((power, idx) => {
         const used = usedHeroPowers.includes(power.id)
         return (

@@ -26,7 +26,7 @@ public class ProgressService {
     static final int SLOW_ROUND_COST = 4;     // what each one after that takes from it
     static final int DEFEAT_PENALTY = 10;     // percent
     static final int MAX_DEFEAT_PENALTY = 50; // percent
-    private static final int RANKING_SIZE = 10;
+    private static final int RANKING_SIZE = 50;
 
     private final PlayerProgressRepository progress;
     private final ChallengeScoreRepository scores;

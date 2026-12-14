@@ -355,6 +355,59 @@ export const HERO_POWER_OPTIONS = {
   ]
 }
 
+/*
+ * Os heróis. O poder de cada um se soma aos 2 escolhidos na montagem e não pode ser trocado; as
+ * mesmas regras estão no GameService do backend. portrait: o desenho em scripts/pixel-art/heroes.mjs.
+ *
+ * strike: só em unidades; a corpo a corpo revida no herói. double_shot: dois alvos diferentes.
+ */
+export const HEROES = [
+  {
+    id: 'WARRIOR',
+    portrait: 'guerreiro',
+    className: 'Guerreiro',
+    name: 'Sir Godofredo',
+    title: 'Sir Godofredo Quebra-Queixo de Pancadópolis, o Terror das Portas Trancadas',
+    story: 'Usa uma panela como elmo desde que a taverna lhe negou o segundo prato. Nunca perdeu uma briga, embora várias tenham discordado.',
+    quote: 'Plano? O plano é a minha testa!',
+    power: {
+      id: 'hero_warrior', name: 'Cabeçada Diplomática', cost: 1, requiresTarget: true, unitsOnly: true,
+      effect: 'strike', amount: 5, icon: 'fist',
+      description: 'Causa 5 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
+    }
+  },
+  {
+    id: 'MAGE',
+    portrait: 'mago',
+    className: 'Mago',
+    name: 'Zebedelfo',
+    title: 'Arquimago Zebedelfo Barbachama von Fumaceira, o Quase Sempre Intencional',
+    story: 'Estuda o fogo há duzentos anos e a barba ainda não se apagou. Três torres já levaram o seu nome; nenhuma continua de pé.',
+    quote: 'Calma, era exatamente isso que devia explodir.',
+    power: {
+      id: 'hero_mage', name: 'Espirro Arcano', cost: 1, requiresTarget: false,
+      effect: 'damage_all_enemies', amount: 2, icon: 'burst',
+      description: 'Causa 2 de dano a todas as unidades inimigas'
+    }
+  },
+  {
+    id: 'ARCHER',
+    portrait: 'arqueiro',
+    className: 'Arqueiro',
+    name: 'Dom Robinaldo',
+    title: 'Dom Robinaldo Flechadupla de Miralonge e Arredores, Aquele Que Mirava no Outro',
+    story: 'Sempre acerta o alvo, desde que lhe contem depois qual era. A flecha no chapéu é dele mesmo, e ele prefere não falar disso.',
+    quote: 'Duas flechas: uma é talento, a outra é garantia.',
+    power: {
+      id: 'hero_archer', name: 'Duas Pelo Preço de Uma', cost: 1, requiresTarget: true, targets: 2,
+      effect: 'double_shot', amount: 2, icon: 'bow',
+      description: 'Causa 2 de dano a dois alvos diferentes, o herói inimigo incluído'
+    }
+  },
+]
+
+export const heroOf = (id) => HEROES.find(hero => hero.id === id)
+
 // Habilidades Passivas do Herói
 export const HERO_PASSIVE_OPTIONS = {
   P1: [
@@ -383,7 +436,7 @@ export const HERO_PASSIVE_OPTIONS = {
       id: "passive_card_draw",
       name: "Sabedoria Antiga",
       icon: 'book',
-      description: "Compre 3 carta extra no início",
+      description: "Compre 3 cartas extras no início",
       effect: { stat: 'startingHand', value: 3}
     },
     {
@@ -411,14 +464,14 @@ export const HERO_PASSIVE_OPTIONS = {
       id: "passive_charge_melee",
       name: "Ímpeto Guerreiro",
       icon: 'lance',
-      description: "Suas unidades melee têm Charge",
+      description: "Suas unidades corpo a corpo têm Charge",
       effect: { stat: 'meleeCharge', value: true }
     },
     {
       id: "passive_ranged_damage",
       name: "Precisão Letal",
       icon: 'bow',
-      description: "Suas unidades ranged têm +4 ataque",
+      description: "Suas unidades de longa distância têm +4 de ataque",
       effect: { stat: 'rangedAttack', value: 4 }
     },
     {
@@ -455,7 +508,7 @@ export const HERO_PASSIVE_OPTIONS = {
       id: "passive_card_draw_p2",
       name: "Conhecimento Profano",
       icon: 'book',
-      description: "Compre 3 carta extra no início",
+      description: "Compre 3 cartas extras no início",
       effect: { stat: 'startingHand', value: 3 }
     },
     {
@@ -483,14 +536,14 @@ export const HERO_PASSIVE_OPTIONS = {
       id: "passive_charge_melee_p2",
       name: "Ímpeto Profano",
       icon: 'lance',
-      description: "Suas unidades melee têm Charge",
+      description: "Suas unidades corpo a corpo têm Charge",
       effect: { stat: 'meleeCharge', value: true }
     },
     {
       id: "passive_ranged_damage_p2",
       name: "Maldição Letal",
       icon: 'bow',
-      description: "Suas unidades ranged têm +4 ataque",
+      description: "Suas unidades de longa distância têm +4 de ataque",
       effect: { stat: 'rangedAttack', value: 4 }
     },
     {

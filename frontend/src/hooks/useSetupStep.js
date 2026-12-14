@@ -3,7 +3,7 @@ import { GameContext } from '../context/GameContext'
 import { sfx } from '../utils/sfx'
 
 /**
- * One step of the setup ('PassiveSkills' | 'Deck' | 'HeroPowers') as seen by this player.
+ * One step of the setup ('Hero' | 'PassiveSkills' | 'Deck' | 'HeroPowers') as seen by this player.
  *
  * Online, each player confirms on their own and only then waits for the other. The wait must
  * never block the confirmation itself: with both sides waiting first, nobody could go on.

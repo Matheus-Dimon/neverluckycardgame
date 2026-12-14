@@ -10,13 +10,14 @@ export default function Hero({
   portrait, // drawn in place of the image
   onClick,
   isTargetable = false,
+  isPicked = false, // the first of the two targets of a power
   heroKey = 'player'
 }) {
 
   return (
     <div
       data-hero={heroKey}
-      className={`hero ${isTargetable ? 'targetable' : ''}`}
+      className={`hero ${isTargetable ? 'targetable' : ''} ${isPicked ? 'picked' : ''}`}
       onClick={onClick}
     >
       {portrait || <img src={image} alt={name} className="hero-img" />}

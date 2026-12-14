@@ -8,16 +8,17 @@ import { PixelIcon, Portrait, sceneImage } from '../components/PixelArt'
 import { sfx } from '../utils/sfx'
 import { loadStory, localStory } from '../utils/progress'
 import { CHAPTERS, chapterRival } from '../utils/story'
-import { CAST, SCENES } from '../utils/storyScenes'
+import { storyIn } from '../utils/storyScenes'
 import '../styles/presets.css'
 import '../styles/challenge.css'
 import '../styles/story.css'
 
-/** A conversation, one line at a time: John on the left, whoever talks to him on the right. */
-function Scene({ chapter, lines, onEnd }) {
-  const { t } = useLanguage()
+/** A conversation (part: 'intro', 'after' or 'lost'), one line at a time: John on the left, whoever talks to him on the right. */
+function Scene({ chapter, part, onEnd }) {
+  const { t, language } = useLanguage()
   const [index, setIndex] = useState(0)
-  const { title, place } = SCENES[chapter - 1]
+  const { cast, scenes } = storyIn(language)
+  const { title, place, [part]: lines } = scenes[chapter - 1]
   const [who, text, mood] = lines[index]
 
   const next = () => {
@@ -70,7 +71,7 @@ function Scene({ chapter, lines, onEnd }) {
       </div>
 
       <div className={`scene-speech ${who ? '' : 'is-narrator'}`} aria-live="polite">
-        {who && <strong className="scene-name">{CAST[who]}</strong>}
+        {who && <strong className="scene-name">{cast[who]}</strong>}
         <motion.p key={index} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
           {text}
         </motion.p>
@@ -88,7 +89,8 @@ function Scene({ chapter, lines, onEnd }) {
  */
 export default function StoryPage() {
   const { state, dispatch } = useContext(GameContext)
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const { scenes } = storyIn(language)
   const [finished, setFinished] = useState(localStory)
   const [scene, setScene] = useState(state.storyScene)
   const hasLoadout = state.selectedHeroPowers.length === 2
@@ -108,7 +110,7 @@ export default function StoryPage() {
       if (part !== 'after') setScene({ level, part: 'rival' })
       else setScene(level === CHAPTERS ? { level, part: 'end' } : null)
     }
-    return <Scene key={`${level}-${part}`} chapter={level} lines={SCENES[level - 1][part]} onEnd={onEnd} />
+    return <Scene key={`${level}-${part}`} chapter={level} part={part} onEnd={onEnd} />
   }
 
   if (scene?.part === 'end') {
@@ -133,7 +135,7 @@ export default function StoryPage() {
     return (
       <div className="presets-page challenge-page">
         <div className="setup-header">
-          <h2>{SCENES[level - 1].title}</h2>
+          <h2>{scenes[level - 1].title}</h2>
           <p className="setup-subtitle">{t('story.luckWarning')}</p>
         </div>
         <RivalCard
@@ -159,7 +161,7 @@ export default function StoryPage() {
       </div>
 
       <ol className="chapters">
-        {SCENES.map(({ title, summary, place }, i) => {
+        {scenes.map(({ title, summary, place }, i) => {
           const chapter = i + 1
           const locked = chapter > finished + 1
           const status = chapter <= finished ? 'done' : locked ? 'locked' : 'current'

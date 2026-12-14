@@ -19,6 +19,10 @@ public class PlayerState {
     private Integer maxMana;
     private Integer armor;
 
+    // Null in the matches that started before there were heroes.
+    @Enumerated(EnumType.STRING)
+    private Hero hero;
+
     // Powers used in the current turn: each one works once per turn.
     @Convert(converter = StringListConverter.class)
     @Column(nullable = false)

@@ -1,20 +1,15 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import Icon from '../components/icons';
+import LanguageButton from '../components/LanguageButton';
 
 const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial }) => {
-  const { language, switchLanguage, t } = useLanguage();
-
-  const handleLanguageSwitch = () => {
-    switchLanguage(language === 'pt' ? 'en' : 'pt');
-  };
+  const { t } = useLanguage();
 
   return (
     <div className="homepage-container">
       <div className="homepage-content panel">
-        <button className="btn btn-small corner-top" onClick={handleLanguageSwitch}>
-          {language === 'pt' ? t('switchToEnglish') : t('switchToPortuguese')}
-        </button>
+        <LanguageButton className="corner-top" />
 
         <h1 className="game-title">{t('gameTitle')}</h1>
         <p className="game-description">
@@ -31,7 +26,7 @@ const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial }) 
         </div>
 
         <button className="btn homepage-tutorial" onClick={onStartTutorial}>
-          <Icon name="book" /> {t('tutorial.start') || 'Start Tutorial'}
+          <Icon name="book" /> {t('tutorial.start')}
         </button>
 
         <div className="game-features">

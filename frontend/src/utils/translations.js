@@ -16,7 +16,7 @@ const translations = {
       },
       battles: {
         title: "Batalhas Estratégicas",
-        description: "Posicione suas unidades em linhas melee e ranged para controlar o campo de batalha."
+        description: "Posicione suas unidades em fileiras corpo a corpo e de longa distância para controlar o campo de batalha."
       }
     },
 
@@ -42,141 +42,213 @@ const translations = {
     hasAccount: "Já tem conta? Faça login",
     allFieldsRequired: "Todos os campos são obrigatórios",
     passwordsDontMatch: "As senhas não coincidem",
-    passwordTooShort: "A senha deve ter pelo menos 6 caracteres",
+    passwordTooShort: "A senha deve ter pelo menos 8 caracteres",
     registrationSuccess: "Cadastro realizado com sucesso! Faça o login para continuar.",
     registrationError: "Erro ao cadastrar usuário",
-
-    // Language
-    switchToEnglish: "Switch to English",
-    switchToPortuguese: "Mudar para Português",
 
     // Tutorial
     tutorial: {
       start: "Iniciar Tutorial",
-      previous: "Anterior",
-      next: "Continuar",
-      finish: "Voltar para Menu",
-      skip: "Pular Tutorial",
-      game: {
-        welcome: {
-          title: "Bem-vindo ao NeverLucky!",
-          message: "Vamos aprender jogando! Você começa com cartas na mão. Clique em uma carta para jogá-la no campo."
-        },
-        mana: {
-          title: "Mana",
-          message: "Cada carta custa mana. Você ganha 1 cristal de mana por turno (até 10). Verifique o custo antes de jogar!"
-        },
-        board: {
-          title: "Campo de Batalha",
-          message: "As unidades são colocadas em duas pistas: Corpo a corpo (esquerda) e À distância (direita). Clique em uma unidade para atacá-la."
-        },
-        heroPower: {
-          title: "Poder do Herói",
-          message: "Cada herói tem poderes únicos! Clique no botão do poder do herói para usá-lo (uma vez por turno)."
-        },
-        endTurn: {
-          title: "Finalizar Turno",
-          message: "Quando terminar suas ações, clique em 'End Turn' para passar o turno. O oponente jogará automaticamente!"
-        }
-      },
-      welcome: {
-        title: "Bem-vindo ao NeverLucky!",
-        content: "Este tutorial irá ensinar os conceitos básicos do jogo. Vamos começar!"
-      },
-      objective: {
-        title: "Objetivo do Jogo",
-        content: "O objetivo é reduzir os pontos de vida do herói inimigo a 0. Você vence atacando o herói inimigo ou usando habilidades especiais."
-      },
-      board: {
-        title: "O Campo de Batalha",
-        content: "As unidades são colocadas em duas fileiras: Corpo a corpo (ataque próximo) e À distância (ataques longos). Unidades corpo a corpo podem atacar o herói inimigo se não houver unidades corpo a corpo inimigas."
-      },
-      units: {
-        title: "Tipos de Unidade",
-        content: "Existem três tipos de unidade: Guerreiros (corpo a corpo), Arqueiros (à distância) e Clérigos (curandeiros). Cada um tem habilidades e estilos de jogo únicos."
-      },
-      mana: {
-        title: "Sistema de Mana",
-        content: "Você ganha 1 cristal de mana a cada turno (máximo 10). Use mana para jogar cartas e ativar poderes de herói. Sua mana é renovada a cada turno!"
-      },
-      heroPowers: {
-        title: "Poderes de Herói",
-        content: "Cada herói tem poderes únicos que você pode usar uma vez por turno. Eles custam mana e podem causar dano, curar ou fornecer efeitos especiais."
-      },
-      cardEffects: {
-        title: "Efeitos das Cartas",
-        content: "As cartas têm efeitos especiais como Investida (ataca imediatamente), Provocação (deve ser atacado primeiro) ou Grito de Batalha (efeito ao ser jogada)."
-      },
-      turns: {
-        title: "Estrutura dos Turnos",
-        content: "Cada turno: Compre uma carta, jogue cartas, use poder de herói, ataque com unidades, então termine o turno. Planeje seus movimentos estrategicamente!"
-      },
-      strategy: {
-        title: "Estratégia Básica",
-        content: "Controle o campo com unidades melee, use ranged para dano seguro, cure com clérigos, e tempo seus poderes de herói sabiamente."
-      },
-      dynamic: {
-        card_played: {
-          title: "Carta Jogada!",
-          message: "Você colocou uma unidade no campo! Agora ela pode atacar no próximo turno."
-        },
-        attack: {
-          title: "Ataque Realizado!",
-          message: "Sua unidade atacou! Cada unidade pode atacar apenas uma vez por turno."
-        },
-        hero_power: {
-          title: "Poder do Herói Usado!",
-          message: "Você ativou o poder do herói! Pode usar apenas uma vez por turno."
-        },
-        turn_start: {
-          title: "Novo Turno!",
-          message: "Seu turno começou! Você ganhou mana e uma carta. Planeje suas ações!"
-        },
-        heal: {
-          title: "Cura Aplicada!",
-          message: "Sua unidade curou um aliado! Clérigos podem curar em vez de atacar."
-        }
-      },
-      immersive_tutorial: {
-        interface_overview: {
-          title: "Compreendendo a Interface",
-          message: "Bem-vindo ao NeverLucky! Vamos explorar a interface do jogo. Estas são as áreas principais que você usará: sua mão, o campo de batalha, seu herói e contadores de recursos."
-        },
-        play_card: {
-          title: "Jogando uma Carta",
-          message: "Selecione uma carta da sua mão e coloque-a no campo de batalha. Clique na carta para selecioná-la, então arraste-a para uma zona de colocação válida no campo de batalha."
-        },
-        target_selection: {
-          title: "Seleção de Alvo",
-          message: "Clique na unidade inimiga que aparece. Um alvo é qualquer carta inimiga ou jogador inimigo que você deseja afetar."
-        },
-        turn_flow: {
-          title: "Fluxo dos Turnos",
-          message: "Clique em 'End Turn' para completar seu turno. Cada turno segue esta ordem: comprar cartas, ganhar mana, jogar cartas, atacar, então finalizar o turno."
-        },
-        reinforcement_attack: {
-          title: "Atacando",
-          message: "Clique na carta no campo de batalha e selecione o alvo para atacar."
-        },
-        tutorial_complete: {
-          title: "Tutorial Completo",
-          message: "Perfeito! Você completou todas as ações básicas. Agora derrote seu oponente para finalizar o tutorial!"
-        }
-      }
+      next: "Próximo",
+      skip: "Pular tutorial inteiro",
+      chapter: "Capítulo {{chapter}} / {{total}}",
+      lessons: "{{count}} lições · {{progress}}% concluído",
+      startChapter: "Iniciar Capítulo",
+      step: "Passo {{step}} / {{total}}",
+      waiting: "Execute a ação acima para continuar…",
+      leave: "Sair",
+      leaveTitle: "Sair do tutorial",
+      done: "Tutorial Concluído!",
+      doneDetails: "Você aprendeu tudo: mana, unidades, combate, efeitos especiais, heróis, poderes e habilidades passivas.",
+      doneMotto: "zero sorte, pura habilidade. Boa sorte não existe aqui.",
+      toMenu: "Ir para o Menu"
     },
 
     // Start menu
     menu: {
       logout: "Sair da conta",
       friends: "Amigos",
-      decks: "Decks Salvos"
+      decks: "Decks Salvos",
+      tagline: "Zero sorte · Pura habilidade",
+      duel: "Iniciar Duelo"
+    },
+
+    // Shared by several screens
+    common: {
+      back: "Voltar",
+      cancel: "Cancelar",
+      loading: "Carregando...",
+      sending: "Enviando...",
+      retry: "Tentar de novo",
+      crashed: "Algo deu errado",
+      reload: "Recarregar",
+      carryOn: "Continuar"
+    },
+
+    // The best players of each mode
+    leaderboard: {
+      title: "Ranking",
+      subtitle: "Os melhores do reino. Nenhum deles por sorte.",
+      challenge: "Modo Desafio",
+      ranked: "Pareado (Ranqueada)",
+      player: "Jogador",
+      level: "Nível",
+      record: "Rank e partidas",
+      points: "Pontos",
+      mine: "Você está em {{place}} lugar, com {{points}} pontos",
+      unplaced: "Você ainda não pontuou neste modo",
+      loading: "Desenrolando o pergaminho..."
+    },
+
+    // The steps of the setup
+    setup: {
+      heroTitle: "Escolha seu Herói",
+      heroSubtitle: "Cada um traz um poder só dele, além dos 2 que você vai escolher",
+      heroPower: "Poder do herói",
+      heroPerTurn: "uma vez por rodada",
+      heroStoryNote: "Na História quem luta é o John, mas ele aprende o golpe do herói que você escolher.",
+      heroReady: "O oponente já escolheu o herói",
+      heroChoosing: "O oponente ainda está escolhendo o herói",
+      heroMissing: "Escolha um herói",
+      heroConfirm: "Confirmar Herói",
+      heroNext: "Próximo: Escolher Passivas",
+      heroError: "Erro ao enviar o herói. Tente novamente.",
+      confirmed: "Confirmado: aguardando o outro jogador...",
+      passivesTitle: "Escolha Suas Habilidades Passivas",
+      passivesSubtitle: "Escolha exatamente 3 habilidades • {{count}}/3 selecionadas",
+      passivesNote: "Essas habilidades estarão ativas durante toda a partida",
+      passivesReady: "O oponente já confirmou as habilidades passivas",
+      passivesChoosing: "O oponente ainda está escolhendo as habilidades passivas",
+      passivesMissing: "Faltam habilidades: {{count}}",
+      passivesConfirm: "Confirmar Passivas",
+      passivesNext: "Próximo: Escolher Deck",
+      passivesError: "Erro ao enviar habilidades passivas. Tente novamente.",
+      deckTitle: "Monte seu Deck",
+      deckSubtitle: "Escolha exatamente 15 cartas • {{count}}/15 selecionadas",
+      deckReady: "O oponente já confirmou o deck",
+      deckChoosing: "O oponente ainda está escolhendo o deck",
+      deckMissing: "Faltam cartas: {{count}}",
+      deckConfirm: "Confirmar Deck",
+      deckNext: "Próximo: Escolher Poderes",
+      deckError: "Erro ao enviar o deck. Tente novamente.",
+      deckDone: "Deck completo",
+      deckFull: "Você não pode selecionar mais de 15 cartas!",
+      deckSelected: "Cartas Selecionadas ({{count}}/15)",
+      deckEmpty: "Nenhuma carta selecionada ainda.",
+      powersTitle: "Escolha seus Poderes de Herói",
+      powersSubtitle: "Escolha exatamente 2 poderes • {{count}}/2 selecionados",
+      powersReady: "O oponente já confirmou os poderes de herói",
+      powersChoosing: "O oponente ainda está escolhendo os poderes de herói",
+      powersMissing: "Faltam poderes: {{count}}",
+      powersConfirm: "Confirmar Poderes",
+      powersStart: "Começar Jogo!",
+      powersError: "Erro ao enviar poderes de herói. Tente novamente.",
+      powerCost: "{{cost}} de mana",
+      powerTarget: "Requer alvo",
+      waitingTitle: "Tudo pronto!",
+      waitingSubtitle: "Assim que o outro jogador confirmar, vocês escolhem quem começa.",
+      opponentChoices: "Escolhas do oponente"
+    },
+
+    // Saved setups
+    presets: {
+      title: "Decks Salvos",
+      subtitle: "Guarde até 3 configurações de herói, passivas, deck e poderes na sua conta",
+      slot: "Espaço {{slot}}",
+      slotEmpty: "Espaço {{slot}} (vazio)",
+      empty: "Vazio",
+      hero: "Herói",
+      passives: "Habilidades passivas",
+      powers: "Poderes de herói",
+      deck: "Deck",
+      average: "custo médio {{mana}}",
+      order: "Na ordem em que as cartas serão compradas",
+      loading: "Carregando seus decks salvos...",
+      loadError: "Não foi possível carregar seus decks salvos.",
+      edit: "Editar",
+      remove: "Excluir",
+      create: "Criar",
+      confirmRemove: "Excluir \"{{name}}\"? Não dá para desfazer.",
+      removeError: "Não foi possível excluir. Tente novamente.",
+      playTitle: "Como você vai jogar?",
+      playSubtitle: "Use uma configuração salva ou monte uma nova",
+      newLoadout: "Montar nova configuração",
+      playThis: "Jogar com este",
+      sendError: "Erro ao enviar a configuração. Tente novamente.",
+      name: "Nome da configuração",
+      saveTitle: "Salvar esta configuração (opcional)",
+      saveDetails: "Herói, passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.",
+      saveButton: "Salvar configuração",
+      replace: "Substituir \"{{name}}\"",
+      confirmReplace: "Substituir \"{{name}}\"? A configuração antiga será perdida.",
+      saved: "\"{{name}}\" salvo no espaço {{slot}}.",
+      saveError: "Não foi possível salvar. Tente novamente.",
+      incomplete: "Escolha os 2 poderes para poder salvar."
+    },
+
+    // Friends
+    friends: {
+      title: "Amigos",
+      search: "Buscar Usuários",
+      searchPlaceholder: "Digite o nome de usuário...",
+      sendRequest: "Enviar Solicitação",
+      pending: "Solicitações Pendentes",
+      accept: "Aceitar",
+      reject: "Rejeitar",
+      invites: "Convites para Jogar",
+      inviteFrom: "Convite de",
+      active: "Partidas em Andamento",
+      against: "Contra",
+      resume: "Continuar",
+      list: "Lista de Amigos",
+      none: "Nenhum amigo adicionado ainda.",
+      online: "Online",
+      offline: "Offline",
+      invite: "Convidar para Jogar",
+      remove: "Remover",
+      loadError: "Não foi possível carregar seus amigos",
+      requestSent: "Solicitação de amizade enviada!",
+      requestAccepted: "Solicitação de amizade aceita!",
+      requestRejected: "Solicitação de amizade recusada.",
+      removed: "Amigo removido.",
+      inviteSent: "Convite para jogar enviado!",
+      inviteAccepted: "Convite aceito! Carregando a partida...",
+      inviteDeclined: "Convite recusado."
+    },
+
+    // What the server answers when it refuses something, by the text it sends
+    server: {
+      "connection_failed": "Sem conexão com o servidor. Tente de novo.",
+      "Username already exists": "Esse nome de usuário já existe",
+      "Username must be between 3 and 50 characters": "O nome de usuário deve ter entre 3 e 50 caracteres",
+      "Username may only contain letters, digits and underscores": "O nome de usuário só pode ter letras, números e sublinhados",
+      "Password must be between 8 and 128 characters": "A senha deve ter entre 8 e 128 caracteres",
+      "Not authenticated": "Sua sessão expirou. Entre de novo.",
+      "Invitation is not pending": "Esse convite não está mais de pé",
+      "You are not the invited player": "Esse convite não é para você",
+      "Game not found": "Partida não encontrada",
+      "The setup of this game is over": "A montagem desta partida já terminou",
+      "The game is not in progress": "Essa partida não está em andamento",
+      "unknown": "Não foi possível concluir. Tente de novo."
     },
 
     // Game Log
     gamelog: {
       title: "Histórico",
       empty: "Nenhuma ação ainda...",
-      entries: "entradas"
+      entries: "entradas",
+      hidden: "({{count}} ocultas)",
+      you: "Você",
+      opponent: "O oponente",
+      myHero: "seu herói",
+      enemyHero: "o herói inimigo",
+      unit: "Unidade",
+      card_played: "{{who}} jogou {{card}} ({{mana}} de mana)",
+      attack: "{{card}} atacou {{target}}: {{damage}} de dano",
+      heal: "{{card}} curou {{target}} em {{damage}} de vida",
+      hero_power: "{{who}} usou {{effect}}",
+      my_turn: "Rodada {{turn}}: sua vez",
+      their_turn: "Rodada {{turn}}: vez do oponente"
     },
 
     // Game UI
@@ -251,7 +323,7 @@ const translations = {
       savedLater: "Sem conexão agora. Seus pontos serão enviados depois.",
       gained: "+{{points}} pontos!",
       total: "Pontuação total: {{points}}",
-      place: "{{position}}º lugar"
+      place: "{{position}} lugar"
     },
 
     // Story mode
@@ -319,13 +391,16 @@ const translations = {
       taunt: "Ataque primeiro a unidade com Taunt",
       immune: "Essa unidade está imune nesta rodada",
       meleeFirst: "Ataque primeiro as unidades corpo a corpo",
-      laneFull: "Essa fileira já está cheia"
+      laneFull: "Essa fileira já está cheia",
+      unitsOnly: "Esse poder só atinge unidades"
     },
 
     // Targeting
     targeting: {
       select_target: "Selecione um alvo para {{powerName}}",
       select_heal_target: "Selecione um alvo para curar",
+      select_first: "{{powerName}}: escolha o primeiro alvo",
+      select_second: "{{powerName}}: agora o segundo alvo",
       cancel: "Cancelar"
     },
 
@@ -345,9 +420,10 @@ const translations = {
         },
         combat: {
           title: "Combate",
-          melee: "Melee: Ataca corpo a corpo. Recebe dano ao atacar melee.",
-          ranged: "Ranged: Ataca à distância. Não recebe dano ao atacar.",
-          meleeVsRanged: "Melee pode atacar ranged se não houver melee inimigo."
+          melee: "Corpo a corpo: recebe dano de volta ao atacar outra unidade corpo a corpo.",
+          ranged: "Longa distância: não recebe dano ao atacar.",
+          meleeVsRanged: "Unidades corpo a corpo só atacam as de longa distância se não houver inimigo corpo a corpo.",
+          mists: "Névoa verde: a unidade pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou."
         },
         cardEffects: {
           title: "Efeitos das Cartas",
@@ -363,12 +439,12 @@ const translations = {
           manaGain: "Ganhe +1 mana máxima por turno (máx. 10)",
           cardDraw: "Compre 1 carta no início do turno",
           second: "Quem joga em segundo começa com 1 carta e 1 de mana a mais",
-          heroPower: "Use cada poder de herói 1x por turno"
+          heroPower: "Use cada poder de herói 1x por turno, o do seu herói incluído"
         },
         strategy: {
           title: "Estratégia",
-          controlBoard: "Controle o campo com unidades melee",
-          rangedThreats: "Use ranged para eliminar ameaças",
+          controlBoard: "Controle o campo com unidades corpo a corpo",
+          rangedThreats: "Use as de longa distância para eliminar ameaças",
           clerics: "Clérigos curam além de 30 HP",
           planAhead: "Planeje seus turnos com antecedência"
         }
@@ -418,141 +494,213 @@ const translations = {
     hasAccount: "Already have an account? Login",
     allFieldsRequired: "All fields are required",
     passwordsDontMatch: "Passwords do not match",
-    passwordTooShort: "Password must be at least 6 characters",
+    passwordTooShort: "Password must be at least 8 characters",
     registrationSuccess: "Registration successful! Please login to continue.",
     registrationError: "Error registering user",
-
-    // Language
-    switchToEnglish: "Switch to English",
-    switchToPortuguese: "Mudar para Português",
 
     // Tutorial
     tutorial: {
       start: "Start Tutorial",
-      previous: "Previous",
-      next: "Continue",
-      finish: "Return to Menu",
-      skip: "Skip Tutorial",
-      game: {
-        welcome: {
-          title: "Welcome to NeverLucky!",
-          message: "Let's learn by playing! You start with cards in your hand. Click a card to play it on the field."
-        },
-        mana: {
-          title: "Mana",
-          message: "Each card costs mana. You gain 1 mana crystal per turn (up to 10). Check the cost before playing!"
-        },
-        board: {
-          title: "Battlefield",
-          message: "Units are placed in two lanes: Melee (left) and Ranged (right). Click a unit to attack it."
-        },
-        heroPower: {
-          title: "Hero Power",
-          message: "Each hero has unique powers! Click the hero power button to use it (once per turn)."
-        },
-        endTurn: {
-          title: "End Turn",
-          message: "When you finish your actions, click 'End Turn' to pass the turn. The opponent will play automatically!"
-        }
-      },
-      welcome: {
-        title: "Welcome to NeverLucky!",
-        content: "This tutorial will teach you the basic concepts of the game. Let's get started!"
-      },
-      objective: {
-        title: "Game Objective",
-        content: "The goal is to reduce your opponent's hero HP to 0. You win by attacking their hero or using special abilities."
-      },
-      board: {
-        title: "The Battlefield",
-        content: "Units are placed in two lanes: Melee (close combat) and Ranged (distance attacks). Melee units can attack the enemy hero if no enemy melee units are present."
-      },
-      units: {
-        title: "Unit Types",
-        content: "There are three unit types: Warriors (melee), Archers (ranged), and Clerics (healers). Each has unique abilities and playstyles."
-      },
-      mana: {
-        title: "Mana System",
-        content: "You gain 1 mana crystal each turn (maximum 10). Use mana to play cards and activate hero powers. Your mana refreshes each turn!"
-      },
-      heroPowers: {
-        title: "Hero Powers",
-        content: "Each hero has unique powers you can use once per turn. They cost mana and can deal damage, heal, or provide special effects."
-      },
-      cardEffects: {
-        title: "Card Effects",
-        content: "Cards have special effects like Charge (attack immediately), Taunt (must be attacked first), or Battlecry (effect when played)."
-      },
-      turns: {
-        title: "Turn Structure",
-        content: "Each turn: Draw a card, play cards, use hero power, attack with units, then end turn. Plan your moves strategically!"
-      },
-      strategy: {
-        title: "Basic Strategy",
-        content: "Control the board with melee units, use ranged for safe damage, heal with clerics, and time your hero powers wisely."
-      },
-      dynamic: {
-        card_played: {
-          title: "Card Played!",
-          message: "You placed a unit on the field! It can now attack on the next turn."
-        },
-        attack: {
-          title: "Attack Executed!",
-          message: "Your unit attacked! Each unit can attack only once per turn."
-        },
-        hero_power: {
-          title: "Hero Power Used!",
-          message: "You activated the hero power! It can be used only once per turn."
-        },
-        turn_start: {
-          title: "New Turn!",
-          message: "Your turn has started! You gained mana and a card. Plan your actions!"
-        },
-        heal: {
-          title: "Heal Applied!",
-          message: "Your unit healed an ally! Clerics can heal instead of attacking."
-        }
-      },
-      immersive_tutorial: {
-        interface_overview: {
-          title: "Understanding the Interface",
-          message: "Welcome to NeverLucky! Let's explore the game interface. These are the key areas you'll use: your hand, the battlefield, your hero, and resource counters."
-        },
-        play_card: {
-          title: "Playing a Card",
-          message: "Select a card from your hand and place it on the battlefield. Click on the card to select it, then drag it to a valid placement zone on the battlefield."
-        },
-        target_selection: {
-          title: "Target Selection",
-          message: "Click on the enemy unit that appears. A target is any enemy card or enemy player you want to affect."
-        },
-        turn_flow: {
-          title: "Turn Flow",
-          message: "Click 'End Turn' to complete your turn. Each turn follows this order: draw cards, gain mana, play cards, attack, then end turn."
-        },
-        reinforcement_attack: {
-          title: "Attacking",
-          message: "Click on the card in the battlefield and select the target to attack."
-        },
-        tutorial_complete: {
-          title: "Tutorial Complete",
-          message: "Perfect! You've completed all the basic actions. Now defeat your opponent to finish the tutorial!"
-        }
-      }
+      next: "Next",
+      skip: "Skip the whole tutorial",
+      chapter: "Chapter {{chapter}} / {{total}}",
+      lessons: "{{count}} lessons · {{progress}}% complete",
+      startChapter: "Start Chapter",
+      step: "Step {{step}} / {{total}}",
+      waiting: "Do the action above to continue…",
+      leave: "Leave",
+      leaveTitle: "Leave the tutorial",
+      done: "Tutorial Complete!",
+      doneDetails: "You have learned it all: mana, units, combat, special effects, heroes, powers and passive skills.",
+      doneMotto: "zero luck, pure skill. There is no good luck here.",
+      toMenu: "Go to the Menu"
     },
 
     // Start menu
     menu: {
       logout: "Log out",
       friends: "Friends",
-      decks: "Saved Decks"
+      decks: "Saved Decks",
+      tagline: "Zero luck · Pure skill",
+      duel: "Start Duel"
+    },
+
+    // Shared by several screens
+    common: {
+      back: "Back",
+      cancel: "Cancel",
+      loading: "Loading...",
+      sending: "Sending...",
+      retry: "Try again",
+      crashed: "Something went wrong",
+      reload: "Reload",
+      carryOn: "Continue"
+    },
+
+    // The best players of each mode
+    leaderboard: {
+      title: "Leaderboard",
+      subtitle: "The best of the kingdom. None of them by luck.",
+      challenge: "Challenge Mode",
+      ranked: "Matchmaking (Ranked)",
+      player: "Player",
+      level: "Level",
+      record: "Rank and matches",
+      points: "Points",
+      mine: "You are in {{place}} place, with {{points}} points",
+      unplaced: "You have not scored in this mode yet",
+      loading: "Unrolling the parchment..."
+    },
+
+    // The steps of the setup
+    setup: {
+      heroTitle: "Choose your Hero",
+      heroSubtitle: "Each one brings a power of their own, besides the 2 you are about to choose",
+      heroPower: "Hero's own power",
+      heroPerTurn: "once per turn",
+      heroStoryNote: "In the Story it is John who fights, but he learns the blow of the hero you choose.",
+      heroReady: "Your opponent has chosen a hero",
+      heroChoosing: "Your opponent is still choosing a hero",
+      heroMissing: "Choose a hero",
+      heroConfirm: "Confirm Hero",
+      heroNext: "Next: Choose Passives",
+      heroError: "The hero could not be sent. Try again.",
+      confirmed: "Confirmed: waiting for the other player...",
+      passivesTitle: "Choose Your Passive Skills",
+      passivesSubtitle: "Choose exactly 3 skills • {{count}}/3 selected",
+      passivesNote: "These skills stay active for the whole match",
+      passivesReady: "Your opponent has confirmed the passive skills",
+      passivesChoosing: "Your opponent is still choosing passive skills",
+      passivesMissing: "Skills to choose: {{count}}",
+      passivesConfirm: "Confirm Passives",
+      passivesNext: "Next: Choose Deck",
+      passivesError: "The passive skills could not be sent. Try again.",
+      deckTitle: "Build your Deck",
+      deckSubtitle: "Choose exactly 15 cards • {{count}}/15 selected",
+      deckReady: "Your opponent has confirmed the deck",
+      deckChoosing: "Your opponent is still choosing the deck",
+      deckMissing: "Cards to choose: {{count}}",
+      deckConfirm: "Confirm Deck",
+      deckNext: "Next: Choose Powers",
+      deckError: "The deck could not be sent. Try again.",
+      deckDone: "Deck complete",
+      deckFull: "You cannot select more than 15 cards!",
+      deckSelected: "Selected Cards ({{count}}/15)",
+      deckEmpty: "No cards selected yet.",
+      powersTitle: "Choose your Hero Powers",
+      powersSubtitle: "Choose exactly 2 powers • {{count}}/2 selected",
+      powersReady: "Your opponent has confirmed the hero powers",
+      powersChoosing: "Your opponent is still choosing hero powers",
+      powersMissing: "Powers to choose: {{count}}",
+      powersConfirm: "Confirm Powers",
+      powersStart: "Start Game!",
+      powersError: "The hero powers could not be sent. Try again.",
+      powerCost: "{{cost}} mana",
+      powerTarget: "Needs a target",
+      waitingTitle: "All set!",
+      waitingSubtitle: "As soon as the other player confirms, you both choose who goes first.",
+      opponentChoices: "Your opponent's choices"
+    },
+
+    // Saved setups
+    presets: {
+      title: "Saved Decks",
+      subtitle: "Keep up to 3 setups of hero, passives, deck and powers in your account",
+      slot: "Slot {{slot}}",
+      slotEmpty: "Slot {{slot}} (empty)",
+      empty: "Empty",
+      hero: "Hero",
+      passives: "Passive skills",
+      powers: "Hero powers",
+      deck: "Deck",
+      average: "average cost {{mana}}",
+      order: "In the order the cards will be drawn",
+      loading: "Loading your saved decks...",
+      loadError: "Your saved decks could not be loaded.",
+      edit: "Edit",
+      remove: "Delete",
+      create: "Create",
+      confirmRemove: "Delete \"{{name}}\"? This cannot be undone.",
+      removeError: "It could not be deleted. Try again.",
+      playTitle: "How will you play?",
+      playSubtitle: "Use a saved setup or build a new one",
+      newLoadout: "Build a new setup",
+      playThis: "Play with this one",
+      sendError: "The setup could not be sent. Try again.",
+      name: "Name of the setup",
+      saveTitle: "Save this setup (optional)",
+      saveDetails: "Hero, passives, deck and powers are kept in your account for the next matches.",
+      saveButton: "Save setup",
+      replace: "Replace \"{{name}}\"",
+      confirmReplace: "Replace \"{{name}}\"? The old setup will be lost.",
+      saved: "\"{{name}}\" saved in slot {{slot}}.",
+      saveError: "It could not be saved. Try again.",
+      incomplete: "Choose the 2 powers to be able to save."
+    },
+
+    // Friends
+    friends: {
+      title: "Friends",
+      search: "Find Players",
+      searchPlaceholder: "Type a username...",
+      sendRequest: "Send Request",
+      pending: "Pending Requests",
+      accept: "Accept",
+      reject: "Decline",
+      invites: "Game Invitations",
+      inviteFrom: "Invitation from",
+      active: "Matches in Progress",
+      against: "Against",
+      resume: "Continue",
+      list: "Friends List",
+      none: "No friends added yet.",
+      online: "Online",
+      offline: "Offline",
+      invite: "Invite to Play",
+      remove: "Remove",
+      loadError: "Your friends could not be loaded",
+      requestSent: "Friend request sent!",
+      requestAccepted: "Friend request accepted!",
+      requestRejected: "Friend request declined.",
+      removed: "Friend removed.",
+      inviteSent: "Game invitation sent!",
+      inviteAccepted: "Invitation accepted! Loading the match...",
+      inviteDeclined: "Invitation declined."
+    },
+
+    // What the server answers when it refuses something, by the text it sends
+    server: {
+      "connection_failed": "No connection to the server. Try again.",
+      "Username already exists": "That username is already taken",
+      "Username must be between 3 and 50 characters": "The username must have between 3 and 50 characters",
+      "Username may only contain letters, digits and underscores": "The username may only have letters, digits and underscores",
+      "Password must be between 8 and 128 characters": "The password must have between 8 and 128 characters",
+      "Not authenticated": "Your session has expired. Log in again.",
+      "Invitation is not pending": "That invitation no longer stands",
+      "You are not the invited player": "That invitation is not for you",
+      "Game not found": "Match not found",
+      "The setup of this game is over": "The setup of this match is over",
+      "The game is not in progress": "That match is not in progress",
+      "unknown": "It could not be done. Try again."
     },
 
     // Game Log
     gamelog: {
       title: "Game Log",
       empty: "No actions yet...",
-      entries: "entries"
+      entries: "entries",
+      hidden: "({{count}} hidden)",
+      you: "You",
+      opponent: "Your opponent",
+      myHero: "your hero",
+      enemyHero: "the enemy hero",
+      unit: "Unit",
+      card_played: "{{who}} played {{card}} ({{mana}} mana)",
+      attack: "{{card}} attacked {{target}}: {{damage}} damage",
+      heal: "{{card}} healed {{target}} for {{damage}}",
+      hero_power: "{{who}} used {{effect}}",
+      my_turn: "Round {{turn}}: your turn",
+      their_turn: "Round {{turn}}: your opponent's turn"
     },
 
     // Game UI
@@ -627,7 +775,7 @@ const translations = {
       savedLater: "No connection now. Your points will be sent later.",
       gained: "+{{points}} points!",
       total: "Total score: {{points}}",
-      place: "place {{position}}"
+      place: "{{position}} place"
     },
 
     // Story mode
@@ -695,13 +843,16 @@ const translations = {
       taunt: "Attack the unit with Taunt first",
       immune: "That unit is immune this round",
       meleeFirst: "Attack the melee units first",
-      laneFull: "That lane is already full"
+      laneFull: "That lane is already full",
+      unitsOnly: "That power only hits units"
     },
 
     // Targeting
     targeting: {
       select_target: "Select a target for {{powerName}}",
       select_heal_target: "Select a target to heal",
+      select_first: "{{powerName}}: choose the first target",
+      select_second: "{{powerName}}: now the second target",
       cancel: "Cancel"
     },
 
@@ -723,7 +874,8 @@ const translations = {
           title: "Combat",
           melee: "Melee: Attacks in close combat. Takes damage when attacking melee units.",
           ranged: "Ranged: Attacks from distance. Takes no damage when attacking.",
-          meleeVsRanged: "Melee can attack ranged if no enemy melee units are present."
+          meleeVsRanged: "Melee can attack ranged if no enemy melee units are present.",
+          mists: "Green mist: the unit can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked."
         },
         cardEffects: {
           title: "Card Effects",
@@ -739,7 +891,7 @@ const translations = {
           manaGain: "Gain +1 max mana per turn (max 10)",
           cardDraw: "Draw 1 card at the start of your turn",
           second: "Whoever plays second starts with 1 more card and 1 more mana",
-          heroPower: "Use each hero power once per turn"
+          heroPower: "Use each hero power once per turn, your hero's own included"
         },
         strategy: {
           title: "Strategy",

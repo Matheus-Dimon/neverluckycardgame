@@ -38,7 +38,7 @@ const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onLoginSuccess }) =
       const data = await authAPI.login(formData.username, formData.password);
       onLoginSuccess({ id: data.id, username: data.username });
     } catch (error) {
-      if (error.message === 'Invalid credentials') {
+      if (error.status === 401) {
         setError(t('loginError'));
       } else {
         setError(t('connectionError'));

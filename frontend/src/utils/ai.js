@@ -19,6 +19,9 @@ const SKILLS = {
 }
 const FORESEEN_LINES = 24
 
+const HARMFUL = ['damage', 'destroy', 'strike', 'double_shot']
+const UNITS_ONLY = ['destroy', 'strike']
+
 /** Every move `key` can make now, as reducer actions. */
 export function possibleMoves(state, key, { cards = true } = {}) {
   const player = state[key]
@@ -36,18 +39,28 @@ export function possibleMoves(state, key, { cards = true } = {}) {
   for (const power of player.heroPowers) {
     const cost = heroPowerCost(player, power)
     if (cost > player.mana || player.usedHeroPowers.includes(power.id)) continue
-    const use = (targetCardId, targetIsHero) => moves.push({
+    const use = (targetCardId, targetIsHero, secondTargetId) => moves.push({
       type: 'APPLY_HERO_POWER_WITH_TARGET',
-      payload: { playerKey: key, power: { ...power, cost }, targetCardId, targetIsHero },
+      payload: { playerKey: key, power: { ...power, cost }, targetCardId, targetIsHero, secondTargetId },
     })
     if (!power.requiresTarget) {
       use(null, false)
       continue
     }
-    const harms = power.effect === 'damage' || power.effect === 'destroy'
+    const harms = HARMFUL.includes(power.effect)
     const targets = harms ? unitsOf(enemy).filter(c => !c.immuneFirstTurn) : own
+    if (power.effect === 'double_shot') {
+      // The weakest are the ones that matter: every pair of a full board would take too long
+      const weakest = [...targets].sort((a, b) => a.defense - b.defense).slice(0, 4)
+      if (!weakest.length) use(null, true)
+      weakest.forEach((first, i) => {
+        use(first.id, true)
+        for (const second of weakest.slice(i + 1)) use(first.id, false, second.id)
+      })
+      continue
+    }
     for (const target of targets) use(target.id, false)
-    if (power.effect !== 'destroy') use(null, true) // only units can be destroyed
+    if (!UNITS_ONLY.includes(power.effect)) use(null, true)
   }
 
   for (const unit of own) {

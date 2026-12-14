@@ -72,19 +72,14 @@
 .start-menu-logo .luz-half { --metal: linear-gradient(180deg, #f3e0ab 15%, #b98f3d 60%, #5d4519); }
 .start-menu-logo .trevas-half { --metal: linear-gradient(180deg, #d0685a 10%, #86211b 55%, #360c0a); transform: translateY(5px); }
 .start-menu-tagline { margin: 0; color: var(--parchment-dim); font: 600 13px var(--carved-font); letter-spacing: 0.34em; text-transform: uppercase; text-shadow: 0 2px 3px #000; }
-.start-menu-factions { display: flex; align-items: center; gap: 22px; }
-.faction-crest { display: flex; align-items: center; gap: 9px; font: 700 14px var(--carved-font); letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 2px 3px #000; }
-.faction-crest .icon { width: 30px; height: 30px; }
-.crest-luz { color: var(--gold-light); }
-.crest-trevas { color: var(--blood-light); }
-.faction-vs { color: var(--iron); font: 700 12px var(--carved-font); letter-spacing: 0.2em; }
 .start-menu .btn-grand { width: 100%; }
 /* Os outros modos, dois por linha e nem todos do mesmo tamanho */
 .start-menu-modes { display: grid; grid-template-columns: 1.08fr 1fr; gap: 12px; width: 94%; }
 .start-menu-modes .btn { --px: 10px; --py: 16px; }
 .start-menu-modes .btn .icon { width: 1.5em; height: 1.5em; color: var(--gold); }
-.start-menu-modes .wide { grid-column: 1 / -1; --py: 12px; }
-.account-bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; text-shadow: 0 1px 3px #000; }
+.account-bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); text-shadow: 0 1px 3px #000; }
+.account-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-bar .btn { flex: none; }
 .start-menu-version { margin-top: 22px; color: var(--iron); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
 
 /* ── Amigos ──────────────────────────────────────────────── */
@@ -361,7 +356,6 @@
   .start-menu { gap: 8px; }
   .start-menu-logo { font-size: 42px; }
   .start-menu-tagline { font-size: 11px; }
-  .start-menu-factions { display: none; }
   .start-menu .btn-grand { --py: 12px; font-size: 18px; }
   .start-menu-modes { gap: 7px; }
   .start-menu-modes .btn { --py: 8px; font-size: 13px; }

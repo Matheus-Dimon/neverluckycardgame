@@ -21,8 +21,22 @@
 .ranking li:nth-child(1) .ranking-place { color: #e3b454; }
 .ranking li:nth-child(2) .ranking-place { color: #bdb6aa; }
 .ranking li:nth-child(3) .ranking-place { color: #a8663a; }
+.ranking-head { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px 6px 54px; color: var(--gold); font: 700 12px var(--carved-font); letter-spacing: 0.06em; text-transform: uppercase; }
+.ranking-head span:first-child { flex: 1; }
 .ranking-detail { color: var(--parchment-dim); font-size: 14px; white-space: nowrap; }
 .ranking-points { min-width: 46px; color: var(--gold-light); font: 700 16px var(--carved-font); text-align: right; }
+
+/* ── Tela do ranking: os dois modos lado a lado ──────────── */
+.ranking-tables { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 22px; flex: 1; }
+.ranking-tables .ranking { max-width: none; }
+.ranking-modes { display: none; }
+@media (max-width: 860px) {
+  .ranking-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ranking-modes .btn { --px: 8px; font-size: 13px; letter-spacing: 0.03em; }
+  .ranking-tables { display: block; }
+  .ranking-tables[data-mode="challenge"] [data-table="ranked"],
+  .ranking-tables[data-mode="ranked"] [data-table="challenge"] { display: none; }
+}
 
 /* ── Ranks: ferro, bronze, prata suja e ouro ─────────────── */
 .rank-NEVER_LUCKY { --rank: #8b8379; }

@@ -60,13 +60,20 @@ export function healAnimation(amount, healerEl, targetEl) {
   }
 }
 
-export function heroPowerAnimation(power, playerKey, targetEl) {
+// What flies from the hero to the target; nothing when the hero goes there in person
+const POWER_PROJECTILE = { damage: 'fireball', heal_target: 'healglow', double_shot: 'arrow', strike: null }
+export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike']
+
+/** secondEl: the other target, for a power that has two. */
+export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
+  const { effect } = power
   return {
     startRect: heroElement(playerKey).getBoundingClientRect(),
     endRect: targetEl.getBoundingClientRect(),
-    duration: 800,
-    damage: power.effect === 'damage' ? power.amount || 1 : null,
-    projectile: power.effect === 'damage' ? 'fireball' : power.effect === 'heal_target' ? 'healglow' : 'spark',
+    secondRect: secondEl?.getBoundingClientRect(),
+    duration: effect === 'strike' ? 400 : 800,
+    damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
+    projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
     heroPowerEffect: power.effect,
     faction: playerKey === 'player1' ? 'luz' : 'trevas',
   }
@@ -76,7 +83,12 @@ export function heroPowerAnimation(power, playerKey, targetEl) {
  * A move by the opponent, be it a friend or the AI; null if there is nothing to show.
  * type: 'ATTACK' | 'HEAL' | 'HERO_POWER'; amount: how much a unit heals.
  */
-export function opponentAnimation({ type, unitId, power, targetId, targetIsHero, amount }, state) {
+export function opponentAnimation({ type, unitId, power, targetId, targetIsHero, secondTargetId, amount }, state) {
+  if (power?.effect === 'double_shot') {
+    const [first, second] = [targetId && cardElement(targetId), secondTargetId && cardElement(secondTargetId),
+      targetIsHero && heroElement('player1')].filter(Boolean)
+    return first ? heroPowerAnimation(power, 'player2', first, second) : null
+  }
   const helpsOwner = type === 'HEAL' || power?.effect === 'heal_target'
   const targetEl = targetIsHero
     ? heroElement(helpsOwner ? 'player2' : 'player1')

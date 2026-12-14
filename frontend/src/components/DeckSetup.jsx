@@ -1,11 +1,13 @@
 import React, { useContext } from 'react'
 import { CARD_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
+import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
 import { showClassArt } from '../utils/helpers.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon, { EffectIcon } from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
+import SetupHeader from './SetupHeader.jsx'
 import Tile from './Tile.jsx'
 
 function CardStats({ card }) {
@@ -22,6 +24,7 @@ function CardStats({ card }) {
 
 export default function DeckSetup() {
   const { state, dispatch } = useContext(GameContext)
+  const { t, tr } = useLanguage()
   const pool = CARD_OPTIONS.P1
   const selected = state.selectedDeckCards || []
   const step = useSetupStep('Deck')
@@ -45,7 +48,7 @@ export default function DeckSetup() {
     if (step.online) {
       step.confirm(
         () => gameAPI.selectDeck(state.gameId, selected),
-        'Erro ao enviar deck. Tente novamente.'
+        t('setup.deckError')
       )
     } else {
       dispatch({ type: 'GO_TO_HERO_POWER_OPTIONS' })
@@ -60,22 +63,9 @@ export default function DeckSetup() {
 
   return (
     <div className="deck-setup">
-      <div className="setup-header">
-        <h2><Icon name="cards" />Monte seu Deck</h2>
-        <p className={`setup-subtitle ${selected.length === 15 ? 'deck-complete' : ''}`}>
-          Escolha exatamente 15 cartas • {selected.length}/15 selecionadas
-        </p>
-        {step.online && (
-          <p className="opponent-status">
-            {step.opponentConfirmed
-              ? <><Icon name="check" /> Oponente já confirmou o deck</>
-              : <><Icon name="hourglass" /> Oponente ainda está escolhendo o deck</>
-            }
-          </p>
-        )}
-      </div>
+      <SetupHeader icon="cards" texts="setup.deck" count={selected.length} complete={selected.length === 15} step={step} />
 
-      {selected.length === 15 && <div className="deck-done carved">Deck completo</div>}
+      {selected.length === 15 && <div className="deck-done carved">{t('setup.deckDone')}</div>}
 
       <div className="deck-setup-container">
         <div className="deck-selection-area">
@@ -92,22 +82,22 @@ export default function DeckSetup() {
                   if (locked) return
                   const newSelection = handleCardClick(c.id, selected)
                   if (newSelection.length > 15) {
-                    alert('Você não pode selecionar mais de 15 cartas!')
+                    alert(t('setup.deckFull'))
                     return
                   }
                   dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: newSelection })
                 }}
               >
-                <img src={c.image} alt={c.name} onError={showClassArt(c.type)} />
+                <img src={c.image} alt={tr(c.name)} onError={showClassArt(c.type)} />
                 <div className="deck-card-info">
-                  <div className="deck-name">{c.name}</div>
+                  <div className="deck-name">{tr(c.name)}</div>
                   <div className="deck-stats">
                     <CardStats card={c} />
                   </div>
                   {c.effects?.length > 0 && (
                     <div className="deck-effects">
                       {c.effects.map((eff, idx) => (
-                        <span key={idx} title={eff.description}><EffectIcon effect={eff.effect} /></span>
+                        <span key={idx} title={tr(eff.description)}><EffectIcon effect={eff.effect} /></span>
                       ))}
                     </div>
                   )}
@@ -120,7 +110,7 @@ export default function DeckSetup() {
         </div>
 
         <div className="selected-cards-panel panel">
-          <h3>Cartas Selecionadas ({selected.length}/15)</h3>
+          <h3>{t('setup.deckSelected', { count: selected.length })}</h3>
           <div className="selected-cards-list">
             {selected.length > 0 ? (
               selected.map((cardId, idx) => {
@@ -134,10 +124,10 @@ export default function DeckSetup() {
                   >
                     <span className="selected-card-number">{idx + 1}.</span>
                     <div className="selected-card-image">
-                      {card && <img src={card.image} alt={card.name} onError={showClassArt(card.type)} />}
+                      {card && <img src={card.image} alt={tr(card.name)} onError={showClassArt(card.type)} />}
                     </div>
                     <div className="selected-card-info">
-                      <div className="selected-card-name">{card?.name || cardId}</div>
+                      <div className="selected-card-name">{tr(card?.name) || cardId}</div>
                       <div className="selected-card-stats">
                         {card && <CardStats card={card} />}
                       </div>
@@ -146,7 +136,7 @@ export default function DeckSetup() {
                 )
               })
             ) : (
-              <p className="empty-selection">Nenhuma carta selecionada ainda.</p>
+              <p className="empty-selection">{t('setup.deckEmpty')}</p>
             )}
           </div>
         </div>
@@ -155,8 +145,8 @@ export default function DeckSetup() {
       <SetupFooter
         step={step}
         ready={selected.length === 15}
-        missingLabel={`Faltam ${15 - selected.length} cartas`}
-        confirmLabel={step.online ? 'Confirmar Deck' : 'Próximo: Escolher Poderes'}
+        missingLabel={t('setup.deckMissing', { count: 15 - selected.length })}
+        confirmLabel={t(step.online ? 'setup.deckConfirm' : 'setup.deckNext')}
         confirmIcon={step.online ? 'check' : 'next'}
         onConfirm={handleNext}
       />

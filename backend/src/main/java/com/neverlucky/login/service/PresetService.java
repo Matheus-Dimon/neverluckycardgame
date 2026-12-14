@@ -2,6 +2,7 @@ package com.neverlucky.login.service;
 
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
+import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.Preset;
 import com.neverlucky.login.repository.PresetRepository;
 import org.springframework.stereotype.Service;
@@ -61,6 +62,7 @@ public class PresetService {
         preset.setUserId(userId);
         preset.setSlot(slot);
         preset.setName(request.name().trim());
+        preset.setHero(request.hero() == null ? Hero.WARRIOR : request.hero());
         preset.setPassiveSkills(request.passiveSkills());
         preset.setDeckCards(request.deckCards());
         preset.setHeroPowers(request.heroPowers());

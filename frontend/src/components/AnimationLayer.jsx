@@ -24,6 +24,8 @@ export default function AnimationLayer({ animation, onComplete }) {
     const sy = s.top + s.height / 2
     const ex = e.left + e.width / 2
     const ey = e.top + e.height / 2
+    const second = animation.secondRect // the other target of a power that has two
+    const ends = [e, second].filter(Boolean).map(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))
     const duration = animation.duration || 800
     const proj = animation.projectile && animation.projectile !== 'default' ? animation.projectile : null
     const isHeal = (animation.damage || 0) < 0 || proj === 'healglow'
@@ -32,7 +34,7 @@ export default function AnimationLayer({ animation, onComplete }) {
     strikeSounds.launch(animation)
 
     // Launch the traveling projectile right away (ranged / spells).
-    if (proj) combatFX.projectile({ x: sx, y: sy }, { x: ex, y: ey }, proj, duration)
+    if (proj) for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration)
 
     const impactKind = isHeal ? 'heal' : isFire ? 'fire' : 'strike'
 
@@ -43,12 +45,12 @@ export default function AnimationLayer({ animation, onComplete }) {
         const angle = Math.atan2(ey - sy, ex - sx)
         combatFX.slash(ex, ey, angle)
       }
-      combatFX.impact(ex, ey, impactKind)
+      for (const { x, y } of ends) combatFX.impact(x, y, impactKind)
       if (isHeal) combatFX.heal(ex, ey)
       if (animation.heroPowerEffect) combatFX.heroPower(ex, ey, animation.heroPowerEffect, animation.faction)
       combatFX.shake(isFire ? 11 : proj ? 6 : 9)
       if (animation.damage !== undefined && animation.damage !== null) {
-        combatFX.floatNumber(ex, ey, Math.abs(animation.damage), isHeal ? 'heal' : 'damage')
+        for (const { x, y } of ends) combatFX.floatNumber(x, y, Math.abs(animation.damage), isHeal ? 'heal' : 'damage')
       }
       onCompleteRef.current?.(animation.callbackAction, animation)
     }, duration)

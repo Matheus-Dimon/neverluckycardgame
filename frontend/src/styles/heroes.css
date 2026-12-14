@@ -1,0 +1,45 @@
+/* ============================================================
+   HERÓIS — a tela de escolha, na montagem do deck
+   ============================================================ */
+
+.hero-setup { display: flex; flex-direction: column; box-sizing: border-box; max-width: 1200px; min-height: 100dvh; margin: 0 auto; padding: 30px; }
+.hero-setup .setup-footer { margin-top: auto; }
+
+.hero-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.hero-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.hero-card .portrait { align-self: center; width: min(192px, 100%); border: 4px solid #1a1613; outline: 2px solid var(--gold-dark); background: radial-gradient(circle at 50% 35%, #3a2a20, #0b090d 75%); }
+.hero-card.selected .portrait { outline-color: var(--gold-light); }
+.hero-card-who { flex: 1; text-align: center; }
+.hero-card-class { color: var(--gold); font: 700 13px var(--carved-font); letter-spacing: 0.14em; text-transform: uppercase; }
+.hero-card h3 { margin: 4px 0 8px; font-size: 18px; line-height: 1.3; letter-spacing: 0.03em; }
+.hero-card p { margin: 0; font-size: 15px; line-height: 1.45; }
+.hero-card blockquote { margin: 8px 0 0; color: var(--parchment-dim); font-size: 15px; font-style: italic; }
+.hero-card blockquote::before { content: '“'; }
+.hero-card blockquote::after { content: '”'; }
+.hero-card-power { padding: 10px 12px; }
+.hero-card-power small { color: var(--parchment-dim); font-size: 13px; }
+.hero-card-power strong { display: block; margin: 2px 0 4px; color: var(--gold-light); font: 700 16px/1.3 var(--carved-font); }
+.hero-card-power strong > .icon { color: var(--gold); font-size: 1.25em; }
+.hero-card-power em { color: var(--ember); font-style: normal; white-space: nowrap; }
+
+/* Uma coluna: o retrato vai para o lado e a placa fica baixa o bastante para ver as três */
+@media (max-width: 860px) and (orientation: portrait), (max-width: 600px) {
+  .hero-setup { padding: 14px; }
+  .hero-grid { grid-template-columns: 1fr; gap: 12px; }
+  .hero-card { display: grid; grid-template-columns: 96px 1fr; align-items: start; gap: 8px 12px; padding: 12px; }
+  .hero-card .portrait { box-sizing: border-box; width: 96px; }
+  .hero-card-who { text-align: left; }
+  .hero-card h3 { margin: 2px 22px 4px 0; font-size: 15px; }
+  .hero-card p, .hero-card blockquote { font-size: 14px; }
+  .hero-card blockquote { margin-top: 4px; }
+  .hero-card-power { grid-column: 1 / -1; padding: 8px 10px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .hero-setup { padding: 10px 14px 14px; }
+  .hero-setup .setup-header { margin-bottom: 10px; }
+  .hero-grid { gap: 10px; }
+  .hero-card { gap: 8px; padding: 10px; }
+  .hero-card .portrait { width: 96px; }
+  .hero-card h3 { font-size: 14px; }
+  .hero-card p, .hero-card blockquote { font-size: 13px; }
+}

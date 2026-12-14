@@ -1,6 +1,8 @@
 import React, { useContext, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
+import { useLanguage } from '../context/LanguageContext'
+import HeroSetup from '../components/HeroSetup'
 import DeckSetup from '../components/DeckSetup'
 import HeroPowerSetup from '../components/HeroPowerSetup'
 import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
@@ -14,6 +16,7 @@ import ChallengePage from './ChallengePage'
 import FriendsPage from './FriendsPage'
 import StoryPage from './StoryPage'
 import RankedPage from './RankedPage'
+import RankingPage from './RankingPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
@@ -22,8 +25,9 @@ import Board from '../components/Board'
 
 function InnerApp({ tutorialMode, currentUser, onLogout }) {
   const context = useContext(GameContext)
+  const { t } = useLanguage()
   if (!context) {
-    return <div>Loading...</div>
+    return <div>{t('common.loading')}</div>
   }
   const { state, dispatch } = context
 
@@ -37,11 +41,13 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
   const inSetup = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS'].includes(state.gamePhase)
   // Before the first step, the player picks between a saved setup and a new one.
   const choosingLoadout = state.gamePhase === 'PASSIVE_SKILLS' && !state.isNewLoadout && !state.presetEdit
+  const heroChosen = state.isMultiplayer ? state[`${state.currentPlayerKey}HeroComplete`] : state.heroChosen
 
   const current = state.turnDecision ? 'TURN_RESULT'
     : inSetup && isMySetupDone(state) ? 'WAITING'
       : choosingLoadout ? 'LOADOUT'
-        : state.gamePhase
+        : inSetup && !heroChosen ? 'HERO'
+          : state.gamePhase
 
   let screen
   let key
@@ -62,6 +68,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
       screen = <RankedPage />
       key = 'RANKED'
       break
+    case 'RANKING':
+      screen = <RankingPage />
+      key = 'RANKING'
+      break
     case 'FRIENDS':
       screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />
       key = 'FRIENDS'
@@ -77,6 +87,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     case 'WAITING':
       screen = <WaitingOpponent />
       key = 'WAITING'
+      break
+    case 'HERO':
+      screen = <HeroSetup />
+      key = 'HERO'
       break
     case 'PASSIVE_SKILLS':
       screen = <PassiveSkillsSetup />

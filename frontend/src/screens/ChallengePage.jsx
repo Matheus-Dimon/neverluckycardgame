@@ -13,7 +13,7 @@ import '../styles/ranking.css'
 /** Between the matches of the Challenge mode: who comes next and how many points it is worth. */
 export default function ChallengePage() {
   const { state, dispatch } = useContext(GameContext)
-  const { t } = useLanguage()
+  const { t, place } = useLanguage()
   // The account's situation; until it arrives, what this device remembers is enough to play
   const [account, setAccount] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -42,7 +42,7 @@ export default function ChallengePage() {
 
       <div className="score-strip" aria-live="polite">
         <div className="panel-flat"><dt>{t('challenge.score')}</dt><dd>{account ? `${account.score}` : '…'}</dd></div>
-        <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{account?.position ? `${account.position}º` : '—'}</dd></div>
+        <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{account?.position ? place(account.position) : '—'}</dd></div>
         <div className="panel-flat">
           <dt>{t('challenge.worth')}</dt>
           <dd>{account ? t('challenge.upToPoints', { points: account.worth }) : '…'}</dd>
@@ -66,7 +66,7 @@ export default function ChallengePage() {
       {account && (
         <RankingTable
           title={t('challenge.ranking')}
-          rows={account.ranking.map(({ username, score, level: reached }) => ({
+          rows={account.ranking.slice(0, 10).map(({ username, score, level: reached }) => ({
             username, points: score, detail: t('challenge.level', { level: reached })
           }))}
         />

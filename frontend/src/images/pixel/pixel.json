@@ -101,6 +101,27 @@
       "surprised",
       "sad"
     ],
+    "guerreiro": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "mago": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "arqueiro": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
     "esqueleto": [
       "calm"
     ],

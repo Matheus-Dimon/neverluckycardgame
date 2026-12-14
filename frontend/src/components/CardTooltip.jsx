@@ -4,19 +4,19 @@ import FloatingInfo from './FloatingInfo'
 import Icon, { EffectIcon } from './icons'
 
 export default function CardTooltip({ card, anchor }) {
-  const { t } = useLanguage()
+  const { t, tr } = useLanguage()
 
   return (
     <FloatingInfo anchor={anchor}>
-      <strong>{card.name}</strong>
+      <strong>{tr(card.name)}</strong>
       <div className="floating-info-stats">
         <Icon name="mana" />{card.mana}
         <Icon name={card.healValue ? 'cross' : 'sword'} />{card.healValue || card.attack}
         <Icon name="shield" />{card.defense}
       </div>
-      <div>{card.type.name} · {t(`lanes.${card.type.lane}`).toLowerCase()}</div>
+      <div>{tr(card.type.name)} · {t(`lanes.${card.type.lane}`).toLowerCase()}</div>
       {card.effects?.map((effect, index) => (
-        <div key={index}><EffectIcon effect={effect.effect} /> {effect.description}</div>
+        <div key={index}><EffectIcon effect={effect.effect} /> {tr(effect.description)}</div>
       ))}
     </FloatingInfo>
   )
