@@ -3,7 +3,9 @@ import { HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext.jsx'
 import { gameAPI } from '../utils/api.js'
 import useSetupStep from '../hooks/useSetupStep.js'
+import Icon from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
+import Tile from './Tile.jsx'
 
 export default function PassiveSkillsSetup() {
   const { state, dispatch } = useContext(GameContext)
@@ -13,10 +15,10 @@ export default function PassiveSkillsSetup() {
 
   const toggle = (id) => {
     if (step.confirmed || step.sending) return
-    const newSelected = selected.includes(id) 
-      ? selected.filter(x => x !== id) 
+    const newSelected = selected.includes(id)
+      ? selected.filter(x => x !== id)
       : [...selected, id]
-    
+
     dispatch({ type: 'SET_SELECTED_PASSIVE_SKILLS', payload: newSelected })
   }
 
@@ -34,15 +36,15 @@ export default function PassiveSkillsSetup() {
   return (
     <div className="passive-skills-setup">
       <div className="setup-header">
-        <h2>⚡ Escolha Suas Habilidades Passivas</h2>
+        <h2><Icon name="candle" />Escolha Suas Habilidades Passivas</h2>
         <p className="setup-subtitle">
           Escolha exatamente 3 habilidades • {selected.length}/3 selecionadas
         </p>
         {step.online && (
           <p className="opponent-status">
             {step.opponentConfirmed
-              ? "✅ Oponente já confirmou as habilidades passivas"
-              : "⏳ Oponente ainda está escolhendo habilidades passivas"
+              ? <><Icon name="check" /> Oponente já confirmou as habilidades passivas</>
+              : <><Icon name="hourglass" /> Oponente ainda está escolhendo habilidades passivas</>
             }
           </p>
         )}
@@ -53,15 +55,14 @@ export default function PassiveSkillsSetup() {
 
       <div className="passive-skills-grid">
         {pool.map(skill => (
-          <div 
-            key={skill.id} 
-            className={`passive-skill-card ${selected.includes(skill.id) ? 'selected' : ''} ${selected.length >= 3 && !selected.includes(skill.id) ? 'disabled' : ''}`} 
-            onClick={() => {
-              if (selected.length >= 3 && !selected.includes(skill.id)) return
-              toggle(skill.id)
-            }}
+          <Tile
+            key={skill.id}
+            className="passive-skill-card"
+            selected={selected.includes(skill.id)}
+            disabled={selected.length >= 3 && !selected.includes(skill.id)}
+            onClick={() => toggle(skill.id)}
           >
-            <div className="skill-icon-large">{skill.icon}</div>
+            <div className="skill-icon-large"><Icon name={skill.icon} /></div>
             <div className="skill-content">
               <div className="skill-name">{skill.name}</div>
               <div className="skill-description">{skill.description}</div>
@@ -69,7 +70,7 @@ export default function PassiveSkillsSetup() {
             {selected.includes(skill.id) && (
               <div className="selected-badge">{selected.indexOf(skill.id) + 1}</div>
             )}
-          </div>
+          </Tile>
         ))}
       </div>
 
@@ -77,7 +78,8 @@ export default function PassiveSkillsSetup() {
         step={step}
         ready={selected.length === 3}
         missingLabel={`Escolha ${3 - selected.length} habilidade(s)`}
-        confirmLabel={step.online ? 'Confirmar Passivas ✓' : 'Próximo: Escolher Deck →'}
+        confirmLabel={step.online ? 'Confirmar Passivas' : 'Próximo: Escolher Deck'}
+        confirmIcon={step.online ? 'check' : 'next'}
         onConfirm={handleNext}
       />
     </div>

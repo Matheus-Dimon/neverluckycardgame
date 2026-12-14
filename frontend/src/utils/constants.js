@@ -46,7 +46,7 @@ export const CARD_EFFECTS = {
     effect: 'DAMAGE_ALL_ENEMIES',
     value: 1,
     description: 'Causa 1 de dano a todos os inimigos',
-    icon: '💥'
+    icon: 'burst'
   },
   BATTLECRY_HEAL_TARGET: {
     type: 'BATTLECRY',
@@ -54,7 +54,7 @@ export const CARD_EFFECTS = {
     effect: 'HEAL_TARGET',
     value: 3,
     description: 'Cura 3 de vida a um alvo',
-    icon: '💚',
+    icon: 'cross',
     requiresTarget: true
   },
   BATTLECRY_DRAW: {
@@ -63,31 +63,31 @@ export const CARD_EFFECTS = {
     effect: 'DRAW_CARD',
     value: 1,
     description: 'Compra 1 carta',
-    icon: '📖'
+    icon: 'cards'
   },
   SHIELD_FIRST_TURN: {
     type: 'PASSIVE',
     effect: 'IMMUNE_FIRST_TURN',
     description: 'Imune na 1ª rodada',
-    icon: '✨'
+    icon: 'ward'
   },
   TAUNT: {
     type: 'PASSIVE',
     effect: 'TAUNT',
     description: 'Deve ser atacado primeiro',
-    icon: '🛡️'
+    icon: 'shield'
   },
   CHARGE: {
     type: 'PASSIVE',
     effect: 'CHARGE',
     description: 'Pode atacar imediatamente',
-    icon: '⚡'
+    icon: 'lance'
   },
   LIFESTEAL: {
     type: 'PASSIVE',
     effect: 'LIFESTEAL',
     description: 'Cura o herói ao atacar',
-    icon: '💉'
+    icon: 'drop'
   },
   BATTLECRY_BUFF_ALLIES: {
     type: 'BATTLECRY',
@@ -95,7 +95,7 @@ export const CARD_EFFECTS = {
     effect: 'BUFF_ALL_ALLIES',
     value: 1,
     description: '+1/+1 a todos aliados',
-    icon: '💪'
+    icon: 'chevrons'
   },
   DEATHRATTLE_DAMAGE: {
     type: 'DEATHRATTLE',
@@ -103,7 +103,7 @@ export const CARD_EFFECTS = {
     effect: 'DAMAGE_TARGET_ENEMY',
     value: 2,
     description: 'Causa 2 de dano a um alvo',
-    icon: '🎯',
+    icon: 'skull',
     requiresTarget: true
   },
 }
@@ -196,7 +196,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: true,
       effect: "damage",
       amount: 5,
-      icon: "🔥",
+      icon: 'flame',
       description: "Causa 5 de dano a um alvo"
     },
     {
@@ -206,7 +206,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: true,
       effect: "heal_target",
       amount: 5,
-      icon: "✨",
+      icon: 'chalice',
       description: "Cura 5 de vida a qualquer alvo (herói ou unidade)"
     },
     {
@@ -216,7 +216,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "armor",
       amount: 4,
-      icon: "🛡️",
+      icon: 'shield',
       description: "Ganha 4 de armadura"
     },
     {
@@ -226,7 +226,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "draw",
       amount: 2,
-      icon: "📖",
+      icon: 'cards',
       description: "Compra 2 cartas"
     },
     {
@@ -236,7 +236,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "charge_melee",
       amount: 1,
-      icon: "⚡",
+      icon: 'lance',
       description: "Suas unidades corpo a corpo ganham Charge neste turno"
     },
     {
@@ -246,7 +246,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "damage_all_enemies",
       amount: 2,
-      icon: "⚡",
+      icon: 'burst',
       description: "Causa 2 de dano a todas unidades inimigas"
     },
     {
@@ -256,7 +256,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "mana_boost",
       amount: 2,
-      icon: "💎",
+      icon: 'mana',
       description: "Ganha 2 de mana temporária neste turno"
     },
     {
@@ -266,7 +266,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "draw_from_graveyard",
       amount: 1,
-      icon: "🔄",
+      icon: 'tomb',
       description: "Retorna a unidade mais antiga do cemitério para sua mão"
     },
   ],
@@ -279,7 +279,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: true,
       effect: "damage",
       amount: 5,
-      icon: "🔥",
+      icon: 'flame',
       description: "Causa 5 de dano a um alvo"
     },
     {
@@ -289,7 +289,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: true,
       effect: "heal_target",
       amount: 5,
-      icon: "✨",
+      icon: 'chalice',
       description: "Cura 5 de vida a qualquer alvo (herói ou unidade)"
     },
     {
@@ -299,7 +299,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "armor",
       amount: 4,
-      icon: "🛡️",
+      icon: 'shield',
       description: "Ganha 4 de armadura"
     },
     {
@@ -309,7 +309,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "draw",
       amount: 2,
-      icon: "📖",
+      icon: 'cards',
       description: "Compra 2 cartas"
     },
     {
@@ -319,7 +319,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "charge_melee",
       amount: 1,
-      icon: "⚡",
+      icon: 'lance',
       description: "Suas unidades corpo a corpo ganham Charge neste turno"
     },
     {
@@ -329,7 +329,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "damage_all_enemies",
       amount: 2,
-      icon: "⚡",
+      icon: 'burst',
       description: "Causa 2 de dano a todas unidades inimigas"
     },
     {
@@ -339,7 +339,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "mana_boost",
       amount: 2,
-      icon: "💎",
+      icon: 'mana',
       description: "Ganha 2 de mana temporária neste turno"
     },
     {
@@ -349,7 +349,7 @@ export const HERO_POWER_OPTIONS = {
       requiresTarget: false,
       effect: "draw_from_graveyard",
       amount: 1,
-      icon: "🔄",
+      icon: 'tomb',
       description: "Retorna a unidade mais antiga do cemitério para sua mão"
     },
   ]
@@ -361,70 +361,70 @@ export const HERO_PASSIVE_OPTIONS = {
     {
       id: "passive_hp_boost",
       name: "Vigor Inabalável",
-      icon: "❤️",
+      icon: 'heart',
       description: "Suas unidades têm +3 de vida",
       effect: { stat: 'defense', value: 3 }
     },
     {
       id: "passive_atk_boost",
       name: "Fúria de Batalha",
-      icon: "⚔️",
+      icon: 'swords',
       description: "Suas unidades têm +3 de ataque",
       effect: { stat: 'attack', value: 3 }
     },
     {
       id: "passive_mana_regen",
       name: "Maestria Arcana",
-      icon: "💎",
+      icon: 'mana',
       description: "Comece com +1 de mana máxima",
       effect: { stat: 'maxMana', value: 1 }
     },
     {
       id: "passive_card_draw",
       name: "Sabedoria Antiga",
-      icon: "📚",
+      icon: 'book',
       description: "Compre 3 carta extra no início",
       effect: { stat: 'startingHand', value: 3}
     },
     {
       id: "passive_armor_start",
       name: "Armadura Celestial",
-      icon: "🛡️",
+      icon: 'shield',
       description: "Comece com 15 de armadura",
       effect: { stat: 'startingArmor', value: 15 }
     },
     {
       id: "passive_hp_hero",
       name: "Vitalidade Suprema",
-      icon: "💪",
+      icon: 'candle',
       description: "Comece com +15 de vida",
       effect: { stat: 'startingHP', value: 15 }
     },
     {
       id: "passive_cheaper_minions",
       name: "Eficiência Tática",
-      icon: "💰",
+      icon: 'coins',
       description: "Suas unidades custam -1 (mín. 1)",
       effect: { stat: 'manaCost', value: -1 }
     },
     {
       id: "passive_charge_melee",
       name: "Ímpeto Guerreiro",
-      icon: "⚡",
+      icon: 'lance',
       description: "Suas unidades melee têm Charge",
       effect: { stat: 'meleeCharge', value: true }
     },
     {
       id: "passive_ranged_damage",
       name: "Precisão Letal",
-      icon: "🎯",
+      icon: 'bow',
       description: "Suas unidades ranged têm +4 ataque",
       effect: { stat: 'rangedAttack', value: 4 }
     },
     {
       id: "passive_hero_power_cheap",
       name: "Poder Divino",
-      icon: "✨",
+      icon: 'star',
       description: "Seus poderes custam -1 (mín. 0)",
       effect: { stat: 'heroPowerCost', value: -1 }
     },
@@ -433,70 +433,70 @@ export const HERO_PASSIVE_OPTIONS = {
     {
       id: "passive_hp_boost_p2",
       name: "Vigor das Trevas",
-      icon: "💀",
+      icon: 'heart',
       description: "Suas unidades têm +3 de vida",
       effect: { stat: 'defense', value: 3 }
     },
     {
       id: "passive_atk_boost_p2",
       name: "Fúria Sombria",
-      icon: "⚔️",
+      icon: 'swords',
       description: "Suas unidades têm +3 de ataque",
       effect: { stat: 'attack', value: 3 }
     },
     {
       id: "passive_mana_regen_p2",
       name: "Magia Negra",
-      icon: "🌑",
+      icon: 'mana',
       description: "Comece com +1 de mana máxima",
       effect: { stat: 'maxMana', value: 1 }
     },
     {
       id: "passive_card_draw_p2",
       name: "Conhecimento Profano",
-      icon: "📖",
+      icon: 'book',
       description: "Compre 3 carta extra no início",
       effect: { stat: 'startingHand', value: 3 }
     },
     {
       id: "passive_armor_start_p2",
       name: "Escudo das Sombras",
-      icon: "🛡️",
+      icon: 'shield',
       description: "Comece com 15 de armadura",
       effect: { stat: 'startingArmor', value: 15 }
     },
     {
       id: "passive_hp_hero_p2",
       name: "Resistência Morta-Viva",
-      icon: "💀",
+      icon: 'candle',
       description: "Comece com +15 de vida",
       effect: { stat: 'startingHP', value: 15 }
     },
     {
       id: "passive_cheaper_minions_p2",
       name: "Pacto Sombrio",
-      icon: "💰",
+      icon: 'coins',
       description: "Suas unidades custam -1 (mín. 1)",
       effect: { stat: 'manaCost', value: -1 }
     },
     {
       id: "passive_charge_melee_p2",
       name: "Ímpeto Profano",
-      icon: "⚡",
+      icon: 'lance',
       description: "Suas unidades melee têm Charge",
       effect: { stat: 'meleeCharge', value: true }
     },
     {
       id: "passive_ranged_damage_p2",
       name: "Maldição Letal",
-      icon: "🎯",
+      icon: 'bow',
       description: "Suas unidades ranged têm +4 ataque",
       effect: { stat: 'rangedAttack', value: 4 }
     },
     {
       id: "passive_hero_power_cheap_p2",
       name: "Poder das Trevas",
-      icon: "☠️",
+      icon: 'star',
       description: "Seus poderes custam -1 (mín. 0)",
       effect: { stat: 'heroPowerCost', value: -1 }
     },

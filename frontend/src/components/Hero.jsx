@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion } from 'framer-motion'
+import Icon from './icons'
 
 export default function Hero({
   name = 'Hero',
@@ -14,7 +14,7 @@ export default function Hero({
 }) {
 
   return (
-    <motion.div
+    <div
       data-hero={heroKey}
       className={`hero ${isTargetable ? 'targetable' : ''}`}
       onClick={onClick}
@@ -26,22 +26,19 @@ export default function Hero({
 
         <div className="hero-stats">
           <div className="stat-hp">
-            ❤️ <strong>{hp}</strong>
+            <Icon name="heart" /> <strong>{hp}</strong>
           </div>
           {armor > 0 && (
             <div className="stat-armor">
-              🛡️ <strong>{armor}</strong>
+              <Icon name="shield" /> <strong>{armor}</strong>
             </div>
           )}
         </div>
 
         <div className="hero-resources" aria-hidden>
-          <div className="hero-mana-container">
-            <div className="hero-crystal" />
-            <div className="hero-mana-counter">{mana}</div>
-          </div>
+          <div className="hero-mana">{mana}</div>
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 }

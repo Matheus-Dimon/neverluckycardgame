@@ -3,9 +3,8 @@ import { motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import AmbientFX from '../components/AmbientFX'
-import '../styles/styles.css'
-import '../styles/board-fx.css'
-import '../styles/ui-fx.css'
+import Icon from '../components/icons'
+import '../styles/board.css'
 
 const container = {
   hidden: {},
@@ -25,11 +24,11 @@ const fromRight = {
 }
 
 const MODES = [
-  { action: 'GO_TO_STORY', icon: '📖', label: 'story.title', className: 'story-button' },
-  { action: 'GO_TO_CHALLENGE', icon: '🔥', label: 'challenge.title', className: 'challenge-button' },
-  { action: 'GO_TO_RANKED', icon: '🏅', label: 'ranked.title', className: 'ranked-button' },
-  { action: 'GO_TO_FRIENDS', icon: '✦', label: 'menu.friends', className: 'friends-button' },
-  { action: 'GO_TO_PRESETS', icon: '💾', label: 'menu.decks', className: 'friends-button wide' },
+  { action: 'GO_TO_STORY', icon: 'book', label: 'story.title' },
+  { action: 'GO_TO_CHALLENGE', icon: 'skull', label: 'challenge.title' },
+  { action: 'GO_TO_RANKED', icon: 'medal', label: 'ranked.title' },
+  { action: 'GO_TO_FRIENDS', icon: 'chain', label: 'menu.friends' },
+  { action: 'GO_TO_PRESETS', icon: 'chest', label: 'menu.decks', className: 'wide' },
 ]
 
 const StartMenu = ({ username, onLogout }) => {
@@ -37,12 +36,12 @@ const StartMenu = ({ username, onLogout }) => {
   const { t } = useLanguage()
 
   return (
-    <div className="start-menu-container nl-menu">
+    <div className="start-menu-container">
       <AmbientFX />
 
       <div className="account-bar">
-        {username && <span>👤 {username}</span>}
-        <button type="button" className="leave-button" onClick={onLogout}>{t('menu.logout')}</button>
+        {username && <span><Icon name="helm" /> {username}</span>}
+        <button type="button" className="btn btn-small" data-sfx="back" onClick={onLogout}>{t('menu.logout')}</button>
       </div>
 
       <motion.div className="start-menu" variants={container} initial="hidden" animate="visible">
@@ -56,37 +55,32 @@ const StartMenu = ({ username, onLogout }) => {
 
         <motion.div className="start-menu-factions" variants={rise}>
           <motion.div className="faction-crest crest-luz" variants={fromLeft}>
-            <span className="faction-crest-icon">☀</span>
-            <span className="faction-crest-name">Luz</span>
+            <Icon name="sun" /> Luz
           </motion.div>
           <span className="faction-vs">VS</span>
           <motion.div className="faction-crest crest-trevas" variants={fromRight}>
-            <span className="faction-crest-icon">☽</span>
-            <span className="faction-crest-name">Trevas</span>
+            Trevas <Icon name="moon" />
           </motion.div>
         </motion.div>
 
         <motion.button
-          className="start-menu-button btn-play"
+          className="btn btn-grand"
           variants={rise}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.97 }}
           onClick={() => dispatch({ type: 'GO_TO_PASSIVE_SKILLS' })}
         >
-          ⚔ &nbsp; Iniciar Duelo
+          <Icon name="swords" /> Iniciar Duelo
         </motion.button>
 
         <motion.div className="start-menu-modes" variants={rise}>
-          {MODES.map(({ action, icon, label, className }) => (
-            <motion.button
+          {MODES.map(({ action, icon, label, className = '' }) => (
+            <button
+              type="button"
               key={action}
-              className={`start-menu-button ${className}`}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
+              className={`btn ${className}`}
               onClick={() => dispatch({ type: action })}
             >
-              <span aria-hidden="true">{icon}</span> {t(label)}
-            </motion.button>
+              <Icon name={icon} /> {t(label)}
+            </button>
           ))}
         </motion.div>
       </motion.div>

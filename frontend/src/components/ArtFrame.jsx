@@ -7,7 +7,7 @@ import '../styles/art-frame.css'
 export default function ArtFrame({ className = '', image, alt = '', title, children }) {
   return (
     <motion.figure
-      className={`art-frame ${className}`}
+      className={`art-frame panel ${className}`}
       initial={{ opacity: 0, scale: 1.7, rotate: -5 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 17 }}

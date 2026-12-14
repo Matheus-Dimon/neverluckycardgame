@@ -7,7 +7,7 @@ import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
-import { MusicProvider, MusicToggle } from '../components/BackgroundMusic'
+import { MusicProvider, SoundToggle } from '../components/BackgroundMusic'
 import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import ChallengePage from './ChallengePage'
@@ -121,7 +121,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
         </motion.div>
       </AnimatePresence>
       {/* The board has its own, among its other buttons */}
-      {key !== 'BOARD' && <MusicToggle className="music-corner" />}
+      {key !== 'BOARD' && <SoundToggle className="corner-sound" />}
     </MusicProvider>
   )
 }

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import Icon from './icons'
+
+const CLASS_ICON = { 'Clérigo': 'chalice', Arqueiro: 'bow' }
 
 export default function GameLog({ log = [], maxEntries = 20, onClose }) {
   const { t } = useLanguage()
@@ -13,209 +16,62 @@ export default function GameLog({ log = [], maxEntries = 20, onClose }) {
     scrollToBottom()
   }, [log])
 
-  // Format log entries with icons and colors
-  const formatLogEntry = (entry, index) => {
-    if (typeof entry === 'string') {
-      // Legacy string entries
-      return {
-        text: entry,
-        icon: '📝',
-        color: '#e2e8f0',
-        timestamp: new Date().toLocaleTimeString()
-      }
-    }
-
-    // Enhanced log entry format
+  const describe = (entry) => {
     const { type, player, card, damage, mana, turn, target, effect } = entry
-
-    let icon = '📝'
-    let color = '#e2e8f0'
-    let text = entry.text || ''
+    const mine = player === 'player1'
 
     switch (type) {
       case 'card_played':
-        icon = card?.type?.name === 'Clérigo' ? '💉' :
-               card?.type?.name === 'Arqueiro' ? '🏹' : '⚔️'
-        color = player === 'player1' ? '#60a5fa' : '#f87171'
-        text = `${player === 'player1' ? 'You' : 'Opponent'} played ${card?.name || 'a card'} (${card?.mana || 0} mana)`
-        break
-
+        return [CLASS_ICON[card?.type?.name] || 'sword', `${mine ? 'You' : 'Opponent'} played ${card?.name || 'a card'} (${card?.mana || 0} mana)`]
       case 'attack':
-        icon = '⚔️'
-        color = '#ff6b6b'
-        text = `${card?.name || 'Unit'} attacked ${target?.name || 'target'} for ${damage} damage`
-        break
-
+        return ['swords', `${card?.name || 'Unit'} attacked ${target?.name || 'target'} for ${damage} damage`]
       case 'heal':
-        icon = '💚'
-        color = '#4ade80'
-        text = `${card?.name || 'Unit'} healed ${target?.name || 'target'} for ${damage} HP`
-        break
-
+        return ['cross', `${card?.name || 'Unit'} healed ${target?.name || 'target'} for ${damage} HP`]
       case 'hero_power':
-        icon = '✨'
-        color = '#fbbf24'
-        text = `${player === 'player1' ? 'You' : 'Opponent'} used hero power: ${effect || 'special ability'}`
-        break
-
+        return ['flame', `${mine ? 'You' : 'Opponent'} used hero power: ${effect || 'special ability'}`]
       case 'turn_start':
-        icon = '🔄'
-        color = '#94a3b8'
-        text = `Turn ${turn} - ${player === 'player1' ? 'Your' : 'Opponent\'s'} turn`
-        break
-
+        return ['hourglass', `Turn ${turn} - ${mine ? 'Your' : "Opponent's"} turn`]
       case 'mana_gain':
-        icon = '💎'
-        color = '#a855f7'
-        text = `Gained ${mana} mana (total: ${mana})`
-        break
-
+        return ['mana', `Gained ${mana} mana (total: ${mana})`]
       case 'card_draw':
-        icon = '🃏'
-        color = '#60a5fa'
-        text = `Drew a card`
-        break
-
+        return ['cards', 'Drew a card']
       case 'death':
-        icon = '💀'
-        color = '#dc2626'
-        text = `${card?.name || 'Unit'} died`
-        break
-
+        return ['skull', `${card?.name || 'Unit'} died`]
       case 'battlecry':
-        icon = '🎯'
-        color = '#f59e0b'
-        text = `${card?.name || 'Card'} battlecry: ${effect || 'special effect'}`
-        break
-
+        return ['horn', `${card?.name || 'Card'} battlecry: ${effect || 'special effect'}`]
       default:
-        text = entry.text || 'Unknown action'
-    }
-
-    return {
-      text,
-      icon,
-      color,
-      timestamp: entry.timestamp || new Date().toLocaleTimeString()
+        return ['quill', entry.text || 'Unknown action']
     }
   }
 
   const recentLog = log.slice(-maxEntries)
 
   return (
-    <div className="game-log-panel" style={{
-      position: 'fixed',
-      right: '20px',
-      top: '50%',
-      transform: 'translateY(-50%)',
-      width: '300px',
-      maxHeight: 'min(400px, 100dvh - 20px)',
-      display: 'flex',
-      flexDirection: 'column',
-      background: 'linear-gradient(135deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98))',
-      borderRadius: '12px',
-      border: '2px solid rgba(139,92,46,0.4)',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
-      fontFamily: "'MedievalSharp', cursive",
-      zIndex: 1500,
-      overflow: 'hidden'
-    }}>
-      {/* Header */}
-      <div style={{
-        padding: '12px 16px',
-        borderBottom: '2px solid rgba(245,192,107,0.3)',
-        background: 'linear-gradient(90deg, rgba(245,192,107,0.1), transparent)'
-      }}>
-        <h4 style={{
-          margin: 0,
-          color: '#f5c06b',
-          fontSize: '16px',
-          fontWeight: 'bold',
-          textAlign: 'center',
-          textShadow: '0 2px 4px rgba(0,0,0,0.8)'
-        }}>
-          📜 {t('gamelog.title')}
-        </h4>
-        <button type="button" className="panel-close" onClick={onClose} aria-label={t('gameUI.close')}>✕</button>
-      </div>
+    <div className="game-log-panel side-panel panel">
+      <h3>{t('gamelog.title')}</h3>
+      <button type="button" className="btn btn-tool panel-close" data-sfx="back" onClick={onClose} aria-label={t('gameUI.close')}>
+        <Icon name="close" />
+      </button>
 
-      {/* Log Entries */}
-      <div style={{
-        flex: '1 1 auto',
-        minHeight: 0,
-        overflowY: 'auto',
-        padding: '8px'
-      }}>
-        {recentLog.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            color: '#94a3b8',
-            fontSize: '14px',
-            padding: '20px',
-            fontStyle: 'italic'
-          }}>
-            {t('gamelog.empty') || 'No actions yet...'}
-          </div>
-        ) : (
-          recentLog.map((entry, index) => {
-            const formatted = formatLogEntry(entry, index)
-            return (
-              <div
-                key={index}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '6px 10px',
-                  marginBottom: '4px',
-                  background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent',
-                  borderRadius: '6px',
-                  border: '1px solid rgba(255,255,255,0.05)',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <span style={{ fontSize: '16px' }}>{formatted.icon}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{
-                    color: formatted.color,
-                    fontSize: '13px',
-                    lineHeight: '1.4',
-                    wordWrap: 'break-word'
-                  }}>
-                    {formatted.text}
-                  </div>
-                  <div style={{
-                    color: '#64748b',
-                    fontSize: '11px',
-                    marginTop: '2px'
-                  }}>
-                    {formatted.timestamp}
-                  </div>
-                </div>
-              </div>
-            )
-          })
-        )}
+      <div className="game-log-entries">
+        {recentLog.length === 0 && <p className="empty">{t('gamelog.empty') || 'No actions yet...'}</p>}
+        {recentLog.map((entry, index) => {
+          const [icon, text] = typeof entry === 'string' ? ['quill', entry] : describe(entry)
+          return (
+            <div key={index} className={`record log-entry ${{ player1: 'mine', player2: 'theirs' }[entry.player] || ''}`}>
+              <Icon name={icon} />
+              <div>{text}{entry.timestamp && <time>{entry.timestamp}</time>}</div>
+            </div>
+          )
+        })}
         <div ref={logEndRef} />
       </div>
 
-      {/* Footer with entry count */}
       {recentLog.length > 0 && (
-        <div style={{
-          padding: '6px 16px',
-          borderTop: '1px solid rgba(255,255,255,0.1)',
-          background: 'rgba(0,0,0,0.2)',
-          textAlign: 'center'
-        }}>
-          <span style={{
-            color: '#94a3b8',
-            fontSize: '11px',
-            fontWeight: 'bold'
-          }}>
-            {recentLog.length} {t('gamelog.entries') || 'entries'}
-            {log.length > maxEntries && ` (${log.length - maxEntries} hidden)`}
-          </span>
-        </div>
+        <footer>
+          {recentLog.length} {t('gamelog.entries') || 'entries'}
+          {log.length > maxEntries && ` (${log.length - maxEntries} hidden)`}
+        </footer>
       )}
     </div>
   )

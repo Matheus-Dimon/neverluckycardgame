@@ -1,5 +1,6 @@
 import React, { useContext, useState } from 'react'
 import { GameContext } from '../context/GameContext'
+import Icon from './icons'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import '../styles/presets.css'
 
@@ -27,7 +28,7 @@ export default function SavePresetPanel() {
         deckCards: state.selectedDeckCards,
         heroPowers: state.selectedHeroPowers,
       })
-      setMessage(`✅ "${presetName}" salvo no espaço ${slot}.`)
+      setMessage(`"${presetName}" salvo no espaço ${slot}.`)
     } catch (error) {
       console.error('Failed to save preset:', error)
       setMessage('Não foi possível salvar. Tente novamente.')
@@ -37,8 +38,8 @@ export default function SavePresetPanel() {
   }
 
   return (
-    <div className="save-preset">
-      <h3>💾 Salvar esta configuração (opcional)</h3>
+    <div className="save-preset panel-flat">
+      <h3><Icon name="chest" /> Salvar esta configuração (opcional)</h3>
       <p>Passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.</p>
 
       {failed ? (
@@ -58,7 +59,7 @@ export default function SavePresetPanel() {
           {PRESET_SLOTS.map(slot => {
             const current = presets.find(p => p.slot === slot)
             return (
-              <button key={slot} className="btn" disabled={!complete || busy} onClick={() => handleSave(slot, current)}>
+              <button key={slot} className="btn btn-small" disabled={!complete || busy} onClick={() => handleSave(slot, current)}>
                 {current ? `Substituir "${current.name}"` : `Espaço ${slot} (vazio)`}
               </button>
             )

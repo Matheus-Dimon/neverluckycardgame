@@ -4,8 +4,10 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { combatFX } from '../components/CombatFX'
 import Die from '../components/Die'
+import Icon from '../components/icons'
 import { NeverLucky } from '../components/ArtFrame'
 import { opponentName } from '../utils/helpers'
+import { sfx } from '../utils/sfx'
 import '../styles/turn.css'
 
 const ROLL_MS = 2600
@@ -25,7 +27,8 @@ export default function TurnResult() {
   const next = () => rolling ? setRolling(false) : dispatch({ type: 'START_FIRST_TURN' })
 
   useEffect(() => {
-    if (!rolling) combatFX.screenFlash(lost ? 0x5a0d12 : 0x2fd27a, 0.45, 0.9)
+    sfx.play(rolling ? 'dice' : lost ? 'diceLost' : dice ? 'diceWon' : 'dicePlain')
+    if (!rolling) combatFX.screenFlash(lost ? 0x5a0d12 : 0xb78f3d, 0.4, 0.9)
     const timer = setTimeout(next, rolling ? ROLL_MS : RESULT_MS)
     return () => clearTimeout(timer)
   }, [rolling])
@@ -49,7 +52,7 @@ export default function TurnResult() {
     <div className="turn-page turn-result" onClick={next}>
       {lost && <NeverLucky />}
       <motion.h1
-        className={lost ? 'turn-order' : 'turn-order turn-order-aura'}
+        className={lost ? 'turn-order' : 'turn-order turn-order-won'}
         initial={{ opacity: 0, scale: 0.6 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 160, damping: 14, delay: lost ? 0.35 : 0.1 }}
@@ -58,7 +61,7 @@ export default function TurnResult() {
       </motion.h1>
       <p className="turn-detail">
         {dice
-          ? `🎲 ${t('turn.diceResult', { mine: dice.mine, theirs: dice.theirs, name })}`
+          ? <><Icon name="dice" /> {t('turn.diceResult', { mine: dice.mine, theirs: dice.theirs, name })}</>
           : t('turn.noDice', { name })}
       </p>
     </div>

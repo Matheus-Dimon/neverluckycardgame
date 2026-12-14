@@ -2,85 +2,56 @@
    DESAFIO — o próximo rival, entre as partidas (usa também presets.css)
    ============================================================ */
 
-.challenge-page { max-width: 940px; }
+.challenge-page { max-width: 960px; }
 .challenge-page .setup-footer { margin-top: auto; }
 
-.rival {
-  display: grid;
-  grid-template-columns: minmax(240px, 2fr) 3fr;
-  gap: 24px;
-  padding: 24px;
-  border: 2px solid rgba(220, 80, 30, 0.5);
-  border-radius: 18px;
-  background: linear-gradient(150deg, rgba(60, 18, 14, 0.75), rgba(15, 23, 42, 0.96) 60%);
-  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.65), inset 0 0 60px rgba(220, 60, 20, 0.12);
-  color: #e2e8f0;
-}
-
+.rival { display: grid; grid-template-columns: minmax(240px, 2fr) 3fr; gap: 24px; padding: 22px; }
 .rival-portrait { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.rival-level {
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(220, 80, 30, 0.35);
-  color: #fdba74;
-  font-weight: 800;
-}
-.rival-portrait .portrait {
-  width: 192px;
-  margin: 12px 0 10px;
-  border: 4px solid #2b2422;
-  outline: 2px solid #6b4a24;
-  background: radial-gradient(circle at 50% 35%, #3a2420, #0b090d 75%);
-}
-.rival h3 { margin: 0 0 14px; color: #fbbf24; font-size: 26px; }
+.rival-level { color: var(--blood-light); font: 700 14px var(--carved-font); letter-spacing: 0.12em; text-transform: uppercase; }
+.rival-portrait .portrait { width: 192px; margin: 12px 0 10px; border: 4px solid #1a1613; outline: 2px solid var(--gold-dark); background: radial-gradient(circle at 50% 35%, #3a2420, #0b090d 75%); }
+.rival h3 { margin: 0 0 12px; font-size: 23px; letter-spacing: 0.05em; }
 .rival dl { width: 100%; margin: 0; }
-.rival dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.rival dt { color: #94a3b8; }
-.rival dd { margin: 0; font-weight: 800; white-space: nowrap; }
-.rival dd small { color: #94a3b8; font-weight: 600; }
-.rival dd span { filter: grayscale(1); opacity: 0.3; }
+.rival dl > div { padding: 6px 4px; }
+.rival dt { color: var(--parchment-dim); }
+.rival dd { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 600; white-space: nowrap; }
+.rival dd small { color: var(--parchment-dim); font-weight: 400; }
+.rival dd .icon { color: var(--gold); }
+.rival dd .off { opacity: 0.25; }
 
-.rival-abilities h4 { margin: 0 0 6px; color: #f5c06b; }
-.rival-abilities ul { margin: 0 0 16px; padding: 0; list-style: none; }
-.rival-abilities li { display: flex; gap: 12px; padding: 7px 0; font-size: 14px; line-height: 1.4; }
-.rival-abilities li > span { font-size: 24px; line-height: 1.3; }
-.rival-abilities strong { color: #fde68a; }
-.rival-abilities em { color: #93c5fd; font-style: normal; font-size: 12px; }
+.rival-abilities h4 { margin: 0 0 4px; font-size: 14px; letter-spacing: 0.08em; }
+.rival-abilities ul { margin: 0 0 14px; padding: 0; list-style: none; }
+.rival-abilities li { display: flex; gap: 12px; padding: 7px 0; font-size: 15px; line-height: 1.4; }
+.rival-abilities li > span { color: var(--gold); font-size: 24px; line-height: 1.3; }
+.rival-abilities strong { color: var(--gold-light); }
+.rival-abilities em { color: #f0a45c; font-style: normal; white-space: nowrap; }
 
 /* Os chefes têm até 7 passivas: na tela larga, em duas colunas */
 @media (min-width: 900px) {
   .rival-passives { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
 }
 
-.challenge-best { margin: 18px 0 0; text-align: center; color: #94a3b8; }
+.challenge-best { margin: 18px 0 0; color: var(--parchment-dim); font-size: 16px; text-align: center; }
 
 @media (max-width: 640px) {
-  .rival { grid-template-columns: 1fr; gap: 18px; padding: 16px; }
+  .rival { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
   .rival-portrait .portrait { width: 144px; margin: 8px 0 6px; }
-  .rival h3 { font-size: 22px; margin-bottom: 8px; }
+  .rival h3 { margin-bottom: 8px; font-size: 20px; }
   .challenge-page .setup-header { margin-bottom: 14px; }
-  .challenge-page .setup-header h2 { font-size: 30px; margin-bottom: 6px; }
-  /* Os três botões numa linha só, ao lado do de música */
-  .challenge-page .setup-footer { gap: 6px; padding-inline: 8px 54px; }
-  .challenge-page .setup-footer .btn { padding: 12px 10px; font-size: 12px; letter-spacing: 0.4px; white-space: nowrap; }
+  /* Os três botões numa linha só, ao lado do de som */
+  .challenge-page .setup-footer { flex-wrap: nowrap; gap: 6px; padding-inline: 8px 54px; }
+  .challenge-page .setup-footer .btn { --px: 11px; --py: 12px; font-size: 12px; letter-spacing: 0.02em; white-space: nowrap; }
   .challenge-page .back-label { display: none; }
 }
 @media (max-height: 560px) {
   .challenge-page { padding-top: 10px; }
   .challenge-best { margin-top: 12px; }
   .challenge-page .setup-header { margin-bottom: 8px; }
-  .challenge-page .setup-header h2 { font-size: 24px; margin: 0; }
-  .challenge-page .setup-subtitle { margin: 0; font-size: 13px; }
-  .rival { padding: 12px; gap: 14px; }
+  .challenge-page .setup-header h2 { margin: 0; font-size: 24px; }
+  .challenge-page .setup-subtitle { margin: 0; font-size: 14px; }
+  .rival { gap: 14px; padding: 10px; }
   .rival-portrait .portrait { width: 96px; margin: 4px 0; }
-  .rival h3 { font-size: 19px; margin-bottom: 4px; }
+  .rival h3 { margin-bottom: 4px; font-size: 18px; }
   .rival dl > div { padding: 2px 4px; }
   .rival-abilities ul { margin-bottom: 8px; }
-  .rival-abilities li { padding: 3px 0; font-size: 13px; }
+  .rival-abilities li { padding: 3px 0; font-size: 14px; }
 }

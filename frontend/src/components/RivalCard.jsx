@@ -1,6 +1,7 @@
 import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { MAX_SKILL } from '../utils/challenge'
+import Icon from './icons'
 import { AbilityIcon, Portrait } from './PixelArt'
 import '../styles/challenge.css'
 
@@ -9,22 +10,22 @@ export default function RivalCard({ rival, badge }) {
   const { t } = useLanguage()
 
   return (
-    <section className="rival" aria-label={rival.name}>
+    <section className="rival panel" aria-label={rival.name}>
       <div className="rival-portrait">
         <span className="rival-level">{badge}</span>
         <Portrait who={rival.portrait} mood="smug" />
         <h3>{rival.name}</h3>
         <dl>
-          <div><dt>{t('challenge.life')}</dt><dd>❤️ {rival.hp}</dd></div>
-          <div><dt>{t('challenge.mana')}</dt><dd>💎 {rival.mana}</dd></div>
-          <div>
+          <div className="record"><dt>{t('challenge.life')}</dt><dd><Icon name="heart" /> {rival.hp}</dd></div>
+          <div className="record"><dt>{t('challenge.mana')}</dt><dd><Icon name="mana" /> {rival.mana}</dd></div>
+          <div className="record">
             <dt>{t('challenge.growth')}</dt>
-            <dd>💎 +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
+            <dd><Icon name="mana" /> +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
           </div>
-          <div>
+          <div className="record">
             <dt>{t('challenge.skill')}</dt>
             <dd aria-label={`${rival.skill + 1}/${MAX_SKILL + 1}`}>
-              {'🧠'.repeat(rival.skill + 1)}<span>{'🧠'.repeat(MAX_SKILL - rival.skill)}</span>
+              {Array.from({ length: MAX_SKILL + 1 }, (_, i) => <Icon key={i} name="skull" className={i > rival.skill ? 'off' : ''} />)}
             </dd>
           </div>
         </dl>
@@ -36,7 +37,7 @@ export default function RivalCard({ rival, badge }) {
           {rival.powers.map(power => (
             <li key={power.id}>
               <span><AbilityIcon of={power} /></span>
-              <div><strong>{power.name}</strong> <em>{power.cost} 💎</em><br />{power.description}</div>
+              <div><strong>{power.name}</strong> <em>{power.cost} <Icon name="mana" /></em><br />{power.description}</div>
             </li>
           ))}
         </ul>

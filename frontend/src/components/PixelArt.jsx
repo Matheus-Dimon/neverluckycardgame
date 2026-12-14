@@ -1,5 +1,6 @@
 import React from 'react'
 import { moods, icons } from '../images/pixel/pixel.json'
+import Icon from './icons'
 import '../styles/pixel-art.css'
 
 /* The pixel art of the game. The images are drawn by code: see scripts/pixel-art. */
@@ -44,5 +45,5 @@ export function PixelIcon({ art, className = '' }) {
   return <Sprite image={url('icones')} count={icons.length} index={icons.indexOf(art)} width={32} height={32} className={`pixel-icon ${className}`} />
 }
 
-/** The icon of a power or passive: the rivals' are drawn, the others are still characters. */
-export const AbilityIcon = ({ of: { art, icon } }) => art ? <PixelIcon art={art} /> : icon || '✨'
+/** The icon of a power or passive: the rivals' are drawn, the others are engraved. */
+export const AbilityIcon = ({ of: { art, icon } }) => art ? <PixelIcon art={art} /> : <Icon name={icon} />

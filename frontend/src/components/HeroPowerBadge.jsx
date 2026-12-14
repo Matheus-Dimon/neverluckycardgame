@@ -2,6 +2,7 @@ import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import HeroPowerTooltip from './HeroPowerTooltip'
+import Icon from './icons'
 import { AbilityIcon } from './PixelArt'
 
 function HeroPower({ power, used, disabled, onClick }) {
@@ -10,18 +11,17 @@ function HeroPower({ power, used, disabled, onClick }) {
 
   return (
     <div
-      className={`hero-power ${disabled ? 'disabled' : ''} ${used ? 'used' : ''}`}
+      className={`hero-power ${disabled || !onClick ? 'disabled' : ''} ${used ? 'used' : ''}`}
       onClick={() => { if (!disabled) onClick?.(power.id) }}
-      style={{ cursor: disabled || !onClick ? 'not-allowed' : 'pointer' }}
       {...infoHandlers}
     >
       {info && <HeroPowerTooltip power={power} anchor={info} />}
       <div className="hero-power-icon">
-        <span className="power-emoji"><AbilityIcon of={power} /></span>
+        <AbilityIcon of={power} />
       </div>
       <div className="hero-power-info">
         <div className="hero-power-name">{power.name}</div>
-        <div className="hero-power-cost">{used ? t('gameUI.powerUsed') : `${power.cost} 💎`}</div>
+        <div className="hero-power-cost">{used ? t('gameUI.powerUsed') : <>{power.cost}<Icon name="mana" /></>}</div>
       </div>
     </div>
   )

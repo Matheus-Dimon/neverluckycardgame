@@ -2,8 +2,10 @@ import React, { useContext, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
+import Icon from '../components/icons'
 import RivalCard from '../components/RivalCard'
 import { PixelIcon, Portrait, sceneImage } from '../components/PixelArt'
+import { sfx } from '../utils/sfx'
 import { loadStory, localStory } from '../utils/progress'
 import { CHAPTERS, chapterRival } from '../utils/story'
 import { CAST, SCENES } from '../utils/storyScenes'
@@ -18,7 +20,11 @@ function Scene({ chapter, lines, onEnd }) {
   const { title, place } = SCENES[chapter - 1]
   const [who, text, mood] = lines[index]
 
-  const next = () => index + 1 < lines.length ? setIndex(index + 1) : onEnd()
+  const next = () => {
+    sfx.play('page')
+    if (index + 1 < lines.length) setIndex(index + 1)
+    else onEnd()
+  }
 
   useEffect(() => {
     const onKey = (event) => {
@@ -40,7 +46,7 @@ function Scene({ chapter, lines, onEnd }) {
     <div className="scene" style={{ '--tint': place.tint, '--place': `url("${sceneImage(place.art)}")` }} onClick={next}>
       <header className="scene-header">
         <p><strong>{t('story.chapter', { chapter })}: {title}</strong><br />{place.name}</p>
-        <button type="button" className="leave-button" onClick={(event) => { event.stopPropagation(); onEnd() }}>
+        <button type="button" className="btn btn-small" onClick={(event) => { event.stopPropagation(); onEnd() }}>
           {t('story.skip')}
         </button>
       </header>
@@ -68,7 +74,7 @@ function Scene({ chapter, lines, onEnd }) {
         <motion.p key={index} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
           {text}
         </motion.p>
-        <span className="scene-next">{index + 1}/{lines.length} · {t('story.tap')} ▶</span>
+        <span className="scene-next">{index + 1}/{lines.length} · {t('story.tap')} <Icon name="next" /></span>
       </div>
     </div>
   )
@@ -135,11 +141,11 @@ export default function StoryPage() {
           badge={t('story.chapter', { chapter: level })}
         />
         <div className="setup-footer">
-          <button className="btn" aria-label={t('story.chapters')} onClick={() => setScene(null)}>
-            ← <span className="back-label">{t('story.chapters')}</span>
+          <button className="btn" data-sfx="back" aria-label={t('story.chapters')} onClick={() => setScene(null)}>
+            <Icon name="back" /><span className="back-label">{t('story.chapters')}</span>
           </button>
           {hasLoadout && <button className="btn" onClick={() => start(true)}>{t('challenge.changeDeck')}</button>}
-          <button className="btn btn-primary" onClick={() => start(false)}>⚔ {t('challenge.face')}</button>
+          <button className="btn btn-primary" onClick={() => start(false)}><Icon name="swords" /> {t('challenge.face')}</button>
         </div>
       </div>
     )
@@ -148,7 +154,7 @@ export default function StoryPage() {
   return (
     <div className="presets-page story-page">
       <div className="setup-header">
-        <h2>{t('story.title')}</h2>
+        <h2><Icon name="book" />{t('story.title')}</h2>
         <p className="setup-subtitle">{t('story.subtitle')}</p>
       </div>
 
@@ -163,6 +169,7 @@ export default function StoryPage() {
                 type="button"
                 className={`chapter ${status}`}
                 style={{ '--tint': place.tint, '--place': `url("${sceneImage(place.art)}")` }}
+                data-sfx="page"
                 disabled={locked}
                 onClick={() => setScene({ level: chapter, part: 'intro' })}
               >
@@ -172,7 +179,7 @@ export default function StoryPage() {
                   <strong>{locked ? '???' : title}</strong>
                   <span>{locked ? t('story.locked') : summary}</span>
                 </span>
-                <span className="chapter-status">{{ done: '✅', current: '▶', locked: '🔒' }[status]}</span>
+                <span className="chapter-status"><Icon name={{ done: 'check', current: 'next', locked: 'lock' }[status]} /></span>
               </button>
             </li>
           )
@@ -180,7 +187,7 @@ export default function StoryPage() {
       </ol>
 
       <div className="presets-back">
-        <button className="btn" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>← {t('turn.back')}</button>
+        <button className="btn" data-sfx="back" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}><Icon name="back" /> {t('turn.back')}</button>
       </div>
     </div>
   )

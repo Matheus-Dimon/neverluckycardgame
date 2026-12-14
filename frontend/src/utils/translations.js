@@ -7,15 +7,15 @@ const translations = {
     registerButton: "Cadastrar",
     features: {
       decks: {
-        title: "🃏 Decks Personalizados",
+        title: "Decks Personalizados",
         description: "Monte seu deck com cartas únicas de guerreiros, arqueiros e clérigos."
       },
       heroPowers: {
-        title: "⚔️ Poderes de Herói",
+        title: "Poderes de Herói",
         description: "Escolha poderes especiais que definem seu estilo de jogo."
       },
       battles: {
-        title: "🎯 Batalhas Estratégicas",
+        title: "Batalhas Estratégicas",
         description: "Posicione suas unidades em linhas melee e ranged para controlar o campo de batalha."
       }
     },
@@ -187,10 +187,11 @@ const translations = {
       surrender: "Desistir",
       confirmSurrender: "Desistir da partida? Ela conta como derrota.",
       close: "Fechar",
-      musicOn: "Ligar música",
-      musicOff: "Desligar música",
+      sound: "Som",
+      music: "Música",
+      effects: "Efeitos",
       needsTarget: "Escolha um alvo",
-      powerUsed: "Usado ✓"
+      powerUsed: "Usado"
     },
 
     // Who plays first
@@ -315,8 +316,8 @@ const translations = {
       sending: "Enviando...",
       refused: "Essa jogada não é permitida agora.",
       offline: "Sem conexão com o servidor. Tente de novo.",
-      taunt: "Ataque primeiro a unidade com Taunt 🛡️",
-      immune: "Essa unidade está imune nesta rodada ✨",
+      taunt: "Ataque primeiro a unidade com Taunt",
+      immune: "Essa unidade está imune nesta rodada",
       meleeFirst: "Ataque primeiro as unidades corpo a corpo",
       laneFull: "Essa fileira já está cheia"
     },
@@ -336,36 +337,36 @@ const translations = {
 
     // Instructions Panel
     instructions: {
-      title: "📖 Como Jogar",
+      title: "Como Jogar",
       sections: {
         interface: {
-          title: "👆 Cartas e poderes",
+          title: "Cartas e poderes",
           details: "No celular, segure uma carta ou um poder para ver o que faz. No computador, passe o mouse."
         },
         combat: {
-          title: "⚔️ Combate",
+          title: "Combate",
           melee: "Melee: Ataca corpo a corpo. Recebe dano ao atacar melee.",
           ranged: "Ranged: Ataca à distância. Não recebe dano ao atacar.",
           meleeVsRanged: "Melee pode atacar ranged se não houver melee inimigo."
         },
         cardEffects: {
-          title: "✨ Efeitos das Cartas",
-          charge: "⚡ Charge: Ataca imediatamente",
-          taunt: "🛡️ Taunt: Deve ser atacado primeiro",
-          immuneFirstTurn: "✨ Imune 1ª Rodada: Não recebe dano no turno jogado",
-          lifesteal: "💉 Lifesteal: Cura o herói ao atacar",
-          battlecry: "💥 Battlecry: Efeito ao ser jogada",
-          deathrattle: "🎲 Deathrattle: Efeito ao morrer"
+          title: "Efeitos das Cartas",
+          charge: "Charge: Ataca imediatamente",
+          taunt: "Taunt: Deve ser atacado primeiro",
+          immuneFirstTurn: "Imune 1ª Rodada: Não recebe dano no turno jogado",
+          lifesteal: "Lifesteal: Cura o herói ao atacar",
+          battlecry: "Battlecry: Efeito ao ser jogada",
+          deathrattle: "Deathrattle: Efeito ao morrer"
         },
         resources: {
-          title: "💎 Recursos",
+          title: "Recursos",
           manaGain: "Ganhe +1 mana máxima por turno (máx. 10)",
           cardDraw: "Compre 1 carta no início do turno",
           second: "Quem joga em segundo começa com 1 carta e 1 de mana a mais",
           heroPower: "Use cada poder de herói 1x por turno"
         },
         strategy: {
-          title: "🎯 Estratégia",
+          title: "Estratégia",
           controlBoard: "Controle o campo com unidades melee",
           rangedThreats: "Use ranged para eliminar ameaças",
           clerics: "Clérigos curam além de 30 HP",
@@ -382,15 +383,15 @@ const translations = {
     registerButton: "Register",
     features: {
       decks: {
-        title: "🃏 Custom Decks",
+        title: "Custom Decks",
         description: "Build your deck with unique cards of warriors, archers, and clerics."
       },
       heroPowers: {
-        title: "⚔️ Hero Powers",
+        title: "Hero Powers",
         description: "Choose special powers that define your playstyle."
       },
       battles: {
-        title: "🎯 Strategic Battles",
+        title: "Strategic Battles",
         description: "Position your units in melee and ranged lines to control the battlefield."
       }
     },
@@ -562,10 +563,11 @@ const translations = {
       surrender: "Surrender",
       confirmSurrender: "Surrender the match? It counts as a defeat.",
       close: "Close",
-      musicOn: "Turn music on",
-      musicOff: "Turn music off",
+      sound: "Sound",
+      music: "Music",
+      effects: "Effects",
       needsTarget: "Choose a target",
-      powerUsed: "Used ✓"
+      powerUsed: "Used"
     },
 
     // Who plays first
@@ -690,8 +692,8 @@ const translations = {
       sending: "Sending...",
       refused: "That move is not allowed right now.",
       offline: "No connection to the server. Try again.",
-      taunt: "Attack the unit with Taunt first 🛡️",
-      immune: "That unit is immune this round ✨",
+      taunt: "Attack the unit with Taunt first",
+      immune: "That unit is immune this round",
       meleeFirst: "Attack the melee units first",
       laneFull: "That lane is already full"
     },
@@ -711,36 +713,36 @@ const translations = {
 
     // Instructions Panel
     instructions: {
-      title: "📖 How to Play",
+      title: "How to Play",
       sections: {
         interface: {
-          title: "👆 Cards and powers",
+          title: "Cards and powers",
           details: "On a phone, hold a card or a power to see what it does. On a computer, point at it."
         },
         combat: {
-          title: "⚔️ Combat",
+          title: "Combat",
           melee: "Melee: Attacks in close combat. Takes damage when attacking melee units.",
           ranged: "Ranged: Attacks from distance. Takes no damage when attacking.",
           meleeVsRanged: "Melee can attack ranged if no enemy melee units are present."
         },
         cardEffects: {
-          title: "✨ Card Effects",
-          charge: "⚡ Charge: Attacks immediately when played",
-          taunt: "🛡️ Taunt: Must be attacked first",
-          immuneFirstTurn: "✨ Immune First Turn: Takes no damage the turn it's played",
-          lifesteal: "💉 Lifesteal: Heals your hero when attacking",
-          battlecry: "💥 Battlecry: Effect when played",
-          deathrattle: "🎲 Deathrattle: Effect when dying"
+          title: "Card Effects",
+          charge: "Charge: Attacks immediately when played",
+          taunt: "Taunt: Must be attacked first",
+          immuneFirstTurn: "Immune First Turn: Takes no damage the turn it's played",
+          lifesteal: "Lifesteal: Heals your hero when attacking",
+          battlecry: "Battlecry: Effect when played",
+          deathrattle: "Deathrattle: Effect when dying"
         },
         resources: {
-          title: "💎 Resources",
+          title: "Resources",
           manaGain: "Gain +1 max mana per turn (max 10)",
           cardDraw: "Draw 1 card at the start of your turn",
           second: "Whoever plays second starts with 1 more card and 1 more mana",
           heroPower: "Use each hero power once per turn"
         },
         strategy: {
-          title: "🎯 Strategy",
+          title: "Strategy",
           controlBoard: "Control the board with melee units",
           rangedThreats: "Use ranged units to eliminate threats safely",
           clerics: "Clerics can heal beyond 30 HP",

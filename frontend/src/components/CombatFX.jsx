@@ -36,15 +36,15 @@ const rand = (a, b) => a + Math.random() * (b - a)
 const PROJECTILE = {
   arrow: { color: 0xf3ead0, size: 14, trail: 0xd9c89a },
   stone: { color: 0xcabfa6, size: 16, trail: 0x8d8372 },
-  spark: { color: 0xaecbff, size: 15, trail: 0x6f9bff },
+  spark: { color: 0xf3e0b0, size: 15, trail: 0xb78f3d },
   fireball: { color: 0xff7a2a, size: 26, trail: 0xff4d1a },
-  healglow: { color: 0x8cf0ac, size: 18, trail: 0x37c46a },
+  healglow: { color: 0xfaf0cc, size: 18, trail: 0xd8bd7c },
 }
 
 const IMPACT = {
   strike: { color: 0xfff2c8, ring: 0xffe08a, sparks: 10 },
   fire: { color: 0xffb060, ring: 0xff5a1e, sparks: 16 },
-  heal: { color: 0xa8ffc6, ring: 0x37c46a, sparks: 10 },
+  heal: { color: 0xfaf0cc, ring: 0xd8bd7c, sparks: 10 },
 }
 
 class CombatFXEngine {
@@ -98,7 +98,7 @@ class CombatFXEngine {
       fontFamily: 'Cinzel, serif',
       fontSize: 42,
       fontWeight: '900',
-      fill: isHeal ? 0x9dffbd : 0xff6a52,
+      fill: isHeal ? 0xf8ecc0 : 0xe8573f,
       stroke: { color: 0x120608, width: 6 },
       dropShadow: { color: 0x000000, blur: 6, distance: 2, alpha: 0.8, angle: Math.PI / 2 },
     })
@@ -206,7 +206,7 @@ class CombatFXEngine {
   heal(x, y) {
     if (!this.ready) return
     const ring = new Graphics()
-    ring.circle(0, 0, 18).stroke({ width: 3, color: 0x7cf0a8, alpha: 0.85 })
+    ring.circle(0, 0, 18).stroke({ width: 3, color: 0xe9d49a, alpha: 0.85 })
     ring.x = x
     ring.y = y
     ring.blendMode = 'add'
@@ -216,7 +216,7 @@ class CombatFXEngine {
       .to(ring, { alpha: 0, duration: 0.6 }, 0)
 
     for (let i = 0; i < 14; i++) {
-      const sp = this._sprite(x + rand(-34, 34), y + rand(-10, 24), rand(5, 10), i % 3 ? 0x8cf0ac : 0xe9ffd0, 0.9)
+      const sp = this._sprite(x + rand(-34, 34), y + rand(-10, 24), rand(5, 10), i % 3 ? 0xe9d49a : 0xfffbe8, 0.9)
       this._add(sp)
       gsap.timeline({ onComplete: () => this._kill(sp), delay: rand(0, 0.25) })
         .to(sp, { y: `-=${rand(60, 110)}`, duration: rand(0.7, 1.1), ease: 'power1.out' }, 0)
@@ -257,7 +257,7 @@ class CombatFXEngine {
   /* ── summon / battlecry rune pulse ─────────────────────────── */
   cast(x, y, faction) {
     if (!this.ready) return
-    const color = faction === 'trevas' ? 0xb166e6 : 0xe3c15a
+    const color = faction === 'trevas' ? 0xa8301f : 0xd8ab4c
     for (const [startR, endR, delay] of [[0.2, 2.6, 0], [0.2, 3.4, 0.08]]) {
       const ring = new Graphics()
       ring.circle(0, 0, 16).stroke({ width: 3, color, alpha: 0.85 })
@@ -285,14 +285,14 @@ class CombatFXEngine {
     for (let i = 0; i < 16; i++) {
       const ang = rand(0, Math.PI * 2)
       const dist = rand(18, 66)
-      const sp = this._sprite(x + rand(-8, 8), y + rand(-8, 8), rand(9, 20), i % 3 ? 0x6b6f7a : 0x2a2d36, 0.85, 'normal')
+      const sp = this._sprite(x + rand(-8, 8), y + rand(-8, 8), rand(9, 20), i % 3 ? 0x6f6961 : 0x2b2723, 0.85, 'normal')
       this._add(sp)
       gsap.timeline({ onComplete: () => this._kill(sp) })
         .to(sp, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist + 22, duration: rand(0.6, 1.0), ease: 'power2.out' }, 0)
         .to(sp, { alpha: 0, width: '+=22', height: '+=22', duration: 0.6, ease: 'power1.in' }, 0.2)
     }
     const ring = new Graphics()
-    ring.circle(0, 0, 16).stroke({ width: 3, color: 0x9aa0ad, alpha: 0.7 })
+    ring.circle(0, 0, 16).stroke({ width: 3, color: 0x9c9284, alpha: 0.7 })
     ring.x = x
     ring.y = y
     this._add(ring)

@@ -32,7 +32,7 @@
   text-align: left;
   cursor: pointer;
 }
-.chapter:hover:not(:disabled) { outline-color: #cd9434; }
+.chapter:hover:not(:disabled) { outline-color: #efc85c; filter: brightness(1.2); }
 .chapter.current { outline-color: #cd9434; }
 .chapter:disabled { cursor: not-allowed; filter: grayscale(0.85) brightness(0.65); }
 .chapter .portrait { flex: none; width: 76px; }
@@ -40,7 +40,7 @@
 .chapter-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; text-shadow: 1px 1px 0 #000; }
 .chapter-text small { color: #cd9434; font-weight: 700; }
 .chapter-text strong { color: #f1e7c4; font-size: 18px; }
-.chapter-status { font-size: 20px; }
+.chapter-status { color: #cd9434; font-size: 22px; }
 
 /* ── Cena ────────────────────────────────────────────────── */
 .scene {
@@ -94,11 +94,12 @@
   margin: 0 auto;
   padding: 26px 24px 32px;
   box-sizing: border-box;
-  border: 4px solid #17131a;
-  outline: 3px solid #6b4a24;
+  border: 4px solid #100d0c;
+  outline: 3px solid var(--gold-dark);
   outline-offset: -3px;
-  background: #0d0a10;
-  box-shadow: inset 0 0 0 4px #17131a, inset 0 0 60px color-mix(in srgb, var(--tint) 55%, transparent);
+  background: var(--rock) 0 0 / 240px, #1b1613;
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 0 0 4px #100d0c, inset 0 6px 22px #000, inset 0 0 60px color-mix(in srgb, var(--tint) 55%, transparent);
 }
 .scene-speech p { margin: 0; color: #ece2c8; font-size: clamp(17px, 2vw, 21px); line-height: 1.5; }
 .scene-speech.is-narrator p { color: #b3a88f; font-style: italic; text-align: center; }
@@ -107,20 +108,20 @@
   top: -19px;
   left: 18px;
   padding: 5px 16px;
-  border: 3px solid #17131a;
-  outline: 2px solid #6b4a24;
-  background: #3d0f19;
-  color: #efc85c;
-  font-size: 16px;
+  border: 3px solid #100d0c;
+  outline: 2px solid var(--gold-dark);
+  background: var(--blood-dark);
+  color: var(--gold-light);
+  font: 700 16px var(--carved-font);
 }
-.scene-next { position: absolute; right: 16px; bottom: 9px; color: #8f8168; font-size: 12px; }
+.scene-next { position: absolute; right: 16px; bottom: 9px; color: #a08f70; font-size: 13px; }
 
 /* ── Final ───────────────────────────────────────────────── */
 .story-end { align-items: center; justify-content: center; gap: 16px; text-align: center; color: #d9cfb8; }
 .story-cup.pixel-icon { width: 128px; height: 128px; }
 .story-family { display: flex; justify-content: center; }
 .story-family .portrait { width: min(192px, 30vw); margin: 0 -8px; }
-.story-end h2 { margin: 0; color: #efc85c; font-size: clamp(24px, 4vw, 40px); }
+.story-end h2 { margin: 0; font-size: clamp(24px, 4vw, 40px); }
 .story-end p { max-width: 600px; margin: 0; font-size: 18px; line-height: 1.5; }
 
 /* ── Poder de sorte sendo sorteado (2,1 s: LUCK_MS) ──────── */
@@ -145,7 +146,7 @@
 
 .luck-result { display: flex; flex-direction: column; gap: 4px; animation: luck-pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) 1.15s both; }
 .luck-result strong {
-  font-family: 'Cinzel Decorative', 'Cinzel', serif;
+  font-family: var(--carved-font);
   font-size: clamp(30px, 6vw, 66px);
   line-height: 1.15;
   color: #efc85c;

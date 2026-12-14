@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
+import Icon from '../components/icons'
 import RankingTable from '../components/RankingTable'
 import RivalCard from '../components/RivalCard'
 import { rivalOf } from '../utils/challenge'
@@ -35,14 +36,14 @@ export default function ChallengePage() {
   return (
     <div className="presets-page challenge-page">
       <div className="setup-header">
-        <h2><span className="emoji">🔥</span> {t('challenge.title')}</h2>
+        <h2><Icon name="skull" />{t('challenge.title')}</h2>
         <p className="setup-subtitle">{t('challenge.subtitle')}</p>
       </div>
 
       <div className="score-strip" aria-live="polite">
-        <div><dt>{t('challenge.score')}</dt><dd>{account ? `${account.score} ⭐` : '…'}</dd></div>
-        <div><dt>{t('ranked.position')}</dt><dd>{account?.position ? `${account.position}º` : '—'}</dd></div>
-        <div>
+        <div className="panel-flat"><dt>{t('challenge.score')}</dt><dd>{account ? `${account.score}` : '…'}</dd></div>
+        <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{account?.position ? `${account.position}º` : '—'}</dd></div>
+        <div className="panel-flat">
           <dt>{t('challenge.worth')}</dt>
           <dd>{account ? t('challenge.upToPoints', { points: account.worth }) : '…'}</dd>
         </div>
@@ -72,11 +73,11 @@ export default function ChallengePage() {
       )}
 
       <div className="setup-footer">
-        <button className="btn" aria-label={t('turn.back')} onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>
-          ← <span className="back-label">{t('turn.back')}</span>
+        <button className="btn" data-sfx="back" aria-label={t('turn.back')} onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>
+          <Icon name="back" /><span className="back-label">{t('turn.back')}</span>
         </button>
         {hasLoadout && <button className="btn" onClick={() => start(true)}>{t('challenge.changeDeck')}</button>}
-        <button className="btn btn-primary" onClick={() => start(false)}>⚔ {t('challenge.face')}</button>
+        <button className="btn btn-primary" onClick={() => start(false)}><Icon name="swords" /> {t('challenge.face')}</button>
       </div>
     </div>
   )

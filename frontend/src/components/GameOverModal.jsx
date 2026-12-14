@@ -11,7 +11,7 @@ import { HERO_IMAGES } from '../utils/constants'
 import ArtFrame, { NeverLucky } from './ArtFrame'
 import '../styles/game-over.css'
 
-const COLORS = ['#ffd35c', '#fff3c4', '#f59e0b', '#4ade80', '#f97316']
+const COLORS = ['#e0c078', '#f2e3b8', '#b78f3d', '#7a1c18', '#d9762b'] // gold leaf, blood and embers
 // Spread without randomness: the pieces must stay where they are when the screen is drawn again
 const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
   '--x': `${(i * 37) % 100}vw`,
@@ -21,12 +21,6 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
   '--delay': `${-((i * 29) % 70) / 10}s`,
   '--drift': `${(i * 53) % 160 - 80}px`,
 }))
-
-const ActionButton = ({ className, onClick, children }) => (
-  <motion.button className={className} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.96 }} onClick={onClick}>
-    {children}
-  </motion.button>
-)
 
 /** What a match of the Challenge did to the score. result: null until the server answers. */
 function ChallengeScore({ result }) {
@@ -133,18 +127,18 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
           <div className="game-over-actions">
             {challenge ? (
               <>
-                <ActionButton className="btn" onClick={onChallenge}>
+                <button className="btn btn-primary" onClick={onChallenge}>
                   {t(challenge.story ? 'story.continue' : isVictory ? 'challenge.nextButton' : 'challenge.tryAgain')}
-                </ActionButton>
-                <ActionButton className="link-button" onClick={onRestart}>{t('challenge.menu')}</ActionButton>
+                </button>
+                <button className="link-button" onClick={onRestart}>{t('challenge.menu')}</button>
               </>
             ) : rankChange !== null ? (
               <>
-                <ActionButton className="btn" onClick={onRanked}>{t('ranked.again')}</ActionButton>
-                <ActionButton className="link-button" onClick={onRestart}>{t('challenge.menu')}</ActionButton>
+                <button className="btn btn-primary" onClick={onRanked}>{t('ranked.again')}</button>
+                <button className="link-button" onClick={onRestart}>{t('challenge.menu')}</button>
               </>
             ) : (
-              <ActionButton className="btn" onClick={onRestart}>{t('gameOver.playAgain')}</ActionButton>
+              <button className="btn btn-primary" onClick={onRestart}>{t('gameOver.playAgain')}</button>
             )}
           </div>
         </motion.div>

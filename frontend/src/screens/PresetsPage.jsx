@@ -1,5 +1,7 @@
 import React, { useContext, useState } from 'react'
 import { GameContext } from '../context/GameContext'
+import ErrorNote from '../components/ErrorNote'
+import Icon from '../components/icons'
 import PresetCard from '../components/PresetCard'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import '../styles/presets.css'
@@ -26,10 +28,10 @@ export default function PresetsPage() {
   return (
     <div className="presets-page">
       <div className="setup-header">
-        <h2>Decks Salvos</h2>
+        <h2><Icon name="chest" />Decks Salvos</h2>
         <p className="setup-subtitle">Guarde até 3 configurações de passivas, deck e poderes de herói na sua conta</p>
-        {error && <p className="presets-error" role="alert">{error}</p>}
       </div>
+      <ErrorNote>{error}</ErrorNote>
 
       {failed ? (
         <p className="presets-status">
@@ -46,8 +48,8 @@ export default function PresetsPage() {
               <PresetCard key={slot} slot={slot} preset={preset}>
                 {preset ? (
                   <>
-                    <button className="btn" onClick={() => edit(preset)}>Editar</button>
-                    <button className="btn btn-danger" onClick={() => handleRemove(preset)}>Excluir</button>
+                    <button className="btn btn-small" onClick={() => edit(preset)}>Editar</button>
+                    <button className="btn btn-small btn-danger" onClick={() => handleRemove(preset)}>Excluir</button>
                   </>
                 ) : (
                   <button className="btn" onClick={() => edit({ slot })}>Criar</button>
@@ -59,7 +61,7 @@ export default function PresetsPage() {
       )}
 
       <div className="presets-back">
-        <button className="btn" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>← Voltar</button>
+        <button className="btn" data-sfx="back" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}><Icon name="back" /> Voltar</button>
       </div>
     </div>
   )

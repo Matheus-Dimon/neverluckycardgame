@@ -5,8 +5,8 @@ import RegisterPage from './screens/RegisterPage';
 import AppScreen from './screens/AppScreen';
 import { GameProvider } from './context/GameContext';
 import { WebSocketProvider } from './context/WebSocketContext';
+import { SoundToggle } from './components/BackgroundMusic';
 import { authAPI } from './utils/api';
-import './styles/styles.css';
 
 const App = () => {
   const [currentScreen, setCurrentScreen] = useState('home');
@@ -65,31 +65,35 @@ const App = () => {
     );
   }
 
-  switch (currentScreen) {
-    case 'login':
-      return (
-        <LoginPage
-          onNavigateToRegister={() => setCurrentScreen('register')}
-          onNavigateToHome={() => setCurrentScreen('home')}
-          onLoginSuccess={handleLoginSuccess}
-        />
-      );
-    case 'register':
-      return (
-        <RegisterPage
-          onNavigateToLogin={() => setCurrentScreen('login')}
-          onNavigateToHome={() => setCurrentScreen('home')}
-        />
-      );
-    case 'home':
-    default:
-      return (
-        <HomePage
-          onNavigateToLogin={() => setCurrentScreen('login')}
-          onNavigateToRegister={() => setCurrentScreen('register')}
-          onStartTutorial={startTutorial}
-        />
-      );
+  return <>{entryScreen()}<SoundToggle className="corner-sound" /></>;
+
+  function entryScreen() {
+    switch (currentScreen) {
+      case 'login':
+        return (
+          <LoginPage
+            onNavigateToRegister={() => setCurrentScreen('register')}
+            onNavigateToHome={() => setCurrentScreen('home')}
+            onLoginSuccess={handleLoginSuccess}
+          />
+        );
+      case 'register':
+        return (
+          <RegisterPage
+            onNavigateToLogin={() => setCurrentScreen('login')}
+            onNavigateToHome={() => setCurrentScreen('home')}
+          />
+        );
+      case 'home':
+      default:
+        return (
+          <HomePage
+            onNavigateToLogin={() => setCurrentScreen('login')}
+            onNavigateToRegister={() => setCurrentScreen('register')}
+            onStartTutorial={startTutorial}
+          />
+        );
+    }
   }
 };
 

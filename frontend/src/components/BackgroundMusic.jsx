@@ -1,18 +1,28 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useLanguage } from '../context/LanguageContext'
+import { sfx } from '../utils/sfx'
+import Icon from './icons'
 import music from '../SoundEffects/background.mp3'
 
 const MusicContext = createContext(null)
-const VOLUME = 0.15
+const LOUDEST = 0.3 // at the slider's maximum; the track is much louder than the effects
 const MUTED_KEY = 'neverlucky.musicOff'
+const VOLUME_KEY = 'neverlucky.musicVolume'
 
-/** Keeps the music playing across the screens. Each one decides where its MusicToggle goes. */
+/** Keeps the music playing across the screens, and lowers it under the loudest effects. */
 export function MusicProvider({ children }) {
   const audioRef = useRef(null)
+  const ducked = useRef(false)
   const [playing, setPlaying] = useState(false)
+  const [volume, setVolume] = useState(() => Number(localStorage.getItem(VOLUME_KEY) ?? 0.5))
+  const volumeRef = useRef(volume)
+  volumeRef.current = volume
+
+  const level = () => volumeRef.current * LOUDEST * (ducked.current ? 0.25 : 1)
 
   const play = () => {
-    audioRef.current.volume = VOLUME
+    audioRef.current.volume = level()
     // The browser refuses until the player has touched the page
     audioRef.current.play().catch(err => console.log('Audio play error:', err))
   }
@@ -23,12 +33,42 @@ export function MusicProvider({ children }) {
     localStorage.setItem(MUTED_KEY, playing ? '1' : '')
   }
 
+  const changeVolume = (value) => {
+    setVolume(value)
+    localStorage.setItem(VOLUME_KEY, value)
+  }
+
   useEffect(() => {
     if (!localStorage.getItem(MUTED_KEY)) play()
   }, [])
 
+  useEffect(() => { audioRef.current.volume = level() }, [volume])
+
+  useEffect(() => {
+    let back, fade
+    const stop = sfx.onDuck((ms) => {
+      clearTimeout(back)
+      clearInterval(fade)
+      ducked.current = true
+      audioRef.current.volume = level()
+      back = setTimeout(() => {
+        ducked.current = false
+        fade = setInterval(() => {
+          const audio = audioRef.current
+          audio.volume = Math.min(level(), audio.volume + level() / 14)
+          if (audio.volume >= level()) clearInterval(fade)
+        }, 50)
+      }, ms)
+    })
+    return () => {
+      stop()
+      clearTimeout(back)
+      clearInterval(fade)
+    }
+  }, [])
+
   return (
-    <MusicContext.Provider value={{ playing, toggle }}>
+    <MusicContext.Provider value={{ playing, toggle, volume, changeVolume }}>
       <audio
         ref={audioRef}
         src={music}
@@ -42,14 +82,75 @@ export function MusicProvider({ children }) {
   )
 }
 
-export function MusicToggle({ className }) {
-  const { playing, toggle } = useContext(MusicContext)
+/** One kind of sound: on or off, and how loud. */
+function Channel({ icon, name, on, toggle, volume, onVolume, onRelease }) {
+  return (
+    <div>
+      <button type="button" className="btn btn-tool" aria-pressed={on} aria-label={name} onClick={toggle}>
+        <Icon name={on ? icon : 'mute'} />
+      </button>
+      <strong>{name}</strong>
+      <input
+        type="range" min="0" max="1" step="0.05" value={volume} disabled={!on} aria-label={name}
+        onChange={event => onVolume(Number(event.target.value))}
+        onPointerUp={onRelease}
+      />
+    </div>
+  )
+}
+
+/** The button that opens the sound panel. Music and effects are set, and remembered, apart. */
+export function SoundToggle({ className = '' }) {
+  const musicPlayer = useContext(MusicContext) // null before entering the game: only the effects exist
   const { t } = useLanguage()
-  const label = t(playing ? 'gameUI.musicOff' : 'gameUI.musicOn')
+  const [open, setOpen] = useState(false)
+  const [, redraw] = useState(0)
+  const button = useRef(null)
+  const panel = useRef(null)
+
+  useEffect(() => sfx.subscribe(() => redraw(n => n + 1)), [])
+
+  useEffect(() => {
+    if (!open) return
+    const close = (event) => {
+      if (event.type === 'keydown' ? event.key === 'Escape'
+        : !panel.current?.contains(event.target) && !button.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+
+  const { muted, volume } = sfx.settings
+  const silent = muted && !musicPlayer?.playing
 
   return (
-    <button type="button" className={className} onClick={toggle} aria-label={label} title={label}>
-      {playing ? '🔊' : '🔇'}
-    </button>
+    <>
+      <button
+        ref={button} type="button" className={`btn btn-tool ${className}`}
+        aria-expanded={open} aria-label={t('gameUI.sound')} title={t('gameUI.sound')}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name={silent ? 'mute' : 'sound'} />
+      </button>
+      {open && createPortal(
+        <div ref={panel} className="panel sound-panel" role="dialog" aria-label={t('gameUI.sound')}>
+          {musicPlayer && (
+            <Channel
+              icon="lute" name={t('gameUI.music')} on={musicPlayer.playing} toggle={musicPlayer.toggle}
+              volume={musicPlayer.volume} onVolume={musicPlayer.changeVolume}
+            />
+          )}
+          <Channel
+            icon="sound" name={t('gameUI.effects')} on={!muted} toggle={() => sfx.set({ muted: !muted })}
+            volume={volume} onVolume={value => sfx.set({ volume: value })} onRelease={() => sfx.play('meleeHit')}
+          />
+        </div>,
+        document.body
+      )}
+    </>
   )
 }

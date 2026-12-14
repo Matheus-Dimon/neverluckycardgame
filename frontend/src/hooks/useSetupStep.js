@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react'
 import { GameContext } from '../context/GameContext'
+import { sfx } from '../utils/sfx'
 
 /**
  * One step of the setup ('PassiveSkills' | 'Deck' | 'HeroPowers') as seen by this player.
@@ -22,6 +23,7 @@ export default function useSetupStep(step) {
       dispatch({ type: 'UPDATE_GAME_STATE', payload: await request() })
     } catch (error) {
       console.error('Failed to confirm setup step:', step, error)
+      sfx.play('error')
       alert(errorMessage)
     } finally {
       setSending(false)

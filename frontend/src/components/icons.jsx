@@ -1,136 +1,105 @@
 import React from 'react'
 
-/**
- * Crisp line-style SVG iconography for the card system.
- * All icons inherit `currentColor` so colour is driven by CSS.
+/*
+ * Every icon of the interface, as if scratched into the stone: strokes only, all with the same
+ * weight, in the colour of the text around them. Nothing here is filled.
  */
+const GLYPHS = {
+  /* Weapons, classes and combat */
+  sword: 'M12 2.5 14 5v10h-4V5zM12 6.5V15M7.5 15h9M12 15v5M10.5 21.5h3',
+  swords: 'M4 3.5 15.5 15M3.5 4 15 15.5M20 3.5 8.5 15M20.5 4 9 15.5M13.5 18l4.5-4.5M10.5 18 6 13.5M16 16l4 4.5M8 16l-4 4.5',
+  bow: 'M7 3c6 3 6 15 0 18M7 3v18M3 12h17M16.8 9 20 12l-3.2 3M5 10 3 12l2 2',
+  cross: 'M10 3h4v5.5h5.5v4H14V21h-4v-8.500H4.500v-4H10z',
+  shield: 'M12 2.5l7.5 2.800v5.700c0 4.700-3.500 8-7.500 10-4-2-7.500-5.300-7.500-10V5.300zM12 6v11.500M8 10.500h8',
+  skull: 'M12 3c-4.700 0-8 3.300-8 7.700 0 2.600 1.200 4.300 3 5.500V20h10v-3.800c1.800-1.200 3-2.900 3-5.500C20 6.300 16.700 3 12 3zM8.800 9.300a1.700 1.700 0 1 0 .1 0M15.200 9.300a1.700 1.700 0 1 0 .1 0M12 13.500l-1 2h2zM10.300 20v-2M13.700 20v-2',
+  flame: 'M12.500 2.500c.6 4 5.500 6 5.500 11.500a6 6 0 0 1-12 0c0-3.200 2-4.500 2.500-7.500 1.200.8 1.900 2 2 3.500 1.500-2 2.200-4.500 2-7.500zM12 20c-1.800 0-2.800-1.300-2.800-2.800 0-1.700 1.600-2.500 2.800-4.200 1.200 1.700 2.800 2.500 2.800 4.200 0 1.500-1 2.800-2.800 2.800z',
+  burst: 'M12 2.500l2 5 5-2-2 5 5 1.500-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-1.500-2-5 5 2z',
+  lance: 'M3.500 20.500 16 8M14 5.500 21 3l-2.500 7zM5 14l5 5M4 10h5M14 20v-5',
+  drop: 'M12 3c3.800 4.700 6 7.700 6 10.800a6 6 0 0 1-12 0C6 10.700 8.200 7.700 12 3zM9 14a3 3 0 0 0 3 3',
+  ward: 'M12 2.500 20 12l-8 9.500L4 12zM12 7l4 5-4 5-4-5z',
+  fist: 'M6 11V7.500h3V11M9 10V6h3v4M12 10V6h3v4M15 10V7.500h3V14c0 2.500-1.500 4-3 4.500V21H9v-3l-3-3v-4l5 2',
+  target: 'M12 4.500a7.500 7.500 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4',
+  chevrons: 'M5 12.500l7-6.500 7 6.500M5 18.500l7-6.500 7 6.500',
 
-function Svg({ children, size = 24, className = '', strokeWidth = 1.6, fill = 'none' }) {
+  /* Resources */
+  heart: 'M12 20.500C6.500 16.500 3.500 13 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 4-3 7.500-8.500 11.500zM12 7l-1.500 4 3 2-1.500 4',
+  mana: 'M12 2.500l5.500 6L12 21.500 6.500 8.500zM6.500 8.500h11M10 8.500l2 13 2-13',
+  chalice: 'M6 3.500h12c0 5-2 9-6 9s-6-4-6-9zM12 12.500V19M8 20.500h8M9 19h6M6.500 6.500h11',
+  coins: 'M9 5c3 0 5.500 1 5.500 2.300S12 9.500 9 9.500 3.500 8.500 3.500 7.300 6 5 9 5zM3.500 7.300v9C3.500 17.500 6 18.500 9 18.500s5.500-1 5.500-2.200v-9M3.500 11.800C3.500 13 6 14 9 14s5.500-1 5.500-2.200M14.500 11c3.200-.2 6 .9 6 2.200v4.500c0 1.300-2.800 2.300-6 2M20.500 13.200c0 1.200-2.800 2.200-6 2',
+  cards: 'M8.500 5.500 18 3l3 12-9.500 2.500zM7 7.500 3 9l4 12 8.500-2.500M13.500 8l2.500 1.500-1 3-2.500-1.500z',
+
+  /* Objects of the menus */
+  book: 'M12 6C9.800 4.500 6.500 4 3.500 4.500v13.500c3-.5 6.300 0 8.500 1.500 2.200-1.500 5.500-2 8.500-1.500V4.500C17.500 4 14.200 4.500 12 6zM12 6v13.500M6 8.500l3.500.5M6 12l3.500.5M18 8.500l-3.500.5M18 12l-3.500.5',
+  scroll: 'M6.500 3.500h11v14a3 3 0 0 0 3 3h-12a3 3 0 0 1-3-3v-2M6.500 3.500a2 2 0 0 0-2 2v2h3M17.500 17.500h-9v0a3 3 0 0 1-3 3M10 7.500h5M10 11h5',
+  quill: 'M20.500 3.500C12 4 7.500 9 7 16.500M20.500 3.500c0 7-4 11.500-11 11.500M3.500 20.500 13 10',
+  medal: 'M8.500 2.500 12 9l3.500-6.500M12 9a6 6 0 1 0 .1 0M12 12l1 2 2.200.3-1.600 1.500.4 2.200-2-1-2 1 .4-2.200-1.600-1.500L11 14z',
+  chain: 'M8.500 4a3.500 3.500 0 0 1 3.500 3.500V10a3.500 3.500 0 0 1-7 0V7.500A3.500 3.500 0 0 1 8.500 4zM15.500 10.500A3.500 3.500 0 0 1 19 14v2.500a3.500 3.500 0 0 1-7 0V14a3.500 3.500 0 0 1 3.500-3.500zM10 9.500l4 5',
+  gate: 'M4 21V11a8 8 0 0 1 16 0v10M4 21h3M17 21h3M8 21v-13M12 21V3.500M16 21v-13M4.500 12h15M4.500 16.500h15',
+  candle: 'M9 11h6v8.500H9zM12 11V8.500M12 2.500c1.800 2 2 2.700 2 3.700a2 2 0 0 1-4 0c0-1 .2-1.700 2-3.700zM6 21.500h12M6.500 19.500h11M11 11v3',
+  chest: 'M3.500 10c0-3 1.500-5 4-5h9c2.500 0 4 2 4 5v9.500h-17zM3.500 11.500h17M10.500 10h3v4h-3zM7 5.500v14M17 5.500v14',
+  crown: 'M4 18 3 7l5 4 4-7 4 7 5-4-1 11zM4 21h16M8 15l1 1M15 16l1-1M12 14v2',
+  helm: 'M12 3c-4.500 0-7 3-7 8v9l5 1.500V13h4v8.500l5-1.500v-9c0-5-2.500-8-7-8zM12 3v10M5 12h5M14 12h5',
+  flag: 'M6 2.500v19M6 4c3.500-1.500 6 1.500 12.500 0L16 8.500l2.500 4.500c-6 1.500-9-1.500-12.500 0',
+  dice: 'M12 2.500l8.500 4.800v9.400L12 21.500l-8.500-4.800V7.300zM3.500 7.300 12 12l8.500-4.700M12 12v9.500M12 6.500v.1M7.500 13v.1M8.500 17v.1M16 12.500v.1M16 17.500v.1',
+  clover: 'M12 11C9 11 6 10 6 7.200 6 5 8.800 4 10.300 6 10.500 3.500 13.500 3.500 13.700 6 15.200 4 18 5 18 7.200 18 10 15 11 12 11zM12 11c-1 3-3.500 4.700-5.700 3.700-1.800-.8-1.500-3.300.2-4M12 11c1 3 3.500 4.700 5.700 3.700 1.800-.8 1.500-3.300-.2-4M12 11c0 4-.5 7-3 10.500',
+  rain: 'M7 13a4 4 0 0 1 0-7.500 5.500 5.500 0 0 1 10.500 1.200A3.500 3.500 0 0 1 17 13zM8 16l-1.500 4.500M12.500 16 11 20.500M17 16l-1.500 4.500',
+  hourglass: 'M6 2.500h12M6 21.500h12M7.500 2.500c0 5 4.500 6 4.500 9.500 0 3.500-4.500 4.500-4.500 9.500M16.500 2.500c0 5-4.500 6-4.500 9.500 0 3.500 4.500 4.500 4.500 9.500M9.500 18.500 12 16.500l2.500 2',
+  tomb: 'M6 20V9.500a6 6 0 0 1 12 0V20M3.500 20.500h17M12 7.500v7M9.500 10h5',
+  eye: 'M2.500 12C5 7.800 8 6 12 6s7 1.800 9.500 6c-2.500 4.200-5.500 6-9.500 6s-7-1.800-9.500-6zM12 9a3 3 0 1 0 .1 0',
+  star: 'M12 3l2.300 6 6.200.4-4.800 4 1.600 6.100L12 16.200l-5.300 3.300 1.600-6.100-4.800-4L9.700 9z',
+  sun: 'M12 8a4 4 0 1 0 .1 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  moon: 'M15.500 3.500a9 9 0 1 0 5 12.500A8 8 0 0 1 15.500 3.500z',
+  lock: 'M5.500 10.500h13v10h-13zM8 10.500V7.500a4 4 0 0 1 8 0v3M12 14v3',
+  horn: 'M3.500 9.500c6 .5 11-1.500 14.500-5.500l2.500 11c-4-2-8-2-11.500.5zM3.500 9.500 5 17l4-1.500M8 9.500l1 6',
+
+  /* Signs */
+  sound: 'M4 9.500h4l5-4.500v14l-5-4.500H4zM16 9c1.500 1.800 1.500 4.200 0 6M18.500 6.500c3 3.300 3 7.700 0 11',
+  mute: 'M4 9.500h4l5-4.500v14l-5-4.500H4zM16.500 9.500l5 5M21.500 9.500l-5 5',
+  lute: 'M14.500 9.500C18 13 16 20 10.500 20.500 5 21 3 19 3.500 13.500 4 8 11 6 14.500 9.500zM14.500 9.500 20 4M18.500 2.500l3 3M9.500 12a2.500 2.500 0 1 0 .1 0M6 18l3-3',
+  check: 'M4 13l5 5.500L20 5.500',
+  close: 'M5.500 5.500l13 13M18.500 5.500l-13 13',
+  back: 'M20 12H4.500M10.500 5.500 4 12l6.500 6.500',
+  next: 'M4 12h15.500M13.500 5.500 20 12l-6.500 6.500',
+  hand: 'M8.500 12.500V5a1.500 1.500 0 0 1 3 0v6l6 1.500c1.500.4 2 1.500 1.800 3l-.8 6h-8l-4-5.500c-1-1.500.5-3 2-2z',
+}
+
+/** name: a key of GLYPHS. Sized by the text around it, unless CSS says otherwise (`.icon`). */
+export default function Icon({ name, className = '' }) {
   return (
     <svg
-      className={className}
-      width={size}
-      height={size}
+      className={`icon ${className}`}
       viewBox="0 0 24 24"
-      fill={fill}
+      fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {children}
+      <path d={GLYPHS[name] || GLYPHS.star} />
     </svg>
   )
 }
 
-/* ── Unit-class sigils (top-right of card) ───────────────────── */
+const CLASS_ICON = { Arqueiro: 'bow', 'Clérigo': 'chalice' }
 
-export function SigilWarrior(props) {
-  // Upright sword
-  return (
-    <Svg {...props} fill="currentColor" stroke="none">
-      <path d="M12 2l2.1 3.2v7.1l-1.1 1.1v5.1h1.3v1.9H9.7v-1.9H11v-5.1l-1.1-1.1V5.2z" />
-      <path d="M8 13.4h8v1.3H8z" fill="currentColor" />
-    </Svg>
-  )
+/** The class of a card. */
+export const UnitSigil = ({ type }) => <Icon name={CLASS_ICON[type?.name || type] || 'sword'} />
+
+// icon and kind of each card effect: offensive, defensive, holy or utility, which is its colour
+const EFFECTS = {
+  TAUNT: ['shield', 'defense'],
+  CHARGE: ['lance', 'offense'],
+  LIFESTEAL: ['drop', 'offense'],
+  IMMUNE_FIRST_TURN: ['ward', 'utility'],
+  DAMAGE_ALL_ENEMIES: ['burst', 'offense'],
+  HEAL_HERO: ['cross', 'holy'],
+  HEAL_TARGET: ['cross', 'holy'],
+  DRAW_CARD: ['cards', 'utility'],
+  BUFF_ALL_ALLIES: ['chevrons', 'defense'],
+  DAMAGE_RANDOM_ENEMY: ['target', 'offense'],
+  DAMAGE_TARGET_ENEMY: ['skull', 'offense'],
 }
 
-export function SigilArcher(props) {
-  // Bow and arrow
-  return (
-    <Svg {...props}>
-      <path d="M7 3c4.8 2.6 4.8 15.4 0 18" />
-      <path d="M6.6 3.2 9 4M6.6 20.8 9 20" />
-      <path d="M3.5 12H19" />
-      <path d="M19 12l-3-2.6M19 12l-3 2.6" />
-    </Svg>
-  )
-}
-
-export function SigilCleric(props) {
-  // Radiant cross
-  return (
-    <Svg {...props} fill="currentColor" stroke="none">
-      <path d="M10.6 3h2.8v5.6H19v2.8h-5.6V21h-2.8v-9.6H5V8.6h5.6z" />
-    </Svg>
-  )
-}
-
-export function UnitSigil({ type, ...props }) {
-  const name = type?.name || type
-  if (name === 'Arqueiro') return <SigilArcher {...props} />
-  if (name === 'Clérigo') return <SigilCleric {...props} />
-  return <SigilWarrior {...props} />
-}
-
-/* ── Effect-keyword glyphs ───────────────────────────────────── */
-
-const Shield = (p) => (
-  <Svg {...p}><path d="M12 2.5l7.5 2.8v5.4c0 4.8-3.8 8.3-7.5 10.3-3.7-2-7.5-5.5-7.5-10.3V5.3z" /></Svg>
-)
-const Bolt = (p) => (
-  <Svg {...p} fill="currentColor" stroke="none"><path d="M13.5 2 5 13.2h4.6L8.5 22 17 10.4h-4.6z" /></Svg>
-)
-const Droplet = (p) => (
-  <Svg {...p} fill="currentColor" stroke="none"><path d="M12 2.8c3.9 4.8 6 7.8 6 10.7a6 6 0 1 1-12 0c0-2.9 2.1-5.9 6-10.7z" /></Svg>
-)
-const Sparkle = (p) => (
-  <Svg {...p} fill="currentColor" stroke="none"><path d="M12 2.5l1.9 5.8 5.8 1.9-5.8 1.9L12 18l-1.9-5.9L4.3 10.2l5.8-1.9z" /></Svg>
-)
-const Burst = (p) => (
-  <Svg {...p} fill="currentColor" stroke="none"><path d="M12 2l2 4.6 4.6-1.6-1.6 4.6L22 12l-4.6 2 1.6 4.6L14 17l-2 5-2-5-4.6 1.6L7 14 2 12l5-2-1.6-4.6L10 7z" /></Svg>
-)
-const Plus = (p) => (
-  <Svg {...p} fill="currentColor" stroke="none"><path d="M10.5 3.5h3v6h6v3h-6v6h-3v-6h-6v-3h6z" /></Svg>
-)
-const Book = (p) => (
-  <Svg {...p}><path d="M12 6c-1.8-1.3-4-1.6-6-1.4v12c2-.2 4.2.1 6 1.4 1.8-1.3 4-1.6 6-1.4v-12c-2-.2-4.2.1-6 1.4zM12 6v12" /></Svg>
-)
-const Chevrons = (p) => (
-  <Svg {...p}><path d="M6 12.5l6-5.5 6 5.5M6 18l6-5.5L18 18" /></Svg>
-)
-const Die = (p) => (
-  <Svg {...p}><rect x="4" y="4" width="16" height="16" rx="3.5" /><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none" /><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" /></Svg>
-)
-const Skull = (p) => (
-  <Svg {...p}><path d="M12 3a8 8 0 0 0-8 8c0 2.7 1.4 4.4 2.7 5.6V20h2.1v-1.8h2.3V20h1.8v-1.8h2.3V20H19v-3.4C20.3 15.4 20 13.2 20 11a8 8 0 0 0-8-8z" /><circle cx="9" cy="11" r="1.6" fill="currentColor" stroke="none" /><circle cx="15" cy="11" r="1.6" fill="currentColor" stroke="none" /></Svg>
-)
-
-const EFFECT_ICON = {
-  TAUNT: Shield,
-  CHARGE: Bolt,
-  LIFESTEAL: Droplet,
-  IMMUNE_FIRST_TURN: Sparkle,
-  DAMAGE_ALL_ENEMIES: Burst,
-  HEAL_HERO: Plus,
-  HEAL_TARGET: Plus,
-  DRAW_CARD: Book,
-  BUFF_ALL_ALLIES: Chevrons,
-  DAMAGE_RANDOM_ENEMY: Die,
-  DAMAGE_TARGET_ENEMY: Skull,
-}
-
-// offensive / defensive / holy / utility → drives chip colour via data-kind
-const EFFECT_KIND = {
-  TAUNT: 'defense',
-  CHARGE: 'offense',
-  LIFESTEAL: 'holy',
-  IMMUNE_FIRST_TURN: 'utility',
-  DAMAGE_ALL_ENEMIES: 'offense',
-  HEAL_HERO: 'holy',
-  HEAL_TARGET: 'holy',
-  DRAW_CARD: 'utility',
-  BUFF_ALL_ALLIES: 'defense',
-  DAMAGE_RANDOM_ENEMY: 'offense',
-  DAMAGE_TARGET_ENEMY: 'offense',
-}
-
-export function EffectIcon({ effect, ...props }) {
-  const Comp = EFFECT_ICON[effect] || Sparkle
-  return <Comp {...props} />
-}
-
-export function effectKind(effect) {
-  return EFFECT_KIND[effect] || 'utility'
-}
+export const EffectIcon = ({ effect }) => <Icon name={EFFECTS[effect]?.[0]} />
+export const effectKind = (effect) => EFFECTS[effect]?.[1] || 'utility'

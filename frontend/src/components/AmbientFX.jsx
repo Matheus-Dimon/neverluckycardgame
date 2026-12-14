@@ -5,7 +5,7 @@ import { Application, Container, Sprite, Texture } from 'pixi.js'
  * AmbientFX — GPU-accelerated atmospheric layer (PixiJS v8).
  *
  * Renders rising embers, drifting dust motes and soft faction light
- * (gold cathedral glow up top, violet crypt glow at the bottom) behind
+ * (dried blood up top, the enemy's side; old gold at the bottom, the player's) behind
  * the board. Purely decorative: pointer-events are disabled and the
  * whole thing degrades to nothing if WebGL is unavailable.
  */
@@ -66,16 +66,16 @@ export default function AmbientFX({ className = '' }) {
         const W = () => app.screen.width
         const H = () => app.screen.height
 
-        /* ── Faction light (top = gold, bottom = violet) ─────── */
+        /* ── Faction light (top = blood, bottom = gold) ──────── */
         const lightTop = new Sprite(glow)
         lightTop.anchor.set(0.5)
-        lightTop.tint = 0xe3c15a
+        lightTop.tint = 0x8a2318
         lightTop.alpha = 0.16
         lightTop.blendMode = 'add'
 
         const lightBottom = new Sprite(glow)
         lightBottom.anchor.set(0.5)
-        lightBottom.tint = 0x9a46d6
+        lightBottom.tint = 0xb78f3d
         lightBottom.alpha = 0.16
         lightBottom.blendMode = 'add'
 
@@ -122,7 +122,7 @@ export default function AmbientFX({ className = '' }) {
           p.base = rand(0.1, 0.3)
           p.flick = rand(0, Math.PI * 2)
           p.flickSpeed = rand(0.6, 1.6)
-          p.cool = Math.random() < 0.5 ? 0xbcd2ff : 0xd8c4ff
+          p.cool = Math.random() < 0.5 ? 0xcabfa6 : 0x9c9284 // dust
         }
 
         for (let i = 0; i < EMBERS; i++) {

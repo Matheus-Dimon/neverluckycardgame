@@ -13,246 +13,20 @@ import SurrenderButton from './SurrenderButton.jsx'
 import { Portrait } from './PixelArt.jsx'
 import LuckOverlay from './LuckOverlay.jsx'
 import ClaimVictory from './ClaimVictory.jsx'
-import { MusicToggle } from './BackgroundMusic.jsx'
+import { SoundToggle } from './BackgroundMusic.jsx'
+import Icon from './icons.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
-import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
 import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
-import warriorSound from '../SoundEffects/guerreiros.wav'
-import archerSound from '../SoundEffects/arqueiros.wav'
-import clericSound from '../SoundEffects/clerigos.wav'
-import '../styles/board-fx.css'
-
-const playFile = (src) => {
-  const audio = new Audio(src)
-  audio.volume = 0.8
-  audio.play().catch(err => console.log('Audio play error:', err))
-}
-
-// Sistema de sons MELHORADO
-const playSound = (type) => {
-  try {
-    const sounds = {
-      warrior_attack: () => playFile(warriorSound),
-      archer_attack: () => playFile(archerSound),
-      cleric_attack: () => playFile(clericSound),
-      cardPlaySynth: () => {
-        const ctx = new AudioContext()
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
-        osc.connect(gain)
-        gain.connect(ctx.destination)
-        osc.frequency.value = 200
-        gain.gain.setValueAtTime(0.3, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-        osc.start(ctx.currentTime)
-        osc.stop(ctx.currentTime + 0.3)
-      },
-      // Som de ESPADA normal - curto e seco
-      sword_normal: () => {
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
-        const filter = ctx.createBiquadFilter()
-
-        filter.type = 'bandpass'
-        filter.frequency.value = 1000
-
-        osc.connect(filter)
-        filter.connect(gain)
-        gain.connect(ctx.destination)
-
-        osc.type = 'sawtooth'
-        osc.frequency.setValueAtTime(400, ctx.currentTime)
-        osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.12)
-
-        gain.gain.setValueAtTime(0.6, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12)
-
-        osc.start(ctx.currentTime)
-        osc.stop(ctx.currentTime + 0.12)
-      },
-      // Som de ESPADA crítico - mais intenso com brilho adicional
-      sword_critical: () => {
-        // Base strike
-        const osc1 = ctx.createOscillator()
-        const gain1 = ctx.createGain()
-        const filter1 = ctx.createBiquadFilter()
-
-        filter1.type = 'bandpass'
-        filter1.frequency.value = 1000
-
-        osc1.connect(filter1)
-        filter1.connect(gain1)
-        gain1.connect(ctx.destination)
-
-        osc1.type = 'sawtooth'
-        osc1.frequency.setValueAtTime(400, ctx.currentTime)
-        osc1.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2)
-
-        gain1.gain.setValueAtTime(0.7, ctx.currentTime)
-        gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2)
-
-        osc1.start(ctx.currentTime)
-        osc1.stop(ctx.currentTime + 0.2)
-
-        // Critical shimmer
-        const osc2 = ctx.createOscillator()
-        const gain2 = ctx.createGain()
-        osc2.connect(gain2)
-        gain2.connect(ctx.destination)
-        osc2.type = 'sine'
-        osc2.frequency.value = 1500
-        gain2.gain.setValueAtTime(0.4, ctx.currentTime + 0.1)
-        gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4)
-        osc2.start(ctx.currentTime + 0.1)
-        osc2.stop(ctx.currentTime + 0.4)
-      },
-      // Som de FLECHA - whizz lançamento + impacto
-      arrow: () => {
-        // Launch whizz
-        const osc1 = ctx.createOscillator()
-        const gain1 = ctx.createGain()
-
-        osc1.connect(gain1)
-        gain1.connect(ctx.destination)
-
-        osc1.type = 'sine'
-        osc1.frequency.setValueAtTime(2000, ctx.currentTime)
-        osc1.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.15)
-
-        gain1.gain.setValueAtTime(0.5, ctx.currentTime)
-        gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15)
-
-        osc1.start(ctx.currentTime)
-        osc1.stop(ctx.currentTime + 0.15)
-
-        // Impact
-        const osc2 = ctx.createOscillator()
-        const gain2 = ctx.createGain()
-        osc2.connect(gain2)
-        gain2.connect(ctx.destination)
-        osc2.type = 'square'
-        osc2.frequency.value = 120
-        gain2.gain.setValueAtTime(0.6, ctx.currentTime + 0.15)
-        gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-        osc2.start(ctx.currentTime + 0.15)
-        osc2.stop(ctx.currentTime + 0.3)
-      },
-      impact: () => {
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
-        osc.connect(gain)
-        gain.connect(ctx.destination)
-        osc.type = 'square'
-        osc.frequency.value = 80
-        gain.gain.setValueAtTime(0.5, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15)
-        osc.start(ctx.currentTime)
-        osc.stop(ctx.currentTime + 0.15)
-      },
-      heroPower: () => {
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
-        osc.connect(gain)
-        gain.connect(ctx.destination)
-        osc.type = 'sine'
-        osc.frequency.setValueAtTime(400, ctx.currentTime)
-        osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.3)
-        gain.gain.setValueAtTime(0.3, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-        osc.start(ctx.currentTime)
-        osc.stop(ctx.currentTime + 0.3)
-      },
-      // Cura sutil - curta e suave
-      heal_small: () => {
-        const osc1 = ctx.createOscillator()
-        const gain1 = ctx.createGain()
-        osc1.connect(gain1)
-        gain1.connect(ctx.destination)
-        osc1.type = 'sine'
-        osc1.frequency.value = 800
-        gain1.gain.setValueAtTime(0.4, ctx.currentTime)
-        gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25)
-        osc1.start(ctx.currentTime)
-        osc1.stop(ctx.currentTime + 0.25)
-
-        const osc2 = ctx.createOscillator()
-        const gain2 = ctx.createGain()
-        osc2.connect(gain2)
-        gain2.connect(ctx.destination)
-        osc2.type = 'triangle'
-        osc2.frequency.value = 600
-        gain2.gain.setValueAtTime(0.3, ctx.currentTime + 0.05)
-        gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3)
-        osc2.start(ctx.currentTime + 0.05)
-        osc2.stop(ctx.currentTime + 0.3)
-      },
-      // Cura grandiosa - envolvente com mais harpas
-      heal_large: () => {
-        const notes = [523, 659, 784, 1047] // C5, E5, G5, C6
-        notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator()
-          const gain = ctx.createGain()
-          osc.connect(gain)
-          gain.connect(ctx.destination)
-          osc.type = 'sine'
-          osc.frequency.value = freq
-          gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.08)
-          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.08 + 0.5)
-          osc.start(ctx.currentTime + i * 0.08)
-          osc.stop(ctx.currentTime + i * 0.08 + 0.5)
-        })
-      },
-      damage: () => {
-        const noise = ctx.createBufferSource()
-        const buffer = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate)
-        const data = buffer.getChannelData(0)
-        for (let i = 0; i < data.length; i++) {
-          data[i] = Math.random() * 2 - 1
-        }
-        noise.buffer = buffer
-        const filter = ctx.createBiquadFilter()
-        filter.type = 'lowpass'
-        filter.frequency.value = 800
-        const gain = ctx.createGain()
-        noise.connect(filter)
-        filter.connect(gain)
-        gain.connect(ctx.destination)
-        gain.gain.setValueAtTime(0.5, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2)
-        noise.start(ctx.currentTime)
-      },
-      victory: () => {
-        const ctx = new AudioContext()
-        const notes = [523, 659, 784, 1047]
-        notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator()
-          const gain = ctx.createGain()
-          osc.connect(gain)
-          gain.connect(ctx.destination)
-          osc.frequency.value = freq
-          gain.gain.setValueAtTime(0.2, ctx.currentTime)
-          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15)
-          osc.start(ctx.currentTime + i * 0.1)
-          osc.stop(ctx.currentTime + i * 0.1 + 0.4)
-        })
-      }
-    }
-
-    if (sounds[type]) {
-      const soundFunc = sounds[type]
-      soundFunc()
-    }
-  } catch (err) {
-    console.log('Audio context error:', err)
-  }
-}
+import { sfx } from '../utils/sfx.js'
+import useMatchSounds from '../hooks/useMatchSounds.js'
+import '../styles/board.css'
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
 // aberto cobriria as lanes, então ele começa fechado.
@@ -263,6 +37,14 @@ export default function Board({ onLogout }) {
   const { language, switchLanguage, t } = useLanguage()
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
   const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
+  useMatchSounds(state)
+
+  // Why a move is not allowed
+  const refuse = (reason) => {
+    sfx.play({ taunt: 'taunt', immune: 'immune' }[reason] || 'error')
+    online.notify(`online.${reason}`)
+  }
+
   const togglePanel = (name) => setPanel(panel === name ? null : name)
 
   // Taunt, imunidade e o limite por fileira valem em todos os modos, menos no duelo solo
@@ -364,9 +146,12 @@ export default function Board({ onLogout }) {
     if (turn !== 1) return
     // A card already played can still be clicked while it fades out of the hand
     if (!player1.hand.some(c => c.id === card.id)) return
-    if (player1.mana < cardCost(player1, card)) return
+    if (player1.mana < cardCost(player1, card)) {
+      sfx.play('error')
+      return
+    }
     if (cardRules && player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
-      online.notify('online.laneFull')
+      refuse('laneFull')
       return
     }
 
@@ -379,13 +164,7 @@ export default function Board({ onLogout }) {
       })
       return
     }
-    playSound('cardPlaySynth')
     play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
-
-    // Play heal sound for battlecry heals
-    if (healsTarget) {
-      playSound('cleric_attack')  // plays clerigos.wav for healing
-    }
   }
 
   const endTurn = () => {
@@ -495,33 +274,14 @@ export default function Board({ onLogout }) {
     if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) return
     const obstacle = attackObstacle(attacker, target, player2, cardRules)
     if (obstacle) {
-      online.notify(`online.${obstacle}`)
+      refuse(obstacle)
       return
-    }
-
-    // Toca som apropriado baseado no tipo do carta
-    switch (attacker.type.name.toLowerCase()) {
-      case 'guerreiro':
-        playSound('warrior_attack')
-        break
-      case 'arqueiro':
-        playSound('archer_attack')
-        break
-      case 'clérigo':
-        playSound('cleric_attack')
-        break
-      default:
-        playSound('sword_normal')
-        break
     }
 
     processAttack(attacker, target, isHero, targetHeroKey)
   }
 
   const processAttack = (attacker, target, isHero, targetHeroKey) => {
-    // Fire hologram VFX
-    director.enqueue(buildAttackEvent(attacker, target, 'luz'))
-
     const attackerEl = cardElement(attacker.id)
     const targetEl = isHero ? heroElement(targetHeroKey) : (target ? cardElement(target.id) : null)
     const attack = {
@@ -571,11 +331,10 @@ export default function Board({ onLogout }) {
     }
 
     if (cardRules && power.effect === 'damage' && target?.immuneFirstTurn) {
-      online.notify('online.immune')
+      refuse('immune')
       return
     }
 
-    playSound('heroPower')
     processHeroPower(power, playerUsing, target, isHero, targetHeroKey)
   }
 
@@ -622,12 +381,6 @@ export default function Board({ onLogout }) {
     }
     return false
   }
-
-  React.useEffect(() => {
-    if (gameOver && winner === 'player1') {
-      playSound('victory')
-    }
-  }, [gameOver, winner])
 
   // Tutorial progression based on real user actions
   React.useEffect(() => {
@@ -681,28 +434,14 @@ export default function Board({ onLogout }) {
       {/* Language Switcher - Only show during tutorial mode */}
       {tutorialMode && (
         <button
-          className="language-switcher"
+          className="btn btn-small corner-top"
           onClick={handleLanguageSwitch}
-          style={{
-            position: 'absolute',
-            top: '20px',
-            right: '20px',
-            padding: '8px 16px',
-            background: 'rgba(0,0,0,0.7)',
-            color: 'white',
-            border: '2px solid #f5c06b',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontSize: '12px',
-            fontWeight: 'bold',
-            zIndex: 10000
-          }}
         >
           {language === 'pt' ? t('switchToEnglish') : t('switchToPortuguese')}
         </button>
       )}
 
-      <div className="board-root">
+      <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'}>
       <AmbientFX />
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}>
         <div className="hero-area">
@@ -751,7 +490,7 @@ export default function Board({ onLogout }) {
       </div>
 
       <div className="board-divider">
-        <div className="board-divider-circle">⚔</div>
+        <div className="board-divider-circle"><Icon name="swords" /></div>
       </div>
 
       <div className="board-section board-bottom">
@@ -806,27 +545,26 @@ export default function Board({ onLogout }) {
         </div>
 
         <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
-          <button className="btn" data-tutorial="end-turn" onClick={endTurn} disabled={turn !== 1}>
+          <button className="btn end-turn" data-tutorial="end-turn" data-sfx="none" onClick={endTurn} disabled={turn !== 1}>
             {isMultiplayer && turn !== 1
               ? t('online.opponentTurn', { name: state.opponentName })
               : t('gameUI.endTurn')}
           </button>
-          {/* Sem a classe btn: o tutorial destaca `.controls .btn` */}
           <div className="board-tools">
-            <MusicToggle className="board-tool" />
+            <SoundToggle />
             {!tutorialMode && (
               <>
-                <button type="button" className="board-tool" onClick={() => togglePanel('help')}
+                <button type="button" className="btn btn-tool" onClick={() => togglePanel('help')}
                   aria-expanded={panel === 'help'} aria-label={t('instructions.title')} title={t('instructions.title')}>
-                  📖
+                  <Icon name="book" />
                 </button>
-                <button type="button" className="board-tool" onClick={() => togglePanel('log')}
+                <button type="button" className="btn btn-tool" data-sfx="page" onClick={() => togglePanel('log')}
                   aria-expanded={panel === 'log'} aria-label={t('gamelog.title')} title={t('gamelog.title')}>
-                  📜
+                  <Icon name="scroll" />
                 </button>
                 {!gameOver && (
-                  <SurrenderButton className="board-tool board-tool-surrender">
-                    🏳️ <span>{t('gameUI.surrender')}</span>
+                  <SurrenderButton className="btn btn-tool btn-danger board-tool-surrender">
+                    <Icon name="flag" /><span>{t('gameUI.surrender')}</span>
                   </SurrenderButton>
                 )}
               </>
@@ -837,9 +575,9 @@ export default function Board({ onLogout }) {
 
       {targeting.active && targeting.playerUsing === 'player1' && (
         <div className="targeting-overlay">
-          <div className="targeting-message">
+          <div className="targeting-message panel">
             {t('targeting.select_target', { powerName: targeting.power?.name })}
-            <button className="btn-cancel" onClick={() => dispatch({type: 'CANCEL_TARGETING'})}>
+            <button className="btn btn-small btn-danger" data-sfx="back" onClick={() => dispatch({type: 'CANCEL_TARGETING'})}>
               {t('targeting.cancel')}
             </button>
           </div>
@@ -848,9 +586,9 @@ export default function Board({ onLogout }) {
 
       {targeting.healingActive && targeting.playerUsing === 'player1' && (
         <div className="targeting-overlay">
-          <div className="targeting-message">
+          <div className="targeting-message panel">
             {t('targeting.select_heal_target')}
-            <button className="btn-cancel" onClick={() => dispatch({type: 'CANCEL_TARGETING'})}>
+            <button className="btn btn-small btn-danger" data-sfx="back" onClick={() => dispatch({type: 'CANCEL_TARGETING'})}>
               {t('targeting.cancel')}
             </button>
           </div>
@@ -858,7 +596,7 @@ export default function Board({ onLogout }) {
       )}
 
       {(online.notice || online.sending) && (
-        <div className={`online-notice ${online.notice ? '' : 'sending'}`} role="status">
+        <div className={`online-notice panel ${online.notice ? '' : 'sending'}`} role="status">
           {t(online.notice || 'online.sending')}
         </div>
       )}
@@ -868,12 +606,6 @@ export default function Board({ onLogout }) {
 
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
-          // Play appropriate sound based on animation type
-          if (anim?.damage < 0 || anim?.projectile === 'healglow') {
-            playSound('cleric_attack')  // plays clerigos.wav for healing
-          } else {
-            playSound('impact')  // regular impact sound for attacks
-          }
           dispatch({ type: 'END_ANIMATION' })
           if (cb) play(cb)
         } catch (err) {

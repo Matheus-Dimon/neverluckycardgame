@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { authAPI } from '../utils/api';
-import '../styles/styles.css';
+import ErrorNote from '../components/ErrorNote';
 
 const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
   const { t } = useLanguage();
@@ -58,8 +58,8 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
   };
 
   return (
-    <div className="register-container">
-      <div className="register-form">
+    <div className="auth-page">
+      <div className="auth-form panel">
         <h2>{t('registerTitle')}</h2>
 
         <form onSubmit={handleSubmit}>
@@ -102,18 +102,18 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
             />
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          <ErrorNote>{error}</ErrorNote>
 
-          <button type="submit" className="register-button" disabled={loading}>
+          <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? t('registering') : t('registerButtonText')}
           </button>
         </form>
 
-        <div className="register-links">
+        <div className="auth-links">
           <button className="link-button" onClick={onNavigateToLogin}>
             {t('hasAccount')}
           </button>
-          <button className="link-button" onClick={onNavigateToHome}>
+          <button className="link-button" data-sfx="back" onClick={onNavigateToHome}>
             {t('backToHome')}
           </button>
         </div>

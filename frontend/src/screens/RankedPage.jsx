@@ -2,10 +2,13 @@ import React, { useContext, useEffect, useRef, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useWebSocketContext } from '../context/WebSocketContext'
+import ErrorNote from '../components/ErrorNote'
+import Icon from '../components/icons'
 import RankBadge from '../components/RankBadge'
 import RankingTable from '../components/RankingTable'
 import { gameAPI, progressAPI } from '../utils/api'
 import { openMatch } from '../utils/onlineMatch'
+import { sfx } from '../utils/sfx'
 import { RANKS, rankOf } from '../utils/ranks'
 import '../styles/presets.css'
 import '../styles/challenge.css'
@@ -37,7 +40,9 @@ export default function RankedPage() {
     if (entering.current) return // the push and the polling both tell it
     entering.current = true
     try {
-      dispatch(openMatch(await gameAPI.getGame(gameId)))
+      const match = openMatch(await gameAPI.getGame(gameId))
+      sfx.play('matched')
+      dispatch(match)
     } catch (error) {
       console.error('Failed to open the match:', error)
       entering.current = false
@@ -94,14 +99,14 @@ export default function RankedPage() {
   return (
     <div className="presets-page challenge-page ranked-page">
       <div className="setup-header">
-        <h2><span className="emoji">🏅</span> {t('ranked.title')}</h2>
+        <h2><Icon name="medal" />{t('ranked.title')}</h2>
         <p className="setup-subtitle">{t('ranked.subtitle')}</p>
       </div>
 
       {failed && (
-        <p className="presets-status presets-error">
-          {t('ranked.offline')} <button className="btn" onClick={load}>{t('challenge.tryAgain')}</button>
-        </p>
+        <ErrorNote action={<button className="btn btn-small" onClick={load}>{t('challenge.tryAgain')}</button>}>
+          {t('ranked.offline')}
+        </ErrorNote>
       )}
       {!profile && !failed && <p className="presets-status">{t('ranked.loading')}</p>}
 
@@ -110,21 +115,21 @@ export default function RankedPage() {
           <section className="ranked-profile">
             <RankBadge points={points} />
             <div className="score-strip">
-              <div><dt>{t('ranked.wins')}</dt><dd>{wins}</dd></div>
-              <div><dt>{t('ranked.losses')}</dt><dd>{losses}</dd></div>
-              <div><dt>{t('ranked.position')}</dt><dd>{position ? `${position}º` : '—'}</dd></div>
+              <div className="panel-flat"><dt>{t('ranked.wins')}</dt><dd>{wins}</dd></div>
+              <div className="panel-flat"><dt>{t('ranked.losses')}</dt><dd>{losses}</dd></div>
+              <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{position ? `${position}º` : '—'}</dd></div>
             </div>
           </section>
 
           <div className="ranked-search" aria-live="polite">
             {searching ? (
               <>
-                <p><span className="ranked-spinner" aria-hidden="true">🎲</span> {t('ranked.searching')} <strong>{clock(seconds)}</strong></p>
-                <button className="btn" onClick={() => setSearching(false)}>{t('targeting.cancel')}</button>
+                <p><span className="ranked-spinner"><Icon name="dice" /></span> {t('ranked.searching')} <strong>{clock(seconds)}</strong></p>
+                <button className="btn" data-sfx="back" onClick={() => setSearching(false)}>{t('targeting.cancel')}</button>
               </>
             ) : (
-              <button className="btn btn-primary ranked-play" onClick={() => activeGameId ? enter(activeGameId) : setSearching(true)}>
-                ⚔ {t(activeGameId ? 'ranked.resume' : 'ranked.play')}
+              <button className="btn btn-primary" onClick={() => activeGameId ? enter(activeGameId) : setSearching(true)}>
+                <Icon name="swords" /> {t(activeGameId ? 'ranked.resume' : 'ranked.play')}
               </button>
             )}
             <p className="score-note">{t('ranked.rules')}</p>
@@ -132,8 +137,8 @@ export default function RankedPage() {
 
           <ol className="rank-ladder">
             {RANKS.map(rank => (
-              <li key={rank.id} className={`rank-${rank.id} ${rank === rankOf(points) ? 'is-mine' : ''}`}>
-                <span aria-hidden="true">{rank.icon}</span>
+              <li key={rank.id} className={`panel-flat rank-${rank.id} ${rank === rankOf(points) ? 'is-mine' : ''}`}>
+                <Icon name={rank.icon} />
                 <strong>{rank.name}</strong>
                 <small>{t('ranked.from', { points: rank.from })}</small>
               </li>
@@ -143,14 +148,14 @@ export default function RankedPage() {
           <RankingTable
             title={t('ranked.ranking')}
             rows={profile.ranking.map(({ username, points: score, wins: won, losses: lost }) => ({
-              username, points: score, detail: `${rankOf(score).icon} ${t('ranked.record', { won, lost })}`
+              username, points: score, detail: <><Icon name={rankOf(score).icon} /> {t('ranked.record', { won, lost })}</>
             }))}
           />
         </>
       )}
 
       <div className="presets-back">
-        <button className="btn" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>← {t('turn.back')}</button>
+        <button className="btn" data-sfx="back" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}><Icon name="back" /> {t('turn.back')}</button>
       </div>
     </div>
   )

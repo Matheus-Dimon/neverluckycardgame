@@ -1,0 +1,424 @@
+/* ============================================================
+   PEDRA — o sistema visual do jogo inteiro.
+
+   Tokens        a paleta fechada: pedra, ferro, pergaminho, ouro gasto (Luz), sangue seco (Trevas)
+   .btn          placa de pedra encaixada: .btn-primary .btn-danger .btn-small .btn-tool .btn-grand
+   .panel        nicho com moldura entalhada; .panel-flat, sem a moldura grossa
+   .tile         laje que se escolhe (carta, poder, passiva): .selected .disabled
+   .record       linha de um registro gravado
+   h1 h2 .carved letras esculpidas
+   input         fenda gravada
+
+   As texturas saem de `npm run stone`.
+   ============================================================ */
+
+:root {
+  /* Pedra fria, do escuro para o claro */
+  --abyss: #060505;
+  --stone-0: #0d0b0a;
+  --stone-1: #181513;
+  --stone-2: #26221f;
+  --stone-3: #39342f;
+  --stone-4: #544d46;
+  --iron: #7d766d;
+
+  --parchment: #dccda6;
+  --parchment-dim: #a89a7a;
+  --ink: #1c140c;
+
+  --gold: #b78f3d;       /* Luz */
+  --gold-light: #e0c078;
+  --gold-dark: #5d4519;
+  --blood: #7a1c18;      /* Trevas */
+  --blood-light: #c4483a;
+  --blood-dark: #330b0a;
+  --ember: #d9762b;      /* fogo e mana */
+
+  --carved-font: 'Cinzel', 'Times New Roman', serif;
+  --body-font: 'Spectral', Georgia, serif;
+
+  --rock: url('../images/stone/pedra.png');
+  --wall: url('../images/stone/muro.png');
+
+  /* Rachaduras: risco fundo e o fio de luz da borda de baixo */
+  --crack-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60' fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M91 5 72 9l-7 9-14 3-6 11-13 2M65 18l3 11-5 8M45 32l2 9' stroke='%23fbe6b8' stroke-opacity='.2' transform='translate(.8 1.2)'/%3E%3Cpath d='M91 5 72 9l-7 9-14 3-6 11-13 2M65 18l3 11-5 8M45 32l2 9' stroke='%23000' stroke-opacity='.85' stroke-width='1.3'/%3E%3C/svg%3E");
+  --crack-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60' fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M-1 48l15-3 8-10 16-1 5-8M22 35l-2-9 6-7M38 34l8 7' stroke='%23fbe6b8' stroke-opacity='.18' transform='translate(.8 1.2)'/%3E%3Cpath d='M-1 48l15-3 8-10 16-1 5-8M22 35l-2-9 6-7M38 34l8 7' stroke='%23000' stroke-opacity='.8' stroke-width='1.3'/%3E%3C/svg%3E");
+  --crack-through: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' fill='none' stroke-linejoin='bevel' preserveAspectRatio='none'%3E%3Cpath d='M60-1l6 13-9 10 14 9-4 12 11 18M71 31l27 4 12-7 22 6 9 11 24-3M132 34l5-13 13-6 3-16M110 28l-4-11' stroke='%23000' stroke-opacity='.85' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* ── Página ──────────────────────────────────────────────── */
+html, body { height: 100%; }
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--abyss); /* quase tudo coberto por Dungeon.jsx */
+  color: var(--parchment);
+  font-family: var(--body-font);
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font-family: inherit; }
+::selection { background: var(--blood); color: var(--parchment); }
+* { scrollbar-color: var(--stone-4) var(--stone-0); }
+
+.icon { flex: none; display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; }
+
+/* ── Letras esculpidas ───────────────────────────────────── */
+h1, h2, h3, h4, .carved {
+  font-family: var(--carved-font);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gold-light);
+}
+/* Grandes: a própria pedra dentro das letras, sombra embaixo e um filete de luz em cima */
+h1, h2, .carved {
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  background: var(--rock) 0 0 / 190px, linear-gradient(180deg, #f2e3b8 12%, #b99a58 52%, #6b5126 92%);
+  background-blend-mode: overlay;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent; /* `color` continua valendo para os ícones */
+  filter: drop-shadow(0 -1px 0 rgba(255, 240, 205, 0.4)) drop-shadow(0 2px 0 #000) drop-shadow(0 5px 6px rgba(0, 0, 0, 0.8));
+}
+h3, h4 { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 235, 190, 0.14), 0 3px 5px #000; }
+
+/* ── Placa de pedra: todo botão ──────────────────────────── */
+.btn {
+  --py: 13px;
+  --px: 30px;
+  --sink: 0px;             /* quanto a placa afundou no encaixe */
+  --slab: var(--stone-4);
+  --slab-low: var(--stone-2);
+  --letters: var(--parchment);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  padding: calc(var(--py) - 2px + var(--sink)) var(--px) calc(var(--py) + 2px - var(--sink));
+  border: 0;
+  background: none;
+  color: var(--letters);
+  font-family: var(--carved-font);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  /* Gravadas: sombra por dentro, em cima; luz na borda de baixo */
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 238, 200, 0.2);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* O encaixe */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(180deg, #000, #14110f);
+  clip-path: polygon(0 5px, 4px 0, 47% 1px, calc(100% - 6px) 0, 100% 4px, calc(100% - 1px) 55%, 100% calc(100% - 5px), calc(100% - 5px) 100%, 42% calc(100% - 1px), 5px 100%, 0 calc(100% - 6px), 1px 42%);
+}
+/* A laje */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: calc(2px + var(--sink)) 3px calc(5px - var(--sink)) 2px;
+  z-index: -1;
+  background:
+    var(--crack-a) calc(100% + 4px) -3px / 74px no-repeat,
+    linear-gradient(180deg, rgba(255, 238, 205, 0.12), transparent 34%, rgba(0, 0, 0, 0.42)),
+    var(--rock) 0 0 / 210px,
+    linear-gradient(180deg, var(--slab), var(--slab-low));
+  background-blend-mode: normal, normal, overlay, normal;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 238, 205, 0.24),
+    inset 1px 0 0 rgba(255, 238, 205, 0.08),
+    inset 0 -3px 1px rgba(0, 0, 0, 0.6),
+    inset -2px 0 1px rgba(0, 0, 0, 0.4);
+  outline: 1px solid rgba(0, 0, 0, 0.5);
+  outline-offset: -6px;
+  clip-path: polygon(1px 4px, 6px 0, 32% 1px, 71% 0, calc(100% - 9px) 1px, calc(100% - 1px) 6px, 100% 62%, calc(100% - 2px) calc(100% - 4px), calc(100% - 8px) 100%, 55% calc(100% - 1px), 9px 100%, 0 calc(100% - 7px), 1px 38%);
+  transition: filter 0.18s ease;
+}
+/* Duas lajes vizinhas nunca são iguais */
+.btn:nth-child(even)::after {
+  background-position: -8px calc(100% + 4px), 0 0, 97px 61px, 0 0;
+  background-image: var(--crack-b), linear-gradient(180deg, rgba(255, 238, 205, 0.09), transparent 40%, rgba(0, 0, 0, 0.42)), var(--rock), linear-gradient(180deg, var(--slab), var(--slab-low));
+  clip-path: polygon(0 7px, 8px 1px, 44% 0, calc(100% - 5px) 1px, 100% 5px, calc(100% - 1px) 44%, 100% calc(100% - 9px), calc(100% - 6px) calc(100% - 1px), 38% 100%, 5px calc(100% - 1px), 1px calc(100% - 5px), 0 58%);
+}
+.btn:nth-child(3n)::after { background-position: 100% 120%, 0 0, 31px 140px, 0 0; }
+
+/* Luz de tocha sobre a placa */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { --letters: #ffe2a3; }
+  .btn:hover:not(:disabled)::after { filter: sepia(0.5) saturate(1.7) brightness(1.5); }
+}
+.btn:active:not(:disabled) { --sink: 3px; }
+.btn:active:not(:disabled)::after { filter: brightness(0.78); box-shadow: inset 0 4px 7px rgba(0, 0, 0, 0.75); }
+/* Apagada e rachada */
+.btn:disabled, .btn[aria-disabled="true"] {
+  --slab: var(--stone-2);
+  --slab-low: var(--stone-1);
+  --letters: #8d8474;
+  cursor: not-allowed;
+}
+.btn:disabled::after {
+  background-image: var(--crack-through), linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.35)), var(--rock), linear-gradient(180deg, var(--slab), var(--slab-low));
+  background-size: 100% 100%, auto, 210px, auto;
+  background-position: 0 0;
+}
+
+/* Todo foco de teclado, em qualquer tela */
+:is(button, input, .tile, [tabindex]):focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+
+/* A ação principal de uma tela: pedra mais clara, com veio de ouro */
+.btn-primary {
+  --slab: #7a6234;
+  --slab-low: #392a13;
+  --letters: #f7e6b8;
+  --py: 16px;
+  --px: 42px;
+  font-size: 17px;
+}
+/* Iniciar Duelo */
+.btn-grand {
+  --slab: #8a6d38;
+  --slab-low: #3a2a12;
+  --letters: #fbeac0;
+  --py: 27px;
+  --px: 34px;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.btn-grand::after { outline-width: 2px; outline-offset: -9px; background-size: 130px, auto, 250px, auto; }
+/* Perder, sair, excluir: pedra manchada de sangue */
+.btn-danger { --slab: #64302a; --slab-low: #220d0c; --letters: #ecc4ad; }
+.btn-small { --py: 9px; --px: 16px; font-size: 13px; letter-spacing: 0.07em; }
+.btn-tool { --py: 8px; --px: 8px; min-width: 38px; font-size: 14px; letter-spacing: 0.04em; }
+.btn-tool[aria-expanded="true"] { --slab: #7a6234; --slab-low: #392a13; }
+.btn-wide { width: 100%; }
+
+.link-button {
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: var(--parchment-dim);
+  font: 600 15px var(--body-font);
+  text-decoration: underline;
+  text-decoration-color: var(--gold-dark);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--gold-light); text-decoration-color: var(--gold); }
+
+/* ── Nicho: todo painel ──────────────────────────────────── */
+.panel {
+  box-sizing: border-box;
+  border: solid transparent;
+  border-width: 8px 9px 10px 8px; /* nenhuma moldura saiu igual */
+  background:
+    linear-gradient(170deg, rgba(13, 11, 10, 0.84), rgba(9, 8, 7, 0.94)) padding-box,
+    var(--rock) 40px 12px / 240px border-box,
+    linear-gradient(160deg, var(--stone-4), var(--stone-2) 45%, var(--stone-3)) border-box;
+  background-blend-mode: normal, overlay, normal;
+  box-shadow:
+    inset 0 0 0 1px #000,
+    inset 0 7px 16px rgba(0, 0, 0, 0.9),
+    inset 0 -1px 0 1px rgba(255, 238, 205, 0.09),
+    0 -1px 0 rgba(255, 238, 205, 0.16),
+    0 0 0 1px #000,
+    0 14px 34px rgba(0, 0, 0, 0.75);
+  border-radius: 2px 4px 2px 3px;
+  color: var(--parchment);
+}
+.panel-flat {
+  box-sizing: border-box;
+  border: 1px solid #000;
+  background:
+    linear-gradient(170deg, rgba(10, 9, 8, 0.62), rgba(10, 9, 8, 0.8)),
+    var(--rock) 70px 30px / 230px,
+    var(--stone-3);
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 238, 205, 0.13);
+  color: var(--parchment);
+}
+
+/* ── Laje que se escolhe ─────────────────────────────────── */
+.tile {
+  position: relative;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  border-radius: 3px 2px 4px 2px;
+  background:
+    linear-gradient(175deg, rgba(255, 238, 205, 0.05), rgba(0, 0, 0, 0.5)),
+    var(--rock) 20px 90px / 230px,
+    linear-gradient(175deg, var(--stone-3), var(--stone-1));
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.2), inset 0 -3px 2px rgba(0, 0, 0, 0.5), 0 5px 12px rgba(0, 0, 0, 0.6);
+  color: var(--parchment);
+  cursor: pointer;
+  transition: filter 0.18s ease;
+}
+.tile:nth-child(even) { background-position: 0 0, 140px 35px, 0 0; border-radius: 2px 4px 2px 3px; }
+@media (hover: hover) {
+  .tile:hover:not(.disabled, :disabled) { filter: sepia(0.25) brightness(1.3); }
+}
+.tile:active:not(.disabled, :disabled) { box-shadow: inset 0 5px 10px rgba(0, 0, 0, 0.8); }
+.tile.selected {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--gold-dark), inset 0 0 26px rgba(217, 118, 43, 0.28), 0 0 0 2px var(--gold), 0 5px 12px rgba(0, 0, 0, 0.6);
+}
+.tile.disabled, .tile:disabled { filter: grayscale(0.8) brightness(0.55); cursor: not-allowed; }
+
+/* Selo de ouro gasto no canto da laje escolhida */
+.selected-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #000;
+  border-radius: 46% 54% 50% 50% / 52% 48% 54% 46%;
+  background: var(--rock) 0 0 / 120px, radial-gradient(circle at 35% 28%, #ecd193, var(--gold) 45%, var(--gold-dark));
+  background-blend-mode: overlay;
+  box-shadow: 0 2px 5px #000;
+  color: var(--ink);
+  font: 900 15px var(--carved-font);
+}
+
+/* ── Registro: linhas gravadas, uma embaixo da outra ─────── */
+.record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-top: 1px solid #000;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.09);
+}
+.record > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Fenda: todo campo de texto ──────────────────────────── */
+input:is([type="text"], [type="password"]) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35)), var(--rock) 0 0 / 230px, var(--stone-2);
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 4px 9px #000, 0 1px 0 rgba(255, 238, 205, 0.2);
+  color: var(--parchment);
+  font-size: 17px;
+}
+input::placeholder { color: #857a66; font-style: italic; opacity: 1; }
+input:is([type="text"], [type="password"]):focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* Volume: uma corrente de ferro com um pino de ouro */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: linear-gradient(#000, #000) center / 100% 6px no-repeat;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 24px;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold-light), var(--gold-dark));
+}
+input[type="range"]::-moz-range-thumb { width: 14px; height: 22px; border: 1px solid #000; border-radius: 2px; background: var(--gold); }
+input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── Recados ─────────────────────────────────────────────── */
+.note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border-left: 4px solid var(--gold);
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--gold-light);
+  font-weight: 600;
+}
+.note.is-error { border-color: var(--blood-light); background: rgba(51, 11, 10, 0.7); color: #efb4a0; }
+
+/* ── Calabouço atrás de toda tela (Dungeon.jsx) ──────────── */
+.dungeon { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--abyss); }
+.dungeon > * { position: absolute; }
+.dungeon-hall {
+  inset: 0;
+  background: url('../images/masmorra.jpg') center 35% / cover;
+  filter: sepia(0.5) saturate(0.8) brightness(0.62);
+}
+/* O grão esconde que a foto é pequena */
+.dungeon-grain { inset: 0; background: var(--rock) 0 0 / 256px; opacity: 0.16; mix-blend-mode: overlay; }
+.dungeon-arch { top: 0; left: 50%; width: max(100%, 900px); height: min(46vh, 420px); transform: translateX(-50%); }
+.dungeon-column {
+  top: 0;
+  bottom: 0;
+  width: clamp(34px, 8vw, 132px);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.15) 45%, rgba(0, 0, 0, 0.35) 70%, rgba(0, 0, 0, 0.95)),
+    var(--wall) 0 0 / 250px,
+    #3a332c;
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: 0 0 40px 10px #000;
+}
+.dungeon-column.left { left: 0; }
+.dungeon-column.right { right: 0; transform: scaleX(-1); }
+.dungeon-chain {
+  top: 0;
+  width: 18px;
+  opacity: 0.85;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 40' fill='none'%3E%3Cellipse cx='9' cy='11' rx='5.5' ry='9' stroke='%23070605' stroke-width='5'/%3E%3Cellipse cx='9' cy='11' rx='5.5' ry='9' stroke='%234f4841' stroke-width='2.6'/%3E%3Cpath d='M9 18v22' stroke='%23070605' stroke-width='5'/%3E%3Cpath d='M9 19v20' stroke='%236b635a' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 18px 40px repeat-y;
+}
+.dungeon-torch { top: 27%; width: clamp(38px, 5vw, 70px); }
+.dungeon-torch.left { left: clamp(0px, 1.6vw, 30px); }
+.dungeon-torch.right { right: clamp(0px, 1.6vw, 30px); }
+.dungeon-torch svg { display: block; width: 100%; overflow: visible; }
+.dungeon-light {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: min(86vw, 780px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(232, 133, 48, 0.34), rgba(150, 66, 18, 0.13) 48%, transparent);
+  animation: torch-light 3.1s steps(9) infinite alternate;
+}
+.dungeon-flame { transform-origin: 50% 100%; transform-box: fill-box; animation: torch-flame 0.9s ease-in-out infinite alternate; }
+.dungeon-torch.right .dungeon-light { animation-duration: 2.3s; }
+.dungeon-torch.right .dungeon-flame { animation-duration: 1.15s; }
+.dungeon-vignette {
+  inset: 0;
+  background:
+    radial-gradient(105% 85% at 50% 45%, rgba(6, 5, 5, 0.28) 25%, rgba(6, 5, 5, 0.9) 100%),
+    linear-gradient(180deg, transparent 55%, rgba(6, 5, 5, 0.85));
+}
+@keyframes torch-light { 0% { opacity: 0.72; } 22% { opacity: 0.95; } 40% { opacity: 0.8; } 63% { opacity: 1; } 78% { opacity: 0.84; } 100% { opacity: 0.93; } }
+@keyframes torch-flame { from { transform: scale(0.94, 0.9) skewX(-3deg); } to { transform: scale(1.04, 1.08) skewX(4deg); } }
+
+@media (max-width: 600px) { .dungeon-chain.far { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dungeon-light, .dungeon-flame { animation: none; } }

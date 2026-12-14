@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { combatFX } from './CombatFX.jsx'
+import { strikeSounds } from '../hooks/useMatchSounds.js'
 
 /**
  * AnimationLayer — timing/orchestration only.
@@ -28,12 +29,15 @@ export default function AnimationLayer({ animation, onComplete }) {
     const isHeal = (animation.damage || 0) < 0 || proj === 'healglow'
     const isFire = proj === 'fireball' || animation.heroPowerEffect === 'damage'
 
+    strikeSounds.launch(animation)
+
     // Launch the traveling projectile right away (ranged / spells).
     if (proj) combatFX.projectile({ x: sx, y: sy }, { x: ex, y: ey }, proj, duration)
 
     const impactKind = isHeal ? 'heal' : isFire ? 'fire' : 'strike'
 
     const hit = setTimeout(() => {
+      strikeSounds.impact(animation)
       // Melee has no projectile → crescent slash on contact.
       if (!proj) {
         const angle = Math.atan2(ey - sy, ex - sx)

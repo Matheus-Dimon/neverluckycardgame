@@ -1,0 +1,241 @@
+/* ============================================================
+   O CHÃO DA BATALHA — lajes, sulcos das fileiras, nichos dos heróis e a mão
+   (a disposição está em screens.css)
+   ============================================================ */
+
+.board-root {
+  border: solid transparent;
+  border-width: 7px 8px 9px 7px;
+  background:
+    radial-gradient(110% 80% at 50% 48%, rgba(40, 26, 14, 0.1), rgba(4, 3, 3, 0.86) 100%) padding-box,
+    linear-gradient(180deg, rgba(51, 11, 10, 0.5), rgba(6, 5, 5, 0.28) 42% 58%, rgba(70, 50, 16, 0.4)) padding-box,
+    var(--wall) 0 0 / 300px padding-box,
+    linear-gradient(#36302a, #36302a) padding-box,
+    var(--rock) 0 0 / 240px border-box,
+    linear-gradient(160deg, var(--stone-4), var(--stone-2)) border-box;
+  background-blend-mode: normal, normal, overlay, normal, overlay, normal;
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 90px #000, 0 0 0 1px #000, 0 24px 60px #000;
+}
+
+/* As brasas ficam acima do chão e abaixo do jogo */
+.ambient-fx { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ambient-fx canvas { display: block; width: 100% !important; height: 100% !important; }
+
+/* ── Entre os dois lados: uma junta funda e um medalhão ──── */
+.board-divider { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: clamp(16px, 4vh, 44px); }
+.board-divider::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 2px) 1% auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--blood), #000 16%, #000 84%, var(--gold-dark));
+  box-shadow: 0 1px 0 rgba(255, 238, 205, 0.16);
+}
+.board-divider-circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  aspect-ratio: 1;
+  border: 2px solid #000;
+  border-radius: 48% 52% 50% 50%;
+  background: var(--rock) 0 0 / 140px, radial-gradient(circle at 40% 30%, var(--stone-4), var(--stone-1));
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.3), 0 2px 6px #000;
+  color: var(--parchment-dim);
+}
+.board-divider-circle .icon { width: 62%; height: 62%; }
+/* O medalhão mostra de quem é a vez */
+.board-root[data-turn="mine"] .board-divider-circle { border-color: var(--gold); color: var(--gold-light); }
+.board-root[data-turn="theirs"] .board-divider-circle { border-color: var(--blood-light); color: #dd7a69; }
+
+/* ── Fileiras: sulcos na pedra ───────────────────────────── */
+.lane {
+  --side: rgba(183, 143, 61, 0.15);
+  --rim: rgba(224, 192, 120, 0.36);
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: clamp(2px, 0.5vh, 8px);
+  border: 1px solid #000;
+  border-radius: 3px 5px 3px 6px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.42)), linear-gradient(180deg, transparent, var(--side));
+  box-shadow: inset 0 6px 14px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 0 var(--rim);
+}
+.lane[data-player="player2"] { --side: rgba(150, 34, 26, 0.24); --rim: rgba(196, 72, 58, 0.4); }
+.lane > * { position: relative; z-index: 1; }
+.lane:hover { z-index: 3; } /* a carta ampliada passa por cima da fileira vizinha */
+
+/* Título na lateral: a altura inteira da fileira fica para as cartas */
+.lane-header {
+  flex: 0 0 auto;
+  width: clamp(58px, 8vw, 100px);
+  color: #ad8c48;
+  font: 700 clamp(8px, 0.85vw, 12px)/1.35 var(--carved-font);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255, 238, 205, 0.12);
+}
+.lane[data-player="player2"] .lane-header { color: #b4574a; }
+
+/* Container de tamanho: .card-field se mede por ele (cqh/cqw), então a carta
+   sempre cabe na sua fileira. --n = nº de cartas (BattlefieldLane.jsx). */
+.lane-cards {
+  --gap: clamp(8px, 1.2vw, 18px);
+  container-type: size;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  flex: 1 1 0;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 10px 6px;
+}
+.lane-cards > * { flex: 0 0 auto; position: relative; }
+.lane-cards > *:hover { z-index: 5; }
+
+/* ── Mão ─────────────────────────────────────────────────── */
+.hand {
+  --gap: clamp(8px, 1vw, 14px);
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--gap);
+  padding: clamp(5px, 1.4vh, 10px) 14px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), rgba(20, 15, 10, 0.5));
+  box-shadow: inset 0 5px 12px #000, 0 1px 0 rgba(255, 238, 205, 0.18);
+  perspective: 1200px;
+}
+
+/* ── Herói: um nicho na parede ───────────────────────────── */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto; /* nunca encolher: cortaria o retrato */
+  gap: clamp(5px, 4cqw, 12px);
+  box-sizing: border-box;
+  padding: clamp(3px, 3cqh, 12px) clamp(4px, 4cqw, 12px);
+  border: 1px solid #000;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.35)), var(--rock) 0 0 / 220px, var(--stone-3);
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 5px 12px #000, 0 1px 0 rgba(255, 238, 205, 0.2);
+}
+.hero.targetable { cursor: crosshair; outline: 3px solid #e2513d; outline-offset: 1px; background-color: #7a241d; }
+.hero-img {
+  --hero-size: clamp(38px, min(36cqh, 38cqw), 96px);
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--hero-size);
+  height: var(--hero-size);
+  object-fit: cover;
+  border: 2px solid #000;
+  border-radius: 50% 50% 4px 4px; /* um arco */
+  outline: 2px solid var(--gold-dark);
+  box-shadow: 0 3px 8px #000;
+}
+.hero[data-hero="player2"] .hero-img { outline-color: #6b211b; }
+.hero-info { display: flex; flex-flow: row wrap; align-items: center; gap: 2px 8px; flex: 1 1 0; min-width: 0; }
+.hero-name { flex: 0 0 100%; color: var(--gold-light); font: 700 clamp(11px, 7.5cqh, 16px)/1.15 var(--carved-font); text-shadow: 0 2px 2px #000; }
+.hero[data-hero="player2"] .hero-name { color: #dd7a69; }
+.hero-stats { display: flex; gap: 7px; font: 900 clamp(13px, 8cqh, 18px) var(--carved-font); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.hero-stats > div { display: flex; align-items: center; gap: 3px; }
+.stat-hp { color: #f0a08e; }
+.stat-hp .icon { color: var(--blood-light); }
+.stat-armor { color: #d5cfc4; }
+
+/* Mana: uma brasa presa na pedra */
+.hero-mana {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: clamp(22px, 15cqh, 34px);
+  height: clamp(22px, 15cqh, 34px);
+  background: radial-gradient(circle at 45% 35%, #f5b561, #c25a1b 48%, #4b1508 88%);
+  clip-path: polygon(50% 0, 92% 22%, 100% 66%, 60% 100%, 18% 92%, 0 45%, 14% 14%);
+  color: #fff3d6;
+  font: 900 clamp(12px, 8.5cqh, 18px) var(--carved-font);
+  text-shadow: 0 1px 2px #2a0a02, 0 0 3px #2a0a02;
+}
+
+/* ── Poderes ─────────────────────────────────────────────── */
+.hero-powers-container { display: flex; flex: 0 0 auto; gap: 6px; }
+.hero-power {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(2px, 2cqh, 6px);
+  border: 1px solid #000;
+  border-radius: 3px 2px 4px 2px;
+  background: linear-gradient(180deg, rgba(255, 238, 205, 0.12), rgba(0, 0, 0, 0.4)), var(--rock) 0 0 / 180px, #6d5730;
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.35), 0 0 0 1px var(--gold), 0 3px 6px #000;
+  cursor: pointer;
+}
+.hero-power.disabled { background-color: var(--stone-3); box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.16), 0 3px 6px #000; cursor: not-allowed; }
+.hero-power:not(.disabled):hover { filter: brightness(1.3); }
+.hero-power:not(.disabled):active { box-shadow: inset 0 4px 7px #000; }
+/* Gasto nesta rodada: volta no próximo turno do jogador */
+.hero-power.used { filter: grayscale(0.8) brightness(0.6); }
+.hero-power-icon { display: grid; place-items: center; flex: 0 0 auto; width: clamp(22px, 15cqh, 34px); height: clamp(22px, 15cqh, 34px); color: var(--gold-light); font-size: clamp(17px, 12cqh, 27px); line-height: 1; }
+.hero-power-icon > * { width: 1.1em; height: 1.1em; }
+.hero-power.disabled .hero-power-icon { color: var(--parchment-dim); }
+.hero-power-info { display: flex; flex-direction: column; min-width: 0; }
+.hero-power-name { display: -webkit-box; overflow: hidden; font-size: 11.5px; font-weight: 600; line-height: 1.1; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.hero-power-cost { display: flex; align-items: center; color: #f5b068; font: 700 12px var(--carved-font); white-space: nowrap; }
+
+/* ── Passivas ────────────────────────────────────────────── */
+.passive-skills-list { display: flex; flex-direction: column; flex: 0 0 auto; gap: 1px; color: var(--parchment-dim); font-size: 13px; line-height: 1.35; text-shadow: 0 1px 2px #000; }
+.passive-skill-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.passive-skill-item .icon { color: var(--gold); }
+
+/* Coluna baixa: passivas viram uma linha só de ícones (nome na descrição) */
+@container hero-area (max-height: 215px) {
+  .passive-skills-list { flex-direction: row; justify-content: center; gap: 12px; font-size: 15px; }
+  .passive-skill-name { display: none; }
+}
+/* Celular deitado muito baixo: nem os ícones das passivas cabem na coluna */
+@container hero-area (max-height: 106px) and (max-width: 240px) {
+  .passive-skills-list { display: none; }
+}
+/* Coluna estreita: poderes só com ícone e custo */
+@container hero-area (max-width: 175px) {
+  .hero-power { justify-content: center; gap: 4px; }
+  .hero-power-name { display: none; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .hero { flex: 1 1 0; min-width: 0; height: 100%; padding: 3px 6px; }
+  .hero-info { gap: 2px 7px; }
+  .hero-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .hero-stats { gap: 5px; font-size: 15px; }
+  .hero-mana { width: 23px; height: 23px; font-size: 13px; }
+  .hero-resources { position: absolute; left: 34px; bottom: 1px; } /* no canto do retrato */
+  .hero-powers-container { height: 100%; }
+  .hero-power { flex: 0 0 auto; justify-content: center; gap: 3px; width: 62px; padding: 2px; }
+  .hero-power-icon { width: 26px; height: 26px; font-size: 22px; }
+  .hero-power.used .hero-power-cost { font-size: 9px; }
+  .hero-power-name { display: none; }
+  .passive-skills-list { gap: 5px; font-size: 16px; }
+  .hand { flex-wrap: wrap; padding: 5px 8px; }
+  .hand > * { --n: 5; } /* cinco por linha; as outras descem */
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .board-root { border-width: 3px; }
+  .lane { padding: 2px; }
+  .lane-header { letter-spacing: 0.02em; }
+}

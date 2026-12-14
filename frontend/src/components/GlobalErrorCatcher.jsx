@@ -47,19 +47,14 @@ export default function GlobalErrorCatcher() {
   const e = error || promiseError
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(5,10,30,0.85)', color: '#fff', zIndex: 99999, padding: 20, fontFamily: 'monospace', overflow: 'auto' }}>
-      <div style={{ maxWidth: 1000, margin: '20px auto' }}>
-        <h2 style={{ marginTop: 0 }}>An unexpected error occurred</h2>
-        <div style={{ whiteSpace: 'pre-wrap', background: '#071226', padding: 12, borderRadius: 6, boxShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
-          <strong>Message:</strong>
-          <div>{e.message}</div>
-          <hr style={{ borderColor: 'rgba(255,255,255,0.06)' }} />
-          <strong>Stack / Info:</strong>
-          <div style={{ marginTop: 8 }}>{e.stack || 'No stack available'}</div>
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <button onClick={() => { window.location.reload() }} style={{ padding: '8px 12px', background: '#0ea5a3', color: '#002', border: 'none', borderRadius: 6, cursor: 'pointer' }}>Reload</button>
-          <button onClick={() => { setError(null); setPromiseError(null) }} style={{ marginLeft: 8, padding: '8px 12px', background: '#334155', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}>Dismiss</button>
+    <div className="crash-page">
+      <div className="panel">
+        <h2>Algo deu errado</h2>
+        <pre>{e.message}</pre>
+        {e.stack && <details><pre>{e.stack}</pre></details>}
+        <div className="record-actions">
+          <button className="btn" onClick={() => window.location.reload()}>Recarregar</button>
+          <button className="btn" onClick={() => { setError(null); setPromiseError(null) }}>Continuar</button>
         </div>
       </div>
     </div>

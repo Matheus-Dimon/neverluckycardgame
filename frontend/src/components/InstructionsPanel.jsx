@@ -1,24 +1,25 @@
 import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import Icon from './icons'
 
 export default function InstructionsPanel({ onClose }) {
   const { t } = useLanguage()
 
   return (
-    <div className="instructions-panel">
-      <button type="button" className="panel-close" onClick={onClose} aria-label={t('gameUI.close')}>✕</button>
+    <div className="instructions-panel side-panel panel">
+      <button type="button" className="btn btn-tool panel-close" data-sfx="back" onClick={onClose} aria-label={t('gameUI.close')}><Icon name="close" /></button>
       <div className="instructions-content">
         <h3>{t('instructions.title')}</h3>
 
-        <div className="instruction-section">
-          <h4>{t('instructions.sections.interface.title')}</h4>
+        <div className="instruction-section panel-flat">
+          <h4><Icon name="hand" /> {t('instructions.sections.interface.title')}</h4>
           <ul>
             <li>{t('instructions.sections.interface.details')}</li>
           </ul>
         </div>
 
-        <div className="instruction-section">
-          <h4>{t('instructions.sections.combat.title')}</h4>
+        <div className="instruction-section panel-flat">
+          <h4><Icon name="swords" /> {t('instructions.sections.combat.title')}</h4>
           <ul>
             <li>{t('instructions.sections.combat.melee')}</li>
             <li>{t('instructions.sections.combat.ranged')}</li>
@@ -26,8 +27,8 @@ export default function InstructionsPanel({ onClose }) {
           </ul>
         </div>
 
-        <div className="instruction-section">
-          <h4>{t('instructions.sections.cardEffects.title')}</h4>
+        <div className="instruction-section panel-flat">
+          <h4><Icon name="ward" /> {t('instructions.sections.cardEffects.title')}</h4>
           <ul>
             <li>{t('instructions.sections.cardEffects.charge')}</li>
             <li>{t('instructions.sections.cardEffects.taunt')}</li>
@@ -38,8 +39,8 @@ export default function InstructionsPanel({ onClose }) {
           </ul>
         </div>
 
-        <div className="instruction-section">
-          <h4>{t('instructions.sections.resources.title')}</h4>
+        <div className="instruction-section panel-flat">
+          <h4><Icon name="mana" /> {t('instructions.sections.resources.title')}</h4>
           <ul>
             <li>{t('instructions.sections.resources.manaGain')}</li>
             <li>{t('instructions.sections.resources.cardDraw')}</li>
@@ -48,8 +49,8 @@ export default function InstructionsPanel({ onClose }) {
           </ul>
         </div>
 
-        <div className="instruction-section">
-          <h4>{t('instructions.sections.strategy.title')}</h4>
+        <div className="instruction-section panel-flat">
+          <h4><Icon name="target" /> {t('instructions.sections.strategy.title')}</h4>
           <ul>
             <li>{t('instructions.sections.strategy.controlBoard')}</li>
             <li>{t('instructions.sections.strategy.rangedThreats')}</li>

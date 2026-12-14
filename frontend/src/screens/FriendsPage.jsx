@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { GameContext } from '../context/GameContext';
 import { useWebSocketContext } from '../context/WebSocketContext';
 import { friendsAPI, gameAPI } from '../utils/api';
 import { openMatch } from '../utils/onlineMatch';
-import '../styles/styles.css';
+import ErrorNote from '../components/ErrorNote';
+import Icon from '../components/icons';
+import { sfx } from '../utils/sfx';
 
 const FriendsPage = ({ onBack }) => {
   const { dispatch } = useContext(GameContext);
@@ -23,6 +25,13 @@ const FriendsPage = ({ onBack }) => {
   useEffect(() => {
     loadAll();
   }, []);
+
+  // An invite that was already there when the page opened rings too, but each one only once
+  const invitesHeard = useRef(0);
+  useEffect(() => {
+    if (gameInvites.length > invitesHeard.current) sfx.play('invite');
+    invitesHeard.current = gameInvites.length;
+  }, [gameInvites]);
 
   // React to real-time WebSocket notifications — no polling needed
   useEffect(() => {
@@ -80,7 +89,9 @@ const FriendsPage = ({ onBack }) => {
 
   const transitionToGame = async (gameId) => {
     try {
-      dispatch(openMatch(await gameAPI.getGame(gameId)));
+      const match = openMatch(await gameAPI.getGame(gameId));
+      sfx.play('matched');
+      dispatch(match);
     } catch {}
   };
 
@@ -177,134 +188,114 @@ const FriendsPage = ({ onBack }) => {
 
   const clearMessages = () => { setError(''); setSuccess(''); };
 
-  const btn = (label, onClick, color) => (
-    <button onClick={onClick} style={{
-      padding: '6px 12px', background: color, color: 'white',
-      border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '14px',
-    }}>{label}</button>
+  const btn = (label, onClick, look = '') => (
+    <button className={`btn btn-small ${look}`} onClick={onClick}>{label}</button>
+  );
+  const dismiss = (
+    <button className="btn btn-tool" aria-label="Fechar" data-sfx="back" onClick={clearMessages}><Icon name="close" /></button>
   );
 
   return (
     <div className="friends-page-container">
-      <div className="friends-page-content">
+      <div className="friends-page-content panel">
         <div className="friends-header">
           <h1>Amigos</h1>
-          <button className="back-button" onClick={onBack} style={{
-            padding: '10px 20px', background: 'rgba(0,0,0,0.7)', color: 'white',
-            border: '2px solid #f5c06b', borderRadius: '8px', cursor: 'pointer', fontSize: '16px',
-          }}>← Voltar</button>
+          <button className="btn btn-small" data-sfx="back" onClick={onBack}><Icon name="back" /> Voltar</button>
         </div>
 
-        {error && (
-          <div style={{ background: '#ffebee', color: '#c62828', padding: '10px', borderRadius: '4px', marginBottom: '20px' }}>
-            {error}
-            <button onClick={clearMessages} style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
-          </div>
-        )}
+        <ErrorNote action={dismiss}>{error}</ErrorNote>
+        {success && <div className="note" role="status"><span>{success}</span>{dismiss}</div>}
 
-        {success && (
-          <div style={{ background: '#e8f5e8', color: '#2e7d32', padding: '10px', borderRadius: '4px', marginBottom: '20px' }}>
-            {success}
-            <button onClick={clearMessages} style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
-          </div>
-        )}
-
-        {/* Search */}
-        <div className="add-friend-section">
+        <section className="friends-section">
           <h3>Buscar Usuários</h3>
           <input
             type="text"
             placeholder="Digite o nome de usuário..."
+            aria-label="Nome de usuário"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); handleSearch(e.target.value); }}
-            style={{ padding: '10px', fontSize: '16px', borderRadius: '4px', border: '2px solid #f5c06b', background: 'rgba(255,255,255,0.9)', width: '100%' }}
           />
-          {searchResults.length > 0 && (
-            <div style={{ marginTop: '10px' }}>
-              {searchResults.map(user => (
-                <div key={user.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '5px' }}>
-                  <span>{user.username}</span>
-                  {btn('Enviar Solicitação', () => handleSendRequest(user.id), '#8b5a2b')}
+          {searchResults.map(user => (
+            <div key={user.id} className="record">
+              <span className="friend-name">{user.username}</span>
+              {btn('Enviar Solicitação', () => handleSendRequest(user.id))}
+            </div>
+          ))}
+        </section>
+
+        {pendingRequests.length > 0 && (
+          <section className="friends-section">
+            <h3>Solicitações Pendentes ({pendingRequests.length})</h3>
+            <div className="panel-flat">
+              {pendingRequests.map(req => (
+                <div key={req.id} className="record">
+                  <span className="friend-name">{req.sender.username}</span>
+                  <div className="record-actions">
+                    {btn('Aceitar', () => handleAcceptRequest(req.id))}
+                    {btn('Rejeitar', () => handleRejectRequest(req.id), 'btn-danger')}
+                  </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
-
-        {/* Pending friend requests */}
-        {pendingRequests.length > 0 && (
-          <div className="pending-requests">
-            <h3>Solicitações Pendentes ({pendingRequests.length})</h3>
-            {pendingRequests.map(req => (
-              <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
-                <span>{req.sender.username}</span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {btn('Aceitar', () => handleAcceptRequest(req.id), '#4CAF50')}
-                  {btn('Rejeitar', () => handleRejectRequest(req.id), '#f44336')}
-                </div>
-              </div>
-            ))}
-          </div>
+          </section>
         )}
 
-        {/* Game invites */}
         {gameInvites.length > 0 && (
-          <div className="game-invites">
+          <section className="friends-section">
             <h3>Convites para Jogar ({gameInvites.length})</h3>
-            {gameInvites.map(invite => (
-              <div key={invite.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
-                <span>Convite de {invite.player1Username || 'Jogador'}</span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {btn('Aceitar', () => handleAcceptGameInvite(invite.id), '#4CAF50')}
-                  {btn('Rejeitar', () => handleDeclineGameInvite(invite.id), '#f44336')}
+            <div className="panel-flat">
+              {gameInvites.map(invite => (
+                <div key={invite.id} className="record">
+                  <span>Convite de <span className="friend-name">{invite.player1Username || 'Jogador'}</span></span>
+                  <div className="record-actions">
+                    {btn('Aceitar', () => handleAcceptGameInvite(invite.id))}
+                    {btn('Rejeitar', () => handleDeclineGameInvite(invite.id), 'btn-danger')}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Matches in progress: the way back after closing or reloading the page */}
         {activeGames.length > 0 && (
-          <div className="active-games">
+          <section className="friends-section">
             <h3>Partidas em Andamento ({activeGames.length})</h3>
-            {activeGames.map(game => (
-              <div key={game.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
-                <span>Contra {opponentOf(game)}</span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {btn('Continuar', () => transitionToGame(game.id), '#4CAF50')}
-                  {btn('Desistir', () => handleSurrender(game.id), '#f44336')}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Friends list */}
-        <div className="friends-list">
-          <h3>Lista de Amigos ({friends.length})</h3>
-          {loading ? (
-            <p style={{ textAlign: 'center', color: '#666' }}>Carregando...</p>
-          ) : friends.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#666', fontStyle: 'italic' }}>Nenhum amigo adicionado ainda.</p>
-          ) : (
-            <div className="friends-grid">
-              {friends.map(friend => (
-                <div key={friend.id} className="friend-card">
-                  <div className="friend-info">
-                    <div className="friend-name">{friend.username}</div>
-                    <div className="friend-status" style={{ color: friend.online ? '#4CAF50' : '#757575', fontSize: '14px', fontWeight: 'bold' }}>
-                      ● {friend.online ? 'Online' : 'Offline'}
-                    </div>
-                  </div>
-                  <div className="friend-actions" style={{ display: 'flex', gap: '8px' }}>
-                    {btn('Convidar para Jogar', () => handleInviteFriend(friend.id), '#2196F3')}
-                    {btn('Remover', () => handleRemoveFriend(friend.id), '#f44336')}
+            <div className="panel-flat">
+              {activeGames.map(game => (
+                <div key={game.id} className="record">
+                  <span>Contra <span className="friend-name">{opponentOf(game)}</span></span>
+                  <div className="record-actions">
+                    {btn('Continuar', () => transitionToGame(game.id))}
+                    {btn('Desistir', () => handleSurrender(game.id), 'btn-danger')}
                   </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
+          </section>
+        )}
+
+        <section className="friends-section">
+          <h3>Lista de Amigos ({friends.length})</h3>
+          <div className="panel-flat">
+            {loading ? <p className="empty">Carregando...</p>
+              : friends.length === 0 ? <p className="empty">Nenhum amigo adicionado ainda.</p>
+                : friends.map(friend => (
+                  <div key={friend.id} className="record">
+                    <span>
+                      <span className="friend-name">{friend.username}</span>
+                      <span className={`friend-status ${friend.online ? 'online' : ''}`}>
+                        <Icon name={friend.online ? 'flame' : 'moon'} /> {friend.online ? 'Online' : 'Offline'}
+                      </span>
+                    </span>
+                    <div className="record-actions">
+                      {btn('Convidar para Jogar', () => handleInviteFriend(friend.id))}
+                      {btn('Remover', () => handleRemoveFriend(friend.id), 'btn-danger')}
+                    </div>
+                  </div>
+                ))}
+          </div>
+        </section>
       </div>
     </div>
   );

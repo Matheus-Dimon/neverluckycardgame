@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import ClaimVictory from '../components/ClaimVictory'
+import Icon from '../components/icons'
 import SurrenderButton from '../components/SurrenderButton'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
@@ -34,9 +35,9 @@ export default function TurnChoice() {
 
       {!waiting && (
         <div className="turn-options">
-          {[['first', '⚔️', true], ['second', '🛡️', false]].map(([key, icon, first]) => (
-            <button key={key} type="button" className="turn-option" disabled={sending} onClick={() => choose(first)}>
-              <span className="turn-option-icon">{icon}</span>
+          {[['first', 'sword', true], ['second', 'shield', false]].map(([key, icon, first]) => (
+            <button key={key} type="button" className="turn-option tile" disabled={sending} onClick={() => choose(first)}>
+              <Icon name={icon} />
               <strong>{t(`turn.${key}`)}</strong>
               <span>{t(`turn.${key}Details`)}</span>
             </button>
@@ -46,14 +47,15 @@ export default function TurnChoice() {
 
       <ClaimVictory waiting={waiting} />
       {online ? (
-        <SurrenderButton className="leave-button" />
+        <SurrenderButton className="btn btn-small btn-danger" />
       ) : (
         <button
           type="button"
-          className="leave-button"
+          className="btn"
+          data-sfx="back"
           onClick={() => dispatch({ type: state.challenge ? 'GO_TO_CHALLENGE' : 'GO_TO_START_MENU' })}
         >
-          ← {t('turn.back')}
+          <Icon name="back" /> {t('turn.back')}
         </button>
       )}
     </div>

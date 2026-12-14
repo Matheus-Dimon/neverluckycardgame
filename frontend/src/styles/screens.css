@@ -1,0 +1,371 @@
+/* ============================================================
+   TELAS — a disposição de cada uma. A aparência de placas, nichos,
+   títulos e campos vem de stone.css; as cartas, de cards.css.
+   ============================================================ */
+
+/* ── Entrada: início, login e cadastro ───────────────────── */
+.homepage-container, .auth-page {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 64px 20px 24px;
+}
+.homepage-content { max-width: 860px; padding: 44px 46px 38px; text-align: center; }
+.game-title { margin: 0 0 16px; font-family: 'Cinzel Decorative', var(--carved-font); font-size: clamp(34px, 7vw, 68px); letter-spacing: 0.06em; }
+.game-description { max-width: 620px; margin: 0 auto 32px; font-size: 19px; line-height: 1.6; }
+.homepage-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+.homepage-buttons .btn { min-width: 200px; }
+.homepage-tutorial { margin-top: 16px; }
+
+.game-features { display: grid; grid-template-columns: 1.1fr 1fr 1.05fr; gap: 14px; margin-top: 40px; text-align: left; }
+.feature { padding: 18px; }
+.feature h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 15px; letter-spacing: 0.06em; }
+.feature h3 .icon { width: 26px; height: 26px; color: var(--gold); }
+.feature p { margin: 0; color: var(--parchment-dim); line-height: 1.5; }
+
+.auth-form { width: min(460px, 100%); padding: 34px 36px 26px; }
+.auth-form h2 { margin: 0 0 24px; text-align: center; font-size: clamp(24px, 6vw, 34px); }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; margin-bottom: 6px; color: var(--parchment-dim); font: 600 13px var(--carved-font); letter-spacing: 0.1em; text-transform: uppercase; }
+.auth-form .btn { width: 100%; margin: 6px 0 16px; }
+.auth-links { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+/* Idioma, no alto, e som, embaixo. Vence o `position` da placa. */
+.btn.corner-top { position: fixed; top: 14px; right: 14px; z-index: 1000; }
+.btn.corner-sound { position: fixed; right: 10px; bottom: 10px; z-index: 1000; font-size: 17px; }
+
+.sound-panel { position: fixed; right: 10px; bottom: 62px; z-index: 10050; width: min(290px, calc(100vw - 20px)); padding: 14px 16px; }
+.sound-panel > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 12px; }
+.sound-panel > div + div { margin-top: 10px; padding-top: 12px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.1); }
+.sound-panel strong { font: 700 13px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
+.sound-panel .btn { grid-row: 1 / span 2; font-size: 18px; }
+.sound-panel .btn[aria-pressed="false"] { --letters: #857a66; --slab: var(--stone-2); }
+
+/* ── Menu inicial ────────────────────────────────────────── */
+.start-menu-container {
+  position: relative;
+  isolation: isolate; /* as brasas (z-index -1) ficam entre o calabouço e o menu */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 60px 16px 16px;
+  overflow: hidden auto;
+}
+.start-menu { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(520px, 94vw); text-align: center; }
+.start-menu-logo {
+  display: flex;
+  font: 400 clamp(52px, 12vw, 92px)/1.1 'MedievalSharp', var(--carved-font);
+  filter: drop-shadow(0 -1px 0 rgba(255, 240, 205, 0.45)) drop-shadow(0 3px 0 #000) drop-shadow(0 9px 10px #000);
+}
+.start-menu-logo span {
+  background: var(--rock) 0 0 / 180px, var(--metal);
+  background-blend-mode: overlay;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.start-menu-logo .luz-half { --metal: linear-gradient(180deg, #f3e0ab 15%, #b98f3d 60%, #5d4519); }
+.start-menu-logo .trevas-half { --metal: linear-gradient(180deg, #d0685a 10%, #86211b 55%, #360c0a); transform: translateY(5px); }
+.start-menu-tagline { margin: 0; color: var(--parchment-dim); font: 600 13px var(--carved-font); letter-spacing: 0.34em; text-transform: uppercase; text-shadow: 0 2px 3px #000; }
+.start-menu-factions { display: flex; align-items: center; gap: 22px; }
+.faction-crest { display: flex; align-items: center; gap: 9px; font: 700 14px var(--carved-font); letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 2px 3px #000; }
+.faction-crest .icon { width: 30px; height: 30px; }
+.crest-luz { color: var(--gold-light); }
+.crest-trevas { color: var(--blood-light); }
+.faction-vs { color: var(--iron); font: 700 12px var(--carved-font); letter-spacing: 0.2em; }
+.start-menu .btn-grand { width: 100%; }
+/* Os outros modos, dois por linha e nem todos do mesmo tamanho */
+.start-menu-modes { display: grid; grid-template-columns: 1.08fr 1fr; gap: 12px; width: 94%; }
+.start-menu-modes .btn { --px: 10px; --py: 16px; }
+.start-menu-modes .btn .icon { width: 1.5em; height: 1.5em; color: var(--gold); }
+.start-menu-modes .wide { grid-column: 1 / -1; --py: 12px; }
+.account-bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; text-shadow: 0 1px 3px #000; }
+.start-menu-version { margin-top: 22px; color: var(--iron); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
+
+/* ── Amigos ──────────────────────────────────────────────── */
+.friends-page-container { display: flex; justify-content: center; align-items: center; min-height: 100dvh; box-sizing: border-box; padding: 24px 20px 60px; }
+.friends-page-content { width: min(860px, 100%); padding: 26px 28px; }
+.friends-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.friends-header h1 { margin: 0; font-size: clamp(26px, 6vw, 40px); }
+.friends-section { margin-bottom: 20px; }
+.friends-section h3 { margin: 0 0 10px; font-size: 16px; }
+.friends-section .empty { margin: 0; padding: 16px; color: var(--parchment-dim); font-style: italic; text-align: center; }
+.friend-name { font-size: 18px; font-weight: 600; }
+.friend-status { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; color: #857a66; font-size: 14px; }
+.friend-status .icon { width: 17px; height: 17px; }
+.friend-status.online { color: var(--ember); }
+
+/* ── Cabeçalho das telas de escolha ──────────────────────── */
+.setup-header { margin-bottom: 30px; text-align: center; }
+.setup-header h2 { margin: 0 0 10px; font-size: clamp(25px, 5vw, 44px); }
+.setup-header h2 .icon { margin-right: 0.15em; color: var(--gold); }
+.setup-subtitle, .setup-note, .opponent-status { margin: 6px 0 0; color: var(--parchment-dim); font-size: 17px; text-shadow: 0 1px 3px #000; }
+.setup-note { font-style: italic; font-size: 15px; }
+.opponent-status { color: var(--gold-light); font-size: 15px; }
+.deck-complete { color: var(--gold-light); font-weight: 600; }
+
+/* ── Passivas, deck e poderes ────────────────────────────── */
+.deck-setup, .hero-power-setup, .passive-skills-setup { box-sizing: border-box; max-width: 1400px; min-height: 100dvh; margin: 0 auto; padding: 30px; }
+.passive-skills-setup { max-width: 1140px; }
+
+.passive-skills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-bottom: 30px; }
+.passive-skill-card { display: flex; align-items: center; gap: 18px; padding: 20px 44px 20px 20px; }
+.skill-icon-large .icon, .power-icon .icon { display: block; width: 46px; height: 46px; color: var(--gold); filter: drop-shadow(0 2px 0 #000); }
+.selected :is(.skill-icon-large, .power-icon) .icon { color: var(--gold-light); }
+.skill-name, .power-name { margin-bottom: 4px; color: var(--gold-light); font: 700 17px/1.25 var(--carved-font); text-shadow: 0 2px 2px #000; }
+.skill-description, .power-description { font-size: 15px; line-height: 1.45; }
+
+.hero-power-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 30px; }
+.hero-power-card { display: flex; align-items: flex-start; gap: 14px; padding: 18px 42px 18px 16px; }
+.power-cost { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; color: var(--ember); font-weight: 600; font-size: 14px; }
+.power-requirement { margin-top: 5px; color: #dd7a69; font-size: 14px; font-style: italic; }
+
+.deck-setup-container { display: flex; align-items: flex-start; gap: 24px; }
+.deck-selection-area { flex: 1; min-width: 0; }
+.deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 13px; margin-bottom: 30px; }
+.deck-card { padding: 9px; }
+.deck-card img { display: block; width: 100%; height: 140px; object-fit: cover; object-position: 50% 25%; border: 1px solid #000; box-sizing: border-box; filter: sepia(0.22) brightness(0.9); }
+.deck-card .selected-badge { top: 4px; right: 4px; }
+.deck-name { margin: 8px 0 5px; color: var(--gold-light); font: 700 14px/1.2 var(--carved-font); text-align: center; }
+.deck-stats, .selected-card-stats { display: flex; justify-content: center; gap: 10px; font: 700 14px var(--carved-font); }
+.deck-stats span, .selected-card-stats span { display: inline-flex; align-items: center; gap: 3px; }
+.mana-cost { color: #f0a45c; }
+.attack { color: #e07a69; }
+.defense { color: #c3bdb2; }
+.healing { color: #efe0b4; }
+.deck-effects { display: flex; justify-content: center; gap: 7px; margin-top: 6px; color: var(--parchment-dim); font-size: 17px; }
+
+.selected-cards-panel { position: sticky; top: 16px; width: 330px; max-height: calc(100dvh - 130px); overflow-y: auto; }
+.selected-cards-panel h3 { margin: 0; padding: 12px; font-size: 15px; text-align: center; }
+.selected-card-item { justify-content: flex-start; flex-wrap: nowrap; gap: 11px; padding: 7px 10px; cursor: pointer; }
+.selected-card-item:hover { background: rgba(122, 28, 24, 0.35); }
+.selected-card-number { flex: none; width: 24px; color: var(--iron); font: 700 13px var(--carved-font); text-align: right; }
+.selected-card-image { flex: none; width: 38px; height: 46px; border: 1px solid #000; overflow: hidden; }
+.selected-card-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.selected-card-info { min-width: 0; }
+.selected-card-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.selected-card-stats { justify-content: flex-start; font-size: 13px; }
+.empty-selection { margin: 0; padding: 18px; color: var(--parchment-dim); font-style: italic; text-align: center; }
+.deck-done { margin: -10px 0 20px; font-size: 24px; text-align: center; }
+
+/* ── Tabuleiro ───────────────────────────────────────────── */
+.board-container {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: clamp(4px, 1vh, 14px);
+  overflow: hidden;
+}
+.board-root {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 1200px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.8vh, 10px);
+  padding: clamp(6px, 1.2vh, 18px);
+  overflow: hidden;
+}
+/* Cada seção divide a altura disponível */
+.board-section { display: flex; align-items: stretch; flex: 1 1 0; gap: clamp(6px, 1.4vw, 20px); min-height: 0; padding: clamp(2px, 0.5vh, 8px) clamp(4px, 0.8vw, 16px); }
+.board-bottom { flex-direction: row-reverse; }
+.hero-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(4px, 1vh, 12px);
+  flex: 0 0 auto;
+  width: clamp(124px, 16vw, 220px);
+  min-height: 0;
+  /* herói, poderes e passivas escalam pela altura real desta coluna (cqh) */
+  container: hero-area / size;
+}
+.lanes-vertical { display: flex; flex-direction: column; justify-content: center; flex: 1; gap: clamp(4px, 1vh, 12px); min-width: 0; min-height: 0; }
+
+/* ── Mão e comandos ──────────────────────────────────────── */
+.hand-row { display: flex; align-items: center; gap: clamp(4px, 0.8vw, 12px); flex: 0 0 auto; }
+.hand-slot { flex: 1 1 0; min-width: 0; }
+/* À esquerda da mão, na coluna do herói: os painéis fixos (ajuda, histórico, som) ficam à
+   direita e cobririam o botão. */
+.controls { order: -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto; width: clamp(124px, 16vw, 220px); }
+.end-turn {
+  --py: clamp(8px, 1.6vh, 15px);
+  --px: clamp(8px, 1.1vw, 16px);
+  --slab: #7a6234;
+  --slab-low: #392a13;
+  --letters: #f7e6b8;
+  max-width: 100%;
+  font-size: clamp(11px, 1vw, 15px);
+  letter-spacing: 0.06em;
+}
+.board-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.board-tools .btn { --px: 7px; font-size: 13px; }
+.board-tools .btn > .icon { width: 18px; height: 18px; }
+
+/* ── Recados sobre o tabuleiro ───────────────────────────── */
+.online-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 9998;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 9px 20px;
+  color: var(--gold-light);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+/* Só aparece se o servidor demorar */
+.online-notice.sending { animation: online-notice-late 0s 2.5s both; }
+@keyframes online-notice-late { from { visibility: hidden; } to { visibility: visible; } }
+
+/* Sobre a mão, que nunca é alvo: no alto da tela cobria as fileiras do inimigo */
+.targeting-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px clamp(8px, 7vh, 60px); pointer-events: none; }
+.targeting-message { display: flex; align-items: center; gap: 16px; padding: clamp(4px, 1.4vh, 12px) clamp(10px, 2vw, 22px); color: var(--gold-light); font-weight: 600; font-size: clamp(14px, 1.5vw, 18px); pointer-events: auto; }
+
+/* ── Ajuda e histórico: painéis fixos, abertos pelo tabuleiro ── */
+.side-panel { position: fixed; right: 10px; z-index: 1500; max-width: 88vw; }
+.side-panel h3 { margin: 0; font-size: 17px; text-align: center; }
+.btn.panel-close { position: absolute; top: 5px; right: 5px; z-index: 1; }
+.instructions-panel { top: 10px; width: 350px; max-height: calc(100dvh - 20px); padding: 16px; overflow-y: auto; }
+.instructions-panel h3 { padding: 4px 40px 0; }
+.instruction-section { margin-top: 14px; padding: 12px 14px; }
+.instruction-section h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; letter-spacing: 0.06em; }
+.instruction-section ul { margin: 0; padding-left: 16px; list-style: square; }
+.instruction-section li { margin-bottom: 5px; font-size: 15px; line-height: 1.4; }
+.instruction-section li::marker { color: var(--gold); }
+
+.game-log-panel { top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; width: 300px; max-height: min(420px, 100dvh - 20px); overflow: hidden; }
+.game-log-panel h3 { padding: 12px 42px 11px; font-size: 14px; }
+.game-log-entries { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.game-log-entries .empty { margin: 0; padding: 16px; color: var(--parchment-dim); font-style: italic; text-align: center; }
+.log-entry { flex-wrap: nowrap; justify-content: flex-start; padding: 7px 10px; font-size: 14px; line-height: 1.35; }
+.log-entry > .icon { width: 19px; height: 19px; min-width: 19px; color: var(--iron); }
+.log-entry.mine > .icon { color: var(--gold); }
+.log-entry.theirs > .icon { color: var(--blood-light); }
+.log-entry time { display: block; color: #857a66; font-size: 12px; }
+.game-log-panel footer { padding: 5px; border-top: 1px solid #000; color: #857a66; font-size: 12px; text-align: center; }
+
+/* Descrição de uma carta, poder ou passiva (FloatingInfo.jsx): um pedaço de pergaminho */
+.floating-info {
+  position: fixed;
+  z-index: 10002; /* acima do campo, dos painéis e das animações */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 190px;
+  padding: 8px 11px;
+  background: var(--rock) 0 0 / 200px, linear-gradient(170deg, #d8c79c, #a8946a);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 0 14px rgba(92, 60, 20, 0.6);
+  clip-path: polygon(0 3px, 5px 0, 40% 2px, calc(100% - 3px) 0, 100% 6px, calc(100% - 2px) 50%, 100% calc(100% - 4px), calc(100% - 7px) 100%, 52% calc(100% - 2px), 4px 100%, 1px 60%);
+  color: var(--ink);
+  font: 13px/1.35 var(--body-font);
+  pointer-events: none;
+}
+.floating-info strong { display: block; font: 700 13px var(--carved-font); }
+.floating-info em { color: var(--blood); font-weight: 600; }
+.floating-info-stats { display: flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
+.floating-info-stats .icon:not(:first-child) { margin-left: 8px; }
+
+/* Segurar uma carta mostra a descrição, não o menu do navegador */
+.card, .hero-power, .passive-skill-item { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ── Tutorial ────────────────────────────────────────────── */
+.tutorial-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(6, 5, 5, 0.78); }
+/* Nos passos práticos o tabuleiro continua clicável */
+.tutorial-overlay.is-practice { inset: 14px 0 auto; padding: 0 16px; background: none; pointer-events: none; }
+.tutorial-card { width: min(540px, 100%); max-height: calc(100dvh - 32px); padding: 26px 30px; overflow-y: auto; pointer-events: auto; }
+.tutorial-card.is-cover { width: min(460px, 100%); text-align: center; }
+.is-practice .tutorial-card { width: min(450px, 100%); padding: 14px 18px; }
+.tutorial-head { display: flex; justify-content: space-between; gap: 12px; color: var(--parchment-dim); font-size: 14px; }
+.is-cover .tutorial-head { justify-content: center; }
+.tutorial-head b { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); font: 700 13px var(--carved-font); letter-spacing: 0.06em; text-transform: uppercase; }
+.tutorial-card h2 { margin: 12px 0 10px; font-size: 25px; letter-spacing: 0.08em; }
+.is-practice .tutorial-card h2 { margin: 7px 0 4px; font-size: 18px; }
+.tutorial-card p { margin: 0 0 16px; font-size: 17px; line-height: 1.55; }
+.is-practice .tutorial-card p { margin-bottom: 8px; font-size: 15px; line-height: 1.45; }
+.icon.tutorial-sigil { display: block; width: 74px; height: 74px; margin: 16px auto 4px; color: var(--gold); filter: drop-shadow(0 2px 0 #000); }
+.tutorial-hint { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--gold-light); font-weight: 600; }
+.tutorial-waiting { display: block; margin-top: 8px; color: var(--parchment-dim); font-size: 14px; font-style: italic; }
+.btn.tutorial-exit { position: fixed; top: 14px; left: 14px; z-index: 10001; }
+.bar { height: 7px; margin: 12px 0; border: 1px solid #000; background: rgba(0, 0, 0, 0.7); box-shadow: 0 1px 0 rgba(255, 238, 205, 0.14); }
+.bar i { display: block; height: 100%; background: linear-gradient(180deg, var(--gold-light), var(--gold-dark)); transition: width 0.4s ease; }
+.tutorial-highlight { position: relative !important; z-index: 9999 !important; outline: 3px solid var(--ember) !important; outline-offset: 3px; }
+
+/* ── Erro inesperado ─────────────────────────────────────── */
+.crash-page { position: fixed; inset: 0; z-index: 99999; overflow: auto; padding: 20px; background: var(--abyss); }
+.crash-page .panel { max-width: 900px; margin: 20px auto; padding: 22px; }
+.crash-page pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #efb4a0; font-size: 13px; }
+
+/* ── Celulares e telas estreitas ─────────────────────────── */
+@media (max-width: 860px) {
+  .homepage-content { padding: 26px 18px; }
+  .game-features { grid-template-columns: 1fr; margin-top: 28px; }
+  .auth-form { padding: 24px 20px 18px; }
+  .deck-setup, .hero-power-setup, .passive-skills-setup { padding: 14px; }
+  .setup-header { margin-bottom: 18px; }
+  .setup-header h2 { letter-spacing: 0.08em; }
+  .deck-setup-container { flex-direction: column; gap: 14px; }
+  .deck-selection-area, .selected-cards-panel { width: 100%; }
+  .selected-cards-panel { position: static; max-height: none; }
+}
+@media (max-width: 600px) {
+  .homepage-buttons { flex-direction: column; }
+  .friends-page-container { padding: 12px 10px 60px; }
+  .friends-page-content { padding: 18px 12px; }
+  .deck-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; }
+  .deck-card img { height: 112px; }
+  .btn-grand { --py: 21px; --px: 18px; font-size: 20px; letter-spacing: 0.1em; }
+  .btn-primary { --px: 24px; font-size: 16px; }
+  .start-menu-modes .btn { font-size: 13px; letter-spacing: 0.04em; }
+}
+
+/* Celular EM PÉ: heróis em faixas e mão na largura toda. Com as colunas ao lado,
+   as cartas do campo e da mão ficavam com uns 20px. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .board-section { flex-direction: column; gap: 4px; padding: 0; }
+  .hero-area { flex-direction: row; align-items: center; gap: 6px; width: 100%; height: 54px; }
+  .hand-row { flex-direction: column-reverse; align-items: stretch; }
+  .hand-slot { flex: 0 0 auto; }
+  .controls { flex-direction: row; justify-content: space-between; width: auto; }
+  .controls .end-turn { --px: 10px; flex: 0 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; }
+  .board-tools { flex: 0 0 auto; flex-wrap: nowrap; }
+  .board-tools .btn { --px: 5px; min-width: 34px; font-size: 12px; }
+}
+@media (max-width: 390px) { .board-tool-surrender span { display: none; } }
+
+/* Celular DEITADO (baixo e largo): compacta o HUD para o campo inteiro aparecer sem rolagem */
+@media (orientation: landscape) and (max-height: 560px) {
+  .board-container { padding: 3px; }
+  .board-root { gap: 2px; padding: 5px; }
+  .board-section { gap: 8px; padding: 3px; }
+  .hero-area { gap: 3px; }
+  .board-tools { gap: 3px; }
+  .board-tools .btn { --py: 4px; --px: 3px; min-width: 28px; }
+  .board-tool-surrender span { display: none; }
+
+  .start-menu-container { padding: 8px 16px; }
+  .start-menu { gap: 8px; }
+  .start-menu-logo { font-size: 42px; }
+  .start-menu-tagline { font-size: 11px; }
+  .start-menu-factions { display: none; }
+  .start-menu .btn-grand { --py: 12px; font-size: 18px; }
+  .start-menu-modes { gap: 7px; }
+  .start-menu-modes .btn { --py: 8px; font-size: 13px; }
+  .start-menu-version { display: none; }
+  .tutorial-card { padding: 14px 20px; }
+  .icon.tutorial-sigil { width: 46px; height: 46px; margin-top: 6px; }
+}

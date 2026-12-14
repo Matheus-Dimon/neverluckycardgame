@@ -2,120 +2,60 @@
    PONTUAÇÃO — Desafio e fila ranqueada
    ============================================================ */
 
-.score-strip {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.score-strip > div {
-  flex: 1 1 110px;
-  max-width: 230px;
-  padding: 10px 14px;
-  border: 1px solid rgba(245, 192, 107, 0.35);
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.75);
-  text-align: center;
-}
-.score-strip dt { color: #94a3b8; font-size: 12px; }
-.score-strip dd { margin: 2px 0 0; color: #fde68a; font-size: 20px; font-weight: 800; }
-.score-note { margin: 6px auto 14px; max-width: 680px; color: #94a3b8; font-size: 13px; line-height: 1.5; text-align: center; }
+.score-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
+.score-strip > div { flex: 1 1 110px; max-width: 230px; padding: 10px 14px; text-align: center; }
+.score-strip dt { color: var(--parchment-dim); font-size: 14px; }
+.score-strip dd { margin: 2px 0 0; color: var(--gold-light); font: 700 20px var(--carved-font); }
+.score-note { margin: 6px auto 14px; max-width: 680px; color: var(--parchment-dim); font-size: 15px; line-height: 1.5; text-align: center; text-shadow: 0 1px 2px #000; }
 
 /* ── Melhores jogadores ──────────────────────────────────── */
-.ranking {
-  width: 100%;
-  max-width: 620px;
-  margin: 10px auto 24px;
-  padding: 16px 18px;
-  box-sizing: border-box;
-  border: 1px solid rgba(245, 192, 107, 0.3);
-  border-radius: 14px;
-  background: rgba(15, 23, 42, 0.75);
-  color: #e2e8f0;
-}
-.ranking h3 { margin: 0 0 8px; color: #fbbf24; font-size: 18px; }
-.ranking p { margin: 0; color: #94a3b8; }
+.ranking { width: 100%; max-width: 640px; margin: 12px auto 24px; }
+.ranking h3 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 14px; font-size: 17px; }
+.ranking p { margin: 0; padding: 14px; color: var(--parchment-dim); text-align: center; }
 .ranking ol { margin: 0; padding: 0; list-style: none; }
-.ranking li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.ranking li.is-me { border-radius: 8px; background: rgba(74, 222, 128, 0.14); }
+.ranking li { flex-wrap: nowrap; justify-content: flex-start; padding: 9px 12px; }
+.ranking li.is-me { background: rgba(183, 143, 61, 0.2); }
 .ranking strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ranking-place { width: 28px; text-align: center; }
-.ranking-detail { color: #94a3b8; font-size: 13px; white-space: nowrap; }
-.ranking-points { min-width: 46px; color: #fde68a; font-weight: 800; text-align: right; }
+.ranking-place { flex: none; width: 32px; color: var(--iron); font: 700 15px var(--carved-font); text-align: center; }
+.ranking-place .icon { width: 25px; height: 25px; }
+.ranking li:nth-child(1) .ranking-place { color: #e3b454; }
+.ranking li:nth-child(2) .ranking-place { color: #bdb6aa; }
+.ranking li:nth-child(3) .ranking-place { color: #a8663a; }
+.ranking-detail { color: var(--parchment-dim); font-size: 14px; white-space: nowrap; }
+.ranking-points { min-width: 46px; color: var(--gold-light); font: 700 16px var(--carved-font); text-align: right; }
 
-/* ── Ranks ───────────────────────────────────────────────── */
-.rank-NEVER_LUCKY { --rank: #94a3b8; }
-.rank-LUCKY_NEVER { --rank: #38bdf8; }
-.rank-LUCKY       { --rank: #4ade80; }
-.rank-CHALLENGER  { --rank: #fbbf24; }
+/* ── Ranks: ferro, bronze, prata suja e ouro ─────────────── */
+.rank-NEVER_LUCKY { --rank: #8b8379; }
+.rank-LUCKY_NEVER { --rank: #b2743f; }
+.rank-LUCKY { --rank: #c9c2b4; }
+.rank-CHALLENGER { --rank: #e3b454; }
 
-.rank-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: min(300px, 86vw);
-  margin: 0 auto;
-  padding: 16px;
-  box-sizing: border-box;
-  border: 2px solid var(--rank);
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--rank) 34%, transparent), rgba(10, 15, 28, 0.94) 70%);
-  box-shadow: 0 0 30px color-mix(in srgb, var(--rank) 35%, transparent);
-  color: #e2e8f0;
-}
-.rank-crest { font-size: 54px; line-height: 1.1; filter: drop-shadow(0 0 14px var(--rank)); }
-.rank-badge strong { color: var(--rank); font-size: 24px; font-weight: 900; }
-.rank-badge small { color: #94a3b8; font-size: 13px; }
-.rank-points { font-weight: 800; }
-.rank-bar { width: 100%; height: 10px; margin: 6px 0 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
-.rank-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rank); }
+.rank-badge { display: flex; flex-direction: column; align-items: center; gap: 3px; width: min(300px, 86vw); margin: 0 auto; padding: 14px 18px; }
+.rank-crest { color: var(--rank); font-size: 54px; line-height: 1; filter: drop-shadow(0 2px 0 #000); }
+.rank-crest .icon { vertical-align: top; }
+.rank-badge strong { color: var(--rank); font: 900 22px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 0 #000; }
+.rank-badge small { color: var(--parchment-dim); font-size: 14px; }
+.rank-points { font-weight: 600; }
+.rank-badge .bar { width: 100%; margin: 6px 0 3px; }
+.rank-badge .bar i { background: var(--rank); }
 
 .ranked-profile { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; margin-bottom: 18px; }
 .ranked-profile .score-strip { margin: 0; }
 
 .rank-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
-.rank-ladder li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border: 1px solid color-mix(in srgb, var(--rank) 45%, transparent);
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.7);
-  text-align: center;
-  opacity: 0.6;
-}
-.rank-ladder li.is-mine { opacity: 1; border-width: 2px; box-shadow: 0 0 18px color-mix(in srgb, var(--rank) 45%, transparent); }
-.rank-ladder span { font-size: 26px; }
-.rank-ladder strong { color: var(--rank); font-size: 14px; }
-.rank-ladder small { color: #94a3b8; font-size: 12px; }
+.rank-ladder li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; text-align: center; opacity: 0.62; }
+.rank-ladder li.is-mine { outline: 2px solid var(--rank); opacity: 1; }
+.rank-ladder .icon { width: 32px; height: 32px; color: var(--rank); }
+.rank-ladder strong { color: var(--rank); font: 700 14px var(--carved-font); }
+.rank-ladder small { color: var(--parchment-dim); font-size: 13px; }
 
-.ranked-search { text-align: center; color: #e2e8f0; font-size: 18px; }
-.ranked-play { padding: 16px 34px; font-size: 18px; }
-.ranked-spinner { display: inline-block; animation: ranked-spin 1.2s linear infinite; }
+.ranked-search { font-size: 18px; text-align: center; }
+.ranked-spinner { display: inline-block; color: var(--gold); font-size: 26px; animation: ranked-spin 1.6s steps(8) infinite; }
 @keyframes ranked-spin { to { transform: rotate(360deg); } }
 
 /* ── Oponente que parou de jogar ─────────────────────────── */
-.claim-victory {
-  position: fixed;
-  left: 50%;
-  top: 12px;
-  z-index: 400;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 94vw;
-  padding: 10px 14px;
-  border: 2px solid #4ade80;
-  border-radius: 12px;
-  background: rgba(8, 20, 14, 0.96);
-  color: #e2e8f0;
-}
-.claim-victory .btn { padding: 9px 14px; font-size: 13px; white-space: nowrap; }
+.claim-victory { position: fixed; left: 50%; top: 12px; z-index: 400; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: 94vw; padding: 8px 14px; }
+.claim-victory .btn { white-space: nowrap; }
 
 @media (max-width: 640px) {
   .ranked-profile { grid-template-columns: 1fr; }
@@ -126,4 +66,4 @@
 /* No fim da partida ele divide a tela com a arte e os botões */
 .game-over-overlay .rank-badge { margin-top: 6px; padding: 8px 14px; }
 .game-over-overlay .rank-crest { font-size: 30px; }
-.game-over-overlay .rank-badge strong { font-size: 18px; }
+.game-over-overlay .rank-badge strong { font-size: 17px; }

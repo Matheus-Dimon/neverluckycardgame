@@ -24,9 +24,9 @@ export default function ClaimVictory({ waiting }) {
 
   if (!late || !counting) return null
   return (
-    <div className="claim-victory" role="status">
+    <div className="claim-victory panel" role="status">
       <span>{t('ranked.opponentGone', { name: state.opponentName })}</span>
-      <button type="button" className="btn" disabled={online.sending} onClick={() => online.send({ type: 'CLAIM_VICTORY' })}>
+      <button type="button" className="btn btn-small" disabled={online.sending} onClick={() => online.send({ type: 'CLAIM_VICTORY' })}>
         {t('ranked.claim')}
       </button>
     </div>

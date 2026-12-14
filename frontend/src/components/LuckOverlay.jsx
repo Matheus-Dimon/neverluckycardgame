@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
+import { sfx } from '../utils/sfx'
 import { PixelIcon } from './PixelArt'
 import '../styles/story.css'
 
@@ -9,6 +10,8 @@ import '../styles/story.css'
 export default function LuckOverlay({ power, streak, rival }) {
   const { t } = useLanguage()
   const { kind, odds, result } = power.luck
+
+  useEffect(() => { sfx.play('luck') }, [])
 
   // Outside the board, whose blur would keep even a fixed element within its edges
   return createPortal(
