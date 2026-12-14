@@ -165,8 +165,8 @@ class PresetTest {
         List<String> drawn = new ArrayList<>(hand(games.getGameForPlayer(game, ana)));
         drawn.sort(Collections.reverseOrder()); // the opening hand comes as a set; DECK is in this order
         while (drawn.size() < DECK.size()) {
-            games.endTurn(game, ana);
-            List<String> fresh = new ArrayList<>(hand(games.endTurn(game, ana)));
+            games.endTurn(game, "player1", ana);
+            List<String> fresh = new ArrayList<>(hand(games.endTurn(game, "player2", ana)));
             fresh.removeAll(drawn);
             drawn.addAll(fresh);
         }

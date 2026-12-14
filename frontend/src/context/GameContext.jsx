@@ -1,7 +1,8 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
-import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, makeOrderedDeck, uid } from '../utils/helpers.js'
+import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
-import { gameAPI } from '../utils/api.js'
+import { describeMove, multiplayerView } from '../utils/onlineMatch.js'
+import useOnlineMatch from '../hooks/useOnlineMatch.js'
 import { useWebSocketContext } from './WebSocketContext.jsx'
 
 export const GameContext = createContext(null)
@@ -269,63 +270,6 @@ function applyCardEffects(state, card, playerKey) {
   return newState
 }
 
-/* ------------------- MULTIPLAYER ------------------- */
-const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2]
-const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS']
-
-const convertCard = card => ({
-  ...card,
-  id: card.uniqueId,
-  type: { lane: card.lane, name: card.unitType === 'WARRIOR' ? 'Guerreiro' : 'Clérigo' }
-})
-
-function convertPlayerState(backendState) {
-  return {
-    hp: backendState.hp,
-    mana: backendState.mana,
-    maxMana: backendState.maxMana,
-    armor: backendState.armor,
-    hand: (backendState.hand || []).map(convertCard),
-    deck: (backendState.deck || []).map(convertCard),
-    field: {
-      melee: (backendState.meleeField || []).map(convertCard),
-      ranged: (backendState.rangedField || []).map(convertCard)
-    },
-    heroPowers: (backendState.heroPowers || []).map(powerId => {
-      const power = ALL_HERO_POWERS.find(p => p.id === powerId)
-      return power ? {...power} : { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }
-    }),
-    usedHeroPowers: backendState.usedHeroPowers || [],
-    passiveSkills: backendState.passiveSkills || []
-  }
-}
-
-// Backend game → frontend state. The current user is always shown as player1.
-function multiplayerView(gameData, playerKey) {
-  const isPlayer1 = playerKey === 'player1'
-  const serverTurn = gameData.turn ? gameData.turn.toLowerCase() : null
-  const swappedTurn = serverTurn === 'player1' ? 'player2' : 'player1'
-
-  return {
-    gameId: gameData.id,
-    player1: convertPlayerState(isPlayer1 ? gameData.player1State : gameData.player2State),
-    player2: convertPlayerState(isPlayer1 ? gameData.player2State : gameData.player1State),
-    gamePhase: SETUP_PHASES.includes(gameData.gamePhase) ? gameData.gamePhase : 'PLAYING',
-    turn: serverTurn === null ? '1' : isPlayer1 ? serverTurn : swappedTurn,
-    turnCount: gameData.turnCount || 1,
-    gameOver: gameData.gameOver || false,
-    winner: gameData.winner,
-    isMultiplayer: true,
-    // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
-    player1PassiveSkillsComplete: gameData.player1PassiveSkillsComplete,
-    player2PassiveSkillsComplete: gameData.player2PassiveSkillsComplete,
-    player1DeckComplete: gameData.player1DeckComplete,
-    player2DeckComplete: gameData.player2DeckComplete,
-    player1HeroPowersComplete: gameData.player1HeroPowersComplete,
-    player2HeroPowersComplete: gameData.player2HeroPowersComplete
-  }
-}
-
 /* ------------------- HERO POWER ------------------- */
 const hasUsedPower = (player, power) => (player.usedHeroPowers || []).includes(power.id)
 
@@ -579,8 +523,18 @@ function reducer(state=initialState, action){
 
 
     case 'UPDATE_GAME_STATE': {
-      const gameData = action.payload
-      return { ...state, ...multiplayerView(gameData, state.currentPlayerKey) }
+      const game = action.payload
+      // Each state arrives by more than one route (answer, WebSocket, polling) and may come late
+      if (game.id !== state.gameId || game.revision <= state.revision) return state
+
+      const view = multiplayerView(game, state.currentPlayerKey)
+      const next = { ...state, ...view }
+      if (view.turn !== 1) {
+        next.selectedCardId = null
+        next.targeting = initialState.targeting
+      }
+      const move = describeMove(game.lastAction, state, view)
+      return move ? addGameLogEntry(next, move) : next
     }
 
     case 'GO_TO_HERO_POWER_OPTIONS': {
@@ -763,7 +717,12 @@ function reducer(state=initialState, action){
         ...state,
         ...multiplayerView(gameData, playerKey),
         ...NO_SELECTION,
-        currentPlayerKey: playerKey
+        currentPlayerKey: playerKey,
+        // Nothing from a previous match
+        selectedCardId: null,
+        targeting: initialState.targeting,
+        animation: initialState.animation,
+        gameLog: []
       }
     }
 
@@ -774,11 +733,7 @@ function reducer(state=initialState, action){
       if (index === -1) return state
 
       let card = {...player.hand[index]}
-
-      // Aplica modificador de custo de passiva
-      if (player.passiveSkills?.some(id => id.includes('cheaper_minions'))) {
-        card.mana = Math.max(1, card.mana - 1)
-      }
+      card.mana = cardCost(player, card)
 
       if (player.mana < card.mana) return state
 
@@ -852,12 +807,7 @@ function reducer(state=initialState, action){
       
       if (!power || hasUsedPower(player, power)) return state
       
-      let cost = power.cost
-      // Passiva de custo reduzido
-      if (player.passiveSkills?.some(id => id.includes('hero_power_cheap'))) {
-        cost = Math.max(0, cost - 1)
-      }
-      
+      const cost = heroPowerCost(player, power)
       if (player.mana < cost) return state
       
       const modifiedPower = {...power, cost}
@@ -896,7 +846,7 @@ function reducer(state=initialState, action){
     }
 
     case 'INITIATE_HEAL_TARGETING': {
-      const { healerId, healAmount } = action.payload
+      const { healerId, healAmount, fromHand = false } = action.payload
       // Start charging animation for healer (similar to attack)
       const healerEl = document.querySelector(`[data-card-id="${healerId}"]`)
       if (healerEl) {
@@ -914,7 +864,8 @@ function reducer(state=initialState, action){
           power: null,
           healingActive: true,
           healerId,
-          healAmount
+          healAmount,
+          fromHand
         },
         selectedCardId: null // Deselect any attacker
       }
@@ -1412,15 +1363,15 @@ export function GameProvider({children}){
   const stateRef = useRef(state)
   stateRef.current = state
 
-  // WebSocket push — handle GAME_STATE_UPDATE and QUEUE_MATCHED in real time
+  const online = useOnlineMatch(state, dispatch)
+
+  // WebSocket push — QUEUE_MATCHED (useOnlineMatch handles the updates of a match)
   const wsCtx = useWebSocketContext()
   const wsLastMessage = wsCtx?.lastMessage
   useEffect(() => {
     if (!wsLastMessage) return
     const { type, payload } = wsLastMessage
-    if (type === 'GAME_STATE_UPDATE' && stateRef.current.isMultiplayer) {
-      dispatch({ type: 'UPDATE_GAME_STATE', payload })
-    } else if (type === 'QUEUE_MATCHED') {
+    if (type === 'QUEUE_MATCHED') {
       // payload: { gameId, playerKey }
       dispatch({ type: 'LOAD_MULTIPLAYER_GAME', payload: { gameData: { id: payload.gameId, gamePhase: 'PASSIVE_SKILLS' }, playerKey: payload.playerKey } })
     }
@@ -1768,36 +1719,6 @@ export function GameProvider({children}){
     }
   }, [state.turn, state.isAITurnProcessing])
 
-  // Polling for multiplayer game updates
-  useEffect(() => {
-    if (state.isMultiplayer && state.gameId && state.currentPlayerKey) {
-      const pollInterval = setInterval(async () => {
-        try {
-          const gameData = await gameAPI.getGame(state.gameId)
-          // Check if the game state has changed (compare key fields)
-          const currentPhase = state.gamePhase
-          const newPhase = gameData.gamePhase
-          const currentTurn = state.turn
-          const newTurn = gameData.turn
-          const currentTurnCount = state.turnCount
-          const newTurnCount = gameData.turnCount
-
-          // Always update if phase changed, or if we're in setup phases (to catch opponent progress)
-          if (newPhase !== currentPhase || newTurn !== currentTurn || newTurnCount !== currentTurnCount ||
-              (currentPhase === 'PASSIVE_SKILLS' || currentPhase === 'SETUP' || currentPhase === 'HERO_POWER_OPTIONS')) {
-            console.log('Game state changed or in setup phase, updating:', { oldPhase: currentPhase, newPhase, oldTurn: currentTurn, newTurn, oldTurnCount: currentTurnCount, newTurnCount })
-            // Update the game state
-            dispatch({ type: 'UPDATE_GAME_STATE', payload: gameData })
-          }
-        } catch (error) {
-          console.error('Failed to poll game state:', error)
-        }
-      }, 10000) // Fallback poll every 10s — WS push is primary
-
-      return () => clearInterval(pollInterval)
-    }
-  }, [state.isMultiplayer, state.gameId, state.currentPlayerKey, state.gamePhase, state.turn, state.turnCount, dispatch])
-
   // Handle tutorial advancement
   useEffect(() => {
     if (state.tutorialMode && state.turn === 2 && state.tutorialStep === 3) {
@@ -1807,5 +1728,5 @@ export function GameProvider({children}){
     }
   }, [state.tutorialMode, state.turn, state.tutorialStep])
 
-  return <GameContext.Provider value={{ state, dispatch }}>{children}</GameContext.Provider>
+  return <GameContext.Provider value={{ state, dispatch, online }}>{children}</GameContext.Provider>
 }

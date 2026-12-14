@@ -40,6 +40,10 @@ public class Card {
     private Integer turnPlayed;
     private Integer currentTurn;
 
+    // Game revision in which the card entered its current pile: keeps piles in order of arrival.
+    @Column(nullable = false)
+    private Integer zoneOrder = 0;
+
     public enum UnitType { WARRIOR, ARCHER, CLERIC }
     public enum Lane     { MELEE, RANGED }
 

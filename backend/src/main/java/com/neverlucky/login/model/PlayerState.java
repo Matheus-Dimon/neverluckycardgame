@@ -26,28 +26,35 @@ public class PlayerState {
 
     // Each collection uses its OWN FK column in the cards table so that
     // Hibernate does not mix cards across collections when loading.
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    // Every pile needs an explicit order: without ORDER BY, PostgreSQL returns rows in physical
+    // order, which gets shuffled whenever a card is updated.
+    // Only the deck removes orphans (it can be chosen again during the setup). In the other piles
+    // cards just move around, and orphan removal deleted from the database the units that went
+    // from the field to the graveyard.
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "hand_state_id")
+    @OrderBy("zoneOrder, id")
     private List<Card> hand;
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
     @JoinColumn(name = "deck_state_id")
-    // The chosen order IS the draw order. Without ORDER BY, PostgreSQL returns rows in physical
-    // order, which gets shuffled as it reuses the space of finished games. Ids follow the chosen
-    // order because the deck is inserted in sequence.
+    // The chosen order IS the draw order. Ids follow it because the deck is inserted in sequence.
     @OrderBy("id")
     private List<Card> deck;
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "melee_state_id")
+    @OrderBy("zoneOrder, id")
     private List<Card> meleeField;
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "ranged_state_id")
+    @OrderBy("zoneOrder, id")
     private List<Card> rangedField;
 
-    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER, orphanRemoval = true)
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "graveyard_state_id")
+    @OrderBy("zoneOrder, id")
     private List<Card> graveyard;
 
     @ElementCollection(fetch = FetchType.EAGER)

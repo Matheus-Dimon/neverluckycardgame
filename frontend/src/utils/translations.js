@@ -178,6 +178,20 @@ const translations = {
       enemy: "Inimigo"
     },
 
+    // Online match
+    online: {
+      opponentTurn: "Vez de {{name}}",
+      surrender: "Desistir",
+      confirmSurrender: "Desistir da partida? A vitória será do outro jogador.",
+      sending: "Enviando...",
+      refused: "Essa jogada não é permitida agora.",
+      offline: "Sem conexão com o servidor. Tente de novo.",
+      taunt: "Ataque primeiro a unidade com Taunt 🛡️",
+      immune: "Essa unidade está imune nesta rodada ✨",
+      meleeFirst: "Ataque primeiro as unidades corpo a corpo",
+      laneFull: "Essa fileira já está cheia"
+    },
+
     // Targeting
     targeting: {
       select_target: "Selecione um alvo para {{powerName}}",
@@ -405,6 +419,20 @@ const translations = {
       endTurn: "End Turn",
       player: "Player",
       enemy: "Enemy"
+    },
+
+    // Online match
+    online: {
+      opponentTurn: "{{name}}'s turn",
+      surrender: "Surrender",
+      confirmSurrender: "Surrender the match? The other player will win.",
+      sending: "Sending...",
+      refused: "That move is not allowed right now.",
+      offline: "No connection to the server. Try again.",
+      taunt: "Attack the unit with Taunt first 🛡️",
+      immune: "That unit is immune this round ✨",
+      meleeFirst: "Attack the melee units first",
+      laneFull: "That lane is already full"
     },
 
     // Targeting

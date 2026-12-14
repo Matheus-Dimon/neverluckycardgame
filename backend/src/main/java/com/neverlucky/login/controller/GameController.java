@@ -220,7 +220,7 @@ public class GameController {
         GameDTO game = gameService.getGame(gameId);
         if (!user.getId().equals(game.getPlayer1Id()))
             return forbidden("Only the host can start the game");
-        return ResponseEntity.ok(gameService.startGame(gameId));
+        return ResponseEntity.ok(gameService.startGame(gameId, user.getId()));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -234,7 +234,7 @@ public class GameController {
         String playerKey = resolvePlayerKey(user, game);
         if (playerKey == null || !playerKey.equals(game.getCurrentPlayerKey()))
             return forbidden("It is not your turn");
-        return ResponseEntity.ok(gameService.endTurn(gameId, user.getId()));
+        return ResponseEntity.ok(gameService.endTurn(gameId, playerKey, user.getId()));
     }
 
     @PostMapping("/{gameId}/play-card")

@@ -10,6 +10,8 @@ public class GameDTO {
     private Game.GamePhase gamePhase;
     private Game.Turn turn;
     private Integer turnCount;
+    private Integer revision;         // newer states have a higher one
+    private GameActionDTO lastAction; // the move that led here; absent when just reading the game
     
     // Helper method to get current player key based on turn
     public String getCurrentPlayerKey() {

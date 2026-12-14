@@ -30,9 +30,10 @@ class DeckOrderTest {
      * This checks the cause instead: the query itself must ask for an order.
      */
     @Test
-    void deckIsLoadedWithAnExplicitOrder() {
-        assertThat(entityManagerFactory.unwrap(SessionFactoryImplementor.class).getMappingMetamodel()
-                .getCollectionDescriptor(PlayerState.class.getName() + ".deck").hasOrdering()).isTrue();
+    void everyPileIsLoadedWithAnExplicitOrder() {
+        for (String pile : List.of("deck", "hand", "meleeField", "rangedField", "graveyard"))
+            assertThat(entityManagerFactory.unwrap(SessionFactoryImplementor.class).getMappingMetamodel()
+                    .getCollectionDescriptor(PlayerState.class.getName() + "." + pile).hasOrdering()).as(pile).isTrue();
     }
 
     @Test
@@ -51,8 +52,8 @@ class DeckOrderTest {
         assertThat(hand(state)).containsExactlyInAnyOrderElementsOf(chosen.subList(0, 4));
         drawn.addAll(chosen.subList(0, 4));
         while (drawn.size() < chosen.size()) {
-            games.endTurn(game, ana);
-            List<String> fresh = new ArrayList<>(hand(games.endTurn(game, ana)));
+            games.endTurn(game, "player1", ana);
+            List<String> fresh = new ArrayList<>(hand(games.endTurn(game, "player2", ana)));
             fresh.removeAll(drawn);
             assertThat(fresh).hasSize(1);
             drawn.addAll(fresh);

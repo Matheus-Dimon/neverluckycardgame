@@ -33,6 +33,16 @@ export const makeStartingHeropower = (pool) => {
 
 export const HERO_POWERS_PER_HERO = 2
 
+const hasPassive = (player, name) => !!player.passiveSkills?.some(id => id.includes(name))
+
+/** What a card in the player's hand really costs, with the passives applied. */
+export const cardCost = (player, card) =>
+  hasPassive(player, 'cheaper_minions') ? Math.max(1, card.mana - 1) : card.mana
+
+/** What a hero power really costs, with the passives applied. */
+export const heroPowerCost = (player, power) =>
+  hasPassive(player, 'hero_power_cheap') ? Math.max(0, power.cost - 1) : power.cost
+
 export function applyHeroPowerEffect(state, playerKey, power) {
   const opponentKey = playerKey === "player1" ? "player2" : "player1"
   const player = state[playerKey]

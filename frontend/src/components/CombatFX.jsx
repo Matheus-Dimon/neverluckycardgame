@@ -27,6 +27,10 @@ function makeGlowTexture() {
   return Texture.from(c)
 }
 
+// Not `true`: that also wipes the pools PixiJS shares between every app on the
+// page, and crashes the one still drawing (menu and board overlap for a moment).
+const REMOVE_CANVAS = { removeView: true }
+
 const rand = (a, b) => a + Math.random() * (b - a)
 
 const PROJECTILE = {
@@ -383,7 +387,7 @@ export default function CombatFXCanvas() {
           preference: 'webgl',
         })
         if (destroyed) {
-          app.destroy(true)
+          app.destroy(REMOVE_CANVAS)
           app = null
           return
         }
@@ -392,7 +396,7 @@ export default function CombatFXCanvas() {
       } catch (err) {
         console.warn('CombatFX disabled:', err?.message || err)
         if (app) {
-          try { app.destroy(true) } catch {}
+          try { app.destroy(REMOVE_CANVAS) } catch {}
           app = null
         }
       }
@@ -403,7 +407,7 @@ export default function CombatFXCanvas() {
       destroyed = true
       combatFX.detach()
       if (app) {
-        try { app.destroy(true, { children: true, texture: true }) } catch {}
+        try { app.destroy(REMOVE_CANVAS, { children: true, texture: true }) } catch {}
         app = null
       }
     }

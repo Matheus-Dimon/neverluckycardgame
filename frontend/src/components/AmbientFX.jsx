@@ -24,6 +24,10 @@ function makeGlowTexture() {
   return Texture.from(c)
 }
 
+// Not `true`: that also wipes the pools PixiJS shares between every app on the
+// page, and crashes the one still drawing (menu and board overlap for a moment).
+const REMOVE_CANVAS = { removeView: true }
+
 const rand = (a, b) => a + Math.random() * (b - a)
 
 export default function AmbientFX({ className = '' }) {
@@ -52,7 +56,7 @@ export default function AmbientFX({ className = '' }) {
           preference: 'webgl',
         })
         if (destroyed) {
-          app.destroy(true)
+          app.destroy(REMOVE_CANVAS)
           app = null
           return
         }
@@ -188,7 +192,7 @@ export default function AmbientFX({ className = '' }) {
         console.warn('AmbientFX disabled:', err?.message || err)
         if (app) {
           try {
-            app.destroy(true)
+            app.destroy(REMOVE_CANVAS)
           } catch {}
           app = null
         }
@@ -202,7 +206,7 @@ export default function AmbientFX({ className = '' }) {
       if (cleanupResize) cleanupResize()
       if (app) {
         try {
-          app.destroy(true, { children: true, texture: true })
+          app.destroy(REMOVE_CANVAS, { children: true, texture: true })
         } catch {}
         app = null
       }

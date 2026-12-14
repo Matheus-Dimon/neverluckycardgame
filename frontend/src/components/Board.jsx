@@ -14,7 +14,9 @@ import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES, HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
-import { gsap } from 'gsap'
+import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
+import { cardCost, heroPowerCost } from '../utils/helpers.js'
+import { MAX_LANE_SIZE, unitsOf } from '../utils/onlineMatch.js'
 import '../styles/board-fx.css'
 
 // Sistema de sons MELHORADO
@@ -247,10 +249,18 @@ const playSound = (type) => {
   }
 }
 
+const hasTaunt = (card) => !!card.effects?.some(e => e.effect === 'TAUNT')
+
+// Online the opponent's passives come from the same list as the player's
+const ALL_PASSIVES = [...HERO_PASSIVE_OPTIONS.P1, ...HERO_PASSIVE_OPTIONS.P2]
+
 export default function Board({ onLogout }) {
-  const { state, dispatch } = useContext(GameContext)
+  const { state, dispatch, online } = useContext(GameContext)
   const { language, switchLanguage, t } = useLanguage()
-  const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage } = state
+  const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer } = state
+
+  // Every move goes through here: online the server decides it, otherwise the reducer does.
+  const play = isMultiplayer ? online.send : dispatch
 
   // Diff the battlefield between commits to fire summon/death/legendary VFX
   // without touching the (pure) reducer. Positions are read straight from the
@@ -337,49 +347,56 @@ export default function Board({ onLogout }) {
 
   const playCard = (card) => {
     if (turn !== 1) return
+    const healsTarget = card.effects?.find(e => e.effect === 'HEAL_TARGET' && e.type === 'BATTLECRY')
+    if (isMultiplayer) {
+      if (player1.mana < cardCost(player1, card)) return
+      if (player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
+        online.notify('online.laneFull')
+        return
+      }
+      if (healsTarget) {
+        // The server needs to know who is healed when the card is played
+        dispatch({
+          type: 'INITIATE_HEAL_TARGETING',
+          payload: { healerId: card.id, healAmount: healsTarget.value, fromHand: true }
+        })
+        return
+      }
+    }
     playSound('cardPlaySynth')
-    dispatch({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
+    play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
 
     // Play heal sound for battlecry heals
-    if (card.effects?.some(e => e.effect === 'HEAL_TARGET' && e.type === 'BATTLECRY')) {
+    if (healsTarget) {
       playSound('cleric_attack')  // plays clerigos.wav for healing
     }
   }
 
   const endTurn = () => {
     if (turn !== 1) return
-    dispatch({ type: 'END_TURN' })
+    if (isMultiplayer && animation.active) return // the attack on screen has not been sent yet
+    play({ type: 'END_TURN' })
+  }
+
+  const surrender = () => {
+    if (window.confirm(t('online.confirmSurrender'))) play({ type: 'SURRENDER' })
+  }
+
+  const onHeroPowerClick = (powerId) => {
+    const power = player1.heroPowers.find(p => p.id === powerId)
+    if (isMultiplayer && !power.requiresTarget) {
+      play({ type: 'APPLY_HERO_POWER_WITH_TARGET', payload: { playerKey: 'player1', power } })
+    } else {
+      dispatch({ type: 'HERO_POWER_CLICK', payload: { player: 'player1', powerId } })
+    }
   }
 
   const onPlayerFieldCardClick = (card) => {
     if (turn !== 1) return
 
-    // If currently targeting for hero power, apply hero power with target
-    if (targeting.active && targeting.playerUsing === 'player1') {
-      dispatch({
-        type: 'APPLY_HERO_POWER_WITH_TARGET',
-        payload: {
-          playerKey: 'player1',
-          power: targeting.power,
-          targetCardId: card.id,
-          targetIsHero: false
-        }
-      })
-      return
-    }
-
-    // If currently targeting for cleric healing, select target to heal
-    if (state.targeting.healingActive) {
-      // Only allow healing own cards or deselect if clicked same
-      if (isCardOwner(card.id, 'player1')) {
-        dispatch({
-          type: 'APPLY_HEAL_WITH_TARGET',
-          payload: {
-            targetCardId: card.id,
-            targetIsHero: false
-          }
-        })
-      }
+    // Choosing who receives a hero power or a heal
+    if (targeting.active || targeting.healingActive) {
+      onTargetClick(card, false, 'player1')
       return
     }
 
@@ -418,52 +435,31 @@ export default function Board({ onLogout }) {
   }
 
   const onTargetClick = (target, isHero = false, targetHeroKey = null) => {
+    // One move at a time: a second one would replace the animation that applies the first
+    if (animation.active) return
+
     // Handle cleric healing targeting first
-    if (state.targeting.healingActive && state.targeting.playerUsing === 'player1') {
+    if (targeting.healingActive && targeting.playerUsing === 'player1') {
       if (!target && !isHero) return
 
       // Don't heal enemy targets
       if (targetHeroKey !== 'player1' && !target) return
       if (target && !isCardOwner(target.id, 'player1')) return
 
-      // Initiate heal animation
-      const healer = [...player1.field.melee, ...player1.field.ranged].find(c => c.id === state.targeting.healerId)
-      if (healer) {
-        const healerEl = document.querySelector(`[data-card-id="${healer.id}"]`)
-        const targetEl = isHero
-          ? document.querySelector(`[data-hero="player1"]`)
-          : (target ? document.querySelector(`[data-card-id="${target.id}"]`) : null)
-
-        if (healerEl && targetEl) {
-          const healerRect = healerEl.getBoundingClientRect()
-          const targetRect = targetEl.getBoundingClientRect()
-
-          dispatch({
-            type: 'INITIATE_ANIMATION',
-            payload: {
-              startRect: healerRect,
-              endRect: targetRect,
-              duration: 1000,
-              damage: -state.targeting.healAmount, // negative for heal
-              projectile: 'healglow',
-              callbackAction: {
-                type: 'APPLY_HEAL_WITH_TARGET',
-                payload: {
-                  targetCardId: isHero ? null : (target ? target.id : null),
-                  targetIsHero: isHero
-                }
-              }
-            }
-          })
-        } else {
-          dispatch({
-            type: 'APPLY_HEAL_WITH_TARGET',
-            payload: {
-              targetCardId: isHero ? null : (target ? target.id : null),
-              targetIsHero: isHero
-            }
-          })
-        }
+      const { healerId, healAmount, fromHand } = targeting
+      const heal = {
+        type: 'APPLY_HEAL_WITH_TARGET',
+        payload: { healerId, fromHand, targetCardId: isHero ? null : target.id, targetIsHero: isHero }
+      }
+      const healerEl = cardElement(healerId)
+      const targetEl = isHero ? heroElement('player1') : cardElement(target.id)
+      if (healerEl && targetEl) {
+        dispatch({
+          type: 'INITIATE_ANIMATION',
+          payload: { ...healAnimation(healAmount, healerEl, targetEl), callbackAction: heal }
+        })
+      } else {
+        play(heal)
       }
       return
     }
@@ -484,7 +480,9 @@ export default function Board({ onLogout }) {
       return
     }
 
-    if (!isValidTarget(attacker, target, isHero, targetHeroKey)) {
+    const obstacle = attackObstacle(attacker, target, isHero, targetHeroKey)
+    if (obstacle) {
+      if (isMultiplayer && obstacle !== 'own') online.notify(`online.${obstacle}`)
       return
     }
 
@@ -507,126 +505,56 @@ export default function Board({ onLogout }) {
     processAttack(attacker, target, isHero, targetHeroKey)
   }
 
-  const isValidTarget = (attacker, target, isHero, targetHeroKey) => {
-    if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) {
-      return false
+  /** Why the attack is not allowed, or null if it is. */
+  const attackObstacle = (attacker, target, isHero, targetHeroKey) => {
+    if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) return 'own'
+
+    // Rules that only the online match enforces
+    if (isMultiplayer) {
+      const tauntUp = unitsOf(player2).some(hasTaunt)
+      if (tauntUp && !(target && hasTaunt(target))) return 'taunt'
+      if (target?.immuneFirstTurn) return 'immune'
+      if (tauntUp) return null
     }
 
-    if (attacker.type.lane === 'melee') {
-      if (isHero) {
-        // MELEE pode atacar hero se não houver nenhuma unidade MELEE inimiga
-        return player2.field.melee.length === 0
-      } else {
-        // MELEE pode atacar MELEE sempre
-        if (target && target.type.lane === 'melee') return true
-        // MELEE pode atacar RANGED se não houver MELEE inimigo
-        if (target && target.type.lane === 'ranged' && player2.field.melee.length === 0) return true
-        return false
-      }
-    }
-
-    if (attacker.type.lane === 'ranged') {
-      return true
-    }
-
-    return false
+    // MELEE só alcança o herói e as unidades RANGED se não houver nenhuma unidade MELEE inimiga
+    const reachesMeleeOnly = attacker.type.lane === 'melee' && player2.field.melee.length > 0
+    return reachesMeleeOnly && (isHero || target.type.lane !== 'melee') ? 'meleeFirst' : null
   }
 
   const processAttack = (attacker, target, isHero, targetHeroKey) => {
     // Fire hologram VFX
     director.enqueue(buildAttackEvent(attacker, target, 'luz'))
 
-    const attackerEl = document.querySelector(`[data-card-id="${attacker.id}"]`)
-    const damageVal = attacker.attack || 1
-    const targetEl = isHero
-      ? document.querySelector(`[data-hero="${targetHeroKey}"]`)
-      : (target ? document.querySelector(`[data-card-id="${target.id}"]`) : null)
-
-    if (!attackerEl || !targetEl) {
-      dispatch({
-        type: 'APPLY_ATTACK_DAMAGE',
-        payload: {
-          attackerId: attacker.id,
-          targetId: isHero ? null : (target ? target.id : null),
-          targetIsHero: isHero,
-          damage: damageVal,
-          playerKey: 'player1'
-        }
-      })
-      dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
-      return
-    }
-
-    const startRect = attackerEl.getBoundingClientRect()
-    const endRect = targetEl.getBoundingClientRect()
-
-    const isMelee = attacker.type.lane === 'melee'
-    let animationPayload = {
-      startRect,
-      endRect,
-      duration: isMelee ? 300 : 800, // melee impact lands at the lunge's peak
-      damage: damageVal,
-      callbackAction: {
-        type: 'APPLY_ATTACK_DAMAGE',
-        payload: {
-          attackerId: attacker.id,
-          targetId: isHero ? null : (target ? target.id : null),
-          targetIsHero: isHero,
-          damage: damageVal,
-          playerKey: 'player1'
-        }
+    const attackerEl = cardElement(attacker.id)
+    const targetEl = isHero ? heroElement(targetHeroKey) : (target ? cardElement(target.id) : null)
+    const attack = {
+      type: 'APPLY_ATTACK_DAMAGE',
+      payload: {
+        attackerId: attacker.id,
+        targetId: isHero ? null : (target ? target.id : null),
+        targetIsHero: isHero,
+        damage: attacker.attack || 1,
+        playerKey: 'player1'
       }
     }
 
-    // Viewport-space delta between card centres (drives the lunge direction).
-    const aRect = attackerEl.getBoundingClientRect()
-    const tRect = targetEl.getBoundingClientRect()
-    const dx = (tRect.left + tRect.width / 2) - (aRect.left + aRect.width / 2)
-    const dy = (tRect.top + tRect.height / 2) - (aRect.top + aRect.height / 2)
-
-    if (isMelee) {
-      // Clean GSAP lunge: anticipate → strike toward target → elastic recoil.
-      // combatFX paints the slash/impact when AnimationLayer fires (duration=300ms),
-      // which lands right at the lunge's peak.
-      gsap.timeline({
-        onComplete: () => gsap.set(attackerEl, { clearProps: 'transform,zIndex,filter' }),
+    if (attackerEl && targetEl) {
+      dispatch({
+        type: 'INITIATE_ANIMATION',
+        payload: { ...attackAnimation(attacker, attackerEl, targetEl), callbackAction: attack }
       })
-        .set(attackerEl, { zIndex: 60 })
-        .to(attackerEl, { x: -dx * 0.12, y: -dy * 0.12, scale: 1.07, filter: 'brightness(1.2)', duration: 0.1, ease: 'power2.out' })
-        .to(attackerEl, { x: dx * 0.55, y: dy * 0.55, scale: 1.0, duration: 0.14, ease: 'power3.in' })
-        .to(attackerEl, { x: 0, y: 0, scale: 1, filter: 'brightness(1)', duration: 0.36, ease: 'elastic.out(1, 0.6)' })
-
-      dispatch({ type: 'INITIATE_ANIMATION', payload: animationPayload })
-      dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
     } else {
-      // Ranged / caster: pick projectile flavour, quick recoil, combatFX flies it.
-      let projectile = 'stone'
-      if (attacker.type?.name?.toLowerCase().includes('arqueiro')) projectile = 'arrow'
-      if (attacker.type?.name?.toLowerCase().includes('cler')) projectile = 'spark'
-      animationPayload.projectile = projectile
-
-      gsap.fromTo(
-        attackerEl,
-        { scale: 1 },
-        {
-          scale: 1.06,
-          duration: 0.1,
-          yoyo: true,
-          repeat: 1,
-          ease: 'power2.out',
-          onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
-        }
-      )
-
-      dispatch({ type: 'INITIATE_ANIMATION', payload: animationPayload })
-      dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
+      play(attack)
     }
+    dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
   }
 
   const handleHeroPowerTarget = (target, isHero, targetHeroKey) => {
     const { power, playerUsing } = targeting
 
-    if (isHero && targetHeroKey === playerUsing) {
+    // For non-healing powers, don't allow targeting the own hero
+    if (power.effect !== 'heal_target' && isHero && targetHeroKey === playerUsing) {
       dispatch({ type: 'CANCEL_TARGETING' })
       return
     }
@@ -649,63 +577,35 @@ export default function Board({ onLogout }) {
       return
     }
 
+    if (isMultiplayer && power.effect === 'damage' && target?.immuneFirstTurn) {
+      online.notify('online.immune')
+      return
+    }
+
     playSound('heroPower')
     processHeroPower(power, playerUsing, target, isHero, targetHeroKey)
   }
 
   const processHeroPower = (power, playerUsing, target, isHero, targetHeroKey) => {
-    const heroEl = document.querySelector(`[data-hero="${playerUsing}"]`)
-    const damageVal = power.amount || 1
-    const targetEl = isHero
-      ? document.querySelector(`[data-hero="${targetHeroKey}"]`)
-      : (target ? document.querySelector(`[data-card-id="${target.id}"]`) : null)
-
-    if (!heroEl || (!targetEl && !isHero)) {
-      dispatch({
-        type: 'APPLY_HERO_POWER_WITH_TARGET',
-        payload: {
-          playerKey: playerUsing,
-          power,
-          targetCardId: isHero ? null : (target ? target.id : null),
-          targetIsHero: isHero
-        }
-      })
-      return
-    }
-
-    const startRect = heroEl.getBoundingClientRect()
-    const endRect = isHero
-      ? document.querySelector(`[data-hero="${targetHeroKey}"]`).getBoundingClientRect()
-      : targetEl.getBoundingClientRect()
-
-    // Determine projectile based on power effect
-    let projectile = 'spark' // default glowy effect
-    if (power.effect === 'damage') projectile = 'fireball'  // red/fire
-    if (power.effect === 'heal_target') projectile = 'healglow'  // green healing
-
-    const animationPayload = {
-      startRect,
-      endRect,
-      duration: 800, // Smooth like Hearthstone
-      damage: power.effect === 'damage' ? damageVal : null,
-      projectile,
-      heroPowerEffect: power.effect,
-      faction: playerUsing === 'player1' ? 'luz' : 'trevas',
-      callbackAction: {
-        type: 'APPLY_HERO_POWER_WITH_TARGET',
-        payload: {
-          playerKey: playerUsing,
-          power,
-          targetCardId: isHero ? null : (target ? target.id : null),
-          targetIsHero: isHero
-        }
+    const targetEl = isHero ? heroElement(targetHeroKey) : (target ? cardElement(target.id) : null)
+    const usePower = {
+      type: 'APPLY_HERO_POWER_WITH_TARGET',
+      payload: {
+        playerKey: playerUsing,
+        power,
+        targetCardId: isHero ? null : (target ? target.id : null),
+        targetIsHero: isHero
       }
     }
 
-    dispatch({
-      type: 'INITIATE_ANIMATION',
-      payload: animationPayload
-    })
+    if (heroElement(playerUsing) && targetEl) {
+      dispatch({
+        type: 'INITIATE_ANIMATION',
+        payload: { ...heroPowerAnimation(power, playerUsing, targetEl), callbackAction: usePower }
+      })
+    } else {
+      play(usePower)
+    }
   }
 
   const isCardOwner = (cardId, playerKey) => {
@@ -726,11 +626,8 @@ export default function Board({ onLogout }) {
   const isPlayer2HeroTargetable = () => {
     if (targeting.active && targeting.playerUsing === 'player1') return true
     if (state.selectedCardId && selectedOwner === 'player1') {
-      const attacker = [...player1.field.melee, ...player1.field.ranged].find(c => c.id === state.selectedCardId)
-      if (!attacker) return false
-
-      if (attacker.type.lane === 'ranged') return true
-      if (attacker.type.lane === 'melee' && player2.field.melee.length === 0) return true
+      const attacker = unitsOf(player1).find(c => c.id === state.selectedCardId)
+      return !!attacker && !attackObstacle(attacker, null, true, 'player2')
     }
     return false
   }
@@ -820,7 +717,7 @@ export default function Board({ onLogout }) {
         <div className="hero-area">
           <Hero
             heroKey="player2"
-            name={t('gameUI.enemy')}
+            name={(isMultiplayer && state.opponentName) || t('gameUI.enemy')}
             hp={player2.hp}
             mana={player2.mana}
             armor={player2.armor}
@@ -834,7 +731,7 @@ export default function Board({ onLogout }) {
           />
           <div className="passive-skills-list">
             {player2.passiveSkills && player2.passiveSkills.map(skillId => {
-              const skill = HERO_PASSIVE_OPTIONS.P2.find(s => s.id === skillId);
+              const skill = ALL_PASSIVES.find(s => s.id === skillId);
               return skill ? (
                 <div key={skillId} className="passive-skill-item" title={skill.description}>
                   {skill.icon} <span className="passive-skill-name">{skill.name}</span>
@@ -911,13 +808,13 @@ export default function Board({ onLogout }) {
             onClick={() => onTargetClick(null, true, 'player1')}
           />
           <HeroPowerBadge
-            powers={player1.heroPowers}
-            onClick={(powerId) => dispatch({ type: "HERO_POWER_CLICK", payload: {player: "player1", powerId}})}
-            disabledProps={{ mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
+            powers={player1.heroPowers.map(p => ({ ...p, cost: heroPowerCost(player1, p) }))}
+            onClick={onHeroPowerClick}
+            disabledProps={{ disabled: isMultiplayer && turn !== 1, mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
           />
           <div className="passive-skills-list">
             {player1.passiveSkills && player1.passiveSkills.map(skillId => {
-              const skill = HERO_PASSIVE_OPTIONS.P1.find(s => s.id === skillId);
+              const skill = ALL_PASSIVES.find(s => s.id === skillId);
               return skill ? (
                 <div key={skillId} className="passive-skill-item" title={skill.description}>
                   {skill.icon} <span className="passive-skill-name">{skill.name}</span>
@@ -930,13 +827,18 @@ export default function Board({ onLogout }) {
 
       <div className="hand-row">
         <div className={`hand-slot ${getTutorialHighlightClass('hand')}`}>
-          <Hand cards={player1.hand} onPlayCard={playCard} playerMana={player1.mana} />
+          <Hand cards={player1.hand.map(c => ({ ...c, mana: cardCost(player1, c) }))} onPlayCard={playCard} playerMana={player1.mana} />
         </div>
 
         <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
           <button className="btn" data-tutorial="end-turn" onClick={endTurn} disabled={turn !== 1}>
-            {t('gameUI.endTurn')}
+            {isMultiplayer && turn !== 1
+              ? t('online.opponentTurn', { name: state.opponentName })
+              : t('gameUI.endTurn')}
           </button>
+          {isMultiplayer && !gameOver && (
+            <button className="btn-surrender" onClick={surrender}>{t('online.surrender')}</button>
+          )}
         </div>
       </div>
 
@@ -962,6 +864,12 @@ export default function Board({ onLogout }) {
         </div>
       )}
 
+      {isMultiplayer && (online.notice || online.sending) && (
+        <div className={`online-notice ${online.notice ? '' : 'sending'}`} role="status">
+          {t(online.notice || 'online.sending')}
+        </div>
+      )}
+
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
           // Play appropriate sound based on animation type
@@ -971,7 +879,7 @@ export default function Board({ onLogout }) {
             playSound('impact')  // regular impact sound for attacks
           }
           dispatch({ type: 'END_ANIMATION' })
-          if (cb) dispatch(cb)
+          if (cb) play(cb)
         } catch (err) {
           console.error('Error handling animation callback', err, cb, anim)
           try { dispatch({ type: 'END_ANIMATION' }) } catch (e) { console.error(e) }

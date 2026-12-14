@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { combatFX } from './CombatFX.jsx'
 
 /**
@@ -10,6 +10,10 @@ import { combatFX } from './CombatFX.jsx'
  * imperatively out of DOM nodes.
  */
 export default function AnimationLayer({ animation, onComplete }) {
+  // Through a ref: the board re-rendering midway must not start the animation over
+  const onCompleteRef = useRef(onComplete)
+  onCompleteRef.current = onComplete
+
   useEffect(() => {
     if (!animation.active || !animation.startRect || !animation.endRect) return
 
@@ -42,11 +46,11 @@ export default function AnimationLayer({ animation, onComplete }) {
       if (animation.damage !== undefined && animation.damage !== null) {
         combatFX.floatNumber(ex, ey, Math.abs(animation.damage), isHeal ? 'heal' : 'damage')
       }
-      if (onComplete) onComplete(animation.callbackAction, animation)
+      onCompleteRef.current?.(animation.callbackAction, animation)
     }, duration)
 
     return () => clearTimeout(hit)
-  }, [animation, onComplete])
+  }, [animation])
 
   return null
 }

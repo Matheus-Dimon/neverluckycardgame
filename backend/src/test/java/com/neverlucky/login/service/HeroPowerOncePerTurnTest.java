@@ -56,8 +56,8 @@ class HeroPowerOncePerTurnTest {
     @Test
     void powersComeBackOnTheNextTurn() {
         use("p1_armor");
-        games.endTurn(game, ana);
-        games.endTurn(game, ana);
+        games.endTurn(game, "player1", ana);
+        games.endTurn(game, "player2", ana);
 
         assertThat(games.getGame(game).getPlayer1State().getUsedHeroPowers()).isEmpty();
         assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(8);

@@ -34,6 +34,11 @@ public class Game {
     private Turn turn;
 
     private Integer turnCount;
+
+    // Grows with every change, so a client can tell a newer state from an older one.
+    @Column(nullable = false)
+    private Integer revision = 0;
+
     private Boolean gameOver;
     private String winner;
 

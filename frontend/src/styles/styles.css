@@ -560,7 +560,10 @@ body{
 .controls{
   order: -1;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 6px;
   flex: 0 0 auto;
   width: clamp(124px, 16vw, 220px);
 }
@@ -568,7 +571,40 @@ body{
   max-width: 100%;
   padding: clamp(6px, 1.4vh, 12px) clamp(8px, 1.2vw, 18px);
   font-size: clamp(10px, 1vw, 14px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.btn-surrender{
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  color: #cbd5e1;
+  font-size: clamp(10px, 0.9vw, 13px);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Partida online: recados curtos, sem bloquear o campo */
+.online-notice{
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #f5c06b;
+  background: rgba(15,23,42,0.95);
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+  z-index: 9998;
+  pointer-events: none;
+}
+/* Só aparece se o servidor demorar */
+.online-notice.sending{ animation: online-notice-late 0s 0.7s both; }
+@keyframes online-notice-late{ from{ visibility: hidden; } to{ visibility: visible; } }
 
 .btn{
   background: linear-gradient(135deg, #fbbf24, #f59e0b);

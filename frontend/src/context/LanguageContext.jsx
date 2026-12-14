@@ -28,7 +28,7 @@ export const LanguageProvider = ({ children }) => {
     }
   };
 
-  const t = (key) => {
+  const t = (key, params = {}) => {
     const keys = key.split('.');
     let value = translations[language];
 
@@ -36,7 +36,8 @@ export const LanguageProvider = ({ children }) => {
       value = value?.[k];
     }
 
-    return value || key;
+    if (typeof value !== 'string') return value || key;
+    return value.replace(/{{(\w+)}}/g, (placeholder, name) => params[name] ?? placeholder);
   };
 
   return (

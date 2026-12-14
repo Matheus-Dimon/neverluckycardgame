@@ -1,0 +1,123 @@
+import { CARD_EFFECTS, CARD_OPTIONS, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
+import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from './combatAnimation.js'
+
+const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
+const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2]
+const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS']
+
+/** Same limit as MAX_LANE_SIZE in the backend's GameService. */
+export const MAX_LANE_SIZE = 7
+
+export const unitsOf = (player) => [...player.field.melee, ...player.field.ranged]
+
+const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
+
+// The server only sends what changes during a match: the picture, the unit type and the
+// details of each effect come from the local catalog.
+const convertCard = (card) => ({
+  ...card,
+  id: card.uniqueId,
+  image: ALL_CARDS.find(c => c.id === card.cardId)?.image,
+  type: UNIT_TYPES[card.unitType],
+  effects: (card.effects || []).map(id => CARD_EFFECTS[id]).filter(Boolean)
+})
+
+function convertPlayerState(backendState) {
+  return {
+    hp: backendState.hp,
+    mana: backendState.mana,
+    maxMana: backendState.maxMana,
+    armor: backendState.armor,
+    hand: (backendState.hand || []).map(convertCard),
+    deck: (backendState.deck || []).map(convertCard),
+    field: {
+      melee: (backendState.meleeField || []).map(convertCard),
+      ranged: (backendState.rangedField || []).map(convertCard)
+    },
+    heroPowers: (backendState.heroPowers || []).map(powerId =>
+      findPower(powerId) || { id: powerId, name: 'Unknown', effect: 'damage', cost: 2, amount: 1 }),
+    usedHeroPowers: backendState.usedHeroPowers || [],
+    passiveSkills: backendState.passiveSkills || []
+  }
+}
+
+/**
+ * Backend game → frontend state. Whoever is looking at the screen is always player1 and plays
+ * in turn 1, as in the solo mode; `playerKey` says who that is for the server.
+ */
+export function multiplayerView(game, playerKey) {
+  const isPlayer1 = playerKey === 'player1'
+  const toLocal = (serverKey) => serverKey === playerKey ? 'player1' : 'player2'
+  const inSetup = SETUP_PHASES.includes(game.gamePhase) && !game.gameOver
+
+  return {
+    gameId: game.id,
+    revision: game.revision,
+    player1: convertPlayerState(isPlayer1 ? game.player1State : game.player2State),
+    player2: convertPlayerState(isPlayer1 ? game.player2State : game.player1State),
+    opponentName: isPlayer1 ? game.player2Username : game.player1Username,
+    gamePhase: inSetup ? game.gamePhase : 'PLAYING',
+    turn: game.turn && toLocal(game.turn.toLowerCase()) === 'player2' ? 2 : 1,
+    turnCount: game.turnCount || 1,
+    gameOver: game.gameOver || false,
+    winner: game.winner ? toLocal(game.winner) : null,
+    isMultiplayer: true,
+    // Confirmed setup steps — keyed by the SERVER's player1/player2 (see currentPlayerKey)
+    player1PassiveSkillsComplete: game.player1PassiveSkillsComplete,
+    player2PassiveSkillsComplete: game.player2PassiveSkillsComplete,
+    player1DeckComplete: game.player1DeckComplete,
+    player2DeckComplete: game.player2DeckComplete,
+    player1HeroPowersComplete: game.player1HeroPowersComplete,
+    player2HeroPowersComplete: game.player2HeroPowersComplete
+  }
+}
+
+/** Game log entry for the move that led from `before` to `after`, or null. */
+export function describeMove(move, before, after) {
+  if (!move) return null
+  const player = move.player === before.currentPlayerKey ? 'player1' : 'player2'
+  const units = [before.player1, before.player2, after.player1, after.player2].flatMap(unitsOf)
+  const find = (id) => units.find(c => c.id === id)
+  const hero = (key) => ({ name: key === 'player1' ? 'Your Hero' : 'Enemy Hero' })
+
+  switch (move.type) {
+    case 'PLAY_CARD':
+      return { type: 'card_played', player, card: find(move.cardId), turn: after.turnCount }
+    case 'ATTACK':
+      return {
+        type: 'attack', player, card: find(move.cardId), damage: move.amount,
+        target: move.targetIsHero ? hero(player === 'player1' ? 'player2' : 'player1') : find(move.targetId)
+      }
+    case 'HEAL':
+      return {
+        type: 'heal', player, card: find(move.cardId), damage: move.amount,
+        target: move.targetIsHero ? hero(player) : find(move.targetId)
+      }
+    case 'HERO_POWER':
+      return { type: 'hero_power', player, effect: findPower(move.powerId)?.name, turn: after.turnCount }
+    case 'END_TURN':
+      return { type: 'turn_start', player: player === 'player1' ? 'player2' : 'player1', turn: after.turnCount }
+    default:
+      return null
+  }
+}
+
+/** Animation for a move the opponent has just made, or null if it has none. */
+export function opponentAnimation(move, state) {
+  if (!move || move.player === state.currentPlayerKey || state.gamePhase !== 'PLAYING') return null
+  const power = findPower(move.powerId)
+  const helpsOwner = move.type === 'HEAL' || power?.effect === 'heal_target'
+  const targetEl = move.targetIsHero
+    ? heroElement(helpsOwner ? 'player2' : 'player1')
+    : move.targetId && cardElement(move.targetId)
+  if (!targetEl) return null
+
+  if (move.type === 'HERO_POWER') return heroPowerAnimation(power, 'player2', targetEl)
+
+  const unit = unitsOf(state.player2).find(c => c.id === move.cardId)
+  const unitEl = unit && cardElement(unit.id)
+  if (!unitEl) return null
+  if (move.type === 'ATTACK') return attackAnimation(unit, unitEl, targetEl)
+  if (move.type === 'HEAL') return healAnimation(move.amount, unitEl, targetEl)
+  return null
+}

@@ -12,6 +12,7 @@ const FriendsPage = ({ onBack }) => {
   const [pendingRequests, setPendingRequests] = useState([]);
   const [sentRequests, setSentRequests] = useState([]);
   const [gameInvites, setGameInvites] = useState([]);
+  const [activeGames, setActiveGames] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -45,16 +46,18 @@ const FriendsPage = ({ onBack }) => {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [friendsData, pendingData, sentData, invitesData] = await Promise.all([
+      const [friendsData, pendingData, sentData, invitesData, activeData] = await Promise.all([
         friendsAPI.getFriends(),
         friendsAPI.getPendingRequests(),
         friendsAPI.getSentRequests(),
         gameAPI.getPendingInvites(),
+        gameAPI.getActiveGames(),
       ]);
       setFriends(friendsData);
       setPendingRequests(pendingData);
       setSentRequests(sentData);
       setGameInvites(invitesData);
+      setActiveGames(activeData);
     } catch {
       setError('Failed to load friends data');
     } finally {
@@ -161,6 +164,19 @@ const FriendsPage = ({ onBack }) => {
     }
   };
 
+  const handleSurrender = async (gameId) => {
+    if (!window.confirm('Desistir da partida? A vitória será do outro jogador.')) return;
+    try {
+      await gameAPI.surrender(gameId);
+      setActiveGames(prev => prev.filter(g => g.id !== gameId));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const opponentOf = (game) =>
+    game.player1Id === Number(localStorage.getItem('userId')) ? game.player2Username : game.player1Username;
+
   const clearMessages = () => { setError(''); setSuccess(''); };
 
   const btn = (label, onClick, color) => (
@@ -239,10 +255,26 @@ const FriendsPage = ({ onBack }) => {
             <h3>Convites para Jogar ({gameInvites.length})</h3>
             {gameInvites.map(invite => (
               <div key={invite.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
-                <span>Convite de {invite.player1?.username || 'Jogador'}</span>
+                <span>Convite de {invite.player1Username || 'Jogador'}</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   {btn('Aceitar', () => handleAcceptGameInvite(invite.id), '#4CAF50')}
                   {btn('Rejeitar', () => handleDeclineGameInvite(invite.id), '#f44336')}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Matches in progress: the way back after closing or reloading the page */}
+        {activeGames.length > 0 && (
+          <div className="active-games">
+            <h3>Partidas em Andamento ({activeGames.length})</h3>
+            {activeGames.map(game => (
+              <div key={game.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: 'rgba(255,255,255,0.9)', borderRadius: '4px', marginBottom: '8px' }}>
+                <span>Contra {opponentOf(game)}</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {btn('Continuar', () => transitionToGame(game.id), '#4CAF50')}
+                  {btn('Desistir', () => handleSurrender(game.id), '#f44336')}
                 </div>
               </div>
             ))}

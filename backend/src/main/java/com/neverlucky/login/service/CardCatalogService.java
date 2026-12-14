@@ -98,7 +98,8 @@ public class CardCatalogService {
 
         Card card = new Card();
         card.setCardId(def.id());
-        card.setUniqueId(def.id() + "_" + System.nanoTime());
+        // Not the clock: two copies built in a row can read the same instant
+        card.setUniqueId(def.id() + "_" + UUID.randomUUID().toString().substring(0, 13));
         card.setName(def.name());
         card.setMana(def.mana());
         card.setAttack(def.attack());
