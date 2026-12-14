@@ -256,19 +256,19 @@ const translations = {
     // Story mode
     story: {
       title: "História",
-      subtitle: "John Neverlucky tem 16 anos e nenhuma sorte. Contra ele, só gente que nunca teve azar.",
+      subtitle: "Num reino onde a sorte é lei, John Neverlucky tem 16 invernos, um sangue amaldiçoado e uma camisa reserva.",
       chapter: "Capítulo {{chapter}}",
       chapters: "Capítulos",
       locked: "Termine o capítulo anterior",
       skip: "Pular",
       tap: "toque para continuar",
-      luckWarning: "Os poderes dele dependem da sorte. E a sorte está sempre do lado dele.",
+      luckWarning: "Os poderes do rival dependem da sorte. E a Sorte já escolheu um lado. Não é o seu.",
       uses: "{{name}} usa {{power}}",
       streak: "{{count}}ª vez seguida nesta partida",
       won: "Sem sorte nenhuma. Só esforço!",
       continue: "Continuar a história",
       champion: "John Neverlucky, campeão de NeverLucky",
-      moral: "Ele nunca teve sorte. Teve um pai que acreditou, uma amiga com guarda-chuva e duas mil partidas de treino."
+      moral: "Ele nunca teve sorte. Teve um pai caolho que acreditou, uma amiga com um corvo mal-educado e duas mil partidas de treino."
     },
 
     // Ranked queue
@@ -631,19 +631,19 @@ const translations = {
     // Story mode
     story: {
       title: "Story",
-      subtitle: "John Neverlucky is 16 and has no luck at all. He only faces people who never had bad luck.",
+      subtitle: "In a kingdom where luck is the law, John Neverlucky is 16, has cursed blood and carries a spare shirt.",
       chapter: "Chapter {{chapter}}",
       chapters: "Chapters",
       locked: "Finish the previous chapter",
       skip: "Skip",
       tap: "tap to continue",
-      luckWarning: "These powers depend on luck. And luck is never on your side.",
+      luckWarning: "The rival's powers depend on luck. And Luck has already picked a side. It is not yours.",
       uses: "{{name}} uses {{power}}",
       streak: "{{count}} in a row in this match",
       won: "No luck at all. Just hard work!",
       continue: "Continue the story",
       champion: "John Neverlucky, NeverLucky champion",
-      moral: "He never had luck. He had a father who believed, a friend with an umbrella and two thousand practice matches."
+      moral: "He never had luck. He had a one-eyed father who believed, a friend with a rude raven and two thousand practice matches."
     },
 
     // Ranked queue

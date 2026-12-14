@@ -1,0 +1,177 @@
+{
+  "moods": {
+    "john": [
+      "calm",
+      "happy",
+      "sad",
+      "angry",
+      "surprised"
+    ],
+    "james": [
+      "calm",
+      "happy",
+      "sad",
+      "angry",
+      "surprised"
+    ],
+    "bia": [
+      "calm",
+      "happy",
+      "sad",
+      "angry",
+      "surprised"
+    ],
+    "teo": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "duda": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "rafa": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "sonia": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "acaso": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "fortuna": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "barao": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "trevo": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "vitor": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "fortunato": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised",
+      "sad"
+    ],
+    "esqueleto": [
+      "calm"
+    ],
+    "zumbis": [
+      "calm"
+    ],
+    "aranha": [
+      "calm"
+    ],
+    "orc": [
+      "calm"
+    ],
+    "vampiro": [
+      "calm"
+    ],
+    "necromante": [
+      "calm"
+    ],
+    "golem": [
+      "calm"
+    ],
+    "hidra": [
+      "calm"
+    ],
+    "dragao": [
+      "calm"
+    ],
+    "lich": [
+      "calm"
+    ]
+  },
+  "icons": [
+    "moeda",
+    "moedaOsso",
+    "dado",
+    "dados",
+    "lanterna",
+    "sorteio",
+    "sacola",
+    "caveiras",
+    "moedas",
+    "calice",
+    "pergaminho",
+    "morte",
+    "estrela",
+    "roda",
+    "aposta",
+    "trevo",
+    "espada",
+    "carta",
+    "eclipse",
+    "vinte",
+    "mao",
+    "olho",
+    "presa",
+    "ossos",
+    "raio",
+    "teia",
+    "ovo",
+    "trompa",
+    "sangue",
+    "morcego",
+    "caixao",
+    "tumba",
+    "vulcao",
+    "escudoPedra",
+    "serpente",
+    "frasco",
+    "chama",
+    "escudo",
+    "almas",
+    "taca"
+  ]
+}

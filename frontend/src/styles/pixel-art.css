@@ -1,0 +1,4 @@
+.pixel-art { display: block; overflow: hidden; }
+.pixel-art image { image-rendering: pixelated; }
+.portrait { width: 100%; height: auto; }
+.pixel-icon { display: inline-block; flex: none; width: 1.35em; height: 1.35em; vertical-align: -0.3em; }

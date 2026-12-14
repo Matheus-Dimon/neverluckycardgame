@@ -10,7 +10,7 @@ import InstructionsPanel from './InstructionsPanel.jsx'
 import GameLog from './GameLog.jsx'
 import PassiveList from './PassiveList.jsx'
 import SurrenderButton from './SurrenderButton.jsx'
-import StoryPortrait from './StoryPortrait.jsx'
+import { Portrait } from './PixelArt.jsx'
 import LuckOverlay from './LuckOverlay.jsx'
 import ClaimVictory from './ClaimVictory.jsx'
 import { MusicToggle } from './BackgroundMusic.jsx'
@@ -19,7 +19,7 @@ import AmbientFX from './AmbientFX.jsx'
 import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES } from '../utils/constants.js'
-import { RIVAL_CAST } from '../utils/storyScenes.js'
+import { rivalIn } from '../utils/rivals.js'
 import { director, buildAttackEvent, buildHeroPowerEvent } from '../utils/AnimationDirector.js'
 import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
@@ -713,7 +713,7 @@ export default function Board({ onLogout }) {
             mana={player2.mana}
             armor={player2.armor}
             image={HERO_IMAGES.PLAYER2}
-            portrait={challenge?.story && <StoryPortrait who={RIVAL_CAST[challenge.level - 1]} mood="smug" className="hero-img" />}
+            portrait={challenge && <Portrait who={rivalIn(challenge).portrait} mood="smug" face className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player2')}
             isTargetable={isPlayer2HeroTargetable()}
           />
@@ -788,7 +788,7 @@ export default function Board({ onLogout }) {
             mana={player1.mana}
             armor={player1.armor}
             image={HERO_IMAGES.PLAYER1}
-            portrait={challenge?.story && <StoryPortrait who="john" className="hero-img" />}
+            portrait={challenge?.story && <Portrait who="john" face className="hero-img" />}
             onClick={() => onTargetClick(null, true, 'player1')}
           />
           <HeroPowerBadge

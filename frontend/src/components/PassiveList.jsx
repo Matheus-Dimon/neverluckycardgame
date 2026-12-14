@@ -3,6 +3,7 @@ import { HERO_PASSIVE_OPTIONS } from '../utils/constants.js'
 import { LUCK_PASSIVES } from '../utils/story.js'
 import useInfo from '../hooks/useInfo.js'
 import FloatingInfo from './FloatingInfo'
+import { AbilityIcon } from './PixelArt'
 
 // Online the opponent's passives come from the same list as the player's
 const ALL_PASSIVES = [...HERO_PASSIVE_OPTIONS.P1, ...HERO_PASSIVE_OPTIONS.P2, ...LUCK_PASSIVES]
@@ -12,7 +13,7 @@ function Passive({ skill }) {
 
   return (
     <div className="passive-skill-item" {...infoHandlers}>
-      {skill.icon} <span className="passive-skill-name">{skill.name}</span>
+      <AbilityIcon of={skill} /> <span className="passive-skill-name">{skill.name}</span>
       {info && (
         <FloatingInfo anchor={info}>
           <strong>{skill.name}</strong>

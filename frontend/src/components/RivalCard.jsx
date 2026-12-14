@@ -1,17 +1,18 @@
 import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { MAX_SKILL } from '../utils/challenge'
+import { AbilityIcon, Portrait } from './PixelArt'
 import '../styles/challenge.css'
 
 /** Everything there is to know about a rival before facing it. badge: what goes above its name. */
-export default function RivalCard({ rival, badge, portrait }) {
+export default function RivalCard({ rival, badge }) {
   const { t } = useLanguage()
 
   return (
     <section className="rival" aria-label={rival.name}>
       <div className="rival-portrait">
         <span className="rival-level">{badge}</span>
-        {portrait || <span className="rival-icon" aria-hidden="true">{rival.icon}</span>}
+        <Portrait who={rival.portrait} mood="smug" />
         <h3>{rival.name}</h3>
         <dl>
           <div><dt>{t('challenge.life')}</dt><dd>❤️ {rival.hp}</dd></div>
@@ -34,7 +35,7 @@ export default function RivalCard({ rival, badge, portrait }) {
         <ul>
           {rival.powers.map(power => (
             <li key={power.id}>
-              <span>{power.icon}</span>
+              <span><AbilityIcon of={power} /></span>
               <div><strong>{power.name}</strong> <em>{power.cost} 💎</em><br />{power.description}</div>
             </li>
           ))}
@@ -45,7 +46,7 @@ export default function RivalCard({ rival, badge, portrait }) {
             <ul className="rival-passives">
               {rival.passives.map(passive => (
                 <li key={passive.id}>
-                  <span>{passive.icon}</span>
+                  <span><AbilityIcon of={passive} /></span>
                   <div><strong>{passive.name}</strong><br />{passive.description}</div>
                 </li>
               ))}

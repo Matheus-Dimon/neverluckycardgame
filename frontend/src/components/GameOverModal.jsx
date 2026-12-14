@@ -115,7 +115,7 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
 
           {challenge && (
             <div className="go-detail">
-              <p>{rival.icon} {t(isVictory ? 'challenge.won' : 'challenge.lost', { name: rival.name })}</p>
+              <p>{t(isVictory ? 'challenge.won' : 'challenge.lost', { name: rival.name })}</p>
               {!challenge.story && (
                 <>
                   <p>

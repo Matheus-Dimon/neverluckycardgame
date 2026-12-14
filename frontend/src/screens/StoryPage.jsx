@@ -3,10 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import RivalCard from '../components/RivalCard'
-import StoryPortrait from '../components/StoryPortrait'
+import { PixelIcon, Portrait, sceneImage } from '../components/PixelArt'
 import { loadStory, localStory } from '../utils/progress'
 import { CHAPTERS, chapterRival } from '../utils/story'
-import { CAST, RIVAL_CAST, SCENES } from '../utils/storyScenes'
+import { CAST, SCENES } from '../utils/storyScenes'
 import '../styles/presets.css'
 import '../styles/challenge.css'
 import '../styles/story.css'
@@ -37,17 +37,16 @@ function Scene({ chapter, lines, onEnd }) {
   const other = told.find(isOther) || lines.find(isOther)
 
   return (
-    <div className="scene" style={{ '--tint': place.tint }} onClick={next}>
-      <span className="scene-backdrop" aria-hidden="true">{place.icon}</span>
+    <div className="scene" style={{ '--tint': place.tint, '--place': `url("${sceneImage(place.art)}")` }} onClick={next}>
       <header className="scene-header">
-        <p><strong>{t('story.chapter', { chapter })}: {title}</strong><br />📍 {place.name}</p>
+        <p><strong>{t('story.chapter', { chapter })}: {title}</strong><br />{place.name}</p>
         <button type="button" className="leave-button" onClick={(event) => { event.stopPropagation(); onEnd() }}>
-          {t('story.skip')} ⏭
+          {t('story.skip')}
         </button>
       </header>
 
       <div className="scene-stage">
-        <StoryPortrait who="john" mood={john?.[2]} className={who === 'john' ? 'talking' : ''} />
+        <Portrait who="john" mood={john?.[2]} className={who === 'john' ? 'talking' : ''} />
         {other && (
           <AnimatePresence mode="wait">
             <motion.div
@@ -58,7 +57,7 @@ function Scene({ chapter, lines, onEnd }) {
               exit={{ opacity: 0, x: 50 }}
               transition={{ duration: 0.16 }}
             >
-              <StoryPortrait who={other[0]} mood={other[2]} className={who === other[0] ? 'talking' : ''} />
+              <Portrait who={other[0]} mood={other[2]} className={who === other[0] ? 'talking' : ''} />
             </motion.div>
           </AnimatePresence>
         )}
@@ -109,11 +108,11 @@ export default function StoryPage() {
   if (scene?.part === 'end') {
     return (
       <div className="presets-page story-end">
-        <span className="story-cup" aria-hidden="true">🏆</span>
+        <PixelIcon art="taca" className="story-cup" />
         <div className="story-family">
-          <StoryPortrait who="james" mood="happy" />
-          <StoryPortrait who="john" mood="happy" />
-          <StoryPortrait who="bia" mood="happy" />
+          <Portrait who="james" mood="happy" />
+          <Portrait who="john" mood="happy" />
+          <Portrait who="bia" mood="happy" />
         </div>
         <h2>{t('story.champion')}</h2>
         <p>{t('story.moral')}</p>
@@ -134,7 +133,6 @@ export default function StoryPage() {
         <RivalCard
           rival={chapterRival(level)}
           badge={t('story.chapter', { chapter: level })}
-          portrait={<StoryPortrait who={RIVAL_CAST[level - 1]} mood="smug" />}
         />
         <div className="setup-footer">
           <button className="btn" aria-label={t('story.chapters')} onClick={() => setScene(null)}>
@@ -150,7 +148,7 @@ export default function StoryPage() {
   return (
     <div className="presets-page story-page">
       <div className="setup-header">
-        <h2><span className="emoji">📖</span> {t('story.title')}</h2>
+        <h2>{t('story.title')}</h2>
         <p className="setup-subtitle">{t('story.subtitle')}</p>
       </div>
 
@@ -164,11 +162,11 @@ export default function StoryPage() {
               <button
                 type="button"
                 className={`chapter ${status}`}
-                style={{ '--tint': place.tint }}
+                style={{ '--tint': place.tint, '--place': `url("${sceneImage(place.art)}")` }}
                 disabled={locked}
                 onClick={() => setScene({ level: chapter, part: 'intro' })}
               >
-                <StoryPortrait who={RIVAL_CAST[i]} mood={status === 'done' ? 'surprised' : 'smug'} />
+                <Portrait who={chapterRival(chapter).portrait} mood={status === 'done' ? 'surprised' : 'smug'} face />
                 <span className="chapter-text">
                   <small>{t('story.chapter', { chapter })}</small>
                   <strong>{locked ? '???' : title}</strong>

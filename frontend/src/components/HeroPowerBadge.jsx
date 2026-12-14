@@ -2,6 +2,7 @@ import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import HeroPowerTooltip from './HeroPowerTooltip'
+import { AbilityIcon } from './PixelArt'
 
 function HeroPower({ power, used, disabled, onClick }) {
   const { t } = useLanguage()
@@ -16,7 +17,7 @@ function HeroPower({ power, used, disabled, onClick }) {
     >
       {info && <HeroPowerTooltip power={power} anchor={info} />}
       <div className="hero-power-icon">
-        <span className="power-emoji">{power.icon || '✨'}</span>
+        <span className="power-emoji"><AbilityIcon of={power} /></span>
       </div>
       <div className="hero-power-info">
         <div className="hero-power-name">{power.name}</div>
