@@ -24,13 +24,23 @@ function CardStats({ card }) {
 
 // The tabs above the cards: all of them, or one class at a time
 const TABS = ['ALL', 'WARRIOR', 'ARCHER', 'CLERIC']
+// The mana filter: every cost, or one of them
+const MANA_FILTERS = ['ALL', ...new Set(CARD_OPTIONS.P1.map(c => c.mana))].sort((a, b) => a === 'ALL' ? -1 : b === 'ALL' ? 1 : a - b)
+
+// Cheapest first (or dearest first), then by name, so the grid reads as a mana curve
+const byMana = (direction) => (a, b) => direction * (a.mana - b.mana) || a.name.localeCompare(b.name)
 
 export default function DeckSetup() {
   const { state, dispatch } = useContext(GameContext)
   const { t, tr } = useLanguage()
   const pool = CARD_OPTIONS.P1
   const [tab, setTab] = useState('ALL')
-  const shown = tab === 'ALL' ? pool : pool.filter(c => c.type === UNIT_TYPES[tab])
+  const [mana, setMana] = useState('ALL')
+  const [ascending, setAscending] = useState(true)
+  const shown = pool
+    .filter(c => tab === 'ALL' || c.type === UNIT_TYPES[tab])
+    .filter(c => mana === 'ALL' || c.mana === mana)
+    .sort(byMana(ascending ? 1 : -1))
   const selected = state.selectedDeckCards || []
   const step = useSetupStep('Deck')
   const locked = step.confirmed || step.sending
@@ -61,6 +71,16 @@ export default function DeckSetup() {
     }
   }
 
+  // The order of the deck is the order the cards are drawn in: this puts the cheapest first
+  const sortDeckByMana = () => {
+    if (locked) return
+    const manaOf = id => pool.find(c => c.id === id)?.mana ?? 0
+    const sorted = selected.map((id, i) => ({ id, i }))
+      .sort((a, b) => manaOf(a.id) - manaOf(b.id) || a.i - b.i)
+      .map(x => x.id)
+    dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: sorted })
+  }
+
   const handleSelectedCardClick = (cardId) => {
     if (locked) return
     const newSelected = selected.filter(id => id !== cardId)
@@ -85,7 +105,21 @@ export default function DeckSetup() {
               </button>
             ))}
           </div>
+          <div className="deck-mana-filter" role="group" aria-label={t('setup.deckManaLabel')}>
+            <span className="deck-mana-label"><Icon name="mana" />{t('setup.deckManaLabel')}</span>
+            {MANA_FILTERS.map(cost => (
+              <button key={cost} type="button" aria-pressed={mana === cost} data-sfx="select"
+                className={`btn btn-small ${mana === cost ? 'active' : ''}`} onClick={() => setMana(cost)}>
+                {cost === 'ALL' ? t('setup.deckManaAll') : cost}
+              </button>
+            ))}
+            <button type="button" className="btn btn-small deck-mana-order" data-sfx="select"
+              onClick={() => setAscending(a => !a)}>
+              {t(ascending ? 'setup.deckManaUp' : 'setup.deckManaDown')}
+            </button>
+          </div>
           <div className="deck-grid">
+            {shown.length === 0 && <p className="empty-selection">{t('setup.deckManaNone')}</p>}
             {shown.map(c => {
               const count = selected.filter(x => x === c.id).length
               return (
@@ -127,6 +161,12 @@ export default function DeckSetup() {
 
         <div className="selected-cards-panel panel">
           <h3>{t('setup.deckSelected', { count: selected.length })}</h3>
+          {selected.length > 1 && (
+            <button type="button" className="btn btn-small deck-sort-button" data-sfx={locked ? 'none' : 'select'}
+              disabled={locked} onClick={sortDeckByMana} title={t('setup.deckSortHint')}>
+              <Icon name="mana" />{t('setup.deckSort')}
+            </button>
+          )}
           <div className="selected-cards-list">
             {selected.length > 0 ? (
               selected.map((cardId, idx) => {

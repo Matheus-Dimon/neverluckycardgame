@@ -59,6 +59,8 @@ public class GameService {
     /** The bot waits as a person would, so its moves can be followed on the other screen. */
     static final Duration BOT_FIRST_MOVE = Duration.ofMillis(2500);
     static final Duration BOT_BETWEEN_MOVES = Duration.ofMillis(1300);
+    /** And it takes a moment on each step of the setup, instead of being ready at once. */
+    static final Duration BOT_SETUP_STEP = Duration.ofSeconds(4);
 
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
@@ -426,14 +428,19 @@ public class GameService {
         if (game.getGamePhase() != Game.GamePhase.PLAYING) {
             PlayerState bot = resolveState(game, botKey);
             if (bot.getWantsFirst() == null) {
+                // One step of the setup at a time, like a person on the setup screens: only the
+                // step the match is at, after a moment, and under the rules of a saved setup.
                 BotBrain.Setup setup = BotBrain.setup(BotService.heroOf(seat(game, botKey).getUsername()), catalog.all());
-                bot.setHero(setup.hero());
-                bot.setPassiveSkills(new ArrayList<>(setup.passives()));
-                buildDeck(bot, setup.deck(), game.getTurnCount());
-                bot.setHeroPowers(new ArrayList<>(setup.powers()));
-                bot.setWantsFirst(setup.wantsFirst());
-                finishSetupStep(game, null);
-                return true;
+                boolean did = false;
+                for (Game.GamePhase phase : SETUP_STEPS) {
+                    if (completed(bot, phase)) continue;
+                    if (paced && (phase != game.getGamePhase() || !botMaySetUp(game))) break;
+                    botChooses(game, bot, phase, setup);
+                    did = true;
+                    if (paced) break;
+                }
+                if (did) finishSetupStep(game, null);
+                return did;
             }
             // Left during the setup: the bot takes the victory, as a person would (claimVictory)
             String humanKey = otherKey(botKey);
@@ -468,6 +475,36 @@ public class GameService {
         playing(game, botKey);
         publish(game, action, null);
         return true;
+    }
+
+    private static final List<Game.GamePhase> SETUP_STEPS = List.of(Game.GamePhase.PASSIVE_SKILLS,
+            Game.GamePhase.SETUP, Game.GamePhase.HERO_POWER_OPTIONS, Game.GamePhase.TURN_CHOICE);
+
+    /** The bot's choice for that step of the setup, checked as a player's saved setup is. */
+    private void botChooses(Game game, PlayerState bot, Game.GamePhase phase, BotBrain.Setup setup) {
+        switch (phase) {
+            case PASSIVE_SKILLS -> {
+                presets.requireValidPassives(setup.passives());
+                bot.setHero(setup.hero());
+                bot.setPassiveSkills(new ArrayList<>(setup.passives()));
+            }
+            case SETUP -> {
+                presets.requireValidDeck(setup.deck());
+                buildDeck(bot, setup.deck(), game.getTurnCount());
+            }
+            case HERO_POWER_OPTIONS -> {
+                presets.requireValidPowers(setup.powers());
+                setup.powers().forEach(HeroPower::requireChoosable);
+                bot.setHeroPowers(new ArrayList<>(setup.powers()));
+            }
+            case TURN_CHOICE -> bot.setWantsFirst(setup.wantsFirst());
+            default -> { }
+        }
+    }
+
+    /** Whether the bot has spent on this setup step about the time a person would. */
+    private boolean botMaySetUp(Game game) {
+        return game.getUpdatedAt() == null || !LocalDateTime.now().isBefore(game.getUpdatedAt().plus(BOT_SETUP_STEP));
     }
 
     /** Whether the other player has had the time to see the turn start and the bot's last move. */

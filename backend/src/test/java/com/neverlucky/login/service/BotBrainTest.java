@@ -46,6 +46,24 @@ class BotBrainTest {
     }
 
     @Test
+    void itDoesNotSeeTheEnemysCards() {
+        Game game = match();
+        PlayerState enemy = game.getPlayer2State();
+        enemy.getHand().add(catalog.buildCard("p1_006", 1));
+        enemy.getHand().add(catalog.buildCard("p1_004", 1));
+        enemy.getDeck().add(catalog.buildCard("p1_011", 1));
+        Game seen = BotBrain.copy(game);
+
+        BotBrain.hideEnemyCards(seen, "player1");
+
+        PlayerState hidden = seen.getPlayer2State();
+        assertThat(hidden.getHand()).hasSize(2).extracting(Card::getCardId).containsOnly("hidden");
+        assertThat(hidden.getDeck()).hasSize(1).extracting(Card::getCardId).containsOnly("hidden");
+        assertThat(enemy.getHand()).extracting(Card::getCardId).as("the match itself is untouched")
+                .containsExactly("p1_006", "p1_004");
+    }
+
+    @Test
     void itTakesAValidDeckWithEveryHero() {
         for (Hero hero : Hero.values()) {
             BotBrain.Setup setup = BotBrain.setup(hero, catalog.all());

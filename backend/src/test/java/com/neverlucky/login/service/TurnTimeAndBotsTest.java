@@ -136,6 +136,15 @@ class TurnTimeAndBotsTest {
     }
 
     @Test
+    void aBotTakesItsTimeOnTheSetupLikeAPerson() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(ana, bot).getId();
+
+        assertThat(games.botStep(game, true)).as("the match has just been found").isFalse();
+        assertThat(games.getGame(game).getPlayer2State().getPassiveSkills()).isNullOrEmpty();
+    }
+
+    @Test
     void aBotIsNoPlayer() {
         User bot = users.findById(bots.pick()).orElseThrow();
         assertThat(bot.isBot()).isTrue();

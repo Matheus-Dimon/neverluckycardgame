@@ -12,8 +12,9 @@ import static com.neverlucky.login.service.GameService.*;
 import static com.neverlucky.login.service.MatchRules.*;
 
 /**
- * How the ranked bot plays. It sees what a player sees: its own hand and deck, both boards, the
- * enemy hero, how many cards the enemy holds; never the enemy's cards.
+ * How the ranked bot plays, under the same conditions as a player: the server's rules, the same
+ * time per turn, and what a player sees: its own hand and deck, both boards, the enemy hero, how
+ * many cards the enemy holds; never the enemy's cards (hideEnemyCards).
  *
  * Each move is chosen by trying whole turns on copies of the match, with the server's own rules
  * (MatchRules): a beam search over the sequences of moves of the turn, each one judged by how the
@@ -120,6 +121,7 @@ final class BotBrain {
     static Move next(Game game, String botKey) {
         long deadline = System.nanoTime() + BUDGET_NANOS;
         Game root = copy(game);
+        hideEnemyCards(root, botKey);
         Node best = new Node(root, null, evaluate(root, botKey));
         List<Node> beam = List.of(best);
         Set<String> seen = new HashSet<>();
@@ -334,6 +336,32 @@ final class BotBrain {
     // ─────────────────────────────────────────────────────────────────────────
     // COPIES
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * What a player cannot see of the enemy: the cards in their hand and in their deck. On the
+     * bot's copy they are face down, the same number of them, none playable or worth anything.
+     */
+    static void hideEnemyCards(Game game, String botKey) {
+        PlayerState enemy = opposingState(game, botKey);
+        enemy.setHand(faceDown(enemy.getHand().size(), "hand"));
+        enemy.setDeck(faceDown(enemy.getDeck().size(), "deck"));
+    }
+
+    private static List<Card> faceDown(int count, String where) {
+        List<Card> cards = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            Card card = new Card();
+            card.setCardId("hidden");
+            card.setUniqueId("hidden-" + where + "-" + i);
+            card.setMana(99);
+            card.setAttack(0);
+            card.setDefense(1);
+            card.setUnitType(Card.UnitType.WARRIOR);
+            card.setEffects(new ArrayList<>());
+            cards.add(card);
+        }
+        return cards;
+    }
 
     /** A copy of the match for trying moves: never saved, it shares nothing with the original. */
     static Game copy(Game game) {

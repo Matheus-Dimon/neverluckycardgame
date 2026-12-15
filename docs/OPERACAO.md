@@ -113,15 +113,18 @@ sozinho quando o tempo acaba (com 2 s de folga para a jogada que já estava a ca
 tempo acabar **3 turnos seguidos sem jogar nada** perde a partida, valendo pontos na ranqueada. Na
 preparação continua valendo a regra antiga: 2 minutos parado e o outro pode reivindicar a vitória.
 
-Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor no
-nível mais forte que temos: ele testa sequências inteiras do turno com as mesmas regras do servidor
-e escolhe a melhor, sem ver a mão do jogador. Os bots são contas da tabela `users` com `bot = true`
+Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor
+(a tela da fila só diz que, durante o beta, há alguns bots na ranqueada). O bot joga nas mesmas
+condições de um jogador: as mesmas regras do servidor, os mesmos 40 s por turno, uma preparação
+passo a passo (cerca de 4 s em cada passo, com as mesmas regras de um deck salvo: 15 a 20 cartas,
+no máximo 3 cópias, 3 passivas e 2 poderes) e só o que um jogador vê: as cartas da mão e do baralho
+do adversário ficam viradas para baixo na cópia da partida em que ele pensa. Os bots são contas da tabela `users` com `bot = true`
 e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra numa conta de bot, eles
 não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
 contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank dele.
 
-Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`
-e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
+Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
+`GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
 
 ## Links de comunidade
 

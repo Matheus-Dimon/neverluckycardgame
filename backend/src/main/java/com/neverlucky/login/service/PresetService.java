@@ -55,8 +55,8 @@ public class PresetService {
     /** Saves into the slot, replacing whatever was there. */
     public PresetDTO save(Long userId, int slot, PresetRequest request) {
         requireValidSlot(slot);
-        requireDistinct(request.passiveSkills(), PASSIVES, PASSIVE_IDS, "passive skills");
-        requireDistinct(request.heroPowers(), POWERS, POWER_IDS, "hero powers");
+        requireValidPassives(request.passiveSkills());
+        requireValidPowers(request.heroPowers());
         requireValidDeck(request.deckCards());
 
         Preset preset = presets.findByUserIdAndSlot(userId, slot).orElseGet(Preset::new);
@@ -79,13 +79,22 @@ public class PresetService {
             throw new IllegalArgumentException("Slot must be between 1 and " + MAX_PRESETS);
     }
 
+    /** The rules of a saved setup, which the ranked bot also follows (GameService.botStep). */
+    void requireValidPassives(List<String> passives) {
+        requireDistinct(passives, PASSIVES, PASSIVE_IDS, "passive skills");
+    }
+
+    void requireValidPowers(List<String> powers) {
+        requireDistinct(powers, POWERS, POWER_IDS, "hero powers");
+    }
+
     private void requireDistinct(List<String> ids, int count, Set<String> known, String what) {
         boolean allKnown = ids.stream().allMatch(id -> id != null && known.contains(id));
         if (ids.size() != count || new HashSet<>(ids).size() != count || !allKnown)
             throw new IllegalArgumentException("Select exactly " + count + " different " + what);
     }
 
-    private void requireValidDeck(List<String> cards) {
+    void requireValidDeck(List<String> cards) {
         if (cards.size() < DECK_MIN || cards.size() > DECK_MAX)
             throw new IllegalArgumentException("Deck must have from " + DECK_MIN + " to " + DECK_MAX + " cards");
         for (String card : cards) {
