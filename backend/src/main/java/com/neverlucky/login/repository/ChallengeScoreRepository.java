@@ -1,5 +1,6 @@
 package com.neverlucky.login.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.neverlucky.login.model.ChallengeScore;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,4 +31,8 @@ public interface ChallengeScoreRepository extends JpaRepository<ChallengeScore, 
     @Query(value = "select count(*) from (select user_id from challenge_scores group by user_id "
             + "having sum(points) > :points) ahead", nativeQuery = true)
     long playersAbove(@Param("points") long points);
+
+    @Modifying
+    @Query("DELETE FROM ChallengeScore c WHERE c.userId = :userId")
+    void deleteAllOf(@Param("userId") Long userId);
 }

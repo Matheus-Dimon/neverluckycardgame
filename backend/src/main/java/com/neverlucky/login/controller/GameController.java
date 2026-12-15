@@ -12,6 +12,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.neverlucky.login.service.ModerationService;
 
 import java.net.URI;
 import java.util.List;
@@ -25,6 +27,7 @@ public class GameController {
     private final GameService       gameService;
     private final MatchmakingService matchmaking;
     private final UserService        userService;
+    @Autowired private ModerationService moderation;
 
     private final InviteCodeStore    inviteCodes;
 
@@ -64,6 +67,9 @@ public class GameController {
     public ResponseEntity<GameDTO> inviteFriend(@PathVariable Long friendId,
                                                  Authentication auth) {
         User user = currentUser(auth);
+        User friend = userService.findById(friendId).orElse(null);
+        if (friend == null || friend.isDeleted()) throw new IllegalArgumentException("User not found");
+        if (moderation.isBlockedEitherWay(user.getId(), friendId)) throw new IllegalStateException("Blocked");
         return ResponseEntity.ok(gameService.inviteFriend(user.getId(), friendId));
     }
 

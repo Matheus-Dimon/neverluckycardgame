@@ -5,6 +5,8 @@ import { useLanguage } from '../context/LanguageContext'
 import AmbientFX from '../components/AmbientFX'
 import Icon from '../components/icons'
 import LanguageButton from '../components/LanguageButton'
+import CommunityLinks from '../components/CommunityLinks'
+import LegalLinks from '../components/LegalLinks'
 import '../styles/board.css'
 
 const container = {
@@ -36,6 +38,11 @@ const StartMenu = ({ username, onLogout }) => {
       <div className="account-bar">
         {username && <span><Icon name="helm" /> {username}</span>}
         <LanguageButton />
+        {username && (
+          <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'GO_TO_ACCOUNT' })}>
+            {t('account.menu')}
+          </button>
+        )}
         <button type="button" className="btn btn-small" data-sfx="back" onClick={onLogout}>{t('menu.logout')}</button>
       </div>
 
@@ -70,6 +77,8 @@ const StartMenu = ({ username, onLogout }) => {
         </motion.div>
       </motion.div>
 
+      <CommunityLinks />
+      <LegalLinks onOpen={kind => window.open(`/${kind}`, '_blank', 'noopener')} />
       <span className="start-menu-version">v2.0 &nbsp;·&nbsp; Anti-RNG</span>
     </div>
   )

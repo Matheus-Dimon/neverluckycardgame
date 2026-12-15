@@ -1,0 +1,51 @@
+/* Account, legal pages and the small links of the menus. Same carved stone as the rest (stone.css). */
+
+.account-page { max-width: 760px; gap: 18px; }
+.account-header { display: flex; align-items: center; gap: 16px; }
+.account-header h2 { margin: 0; font-family: var(--carved-font); color: var(--gold-light); }
+.account-section { padding: 22px 24px; }
+.account-section h3 { margin: 0 0 12px; font-family: var(--carved-font); color: var(--gold-light); letter-spacing: 0.06em; }
+.account-section p { margin: 0 0 12px; color: var(--parchment-dim); line-height: 1.5; }
+.account-section dl { margin: 0 0 14px; display: grid; gap: 6px; }
+.account-section.danger { border-color: var(--blood); }
+.account-section.danger h3 { color: var(--blood-light); }
+.account-warning { color: var(--ember) !important; }
+.account-ok { color: var(--gold-light); margin: 6px 0; }
+.account-form { display: grid; gap: 4px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-blocked { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.account-blocked li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.account-footer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0 24px; }
+
+/* Terms and privacy */
+.legal-page { min-height: 100dvh; padding: 30px 16px; box-sizing: border-box; display: flex; justify-content: center; }
+.legal-doc { position: relative; width: min(820px, 100%); padding: 40px 44px 30px; box-sizing: border-box; color: var(--parchment); line-height: 1.6; }
+.legal-doc h1 { margin: 0 0 4px; font-family: var(--carved-font); color: var(--gold-light); font-size: clamp(24px, 5vw, 34px); }
+.legal-doc h2 { margin: 26px 0 8px; font-family: var(--carved-font); color: var(--gold); font-size: 18px; letter-spacing: 0.04em; }
+.legal-doc p { margin: 0 0 10px; }
+.legal-updated { color: var(--iron); font-size: 13px; }
+.legal-todo { border-left: 3px solid var(--ember); padding: 6px 10px; background: rgba(217, 118, 43, 0.12); color: var(--ember); font-weight: 600; }
+.legal-doc .btn { margin-top: 20px; }
+
+.legal-links { margin: 14px 0 0; font-size: 13px; color: var(--iron); }
+.legal-links a, .community-links a { color: var(--parchment-dim); text-decoration: underline; text-underline-offset: 3px; }
+.legal-links a:hover, .community-links a:hover { color: var(--gold-light); }
+
+.community-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-top: 10px; font-size: 13px; }
+.community-links a.support { color: var(--gold-light); }
+
+.auth-note { color: var(--parchment-dim); line-height: 1.5; margin: 0 0 14px; }
+.auth-note.small { font-size: 13px; color: var(--iron); margin-top: 8px; }
+.auth-consent { font-size: 13px; color: var(--iron); margin: 4px 0 8px; line-height: 1.45; }
+.auth-consent a { color: var(--parchment-dim); }
+.form-hint { display: block; font-size: 12px; color: var(--iron); margin-top: 4px; }
+
+.report-dialog { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.7); padding: 16px; }
+.report-dialog form { width: min(440px, 100%); padding: 24px; box-sizing: border-box; display: grid; gap: 8px; }
+.report-dialog h3 { margin: 0 0 8px; font-family: var(--carved-font); color: var(--gold-light); }
+.report-dialog select, .report-dialog textarea { width: 100%; box-sizing: border-box; font-family: var(--body-font); }
+
+@media (max-width: 600px) {
+  .legal-doc { padding: 26px 18px 20px; }
+  .account-section { padding: 18px 16px; }
+}

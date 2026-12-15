@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useContext } from 'react'
 import { GameContext } from '../context/GameContext.jsx'
+import { analytics } from '../utils/analytics'
 import { useLanguage } from '../context/LanguageContext'
 import { CHAPTERS } from '../utils/tutorialChapters.js'
 import Icon from './icons.jsx'
@@ -59,6 +60,7 @@ export default function ImmersiveTutorial({ isOpen, onClose, onFinishTutorial })
       setPhase('intro')
     } else {
       setPhase('done')
+      analytics.track('tutorial_completed')
     }
   }, []) // posRef handles staleness
 

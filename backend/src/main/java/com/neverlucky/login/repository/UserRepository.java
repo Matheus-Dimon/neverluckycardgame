@@ -8,4 +8,6 @@ import java.util.List;
 public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsername(String username);
     List<User> findByUsernameContainingIgnoreCase(String username);
+    /** E-mails are kept lowercase (see AccountService.normalizeEmail). */
+    User findByEmail(String email);
 }

@@ -7,6 +7,7 @@ import Icon from '../components/icons'
 import RankBadge from '../components/RankBadge'
 import RankingTable from '../components/RankingTable'
 import { gameAPI, progressAPI } from '../utils/api'
+import { analytics } from '../utils/analytics'
 import { openMatch } from '../utils/onlineMatch'
 import { sfx } from '../utils/sfx'
 import { RANKS, rankOf } from '../utils/ranks'
@@ -57,6 +58,7 @@ export default function RankedPage() {
     const since = Date.now()
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - since) / 1000)), 1000)
 
+    analytics.track('ranked_queue_joined')
     const search = async () => {
       let ask = gameAPI.joinQueue
       while (active) {
@@ -86,7 +88,10 @@ export default function RankedPage() {
       active = false
       clearInterval(timer)
       setSeconds(0)
-      if (!entering.current) gameAPI.leaveQueue().catch(() => {})
+      if (!entering.current) {
+        gameAPI.leaveQueue().catch(() => {})
+        analytics.track('ranked_queue_left')
+      }
     }
   }, [searching])
 

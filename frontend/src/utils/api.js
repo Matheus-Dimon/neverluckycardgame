@@ -16,11 +16,20 @@ export const authAPI = {
     return data;
   },
 
-  async register(username, password) {
+  async register(username, password, email) {
     return apiRequest('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, email: email || null }),
     });
+  },
+
+  /** The answer is the same whether the e-mail has an account or not. */
+  async forgotPassword(email) {
+    return apiRequest('/api/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }), retries: 1 });
+  },
+
+  async resetPassword(token, password) {
+    return apiRequest('/api/auth/password/reset', { method: 'POST', body: JSON.stringify({ token, password }), retries: 1 });
   },
 
   async logout() {
@@ -305,4 +314,23 @@ export const friendsAPI = {
       headers: { Authorization: `Bearer ${authAPI.getToken()}` },
     });
   },
+};
+
+export const accountAPI = {
+  get: () => apiRequest('/api/account', { headers: authHeader() }),
+  changeEmail: (email, password) => apiRequest('/api/account/email', {
+    method: 'PUT', headers: authHeader(), body: JSON.stringify({ email, password }),
+  }),
+  remove: (password, confirmUsername) => apiRequest('/api/account/delete', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ password, confirmUsername }), retries: 0,
+  }),
+};
+
+export const moderationAPI = {
+  report: (username, reason, details) => apiRequest(`/api/players/${encodeURIComponent(username)}/report`, {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ reason, details }),
+  }),
+  block: (username) => apiRequest(`/api/players/${encodeURIComponent(username)}/block`, { method: 'POST', headers: authHeader() }),
+  unblock: (username) => apiRequest(`/api/players/${encodeURIComponent(username)}/block`, { method: 'DELETE', headers: authHeader() }),
+  blocked: () => apiRequest('/api/players/blocked', { headers: authHeader() }),
 };

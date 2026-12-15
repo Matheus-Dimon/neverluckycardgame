@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "pixel-art": "node scripts/pixel-art/build.mjs",
-    "stone": "node scripts/stone/build.mjs"
+    "stone": "node scripts/stone/build.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.0.0",

@@ -11,22 +11,30 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Simple in-memory rate limiter for auth endpoints.
- * Allows up to MAX_ATTEMPTS per IP within WINDOW_SECONDS.
+ * Simple in-memory rate limiter for the paths anyone can call (or that cost money or e-mails).
+ * Each IP has its own count per group of paths within WINDOW_SECONDS.
  * Good enough for a single-instance deployment; replace with
  * Bucket4j + Redis for multi-instance scenarios.
  */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final int MAX_ATTEMPTS = 10;
     private static final long WINDOW_SECONDS = 60;
 
-    // IP -> [attempt count, window start epoch seconds]
+    /** How many requests one IP may make to each group in a window. */
+    static final Map<String, Integer> LIMITS = Map.of(
+            "auth", 10,          // login, register, forgot and reset password
+            "analytics", 120,    // product events, sent in bursts while playing
+            "orders", 20,        // creating orders and asking about them
+            "webhook", 120,      // payment provider notifications
+            "rewards", 20);      // rewarded ads
+
+    // group|IP -> [attempt count, window start epoch seconds]
     private final ConcurrentHashMap<String, long[]> attempts = new ConcurrentHashMap<>();
     private final AtomicLong nextSweep = new AtomicLong();
     private final Clock clock;
@@ -35,10 +43,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.clock = clock;
     }
 
+    /** The group a path is limited in, or null if it is not limited here. */
+    static String groupOf(String path) {
+        if (path.equals("/api/auth/login") || path.equals("/api/auth/register")
+                || path.startsWith("/api/auth/password/")) return "auth";
+        if (path.equals("/api/analytics/events")) return "analytics";
+        if (path.startsWith("/api/shop/orders")) return "orders";
+        if (path.startsWith("/api/payments/webhook")) return "webhook";
+        if (path.startsWith("/api/rewards/")) return "rewards";
+        return null;
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getServletPath();
-        return !path.equals("/api/auth/login") && !path.equals("/api/auth/register");
+        return groupOf(request.getServletPath()) == null;
     }
 
     @Override
@@ -48,11 +66,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             FilterChain chain
     ) throws ServletException, IOException {
 
-        String ip = getClientIp(request);
+        String group = groupOf(request.getServletPath());
+        String key = group + "|" + getClientIp(request);
         long now = clock.instant().getEpochSecond();
         forgetExpired(now);
 
-        long[] state = attempts.compute(ip, (k, v) -> {
+        long[] state = attempts.compute(key, (k, v) -> {
             if (v == null || expired(v, now)) {
                 return new long[]{1, now};
             }
@@ -60,12 +79,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return v;
         });
 
-        if (state[0] > MAX_ATTEMPTS) {
+        if (state[0] > LIMITS.get(group)) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(
                 "{\"status\":429,\"title\":\"Too Many Requests\"," +
-                "\"detail\":\"Too many login attempts. Try again in a minute.\"}"
+                "\"detail\":\"Too many attempts. Try again in a minute.\"}"
             );
             return;
         }

@@ -17,6 +17,7 @@ import FriendsPage from './FriendsPage'
 import StoryPage from './StoryPage'
 import RankedPage from './RankedPage'
 import RankingPage from './RankingPage'
+import AccountPage from './AccountPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
@@ -71,6 +72,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     case 'RANKING':
       screen = <RankingPage />
       key = 'RANKING'
+      break
+    case 'ACCOUNT':
+      screen = <AccountPage onDeleted={onLogout} />
+      key = 'ACCOUNT'
       break
     case 'FRIENDS':
       screen = <FriendsPage onBack={() => dispatch({ type: 'GO_TO_START_MENU' })} />

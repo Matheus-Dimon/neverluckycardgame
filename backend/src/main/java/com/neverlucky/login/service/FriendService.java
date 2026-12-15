@@ -36,7 +36,7 @@ public class FriendService {
     public List<UserDTO> searchUsers(String query, User currentUser) {
         return userRepository.findByUsernameContainingIgnoreCase(query)
                 .stream()
-                .filter(u -> !u.getId().equals(currentUser.getId()))
+                .filter(u -> !u.getId().equals(currentUser.getId()) && !u.isDeleted())
                 .map(UserDTO::from)
                 .collect(Collectors.toList());
     }

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { authAPI } from '../utils/api';
+import { analytics } from '../utils/analytics';
 import ErrorNote from '../components/ErrorNote';
 
-const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
+const RegisterPage = ({ onNavigateToLogin, onNavigateToHome, onOpenLegal }) => {
   const { t, serverMessage } = useLanguage();
   const [formData, setFormData] = useState({
     username: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    email: ''
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,7 +48,8 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
     setError('');
 
     try {
-      await authAPI.register(formData.username, formData.password);
+      await authAPI.register(formData.username, formData.password, formData.email.trim());
+      analytics.track('signup');
       // Registration successful
       alert(t('registrationSuccess'));
       onNavigateToLogin();
@@ -102,7 +105,23 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
             />
           </div>
 
+          <div className="form-group">
+            <label htmlFor="email">{t('emailLabel')}</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              placeholder={t('emailPlaceholder')}
+            />
+            <small className="form-hint">{t('emailHint')}</small>
+          </div>
+
           <ErrorNote>{error}</ErrorNote>
+
+          <p className="auth-consent">{consent(t, onOpenLegal)}</p>
 
           <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? t('registering') : t('registerButtonText')}
@@ -121,5 +140,14 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome }) => {
     </div>
   );
 };
+
+/** The sentence of consent, with the two documents as links. */
+function consent(t, onOpenLegal) {
+  const link = (kind) => (
+    <a href={`/${kind}`} onClick={e => { e.preventDefault(); onOpenLegal?.(kind) }}>{t(`legal.${kind}`)}</a>
+  );
+  const [before, middle, after] = t('acceptTerms').split(/{{terms}}|{{privacy}}/);
+  return <>{before}{link('terms')}{middle}{link('privacy')}{after}</>;
+}
 
 export default RegisterPage;

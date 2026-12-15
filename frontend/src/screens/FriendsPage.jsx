@@ -2,7 +2,8 @@ import React, { useState, useEffect, useContext, useRef } from 'react';
 import { GameContext } from '../context/GameContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useWebSocketContext } from '../context/WebSocketContext';
-import { friendsAPI, gameAPI } from '../utils/api';
+import { friendsAPI, gameAPI, moderationAPI } from '../utils/api';
+import ReportDialog from '../components/ReportDialog';
 import { openMatch } from '../utils/onlineMatch';
 import ErrorNote from '../components/ErrorNote';
 import Icon from '../components/icons';
@@ -23,6 +24,7 @@ const FriendsPage = ({ onBack }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [reporting, setReporting] = useState(null); // the name being reported
 
   useEffect(() => {
     loadAll();
@@ -190,6 +192,17 @@ const FriendsPage = ({ onBack }) => {
 
   const clearMessages = () => { setError(''); setSuccess(''); };
 
+  const handleBlock = async (username) => {
+    if (!window.confirm(t('moderation.confirmBlock', { name: username }))) return;
+    try {
+      await moderationAPI.block(username);
+      setSuccess(t('moderation.blocked', { name: username }));
+      loadAll();
+    } catch (err) {
+      setError(serverMessage(err));
+    }
+  };
+
   const btn = (label, onClick, look = '') => (
     <button className={`btn btn-small ${look}`} onClick={onClick}>{label}</button>
   );
@@ -235,6 +248,7 @@ const FriendsPage = ({ onBack }) => {
                   <div className="record-actions">
                     {btn(t('friends.accept'), () => handleAcceptRequest(req.id))}
                     {btn(t('friends.reject'), () => handleRejectRequest(req.id), 'btn-danger')}
+                    {btn(t('moderation.block'), () => handleBlock(req.sender.username))}
                   </div>
                 </div>
               ))}
@@ -293,12 +307,17 @@ const FriendsPage = ({ onBack }) => {
                     <div className="record-actions">
                       {btn(t('friends.invite'), () => handleInviteFriend(friend.id))}
                       {btn(t('friends.remove'), () => handleRemoveFriend(friend.id), 'btn-danger')}
+                      {btn(t('moderation.report'), () => setReporting(friend.username))}
+                      {btn(t('moderation.block'), () => handleBlock(friend.username))}
                     </div>
                   </div>
                 ))}
           </div>
         </section>
       </div>
+      {reporting && (
+        <ReportDialog username={reporting} onClose={(sent) => { setReporting(null); if (sent) setSuccess(t('moderation.sent')); }} />
+      )}
     </div>
   );
 };

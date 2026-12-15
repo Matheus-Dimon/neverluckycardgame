@@ -2,8 +2,10 @@ import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import Icon from '../components/icons';
 import LanguageButton from '../components/LanguageButton';
+import CommunityLinks from '../components/CommunityLinks';
+import LegalLinks from '../components/LegalLinks';
 
-const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial }) => {
+const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial, onOpenLegal }) => {
   const { t } = useLanguage();
 
   return (
@@ -43,6 +45,9 @@ const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial }) 
             <p>{t('features.battles.description')}</p>
           </div>
         </div>
+
+        <CommunityLinks />
+        <LegalLinks onOpen={onOpenLegal} />
       </div>
     </div>
   );

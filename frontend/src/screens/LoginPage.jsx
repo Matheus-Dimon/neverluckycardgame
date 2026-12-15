@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { authAPI } from '../utils/api';
+import { analytics } from '../utils/analytics';
 import ErrorNote from '../components/ErrorNote';
 
-const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onLoginSuccess }) => {
+const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onForgotPassword, onLoginSuccess }) => {
   const { t } = useLanguage();
   const [formData, setFormData] = useState({
     username: '',
@@ -36,6 +37,7 @@ const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onLoginSuccess }) =
 
     try {
       const data = await authAPI.login(formData.username, formData.password);
+      analytics.track('login');
       onLoginSuccess({ id: data.id, username: data.username });
     } catch (error) {
       if (error.status === 401) {
@@ -88,6 +90,9 @@ const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onLoginSuccess }) =
         </form>
 
         <div className="auth-links">
+          <button className="link-button" onClick={onForgotPassword}>
+            {t('forgotPassword')}
+          </button>
           <button className="link-button" onClick={onNavigateToRegister}>
             {t('noAccount')}
           </button>

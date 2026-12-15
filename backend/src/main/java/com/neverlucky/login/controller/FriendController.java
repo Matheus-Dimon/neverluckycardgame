@@ -4,6 +4,8 @@ import com.neverlucky.login.dto.FriendRequestDTO;
 import com.neverlucky.login.dto.UserDTO;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.FriendService;
+import com.neverlucky.login.service.ModerationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.neverlucky.login.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,6 +23,7 @@ public class FriendController {
 
     private final FriendService friendService;
     private final UserService userService;
+    @Autowired private ModerationService moderation;
 
     public FriendController(FriendService friendService, UserService userService) {
         this.friendService = friendService;
@@ -73,7 +76,8 @@ public class FriendController {
         }
 
         User receiver = userService.findById(receiverId).orElse(null);
-        if (receiver == null) return notFound("User not found");
+        if (receiver == null || receiver.isDeleted()) return notFound("User not found");
+        if (moderation.isBlockedEitherWay(sender.getId(), receiver.getId())) return conflict("Blocked");
 
         if (friendService.sendFriendRequest(sender, receiver).isEmpty()) {
             return conflict("Request already exists or users are already friends");

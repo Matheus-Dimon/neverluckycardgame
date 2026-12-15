@@ -6,6 +6,7 @@ import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
 import { weakened } from '../utils/challenge.js'
+import { analytics } from '../utils/analytics.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
 import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
@@ -575,6 +576,10 @@ export function reducer(state=initialState, action){
 
     case 'GO_TO_RANKING': {
       return { ...initialState, gamePhase: 'RANKING' };
+    }
+
+    case 'GO_TO_ACCOUNT': {
+      return { ...initialState, gamePhase: 'ACCOUNT' };
     }
 
     case 'GO_TO_RANKED': {
@@ -1937,6 +1942,18 @@ export function GameProvider({children}){
       cancelled = true
     }
   }, [state.turn, state.gamePhase, state.turnDecision, state.gameOver])
+
+  // Analytics: a match that reached its end, once, as the game was opened (the tutorial counts apart)
+  const wasOver = useRef(state.gameOver)
+  useEffect(() => {
+    const ended = state.gameOver && !wasOver.current
+    wasOver.current = state.gameOver
+    if (!ended || state.tutorialMode) return
+    const mode = state.isMultiplayer ? (state.ranked ? 'ranked' : 'friends')
+      : state.challenge ? (state.challenge.story ? 'story' : 'challenge') : 'solo'
+    const me = state.isMultiplayer ? state.currentPlayerKey : 'player1'
+    analytics.matchCompleted(mode, state.winner === me)
+  }, [state.gameOver])
 
   useEffect(() => {
     if (!state.challenge || !state.gameOver) return

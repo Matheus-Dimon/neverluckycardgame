@@ -42,6 +42,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/health").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                // Product events come before login too (tutorial, signup); see AnalyticsService
+                .requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // SockJS handshake and WebSocket upgrade paths — JWT is validated
                 // in the STOMP CONNECT frame by WebSocketAuthInterceptor

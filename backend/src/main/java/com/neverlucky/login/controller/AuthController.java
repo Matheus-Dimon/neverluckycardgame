@@ -1,9 +1,13 @@
 package com.neverlucky.login.controller;
 
 import com.neverlucky.login.config.JwtUtil;
+import com.neverlucky.login.dto.AccountRequests;
 import com.neverlucky.login.dto.LoginRequest;
+import com.neverlucky.login.dto.PasswordResetRequest;
 import com.neverlucky.login.dto.RegisterRequest;
 import com.neverlucky.login.model.User;
+import com.neverlucky.login.service.AccountService;
+import com.neverlucky.login.service.PasswordResetService;
 import com.neverlucky.login.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,10 +25,12 @@ public class AuthController {
 
     private final UserService userService;
     private final JwtUtil jwtUtil;
+    private final PasswordResetService passwordReset;
 
-    public AuthController(UserService userService, JwtUtil jwtUtil) {
+    public AuthController(UserService userService, JwtUtil jwtUtil, PasswordResetService passwordReset) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
+        this.passwordReset = passwordReset;
     }
 
     @PostMapping("/register")
@@ -37,9 +43,21 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
         }
 
+        // The names of deleted accounts (see AccountService) belong to nobody
+        if (req.getUsername().toLowerCase().startsWith(AccountService.DELETED_PREFIX)) {
+            throw new IllegalArgumentException("Username not allowed");
+        }
+        String email = null;
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            email = AccountService.normalizeEmail(req.getEmail());
+            if (email == null) throw new IllegalArgumentException("Invalid email");
+            if (userService.findByEmail(email) != null) throw new IllegalStateException("Email already in use");
+        }
+
         User user = new User();
         user.setUsername(req.getUsername());
         user.setPassword(req.getPassword());
+        user.setEmail(email);
         userService.register(user);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -97,5 +115,18 @@ public class AuthController {
                 "id", user.getId(),
                 "username", user.getUsername()
         ));
+    }
+
+    /** Always the same answer, whether the e-mail has an account or not. */
+    @PostMapping("/password/forgot")
+    public ResponseEntity<?> forgotPassword(@RequestBody AccountRequests.ForgotPassword req) {
+        passwordReset.requestReset(req == null ? null : req.email());
+        return ResponseEntity.accepted().body(Map.of("message", "If the email has an account, a link was sent"));
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody PasswordResetRequest req) {
+        passwordReset.reset(req.token(), req.password());
+        return ResponseEntity.ok(Map.of("message", "Password changed"));
     }
 }

@@ -1,0 +1,99 @@
+package com.neverlucky.login.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.neverlucky.login.dto.AnalyticsEventRequest;
+import com.neverlucky.login.model.AnalyticsEvent;
+import com.neverlucky.login.repository.AnalyticsEventRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+
+/**
+ * Keeps the product events of the "internal" analytics provider, only when ANALYTICS_ENABLED=true.
+ * The same list of events and properties is in frontend/src/utils/analyticsCore.js; anything else is
+ * refused, so no personal data can slip in through a property.
+ */
+@Service
+public class AnalyticsService {
+
+    static final Map<String, List<String>> EVENTS = Map.ofEntries(
+            Map.entry("signup", List.of()),
+            Map.entry("login", List.of()),
+            Map.entry("tutorial_started", List.of()),
+            Map.entry("tutorial_completed", List.of()),
+            Map.entry("first_match", List.of("mode")),
+            Map.entry("second_match", List.of("mode")),
+            Map.entry("match_completed", List.of("mode", "result")),
+            Map.entry("ranked_queue_joined", List.of()),
+            Map.entry("ranked_queue_left", List.of()),
+            Map.entry("returned_another_day", List.of("daysAway")),
+            Map.entry("ad_banner_shown", List.of("placement", "variant")),
+            Map.entry("ad_banner_clicked", List.of("placement", "variant")),
+            Map.entry("rewarded_ad_completed", List.of("placement")));
+
+    private static final Map<String, Set<String>> VALUES = Map.of(
+            "mode", Set.of("solo", "story", "challenge", "friends", "ranked", "tutorial"),
+            "result", Set.of("win", "loss"),
+            "daysAway", Set.of("1", "2-7", "8-30", "30+"),
+            "placement", Set.of("menu", "lobby", "profile", "shop"),
+            "variant", Set.of("banner", "none"));
+
+    private static final Pattern ANON_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
+
+    private final AnalyticsEventRepository events;
+    private final Clock clock;
+    private final ObjectMapper json = new ObjectMapper();
+    private final boolean enabled;
+
+    public AnalyticsService(AnalyticsEventRepository events, Clock clock,
+                            @Value("${analytics.enabled:false}") boolean enabled) {
+        this.events = events;
+        this.clock = clock;
+        this.enabled = enabled;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /** Keeps the event and says true; false when analytics is off. Invalid events are refused. */
+    public boolean record(AnalyticsEventRequest request) {
+        if (!enabled) return false;
+        List<String> allowed = request == null ? null : EVENTS.get(request.name());
+        if (allowed == null) throw new IllegalArgumentException("Unknown event");
+        if (request.anonId() == null || !ANON_ID.matcher(request.anonId()).matches()) {
+            throw new IllegalArgumentException("Invalid anonymous id");
+        }
+        Map<String, String> props = new TreeMap<>();
+        if (request.props() != null) {
+            request.props().forEach((key, value) -> {
+                if (!allowed.contains(key) || value == null || !VALUES.get(key).contains(value.toString())) {
+                    throw new IllegalArgumentException("Property not allowed: " + key);
+                }
+                props.put(key, value.toString());
+            });
+        }
+
+        AnalyticsEvent event = new AnalyticsEvent();
+        event.setName(request.name());
+        event.setAnonId(request.anonId());
+        try {
+            event.setProps(json.writeValueAsString(props));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        event.setCreatedAt(clock.instant());
+        event.setOccurredOn(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC));
+        events.save(event);
+        return true;
+    }
+}

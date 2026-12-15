@@ -15,9 +15,16 @@ public class RegisterRequest {
     @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
     private String password;
 
+    /** Optional: only for recovering the password. */
+    @Size(max = 254, message = "Invalid email")
+    private String email;
+
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 }

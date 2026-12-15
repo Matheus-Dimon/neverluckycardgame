@@ -28,13 +28,17 @@ public class UserService implements UserDetailsService {
         return userRepository.findByUsername(username);
     }
 
+    public User findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
     public java.util.Optional<User> findById(Long id) {
         return userRepository.findById(id);
     }
 
     public boolean authenticate(String username, String password) {
         User user = findByUsername(username);
-        return user != null && passwordEncoder.matches(password, user.getPassword());
+        return user != null && !user.isDeleted() && passwordEncoder.matches(password, user.getPassword());
     }
 
     public void setOnlineStatus(String username, boolean online) {

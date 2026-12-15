@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "users")
 public class User {
@@ -24,6 +26,13 @@ public class User {
     @Column(nullable = false)
     private boolean isOnline = false;
 
+    /** To recover the password. Kept lowercase; optional. */
+    @Column(unique = true, length = 254)
+    private String email;
+
+    /** Set when the player deleted the account: the row stays, anonymized (see AccountService). */
+    private Instant deletedAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -35,4 +44,12 @@ public class User {
 
     public boolean isOnline() { return isOnline; }
     public void setOnline(boolean online) { isOnline = online; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+
+    public boolean isDeleted() { return deletedAt != null; }
 }
