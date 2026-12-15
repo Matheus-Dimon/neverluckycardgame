@@ -1,0 +1,161 @@
+/* ============================================================
+   COSMÉTICOS — só aparência, sobre a mesma pedra e pixel art do jogo
+
+   Cada item é um id do catálogo do servidor (CosmeticCatalog.java) e aparece pelo atributo
+   do lugar onde é usado:
+     data-back    verso das cartas      pilhas do baralho e mão do oponente
+     data-frame   moldura das cartas    metade do tabuleiro e mão de quem usa
+     data-board   tabuleiro             metade do tabuleiro de quem usa
+     data-skin    skin do herói         retrato
+     data-badge   selo                  ao lado do nome do herói
+   O título é texto, embaixo do nome. Nada disto muda uma regra da partida.
+   ============================================================ */
+
+/* ── Verso das cartas ────────────────────────────────────── */
+.card-back {
+  --back-ink: var(--gold);
+  --back-tint: var(--stone-3);
+  --back-rim: var(--gold-dark);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 62px;
+  aspect-ratio: 122 / 176;
+  border: 1px solid #000;
+  border-radius: 4px 3px 5px 3px;
+  background:
+    radial-gradient(60% 45% at 50% 50%, rgba(255, 232, 190, 0.12), transparent 70%),
+    var(--rock) 0 0 / 120px,
+    var(--back-tint);
+  background-blend-mode: normal, overlay, normal;
+  box-shadow: inset 0 0 0 3px var(--back-rim), inset 0 0 0 4px #000, 0 3px 6px rgba(0, 0, 0, 0.7);
+  color: var(--back-ink);
+  font-size: 24px;
+}
+.card-back .icon { filter: drop-shadow(0 1px 1px #000); }
+
+.card-back[data-back="back_brasa"] {
+  --back-tint: #3a120b;
+  --back-rim: #8f3a14;
+  --back-ink: #f0a04b;
+  background:
+    radial-gradient(70% 40% at 50% 100%, rgba(217, 118, 43, 0.65), transparent 75%),
+    var(--rock) 0 0 / 120px,
+    var(--back-tint);
+}
+.card-back[data-back="back_musgo"] { --back-tint: #26331f; --back-rim: #4d6436; --back-ink: #b5c98a; }
+.card-back[data-back="back_real"] { --back-tint: #2b1838; --back-rim: var(--gold); --back-ink: var(--gold-light); }
+.card-back[data-back="back_fundador"] {
+  --back-tint: #4a3714;
+  --back-rim: var(--gold-light);
+  --back-ink: #fff1c4;
+  box-shadow: inset 0 0 0 3px var(--back-rim), inset 0 0 0 4px #000, inset 0 0 14px rgba(255, 220, 140, 0.45), 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* Nas pilhas ao lado do herói */
+.card-back--tiny { width: 13px; border-radius: 2px; font-size: 7px; box-shadow: inset 0 0 0 1px var(--back-rim), 0 1px 2px rgba(0, 0, 0, 0.8); }
+.card-back--tiny .icon { display: none; }
+.card-back--fan { box-shadow: inset 0 0 0 1px var(--back-rim), -3px 1px 0 -1px var(--back-tint), -3px 1px 0 0 #000; margin-left: 3px; }
+.stat-pile { display: inline-flex; align-items: center; gap: 4px; color: var(--parchment-dim); }
+
+/* ── Moldura das cartas ──────────────────────────────────── */
+[data-frame="frame_bronze"] .nlc-frame {
+  border-color: #2a1606;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(circle at 7px 7px, #e7b77a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #e7b77a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at 7px calc(100% - 7px), #e7b77a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #e7b77a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    linear-gradient(160deg, #c08a4e, #7a4a22 45%, #3e230f),
+    #6b4020;
+}
+[data-frame="frame_obsidiana"] .nlc-frame {
+  border-color: #000;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(125deg, transparent 30%, rgba(190, 140, 255, 0.28) 45%, transparent 58%),
+    linear-gradient(170deg, #3b2a4f, #140d1c 55%, #050307),
+    #120c18;
+}
+
+/* ── Tabuleiro: só a metade de quem usa ──────────────────── */
+[data-board="board_cripta"] {
+  background:
+    radial-gradient(40% 60% at 4% 50%, rgba(90, 150, 255, 0.22), transparent 70%),
+    radial-gradient(40% 60% at 96% 50%, rgba(90, 150, 255, 0.22), transparent 70%),
+    linear-gradient(180deg, rgba(20, 40, 80, 0.38), rgba(8, 14, 30, 0.42));
+  box-shadow: inset 0 0 24px rgba(60, 110, 200, 0.25);
+}
+[data-board="board_forja"] {
+  background:
+    radial-gradient(1.5px 1.5px at 18% 30%, #ffcf7a 60%, transparent),
+    radial-gradient(1.5px 1.5px at 62% 18%, #ffb35c 60%, transparent),
+    radial-gradient(1.5px 1.5px at 84% 64%, #ffcf7a 60%, transparent),
+    radial-gradient(1.5px 1.5px at 36% 76%, #ff9a40 60%, transparent),
+    radial-gradient(80% 60% at 50% 110%, rgba(217, 96, 30, 0.42), transparent 70%),
+    linear-gradient(180deg, rgba(60, 20, 8, 0.25), rgba(30, 10, 4, 0.4));
+  box-shadow: inset 0 -10px 26px rgba(217, 100, 30, 0.28);
+}
+
+/* ── Skin do herói: o mesmo retrato em outra paleta ──────── */
+[data-skin] .pixel-art { transition: filter 0.3s ease; }
+[data-skin="skin_guerreiro_inverno"] .pixel-art { filter: hue-rotate(175deg) saturate(0.75) brightness(1.12); }
+[data-skin="skin_mago_sombra"] .pixel-art { filter: grayscale(0.55) hue-rotate(235deg) brightness(0.82) contrast(1.2); }
+[data-skin="skin_arqueiro_ouro"] .pixel-art { filter: sepia(0.85) saturate(1.9) hue-rotate(-12deg) brightness(1.08); }
+.hero[data-skin="skin_guerreiro_inverno"] .hero-img { outline-color: #5f8fb0; }
+.hero[data-skin="skin_mago_sombra"] .hero-img { outline-color: #4b3566; }
+.hero[data-skin="skin_arqueiro_ouro"] .hero-img { outline-color: var(--gold); }
+
+/* ── Título e selo ───────────────────────────────────────── */
+.hero-title { flex: 0 0 100%; margin-top: -2px; color: var(--parchment-dim); font: italic 600 clamp(10px, 6cqh, 13px)/1.1 var(--body-font); text-shadow: 0 1px 1px #000; }
+.hero-badge { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 4px; vertical-align: -0.2em; border: 1px solid #000; border-radius: 50%; font-size: 0.9em; }
+.hero-badge[data-badge="badge_fundador"] { background: radial-gradient(circle at 35% 30%, #f6dc9a, var(--gold) 55%, var(--gold-dark)); color: #3a2608; }
+.hero-badge[data-badge="badge_apoiador"] { background: radial-gradient(circle at 35% 30%, #e88b6e, var(--blood-light) 55%, var(--blood-dark)); color: #fff0dc; }
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .hero-title { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .stat-pile { gap: 2px; }
+}
+
+/* ── Loja e coleção ──────────────────────────────────────── */
+.shop-page { gap: 16px; }
+.shop-tabs { display: flex; gap: 10px; }
+.shop-tabs .btn.active { filter: brightness(1.25); outline: 2px solid var(--gold); outline-offset: 2px; }
+.shop-promise { margin: 0; color: var(--parchment-dim); line-height: 1.5; }
+.shop-soon-note { margin: 0; color: var(--ember); }
+.shop-empty { color: var(--parchment-dim); font-style: italic; }
+.shop-group h3 { margin: 8px 0 12px; color: var(--gold-light); font-family: var(--carved-font); letter-spacing: 0.06em; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.shop-item { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.shop-item.rarity-rare { border-color: #b9b4a8; }
+.shop-item.rarity-epic { border-color: #a13c2f; }
+.shop-item.rarity-legendary { border-color: #d8a945; }
+.shop-item-text h4 { margin: 0; color: var(--parchment); font: 700 17px var(--carved-font); }
+.shop-item-text p { margin: 6px 0 0; color: var(--parchment-dim); font-size: 14px; line-height: 1.4; }
+.shop-rarity { color: var(--gold); font: 700 11px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
+.shop-item-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.shop-price { color: var(--gold-light); font: 700 18px var(--carved-font); }
+.shop-owned { color: var(--gold-light); font-size: 14px; }
+.shop-origin { color: var(--parchment-dim); font-size: 13px; font-style: italic; }
+
+/* Prévias: o item como fica na partida */
+.shop-preview { display: grid; place-items: center; height: 150px; border: 1px solid #000; background: var(--wall) 0 0 / 220px, #2a2521; background-blend-mode: overlay, normal; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85); overflow: hidden; }
+.preview-backs { display: flex; gap: 10px; }
+.preview-backs .card-back:last-child { transform: rotate(6deg) translateY(4px); }
+.preview-frame { container-type: size; width: 100px; height: 140px; display: grid; place-items: center; }
+.preview-frame .card.card-hand { --card-h: 136px; --u: calc(136px / 176); }
+.preview-skin .portrait { width: 104px; border: 2px solid #000; outline: 2px solid var(--gold-dark); background: #1a1210; image-rendering: pixelated; }
+.preview-board { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; height: 100%; padding: 16px; box-sizing: border-box; }
+.preview-lane { display: block; height: 40px; border: 1px solid rgba(0, 0, 0, 0.8); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(224, 192, 120, 0.2); }
+.preview-title { display: grid; gap: 4px; text-align: center; }
+.preview-title .hero-name { color: var(--gold-light); font: 700 16px var(--carved-font); text-shadow: 0 2px 2px #000; }
+.preview-title .hero-title { font-size: 15px; }
+.preview-badge .hero-badge { font-size: 46px; margin: 0; }
+
+@media (max-width: 600px) {
+  .shop-grid { grid-template-columns: 1fr; }
+  .shop-preview { height: 130px; }
+}

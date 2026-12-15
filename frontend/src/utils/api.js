@@ -334,3 +334,14 @@ export const moderationAPI = {
   unblock: (username) => apiRequest(`/api/players/${encodeURIComponent(username)}/block`, { method: 'DELETE', headers: authHeader() }),
   blocked: () => apiRequest('/api/players/blocked', { headers: authHeader() }),
 };
+
+/** Cosmetics: the catalog is public; what the player owns and wears is the server's to say. */
+export const cosmeticsAPI = {
+  catalog: () => apiRequest('/api/cosmetics/catalog'),
+  mine: () => apiRequest('/api/cosmetics/me', { headers: authHeader() }),
+  equip: (itemId) => apiRequest('/api/cosmetics/equip', {
+    method: 'PUT', headers: authHeader(), body: JSON.stringify({ itemId }),
+  }),
+  unequip: (slot) => apiRequest(`/api/cosmetics/equip/${encodeURIComponent(slot)}`, { method: 'DELETE', headers: authHeader() }),
+  equipped: (usernames) => apiRequest(`/api/cosmetics/equipped?users=${encodeURIComponent(usernames.join(','))}`, { headers: authHeader() }),
+};

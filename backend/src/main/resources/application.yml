@@ -52,6 +52,15 @@ mail:
 frontend:
   url: ${FRONTEND_URL:http://localhost:5173}
 
+# The shop: while false every buy button says "coming soon" and no order can be made.
+# Turning it off in an emergency only hides buying; owned items stay owned and the game goes on.
+shop:
+  purchases-enabled: ${SHOP_PURCHASES_ENABLED:false}
+
+# Accounts that may grant and revoke cosmetics by hand (comma-separated). Empty: nobody.
+admin:
+  usernames: ${ADMIN_USERNAMES:}
+
 logging:
   level:
     root: WARN

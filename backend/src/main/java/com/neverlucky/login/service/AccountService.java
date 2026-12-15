@@ -1,5 +1,6 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.cosmetics.CosmeticService;
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.model.Game;
 import com.neverlucky.login.model.User;
@@ -39,6 +40,7 @@ public class AccountService {
     private final GameRepository games;
     private final GameService gameService;
     private final MatchmakingService matchmaking;
+    private final CosmeticService cosmetics;
     private final Clock clock;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
@@ -48,7 +50,7 @@ public class AccountService {
                           FriendshipRepository friendships, FriendRequestRepository friendRequests,
                           UserBlockRepository blocks, PasswordResetTokenRepository resetTokens,
                           GameRepository games, GameService gameService, MatchmakingService matchmaking,
-                          Clock clock) {
+                          CosmeticService cosmetics, Clock clock) {
         this.users = users;
         this.presets = presets;
         this.progress = progress;
@@ -61,6 +63,7 @@ public class AccountService {
         this.games = games;
         this.gameService = gameService;
         this.matchmaking = matchmaking;
+        this.cosmetics = cosmetics;
         this.clock = clock;
     }
 
@@ -109,6 +112,7 @@ public class AccountService {
         challengeScores.deleteAllOf(id);
         rankedStats.deleteById(id);
         resetTokens.deleteByUserId(id);
+        cosmetics.forget(id);
 
         byte[] secret = new byte[32];
         random.nextBytes(secret);

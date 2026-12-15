@@ -1,0 +1,242 @@
+package com.neverlucky.login.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.neverlucky.login.config.JwtUtil;
+import com.neverlucky.login.cosmetics.CosmeticCatalog;
+import com.neverlucky.login.cosmetics.CosmeticItem;
+import com.neverlucky.login.cosmetics.CosmeticService;
+import com.neverlucky.login.cosmetics.CosmeticType;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.CosmeticAuditRepository;
+import com.neverlucky.login.repository.UserCosmeticRepository;
+import com.neverlucky.login.service.UserService;
+import jakarta.servlet.Filter;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Owning, wearing and granting cosmetics. */
+@SpringBootTest(properties = "admin.usernames=" + CosmeticsTest.ADMIN)
+class CosmeticsTest {
+
+    static final String ADMIN = "cosmeticboss";
+
+    @Autowired private WebApplicationContext context;
+    @Autowired @Qualifier("springSecurityFilterChain") private Filter security;
+    @Autowired private UserService users;
+    @Autowired private JwtUtil jwt;
+    @Autowired private CosmeticCatalog catalog;
+    @Autowired private CosmeticService cosmetics;
+    @Autowired private UserCosmeticRepository owned;
+    @Autowired private CosmeticAuditRepository audit;
+    @Autowired private ObjectMapper json;
+
+    private MockMvc http;
+
+    @BeforeEach
+    void client() {
+        http = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        if (users.findByUsername(ADMIN) == null) register(ADMIN);
+    }
+
+    // ── the catalog ─────────────────────────────────────────────────────────
+
+    @Test
+    void theCatalogHasWhatTheShopPromisesAndNoBuyingWhileTheFlagIsOff() throws Exception {
+        Map<CosmeticType, Long> count = new EnumMap<>(CosmeticType.class);
+        for (CosmeticItem item : catalog.all()) count.merge(item.type(), 1L, Long::sum);
+        assertThat(count.get(CosmeticType.CARD_BACK)).isGreaterThanOrEqualTo(3);
+        assertThat(count.get(CosmeticType.CARD_FRAME)).isGreaterThanOrEqualTo(2);
+        assertThat(count.get(CosmeticType.BOARD)).isGreaterThanOrEqualTo(2);
+        assertThat(count.get(CosmeticType.TITLE)).isGreaterThanOrEqualTo(2);
+        assertThat(count.get(CosmeticType.BADGE)).isGreaterThanOrEqualTo(1);
+        assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_SKIN).map(CosmeticItem::hero).distinct())
+                .as("one skin for each hero").hasSize(3);
+
+        for (CosmeticItem item : catalog.all()) {
+            if (!item.soldAlone()) continue;
+            boolean big = item.type() == CosmeticType.HERO_SKIN || item.type() == CosmeticType.BOARD;
+            assertThat(item.priceBrlCents()).as(item.id()).isBetween(big ? 1490 : 490, big ? 2490 : 990);
+            assertThat(item.priceUsdCents()).as(item.id()).isPositive();
+        }
+
+        http.perform(get("/api/cosmetics/catalog"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.purchasesEnabled").value(false))
+                .andExpect(jsonPath("$.items.length()").value(catalog.all().size()))
+                .andExpect(jsonPath("$.items[0].name.pt").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].name.en").isNotEmpty());
+    }
+
+    // ── owning ──────────────────────────────────────────────────────────────
+
+    @Test
+    void owningTwiceIsImpossible() throws Exception {
+        String player = register("owner");
+        Long id = users.findByUsername(player).getId();
+
+        grant(player, "back_brasa", "community event").andExpect(jsonPath("$.granted").value(true));
+        grant(player, "back_brasa", "clicked twice").andExpect(jsonPath("$.granted").value(false));
+        assertThat(cosmetics.grant(id, "back_brasa", CosmeticService.Cause.admin(null, "a webhook delivered twice"))).isFalse();
+
+        assertThat(owned.findAll().stream().filter(o -> o.getUserId().equals(id))).hasSize(1);
+        assertThat(audit.findByUserIdOrderByCreatedAtDesc(id)).as("only the real grant is on record").hasSize(1);
+    }
+
+    @Test
+    void wearingAnItemNotOwnedIsRefused() throws Exception {
+        String player = register("wearer");
+
+        equip(player, "board_forja").andExpect(status().isForbidden());
+        equip(player, "no_such_item").andExpect(status().isBadRequest());
+        mine(player).andExpect(jsonPath("$.equipped").isEmpty());
+
+        grant(player, "board_forja", "test").andExpect(status().isOk());
+        equip(player, "board_forja").andExpect(status().isOk()).andExpect(jsonPath("$.BOARD").value("board_forja"));
+    }
+
+    @Test
+    void theInventoryIsTheSameAfterLoggingInAgain() throws Exception {
+        String player = register("relog");
+        grant(player, "frame_obsidiana", "test").andExpect(status().isOk());
+        grant(player, "skin_mago_sombra", "test").andExpect(status().isOk());
+        equip(player, "frame_obsidiana").andExpect(status().isOk());
+        equip(player, "skin_mago_sombra").andExpect(status().isOk());
+        String before = mine(player).andReturn().getResponse().getContentAsString();
+
+        String body = http.perform(post("/api/auth/login").header("X-Forwarded-For", randomIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + player + "\",\"password\":\"password-123\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String newToken = json.readTree(body).get("token").asText();
+
+        String after = http.perform(get("/api/cosmetics/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(after).isEqualTo(before);
+        JsonNode equipped = json.readTree(after).get("equipped");
+        assertThat(equipped.get("CARD_FRAME").asText()).isEqualTo("frame_obsidiana");
+        assertThat(equipped.get("HERO_SKIN:MAGE").asText()).isEqualTo("skin_mago_sombra");
+    }
+
+    @Test
+    void oneItemPerSlotAndUnequipGoesBackToTheCommonLook() throws Exception {
+        String player = register("slots");
+        grant(player, "back_brasa", "test");
+        grant(player, "back_musgo", "test");
+        equip(player, "back_brasa").andExpect(jsonPath("$.CARD_BACK").value("back_brasa"));
+        equip(player, "back_musgo").andExpect(jsonPath("$.CARD_BACK").value("back_musgo"));
+
+        http.perform(delete("/api/cosmetics/equip/CARD_BACK").header("Authorization", bearer(player)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.CARD_BACK").doesNotExist());
+        mine(player).andExpect(jsonPath("$.owned.length()").value(2));
+    }
+
+    @Test
+    void aRevokedItemLeavesItsSlotAndTheRecordSaysWhoAndWhy() throws Exception {
+        String player = register("revoked");
+        Long id = users.findByUsername(player).getId();
+        grant(player, "title_implacavel", "contest winner");
+        equip(player, "title_implacavel").andExpect(status().isOk());
+
+        http.perform(post("/api/admin/cosmetics/revoke").header("Authorization", bearer(ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + player + "\",\"itemId\":\"title_implacavel\",\"reason\":\"granted by mistake\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revoked").value(true));
+
+        mine(player).andExpect(jsonPath("$.owned").isEmpty()).andExpect(jsonPath("$.equipped").isEmpty());
+        var history = audit.findByUserIdOrderByCreatedAtDesc(id);
+        assertThat(history).extracting("action").containsExactlyInAnyOrder("GRANT", "REVOKE");
+        Long adminId = users.findByUsername(ADMIN).getId();
+        assertThat(history).allSatisfy(entry -> assertThat(entry.getActorId()).isEqualTo(adminId));
+        assertThat(history).extracting("reason").contains("contest winner", "granted by mistake");
+    }
+
+    // ── granting by hand ────────────────────────────────────────────────────
+
+    @Test
+    void onlyAnAdminGrantsAndAlwaysWithAReason() throws Exception {
+        String player = register("plain");
+        String other = register("other");
+
+        http.perform(post("/api/admin/cosmetics/grant").header("Authorization", bearer(player))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + player + "\",\"itemId\":\"board_forja\",\"reason\":\"I want it\"}"))
+                .andExpect(status().isForbidden());
+        http.perform(post("/api/admin/cosmetics/grant").header("Authorization", bearer(ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + other + "\",\"itemId\":\"board_forja\",\"reason\":\"  \"}"))
+                .andExpect(status().isBadRequest());
+        http.perform(post("/api/admin/cosmetics/grant").header("Authorization", bearer(ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"nobody_here\",\"itemId\":\"board_forja\",\"reason\":\"test\"}"))
+                .andExpect(status().isNotFound());
+
+        mine(player).andExpect(jsonPath("$.owned").isEmpty());
+        mine(other).andExpect(jsonPath("$.owned").isEmpty());
+    }
+
+    @Test
+    void theOtherPlayerSeesWhatIWear() throws Exception {
+        String me = register("seen"), them = register("seer");
+        grant(me, "back_real", "test");
+        equip(me, "back_real");
+
+        http.perform(get("/api/cosmetics/equipped").param("users", me + "," + them).header("Authorization", bearer(them)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$." + me + ".CARD_BACK").value("back_real"))
+                .andExpect(jsonPath("$." + them).isEmpty());
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    private ResultActions grant(String username, String itemId, String reason) throws Exception {
+        return http.perform(post("/api/admin/cosmetics/grant").header("Authorization", bearer(ADMIN))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + username + "\",\"itemId\":\"" + itemId + "\",\"reason\":\"" + reason + "\"}"));
+    }
+
+    private ResultActions equip(String username, String itemId) throws Exception {
+        return perform(put("/api/cosmetics/equip"), username, "{\"itemId\":\"" + itemId + "\"}");
+    }
+
+    private ResultActions mine(String username) throws Exception {
+        return http.perform(get("/api/cosmetics/me").header("Authorization", bearer(username))).andExpect(status().isOk());
+    }
+
+    private ResultActions perform(MockHttpServletRequestBuilder request, String username, String body) throws Exception {
+        return http.perform(request.header("Authorization", bearer(username)).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private String bearer(String username) {
+        return "Bearer " + jwt.generateToken(username);
+    }
+
+    private String register(String prefix) {
+        String name = prefix.equals(ADMIN) ? ADMIN : prefix + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        User user = new User();
+        user.setUsername(name);
+        user.setPassword("password-123");
+        users.register(user);
+        return name;
+    }
+
+    private static String randomIp() {
+        return "10.7." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250);
+    }
+}

@@ -27,6 +27,7 @@ import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
 import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
+import useMatchLooks from '../hooks/useMatchLooks.js'
 import '../styles/board.css'
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
@@ -35,7 +36,7 @@ const MIN_WIDTH_WITH_LOG = 1840
 
 export default function Board({ onLogout }) {
   const { state, dispatch, online } = useContext(GameContext)
-  const { t, tr } = useLanguage()
+  const { t, tr, language } = useLanguage()
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
   const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
   useMatchSounds(state)
@@ -45,6 +46,10 @@ export default function Board({ onLogout }) {
   const myHero = heroOf(player1.hero)
   const myPortrait = challenge?.story ? 'john' : myHero?.portrait
   const theirPortrait = challenge ? rivalIn(challenge).portrait : heroOf(player2.hero)?.portrait
+
+  // What each side wears: only looks, read once per match, never by the rules
+  const looks = useMatchLooks(state, language)
+  const pileLabels = { deck: t('cosmetics.deckPile'), hand: t('cosmetics.handPile') }
 
   // Why a move is not allowed
   const refuse = (reason) => {
@@ -422,7 +427,8 @@ export default function Board({ onLogout }) {
 
       <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'}>
       <AmbientFX />
-      <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}>
+      <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
+        data-board={looks.theirs.board || undefined} data-frame={looks.theirs.frame || undefined}>
         <div className="hero-area">
           <Hero
             heroKey="player2"
@@ -432,6 +438,12 @@ export default function Board({ onLogout }) {
             armor={player2.armor}
             image={HERO_IMAGES.PLAYER2}
             portrait={theirPortrait && <Portrait who={theirPortrait} mood="smug" face className="hero-img" />}
+            look={looks.theirs}
+            titleText={looks.theirTitle}
+            badgeText={looks.theirBadge}
+            deckCount={player2.deckSize ?? player2.deck?.length}
+            handCount={player2.handSize ?? player2.hand?.length}
+            labels={pileLabels}
             onClick={() => onTargetClick(null, true, 'player2')}
             isTargetable={isPlayer2HeroTargetable()}
             isPicked={!!targeting.firstTarget?.isHero}
@@ -473,7 +485,7 @@ export default function Board({ onLogout }) {
         <div className="board-divider-circle"><Icon name="swords" /></div>
       </div>
 
-      <div className="board-section board-bottom">
+      <div className="board-section board-bottom" data-board={looks.mine.board || undefined} data-frame={looks.mine.frame || undefined}>
         <div className="lanes-vertical">
           <BattlefieldLane
             cards={player1.field.melee}
@@ -508,6 +520,11 @@ export default function Board({ onLogout }) {
             armor={player1.armor}
             image={HERO_IMAGES.PLAYER1}
             portrait={myPortrait && <Portrait who={myPortrait} face className="hero-img" />}
+            look={challenge?.story ? { ...looks.mine, skin: null } : looks.mine}
+            titleText={looks.myTitle}
+            badgeText={looks.myBadge}
+            deckCount={player1.deckSize ?? player1.deck?.length}
+            labels={pileLabels}
             onClick={() => onTargetClick(null, true, 'player1')}
           />
           <HeroPowerBadge
@@ -519,7 +536,7 @@ export default function Board({ onLogout }) {
         </div>
       </div>
 
-      <div className="hand-row">
+      <div className="hand-row" data-frame={looks.mine.frame || undefined}>
         <div className={`hand-slot ${getTutorialHighlightClass('hand')}`}>
           <Hand cards={player1.hand.map(c => ({ ...c, mana: cardCost(player1, c) }))} onPlayCard={playCard} playerMana={player1.mana} />
         </div>

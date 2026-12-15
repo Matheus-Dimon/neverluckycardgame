@@ -1,0 +1,31 @@
+package com.neverlucky.login.cosmetics;
+
+import com.neverlucky.login.model.Hero;
+
+/**
+ * One item of the catalog. Prices are in cents. hero: for a skin, the hero it dresses.
+ * origin: where it comes from (SHOP items are sold alone; the others come with a pack, the pass,
+ * the supporter plan or an event). active: false takes it out of the shop, never from its owners.
+ */
+public record CosmeticItem(
+        String id,
+        CosmeticType type,
+        String namePt, String nameEn,
+        String descriptionPt, String descriptionEn,
+        String rarity,
+        int priceBrlCents, int priceUsdCents,
+        boolean active,
+        Origin origin,
+        Hero hero) {
+
+    public enum Origin { SHOP, PASS, FOUNDER, SUPPORTER, EVENT }
+
+    /** Where it is equipped. */
+    public String slot() {
+        return type == CosmeticType.HERO_SKIN ? "HERO_SKIN:" + hero : type.name();
+    }
+
+    public boolean soldAlone() {
+        return active && origin == Origin.SHOP && priceBrlCents > 0;
+    }
+}

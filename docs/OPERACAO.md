@@ -28,6 +28,8 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `RESEND_API_KEY` | chave da [Resend](https://resend.com) para mandar o e-mail de nova senha | nenhum e-mail sai; o log diz só que não há provedor |
 | `MAIL_FROM` | remetente, ex.: `NeverLucky <nao-responda@seu-dominio>` (domínio verificado na Resend) | idem |
 | `FRONTEND_URL` | endereço do site usado no link de nova senha (padrão: `https://neverluckycardgame.vercel.app`) | usa o padrão |
+| `ADMIN_USERNAMES` | contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`) | ninguém pode |
+| `SHOP_PURCHASES_ENABLED` | `true` liga a compra na loja (só depois do prompt 03, com pagamento provado) | todo botão de compra diz "Em breve" |
 
 ### Vercel (frontend) — precisam de novo deploy para valer
 
@@ -93,3 +95,33 @@ inicial, no menu principal e na tela Conta, nunca durante uma partida.
 
 Textos em `frontend/src/utils/legalTexts.js`, publicados em `/terms` e `/privacy`. Os parágrafos que
 começam com `TODO` aparecem destacados na página até serem preenchidos e revisados.
+
+## Cosméticos e loja
+
+Só aparência: nenhum item muda dano, cura, mana, cartas, a ordem do baralho ou o acesso a heróis e à
+ranqueada, e nada é sorteado. O catálogo fica no código, em
+`backend/src/main/java/com/neverlucky/login/cosmetics/CosmeticCatalog.java` (id, tipo, nomes PT/EN,
+raridade, preço em centavos de real e de dólar, origem). O desenho de cada item está em
+`frontend/src/styles/cosmetics.css`, feito com a mesma pedra e pixel art do jogo. Para tirar um item
+da loja, ponha `active` em `false`: quem já tem continua tendo. Nunca reaproveite nem renomeie um id.
+
+Os preços atuais são uma proposta (itens simples R$ 4,90–9,90; skins e tabuleiros R$ 14,90–24,90).
+Os itens de origem `FOUNDER` e `SUPPORTER` não são vendidos sozinhos.
+
+### Dar ou tirar um item à mão
+
+Só para as contas em `ADMIN_USERNAMES`. O motivo é obrigatório e fica gravado em `cosmetic_audit`
+com quem fez.
+
+```bash
+TOKEN=...   # o token de login da conta de administrador
+curl -X POST https://neverlucky-backend-x0rh.onrender.com/api/admin/cosmetics/grant \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"username":"fulano","itemId":"back_brasa","reason":"vencedor do torneio de dezembro"}'
+```
+
+Para tirar, o mesmo em `/api/admin/cosmetics/revoke`. O histórico de uma conta:
+`GET /api/admin/cosmetics/history?username=fulano`.
+
+Na partida online, o que cada um usa é pedido uma vez quando a partida abre; a jogada não passa por
+isso.

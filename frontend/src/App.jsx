@@ -11,6 +11,7 @@ import { WebSocketProvider } from './context/WebSocketContext';
 import { SoundToggle } from './components/BackgroundMusic';
 import { authAPI } from './utils/api';
 import { analytics } from './utils/analytics';
+import { cosmetics } from './utils/cosmetics';
 
 /*
  * The screens with their own address, so they open from a link (an e-mail, the stores, the
@@ -66,6 +67,7 @@ const App = () => {
     } catch {
       // Logout errors are non-fatal — always clear local state
     }
+    cosmetics.forget();
     setCurrentUser(null);
     setIsLoggedIn(false);
     setTutorialMode(false);

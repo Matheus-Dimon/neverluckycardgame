@@ -1,4 +1,5 @@
 import { ACCOUNT_TEXTS } from './translationsAccount.js';
+import { SHOP_TEXTS } from './translationsShop.js';
 
 const translations = {
   pt: {
@@ -912,7 +913,7 @@ const translations = {
 };
 
 // The texts of the newer screens live in their own files, one per area
-for (const extra of [ACCOUNT_TEXTS]) {
+for (const extra of [ACCOUNT_TEXTS, SHOP_TEXTS]) {
   for (const language of ['pt', 'en']) {
     const { server = {}, ...rest } = extra[language];
     translations[language] = { ...translations[language], ...rest, server: { ...translations[language].server, ...server } };

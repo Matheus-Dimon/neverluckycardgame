@@ -25,6 +25,7 @@ const MODES = [
   { action: 'GO_TO_FRIENDS', icon: 'chain', label: 'menu.friends' },
   { action: 'GO_TO_PRESETS', icon: 'chest', label: 'menu.decks' },
   { action: 'GO_TO_RANKING', icon: 'crown', label: 'leaderboard.title' },
+  { action: 'GO_TO_SHOP', icon: 'coins', label: 'shop.menu' },
 ]
 
 const StartMenu = ({ username, onLogout }) => {

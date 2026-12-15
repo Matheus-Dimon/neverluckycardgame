@@ -34,6 +34,9 @@ function convertPlayerState(backendState) {
     armor: backendState.armor,
     hand: (backendState.hand || []).map(convertCard),
     deck: (backendState.deck || []).map(convertCard),
+    // The server sends only how many: the opponent's hand and every deck are not shown
+    handSize: backendState.handSize ?? null,
+    deckSize: backendState.deckSize ?? null,
     field: {
       melee: (backendState.meleeField || []).map(convertCard),
       ranged: (backendState.rangedField || []).map(convertCard)

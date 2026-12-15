@@ -18,6 +18,7 @@ import StoryPage from './StoryPage'
 import RankedPage from './RankedPage'
 import RankingPage from './RankingPage'
 import AccountPage from './AccountPage'
+import ShopPage from './ShopPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
@@ -72,6 +73,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     case 'RANKING':
       screen = <RankingPage />
       key = 'RANKING'
+      break
+    case 'SHOP':
+      screen = <ShopPage />
+      key = 'SHOP'
       break
     case 'ACCOUNT':
       screen = <AccountPage onDeleted={onLogout} />

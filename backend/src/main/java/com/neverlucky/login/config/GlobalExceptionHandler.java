@@ -55,6 +55,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /** Something asked for by name that is not there, e.g. a player in an admin grant. */
+    @ExceptionHandler(java.util.NoSuchElementException.class)
+    public ProblemDetail handleNotFound(java.util.NoSuchElementException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setType(URI.create("/errors/not-found"));
+        problem.setTitle("Not Found");
+        return problem;
+    }
+
     @ExceptionHandler(SecurityException.class)
     public ProblemDetail handleSecurity(SecurityException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
