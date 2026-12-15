@@ -9,7 +9,7 @@ export { TYPE_ORDER, itemOf, lookOf, regionCurrency, formatPrice } from './cosme
  * reads the same. Nothing here is read by the rules of a match.
  */
 
-const EMPTY = { catalog: [], purchasesEnabled: false, catalogLoaded: false, owned: [], equipped: {}, mineLoaded: false }
+const EMPTY = { catalog: [], purchasesEnabled: false, catalogLoaded: false, owned: [], equipped: {}, trials: [], mineLoaded: false }
 let state = EMPTY
 const listeners = new Set()
 const set = (patch) => {
@@ -42,8 +42,9 @@ export const cosmetics = {
   /** What the logged-in player owns and wears, fresh from the server. */
   async loadMine() {
     if (!localStorage.getItem('authToken')) return
-    const { owned, equipped } = await cosmeticsAPI.mine()
-    set({ owned, equipped: equipped || {}, mineLoaded: true })
+    // trials: skins lent for a day (after an optional ad); worn like owned ones until they expire
+    const { owned, equipped, trials } = await cosmeticsAPI.mine()
+    set({ owned, equipped: equipped || {}, trials: trials || [], mineLoaded: true })
   },
 
   async equip(itemId) {
@@ -56,7 +57,7 @@ export const cosmetics = {
 
   /** On logout: the next account starts with nothing on. */
   forget() {
-    set({ owned: [], equipped: {}, mineLoaded: false })
+    set({ owned: [], equipped: {}, trials: [], mineLoaded: false })
   },
 }
 

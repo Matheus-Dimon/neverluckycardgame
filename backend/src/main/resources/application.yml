@@ -76,6 +76,29 @@ founder:
   sale-end: ${FOUNDER_SALE_END:}
   limit: ${FOUNDER_LIMIT:}
 
+# The season pass (docs/OPERACAO.md, "Passe de temporada"): off until the owner sets the calendar.
+# id picks the track in SeasonTrack; start/end are dates (2027-01-31, Brasília) or instants.
+season:
+  enabled: ${SEASON_PASS_ENABLED:false}
+  id: ${SEASON_ID:s1}
+  start: ${SEASON_START:}
+  end: ${SEASON_END:}
+  pass-price-brl-cents: ${SEASON_PASS_PRICE_BRL_CENTS:1490}
+  pass-price-usd-cents: ${SEASON_PASS_PRICE_USD_CENTS:299}
+
+# Supporter: 30 days per purchase, renewed by buying again. Off until the owner sets the price.
+supporter:
+  enabled: ${SUPPORTER_ENABLED:false}
+  price-brl-cents: ${SUPPORTER_PRICE_BRL_CENTS:990}
+  price-usd-cents: ${SUPPORTER_PRICE_USD_CENTS:199}
+
+# Ads experiment: never during a match. banner-percent: share of players (0-100) who see the side
+# banner on desktop; 0 = nobody. rewarded: the optional "watch to try a skin for a day".
+ads:
+  banner-percent: ${ADS_BANNER_PERCENT:0}
+  rewarded-enabled: ${ADS_REWARDED_ENABLED:false}
+  rewarded-daily-cap: ${ADS_REWARDED_DAILY_CAP:3}
+
 # Accounts that may grant and revoke cosmetics by hand (comma-separated). Empty: nobody.
 admin:
   usernames: ${ADMIN_USERNAMES:}

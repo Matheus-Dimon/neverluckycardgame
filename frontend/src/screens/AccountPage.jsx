@@ -7,6 +7,7 @@ import Icon from '../components/icons'
 import CommunityLinks from '../components/CommunityLinks'
 import LegalLinks from '../components/LegalLinks'
 import { openLegal } from '../native/platform'
+import AdBanner from '../components/AdBanner'
 import '../styles/presets.css'
 import '../styles/account.css'
 
@@ -36,6 +37,7 @@ export default function AccountPage({ onDeleted }) {
       </header>
 
       <ErrorNote>{loadError}</ErrorNote>
+      <AdBanner placement="profile" />
 
       {account && (
         <>

@@ -7,6 +7,7 @@ import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
 import { weakened } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
+import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
 import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
@@ -584,6 +585,10 @@ export function reducer(state=initialState, action){
 
     case 'GO_TO_SHOP': {
       return { ...initialState, gamePhase: 'SHOP' };
+    }
+
+    case 'GO_TO_SEASON': {
+      return { ...initialState, gamePhase: 'SEASON' };
     }
 
     case 'GO_TO_ACCOUNT': {
@@ -1961,6 +1966,8 @@ export function GameProvider({children}){
       : state.challenge ? (state.challenge.story ? 'story' : 'challenge') : 'solo'
     const me = state.isMultiplayer ? state.currentPlayerKey : 'player1'
     analytics.matchCompleted(mode, state.winner === me)
+    // Online matches give season xp on the server; a match on this device is reported
+    if (!state.isMultiplayer) monetization.reportLocalMatch(mode, state.winner === me)
   }, [state.gameOver])
 
   useEffect(() => {

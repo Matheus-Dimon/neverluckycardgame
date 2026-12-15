@@ -38,14 +38,18 @@ public class AnalyticsService {
             Map.entry("returned_another_day", List.of("daysAway")),
             Map.entry("ad_banner_shown", List.of("placement", "variant")),
             Map.entry("ad_banner_clicked", List.of("placement", "variant")),
-            Map.entry("rewarded_ad_completed", List.of("placement")));
+            Map.entry("rewarded_ad_completed", List.of("placement")),
+            // The banner experiment: which group this browser is in (once a day) and how long it played
+            Map.entry("ad_experiment", List.of("variant")),
+            Map.entry("session_length", List.of("minutes", "variant")));
 
     private static final Map<String, Set<String>> VALUES = Map.of(
             "mode", Set.of("solo", "story", "challenge", "friends", "ranked", "tutorial"),
             "result", Set.of("win", "loss"),
             "daysAway", Set.of("1", "2-7", "8-30", "30+"),
             "placement", Set.of("menu", "lobby", "profile", "shop"),
-            "variant", Set.of("banner", "none"));
+            "variant", Set.of("banner", "none", "hidden"),
+            "minutes", Set.of("0-5", "5-15", "15-30", "30-60", "60+"));
 
     private static final Pattern ANON_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
 

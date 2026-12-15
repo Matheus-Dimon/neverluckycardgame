@@ -53,6 +53,11 @@ public class GameService {
     private final PresetService presets;
     private final RankedService ranked;
 
+    // Tells the season pass that an online match ended (after it is saved). Optional: tests that
+    // build this service by hand have none.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
+
     public GameService(GameRepository gameRepository,
                        UserRepository userRepository,
                        CardCatalogService catalog,
@@ -672,6 +677,12 @@ public class GameService {
         game.setWinner(winner);
         game.setStatus(Game.GameStatus.FINISHED);
         ranked.settle(game);
+        if (events != null && game.getPlayer1() != null && game.getPlayer2() != null) {
+            Long winnerId = "player1".equals(winner) ? game.getPlayer1().getId()
+                    : "player2".equals(winner) ? game.getPlayer2().getId() : null;
+            events.publishEvent(new com.neverlucky.login.season.SeasonService.MatchFinished(
+                    game.getId(), game.getPlayer1().getId(), game.getPlayer2().getId(), winnerId));
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────

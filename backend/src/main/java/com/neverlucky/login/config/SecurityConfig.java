@@ -44,7 +44,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 // Product events come before login too (tutorial, signup); see AnalyticsService
                 .requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/cosmetics/catalog", "/api/shop/products", "/api/shop/founders").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/cosmetics/catalog", "/api/shop/products", "/api/shop/founders",
+                        "/api/supporter/credits").permitAll()
                 // Payment notices: open, because the provider has no login; the signature is checked inside
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

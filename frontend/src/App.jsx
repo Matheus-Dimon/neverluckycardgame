@@ -12,6 +12,7 @@ import { SoundToggle } from './components/BackgroundMusic';
 import { authAPI } from './utils/api';
 import { analytics } from './utils/analytics';
 import { cosmetics } from './utils/cosmetics';
+import { monetization } from './utils/monetization';
 import { pendingOrder } from './utils/pendingOrder';
 import { useBackHandler } from './native/backButton';
 import { isNativeApp, openLegal } from './native/platform';
@@ -71,6 +72,7 @@ const App = () => {
       // Logout errors are non-fatal — always clear local state
     }
     cosmetics.forget();
+    monetization.forget();
     pendingOrder.clear();
     setCurrentUser(null);
     setIsLoggedIn(false);

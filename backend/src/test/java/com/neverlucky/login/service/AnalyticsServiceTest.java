@@ -58,6 +58,17 @@ class AnalyticsServiceTest {
     }
 
     @Test
+    void theBannerExperimentEventsCarryOnlyTheGroupAndABucket() {
+        assertThat(analytics.record(new AnalyticsEventRequest("ad_experiment", Map.of("variant", "hidden"), ID, null))).isTrue();
+        assertThat(analytics.record(new AnalyticsEventRequest("session_length", Map.of("minutes", "15-30", "variant", "banner"), ID, null))).isTrue();
+        assertThatThrownBy(() -> analytics.record(new AnalyticsEventRequest("ad_experiment", Map.of("variant", "vip"), ID, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> analytics.record(new AnalyticsEventRequest("session_length", Map.of("minutes", "17"), ID, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(events.count()).isEqualTo(2);
+    }
+
+    @Test
     void theEndpointIsOpenBeforeLogin() throws Exception {
         MockMvcBuilders.webAppContextSetup(context).addFilters(security).build()
                 .perform(post("/api/analytics/events").contentType(MediaType.APPLICATION_JSON)

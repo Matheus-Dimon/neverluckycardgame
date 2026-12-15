@@ -82,7 +82,57 @@ public class CosmeticCatalog {
                     "LEGENDARY", 0, 0, Origin.FOUNDER, null),
             item("badge_apoiador", CosmeticType.BADGE, "Selo de Apoiador", "Supporter Seal",
                     "Mantém as tochas acesas.", "Keeps the torches lit.",
-                    "EPIC", 0, 0, Origin.SUPPORTER, null)
+                    "EPIC", 0, 0, Origin.SUPPORTER, null),
+
+            // Supporter items of the month (SupporterService.MONTHLY): kept forever once given
+            item("back_lanterna", CosmeticType.CARD_BACK, "Verso da Lanterna", "Lantern Back",
+                    "A luz que os apoiadores deixam acesa no corredor.", "The light supporters leave on in the hallway.",
+                    "EPIC", 0, 0, Origin.SUPPORTER, null),
+            item("frame_lanterna", CosmeticType.CARD_FRAME, "Moldura da Lanterna", "Lantern Frame",
+                    "Latão quente, com a chama no canto.", "Warm brass, the flame in the corner.",
+                    "EPIC", 0, 0, Origin.SUPPORTER, null),
+            item("board_lanterna", CosmeticType.BOARD, "Corredor das Lanternas", "Hall of Lanterns",
+                    "Lanternas penduradas sobre a pedra.", "Lanterns hanging over the stone.",
+                    "EPIC", 0, 0, Origin.SUPPORTER, null),
+
+            // Season 1 pass, "Cinzas" (SeasonTrack): free track
+            item("title_cinzas", CosmeticType.TITLE, "Caminhante das Cinzas", "Ash Walker",
+                    "Jogou a Temporada das Cinzas.", "Played the Season of Ashes.",
+                    "COMMON", 0, 0, Origin.PASS, null),
+            item("back_cinzas", CosmeticType.CARD_BACK, "Verso de Cinzas", "Ash Back",
+                    "Pedra coberta de cinza fina.", "Stone under a layer of fine ash.",
+                    "COMMON", 0, 0, Origin.PASS, null),
+            item("frame_ferro_velho", CosmeticType.CARD_FRAME, "Moldura de Ferro Velho", "Old Iron Frame",
+                    "Ferro gasto de mil batalhas.", "Iron worn by a thousand battles.",
+                    "RARE", 0, 0, Origin.PASS, null),
+            item("badge_cinzas", CosmeticType.BADGE, "Selo da 1ª Temporada", "Season 1 Seal",
+                    "Chegou ao fim da Temporada das Cinzas.", "Reached the end of the Season of Ashes.",
+                    "EPIC", 0, 0, Origin.PASS, null),
+            // Season 1 pass: paid track (looks only)
+            item("badge_passe_cinzas", CosmeticType.BADGE, "Selo do Passe das Cinzas", "Ash Pass Seal",
+                    "Apoiou a Temporada das Cinzas.", "Backed the Season of Ashes.",
+                    "RARE", 0, 0, Origin.PASS, null),
+            item("frame_cinzas", CosmeticType.CARD_FRAME, "Moldura Incandescente", "Smoldering Frame",
+                    "Borda de brasa que nunca apaga.", "An ember rim that never goes out.",
+                    "EPIC", 0, 0, Origin.PASS, null),
+            item("skin_guerreiro_cinzas", CosmeticType.HERO_SKIN, "Godofredo das Cinzas", "Ashen Godofredo",
+                    "A panela agora é de ferro fundido.", "The pot is cast iron now.",
+                    "EPIC", 0, 0, Origin.PASS, Hero.WARRIOR),
+            item("title_mestre_cinzas", CosmeticType.TITLE, "Mestre das Cinzas", "Master of Ashes",
+                    "Da brasa ao pó, sem sorte nenhuma.", "From ember to dust, no luck at all.",
+                    "EPIC", 0, 0, Origin.PASS, null),
+            item("skin_mago_cinzas", CosmeticType.HERO_SKIN, "Zebedelfo das Cinzas", "Ashen Zebedelfo",
+                    "A barba pegou fogo e ele gostou.", "His beard caught fire and he liked it.",
+                    "EPIC", 0, 0, Origin.PASS, Hero.MAGE),
+            item("board_salao_cinzas", CosmeticType.BOARD, "Salão das Cinzas", "Hall of Ashes",
+                    "Chão de pedra quente, cinza no ar.", "Warm stone floor, ash in the air.",
+                    "LEGENDARY", 0, 0, Origin.PASS, null),
+            item("skin_arqueiro_cinzas", CosmeticType.HERO_SKIN, "Robinaldo das Cinzas", "Ashen Robinaldo",
+                    "Flechas com ponta de brasa (só na aparência).", "Ember-tipped arrows (in looks only).",
+                    "EPIC", 0, 0, Origin.PASS, Hero.ARCHER),
+            item("back_coroa_cinzas", CosmeticType.CARD_BACK, "Coroa de Cinzas", "Crown of Ashes",
+                    "O verso de quem fechou a temporada no passe.", "The back of those who finished the pass.",
+                    "LEGENDARY", 0, 0, Origin.PASS, null)
     );
 
     private static final Map<String, CosmeticItem> BY_ID = new LinkedHashMap<>();

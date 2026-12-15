@@ -8,7 +8,13 @@ import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
 import { canSellHere } from '../native/platform'
 import FounderPack from '../components/FounderPack'
-import { shopAPI } from '../utils/api'
+import SupporterPack from '../components/SupporterPack'
+import RewardedAd from '../components/RewardedAd'
+import { monetizationAPI, shopAPI } from '../utils/api'
+import { monetization, useMonetization } from '../utils/monetization'
+import { adsProvider } from '../ads/provider'
+import { trialOffer } from '../ads/adRules'
+import { analytics } from '../utils/analytics'
 import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
 import '../styles/presets.css'
@@ -24,17 +30,22 @@ import '../styles/cosmetics.css'
 export default function ShopPage() {
   const { dispatch } = useContext(GameContext)
   const { t, tr, language, serverMessage } = useLanguage()
-  const { catalog, catalogLoaded, purchasesEnabled, owned, equipped } = useCosmetics()
+  const { catalog, catalogLoaded, purchasesEnabled, owned, equipped, trials } = useCosmetics()
+  const { me } = useMonetization()
   const [tab, setTab] = useState('shop')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(null)
   const [shop, setShop] = useState({ products: [], test: false })
   const [buying, setBuying] = useState(null)
   const [resumeOrderId, setResumeOrderId] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [watching, setWatching] = useState(null)
+  const [paidCount, setPaidCount] = useState(0)
 
   useEffect(() => {
     cosmetics.loadCatalog().catch(err => setError(serverMessage(err)))
     cosmetics.loadMine().catch(err => setError(serverMessage(err)))
+    monetization.load()
     shopAPI.products().then((loaded) => {
       setShop(loaded)
       // A Pix that was waiting when the game was left (for the bank's app) opens again by itself
@@ -56,12 +67,57 @@ export default function ShopPage() {
 
   const currency = regionCurrency(language)
   const ownedIds = new Set(owned.map(o => o.itemId))
+  const trialOf = (id) => trials.find(trial => trial.itemId === id && Date.parse(trial.expiresAt) > Date.now())
   const inUse = new Set(Object.values(equipped))
-  const shown = tab === 'shop' ? catalog : catalog.filter(item => ownedIds.has(item.id))
+  // The season's items are shown only while a season runs (or once they are yours)
+  const visible = (item) => item.origin !== 'PASS' || ownedIds.has(item.id) || me?.seasonRunning
+  const shown = tab === 'shop' ? catalog.filter(visible) : catalog.filter(item => ownedIds.has(item.id) || trialOf(item.id))
   // In the Android app buying is off unless its build allows it (see native/platform.js)
   const sellsHere = canSellHere()
   const canBuy = purchasesEnabled && shop.purchasesEnabled && sellsHere
   const founderPack = shop.products.find(p => p.kind === 'PACK')
+  const supporterProduct = shop.products.find(p => p.kind === 'SUPPORTER')
+  const time = (iso) => new Date(iso).toLocaleString(language === 'pt' ? 'pt-BR' : 'en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+
+  // Trying a skin for a day: an optional ad (none for supporters), and the server lends it
+  const finishTrial = async (token, viaAd) => {
+    await monetizationAPI.completeTrial(token)
+    if (viaAd) analytics.track('rewarded_ad_completed', { placement: 'shop' })
+    await cosmetics.loadMine()
+    await monetization.load()
+    setNotice(t('trial.granted'))
+  }
+
+  const tryItem = async (item) => {
+    setBusy(item.id)
+    setError('')
+    setNotice('')
+    try {
+      const started = await monetizationAPI.startTrial(item.id)
+      if (started.needsAd) setWatching({ token: started.token, itemId: item.id })
+      else await finishTrial(started.token, false)
+    } catch (err) {
+      setError(serverMessage(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const adDone = async (result) => {
+    const { token } = watching
+    setWatching(null)
+    try {
+      if (result === 'completed') {
+        await finishTrial(token, true)
+      } else {
+        await monetizationAPI.abandonTrial(token).catch(() => {})
+        setNotice(t(result === 'failed' ? 'trial.failed' : 'trial.closed'))
+        await monetization.load()
+      }
+    } catch (err) {
+      setError(serverMessage(err))
+    }
+  }
   const productOf = (item) => shop.products.find(p => p.id === item.id)
 
   const wear = async (item, on) => {
@@ -108,7 +164,13 @@ export default function ShopPage() {
           onBuy={() => setBuying(founderPack)} />
       )}
 
+      {tab === 'shop' && supporterProduct && (
+        <SupporterPack product={supporterProduct} canBuy={canBuy} refresh={paidCount}
+          onBuy={() => setBuying(supporterProduct)} />
+      )}
+
       <ErrorNote>{error}</ErrorNote>
+      {notice && <p className="shop-notice" role="status">{notice}</p>}
       {!catalogLoaded && !error && <p className="shop-empty">{t('shop.loading')}</p>}
       {catalogLoaded && tab === 'collection' && groups.length === 0 && <p className="shop-empty">{t('shop.emptyCollection')}</p>}
 
@@ -117,8 +179,10 @@ export default function ShopPage() {
           <h3>{t(`shop.type.${type}`)}</h3>
           <div className="shop-grid">
             {items.map(item => {
-              const has = ownedIds.has(item.id)
+              const trial = !ownedIds.has(item.id) && trialOf(item.id)
+              const has = ownedIds.has(item.id) || !!trial
               const wearing = inUse.has(item.id)
+              const offer = !has && tab === 'shop' && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
               const hero = item.hero && heroOf(item.hero)
               return (
                 <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()}`}>
@@ -133,7 +197,10 @@ export default function ShopPage() {
                   <footer className="shop-item-actions">
                     {has ? (
                       <>
-                        <span className="shop-owned"><Icon name="check" /> {wearing ? t('shop.wearing') : t('shop.owned')}</span>
+                        <span className="shop-owned">
+                          <Icon name={trial ? 'hourglass' : 'check'} />{' '}
+                          {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t('shop.owned')}
+                        </span>
                         <button type="button" className="btn btn-small" disabled={busy === item.id} onClick={() => wear(item, !wearing)}>
                           {wearing ? t('shop.unequip') : t('shop.equip')}
                         </button>
@@ -155,6 +222,15 @@ export default function ShopPage() {
                       <span className="shop-origin">{t(`shop.origin.${item.origin}`)}</span>
                     )}
                   </footer>
+                  {offer && (
+                    <div className="shop-trial">
+                      <button type="button" className="btn btn-small" disabled={busy === item.id || offer.left < 1}
+                        onClick={() => tryItem(item)}>
+                        <Icon name={offer.needsAd ? 'eye' : 'hourglass'} /> {offer.left < 1 ? t('trial.none') : t(offer.needsAd ? 'trial.tryAd' : 'trial.try')}
+                      </button>
+                      {offer.left > 0 && <small>{t('trial.left', { left: offer.left, cap: offer.cap })}</small>}
+                    </div>
+                  )}
                 </article>
               )
             })}
@@ -162,8 +238,11 @@ export default function ShopPage() {
         </section>
       ))}
 
+      {watching && <RewardedAd provider={adsProvider} onDone={adDone} />}
+
       {buying && (
         <Checkout product={buying} resumeOrderId={resumeOrderId} onClose={closeCheckout}
+          onPaid={() => setPaidCount(n => n + 1)}
           onCollection={() => { closeCheckout(); setTab('collection') }} />
       )}
     </div>

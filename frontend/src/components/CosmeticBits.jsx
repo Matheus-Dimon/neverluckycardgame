@@ -4,8 +4,11 @@ import '../styles/cosmetics.css'
 
 /* The small pieces of the cosmetics, drawn by styles/cosmetics.css over the stone of the game. */
 
-const BACK_ICON = { back_brasa: 'flame', back_musgo: 'moon', back_real: 'crown', back_fundador: 'star' }
-const BADGE_ICON = { badge_fundador: 'star', badge_apoiador: 'candle' }
+const BACK_ICON = {
+  back_brasa: 'flame', back_musgo: 'moon', back_real: 'crown', back_fundador: 'star',
+  back_lanterna: 'candle', back_cinzas: 'tomb', back_coroa_cinzas: 'crown',
+}
+const BADGE_ICON = { badge_fundador: 'star', badge_apoiador: 'candle', badge_cinzas: 'flag', badge_passe_cinzas: 'medal' }
 
 /** The back of a card. id: the item, or nothing for the one everyone has. */
 export function CardBack({ id, className = '' }) {

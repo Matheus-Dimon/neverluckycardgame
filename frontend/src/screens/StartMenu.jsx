@@ -1,4 +1,4 @@
-import React, { useContext } from 'react'
+import React, { useContext, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -8,6 +8,8 @@ import LanguageButton from '../components/LanguageButton'
 import CommunityLinks from '../components/CommunityLinks'
 import LegalLinks from '../components/LegalLinks'
 import { openLegal } from '../native/platform'
+import AdBanner from '../components/AdBanner'
+import { monetization, useMonetization } from '../utils/monetization'
 import '../styles/board.css'
 
 const container = {
@@ -32,6 +34,14 @@ const MODES = [
 const StartMenu = ({ username, onLogout }) => {
   const { dispatch } = useContext(GameContext)
   const { t } = useLanguage()
+  const { me } = useMonetization()
+
+  useEffect(() => { monetization.load() }, [])
+
+  // The pass appears in the menu only while a season runs (the server says so)
+  const modes = me?.seasonRunning
+    ? [...MODES.slice(0, -1), { action: 'GO_TO_SEASON', icon: 'flag', label: 'season.menu' }, MODES[MODES.length - 1]]
+    : MODES
 
   return (
     <div className="start-menu-container">
@@ -66,7 +76,7 @@ const StartMenu = ({ username, onLogout }) => {
         </motion.button>
 
         <motion.div className="start-menu-modes" variants={rise}>
-          {MODES.map(({ action, icon, label }) => (
+          {modes.map(({ action, icon, label }) => (
             <button
               type="button"
               key={action}
@@ -81,6 +91,7 @@ const StartMenu = ({ username, onLogout }) => {
 
       <CommunityLinks />
       <LegalLinks onOpen={openLegal} />
+      <AdBanner placement="menu" />
       <span className="start-menu-version">v{__APP_VERSION__} &nbsp;·&nbsp; Anti-RNG</span>
     </div>
   )

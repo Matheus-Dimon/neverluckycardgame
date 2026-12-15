@@ -23,6 +23,10 @@ export const EVENTS = {
   ad_banner_shown: ['placement', 'variant'],
   ad_banner_clicked: ['placement', 'variant'],
   rewarded_ad_completed: ['placement'],
+  // The banner experiment: the group of this browser (once a day) and how long a session lasted.
+  // hidden = a supporter or pass holder, outside the experiment
+  ad_experiment: ['variant'],
+  session_length: ['minutes', 'variant'],
 }
 
 export const MODES = ['solo', 'story', 'challenge', 'friends', 'ranked', 'tutorial']
@@ -30,10 +34,20 @@ const ALLOWED_VALUES = {
   mode: MODES,
   result: ['win', 'loss'],
   placement: ['menu', 'lobby', 'profile', 'shop'],
-  variant: ['banner', 'none'],
+  variant: ['banner', 'none', 'hidden'],
+  minutes: ['0-5', '5-15', '15-30', '30-60', '60+'],
 }
 
-const KEYS = { id: 'nl.analytics.id', lastDay: 'nl.analytics.lastDay', matches: 'nl.analytics.matches' }
+const KEYS = {
+  id: 'nl.analytics.id', lastDay: 'nl.analytics.lastDay', matches: 'nl.analytics.matches',
+  experimentDay: 'nl.analytics.experimentDay',
+}
+
+/** How long a session lasted, in the buckets the events accept. */
+export const minutesBucket = (ms) => {
+  const minutes = ms / 60_000
+  return minutes < 5 ? '0-5' : minutes < 15 ? '5-15' : minutes < 30 ? '15-30' : minutes < 60 ? '30-60' : '60+'
+}
 
 const dayOf = (date) => date.toISOString().slice(0, 10)
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
@@ -94,7 +108,23 @@ export function createAnalytics({ provider, storage, now = () => new Date(), new
     if (count === 2) track('second_match', { mode })
   }
 
-  return { enabled, track, visit, matchCompleted }
+  /** The banner group of this browser, at most once a day, so retention can be split by group. */
+  function experiment(variant) {
+    if (!enabled || !variant) return
+    const today = dayOf(now())
+    const key = `${today}:${variant}`
+    if (read(KEYS.experimentDay) === key) return
+    write(KEYS.experimentDay, key)
+    track('ad_experiment', { variant })
+  }
+
+  /** A session ended (the tab was hidden or closed) after this long. Very short ones are not sessions. */
+  function sessionEnded(ms, variant) {
+    if (!enabled || !variant || ms < 10_000) return
+    track('session_length', { minutes: minutesBucket(ms), variant })
+  }
+
+  return { enabled, track, visit, matchCompleted, experiment, sessionEnded }
 }
 
 /** Sends to our own server, which keeps the events only if it was set up to (ANALYTICS_ENABLED). */

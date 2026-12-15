@@ -81,8 +81,9 @@ O backend era o jar atual rodando localmente com PostgreSQL 16 e o provedor de P
 cobra ninguém), via `adb reverse`. O app foi conduzido por toques (`adb`) e pelo DevTools da WebView.
 Para falar com o backend local por `http`, o build de teste usou `androidScheme: http`; o release usa
 `https` e o servidor de produção. Do build de release, verifiquei a assinatura (`apksigner`,
-`jarsigner`), a versão e as permissões. Não instalei o release no emulador, porque o backend de
-produção ainda não aceitava a origem do app (ver abaixo).
+`jarsigner`), a versão e as permissões. Não instalei o release no emulador. O backend de produção
+já aceita a origem do app (`https://localhost`, conferido com uma requisição de pré-voo no Render),
+mas nenhum login nem partida foi feito com o release contra produção.
 
 | Teste | Resultado |
 |---|---|

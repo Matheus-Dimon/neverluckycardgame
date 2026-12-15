@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useWebSocketContext } from '../context/WebSocketContext';
 import { friendsAPI, gameAPI, moderationAPI } from '../utils/api';
 import ReportDialog from '../components/ReportDialog';
+import AdBanner from '../components/AdBanner';
 import { openMatch } from '../utils/onlineMatch';
 import ErrorNote from '../components/ErrorNote';
 import Icon from '../components/icons';
@@ -318,6 +319,7 @@ const FriendsPage = ({ onBack }) => {
       {reporting && (
         <ReportDialog username={reporting} onClose={(sent) => { setReporting(null); if (sent) setSuccess(t('moderation.sent')); }} />
       )}
+      <AdBanner placement="lobby" />
     </div>
   );
 };

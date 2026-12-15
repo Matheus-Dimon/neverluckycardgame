@@ -40,6 +40,15 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `FOUNDER_SALE_START` / `FOUNDER_SALE_END` | janela de venda do pacote, datas como `2027-01-31` (meia-noite de Brasília) | à venda sem data |
 | `FOUNDER_LIMIT` | quantidade máxima de pacotes; com ela a loja mostra "restam X de Y" de verdade | sem limite; a loja mostra só quantos fundadores há |
 | `FAKE_PAYMENTS_SECRET` | segredo das assinaturas do provedor `fake` | usa um padrão de desenvolvimento |
+| `SEASON_PASS_ENABLED` | `true` liga o passe de temporada (com as datas abaixo) | sem passe; o menu não mostra "Temporada" |
+| `SEASON_ID` | qual temporada do código (`s1` = Temporada das Cinzas) | `s1` |
+| `SEASON_START` / `SEASON_END` | início e fim, datas como `2027-01-01` (meia-noite de Brasília) | sem as duas, o passe fica desligado |
+| `SEASON_PASS_PRICE_BRL_CENTS` / `SEASON_PASS_PRICE_USD_CENTS` | preço do passe (padrão 1490 = R$ 14,90 / 299) | usa o padrão |
+| `SUPPORTER_ENABLED` | `true` mostra "Apoiador" na loja (30 dias por Pix, sem renovação automática) | sem apoiador |
+| `SUPPORTER_PRICE_BRL_CENTS` / `SUPPORTER_PRICE_USD_CENTS` | preço de 30 dias de apoio (padrão 990 = R$ 9,90 / 199) | usa o padrão |
+| `ADS_BANNER_PERCENT` | 0 a 100: a fração das contas no grupo que vê o banner (o resto é o grupo de controle) | 0: ninguém vê banner |
+| `ADS_REWARDED_ENABLED` | `true` liga "experimentar visual por 1 dia" na loja | desligado |
+| `ADS_REWARDED_DAILY_CAP` | testes por conta por dia (padrão 3) | 3 |
 
 ### Vercel (frontend) — precisam de novo deploy para valer
 
@@ -48,6 +57,7 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `VITE_ANALYTICS_PROVIDER` | `internal` (nosso servidor; exige `ANALYTICS_ENABLED=true` no Render) ou `posthog`. Vazio = desligado |
 | `VITE_POSTHOG_KEY` | chave do projeto PostHog, se o provedor for `posthog` |
 | `VITE_POSTHOG_HOST` | `https://eu.i.posthog.com` para a nuvem da Europa (padrão: EUA) |
+| `VITE_ADS_PROVIDER` | `placeholder` = anúncio de teste interno, desenhado pelo jogo, sem nada de fora. Vazio = sem anúncio nenhum (o padrão) |
 
 ## Estatísticas (analytics)
 
@@ -188,3 +198,111 @@ seguem, e pedidos já abertos ainda são confirmados se o Pix for pago.
   Render e, com `ALERT_EMAIL`, um e-mail por hora no máximo. A lista fica em Conta > Abrir pedidos.
 - Os logs nunca têm e-mail, código Pix, token ou assinatura; só o número do pedido (`NL-000123`).
 - Pedidos vencidos são fechados a cada 5 minutos, depois de perguntar ao provedor uma última vez.
+
+## Passe de temporada, apoiador e anúncios
+
+Tudo desligado por padrão: sem as variáveis acima, o jogo é exatamente o de antes. Nada daqui chega à
+partida: o passe e o apoiador dão só cosméticos e conveniência fora da partida (sem carta, herói, mana,
+dano ou vantagem), não há caixa aleatória, e anúncio nunca aparece em partida, ranqueada, tutorial ou
+tela de resultado.
+
+### Passe de temporada
+
+- A temporada fica no código (`SeasonTrack.java`): `s1`, "Temporada das Cinzas", 20 níveis de 100 XP,
+  trilha gratuita (título, verso, moldura, selo) e trilha do passe (selo, moldura, 3 visuais de herói,
+  título, tabuleiro, verso). Para uma temporada nova: um `SeasonTrack` novo, os itens no
+  `CosmeticCatalog` com o desenho em `cosmetics.css`, e trocar `SEASON_ID` e as datas.
+- XP: partida online (ranqueada ou amigos) conta sozinha no servidor ao terminar (vitória 40, derrota 25);
+  partida no aparelho (IA, História, Desafio) é informada pelo jogo (30/20), no máximo uma por minuto.
+  Limite de 300 XP por dia (Brasília) para tudo. Nada disso mexe na ranqueada.
+- As recompensas chegam sozinhas ao subir de nível; "Receber recompensas" só confere de novo. Pedir duas
+  vezes dá uma vez só (há uma chave única por conta, temporada, nível e trilha).
+- O passe é um produto da loja (`passe_s1`), pago pelo mesmo Pix dos outros pedidos, à venda só entre o
+  início e o fim. Comprado no meio da temporada, libera na hora tudo o que já foi alcançado. Reembolso
+  tira só a trilha do passe. Fora das datas não há XP nem venda, e o que foi ganho continua de quem ganhou.
+
+### Apoiador
+
+- Produto `apoiador_30d`: 30 dias por Pix, **sem renovação automática** (não há cartão nem assinatura).
+  Comprar de novo soma 30 dias depois do tempo já pago, até cerca de dois meses à frente.
+- Dá: o selo `badge_apoiador`, o cosmético do mês (`SupporterService.MONTHLY`: dez/2026 verso Lanterna,
+  jan/2027 moldura Lanterna, fev/2027 tabuleiro Lanterna; **TODO do dono**: escolher e desenhar os
+  meses seguintes), o nome em "Ver os apoiadores" e os menus sem banner; experimentar visuais sem anúncio.
+- Cada período fica em `supporter_periods` (início, fim, pedido, itens dados, como terminou e quem
+  terminou). Quando o tempo acaba, a pessoa volta ao normal e **fica com os cosméticos**.
+- Reembolso do pedido: o período acaba e os itens daquele pedido saem (com registro em `cosmetic_audit`).
+- Encerrar à mão (pedido do jogador, abuso): `POST /api/admin/supporters/{usuario}/cancel` com
+  `{"reason": "..."}` por uma conta de `ADMIN_USERNAMES`. Não devolve dinheiro (isso é no Mercado Pago)
+  e não tira cosméticos. O histórico: `GET /api/admin/supporters/{usuario}`.
+
+### Banner (experimento)
+
+- Um só formato: 160×600, fixo ao lado do conteúdo (não empurra nada), sem animação, só no menu, no
+  lobby de amigos e em Conta, só em navegador de computador (tela de 1280×760 ou maior, com mouse).
+  Nunca para apoiador nem para quem tem o passe da temporada em andamento. No app Android, nunca.
+- Precisa das duas pontas: `ADS_BANNER_PERCENT` > 0 no Render **e** `VITE_ADS_PROVIDER` na Vercel.
+- Hoje só existe o anúncio de teste interno (`placeholder`): um espaço desenhado pelo jogo, que não
+  carrega nada de fora e não leva a lugar nenhum. Para um anúncio de verdade é preciso uma conta aprovada
+  (AdSense na web; AdMob se um dia houver anúncio no app) e escrever o provedor em
+  `frontend/src/ads/provider.js` (a interface já está lá). **Ligar anúncio real é ação manual do dono.**
+- Medição (com analytics `internal` ligado): `ad_banner_shown` / `ad_banner_clicked` com o lugar;
+  `ad_experiment` com o grupo do navegador (`banner`, `none` ou `hidden` para apoiador/passe), uma vez
+  por dia; `session_length` com a faixa de minutos e o grupo. Só navegador de computador entra no
+  experimento (no celular os dois grupos seriam iguais).
+
+### Roteiro do experimento (para o dono)
+
+1. Antes de tudo, analytics ligado e funcionando (`ANALYTICS_ENABLED=true`,
+   `VITE_ANALYTICS_PROVIDER=internal`) por pelo menos uma semana, para ter a linha de base.
+2. Ligue para uma fração pequena: `ADS_BANNER_PERCENT=20` no Render e `VITE_ADS_PROVIDER=placeholder`
+   na Vercel (novo deploy). Anote a data.
+3. Espere **no mínimo duas semanas** sem mexer em mais nada (sem temporada nova, sem preço novo).
+4. Compare os grupos com as consultas abaixo: retenção D1 e D7 e tempo de sessão.
+5. Se a retenção ou o tempo de sessão do grupo `banner` cair de forma clara em relação ao `none`
+   (por exemplo, D7 mais de 2 pontos percentuais abaixo com algumas centenas de navegadores em cada
+   grupo), **desligue**: `ADS_BANNER_PERCENT=0`. Se não houver diferença, decida com calma se vale a
+   pena seguir para um anúncio real (o que exige a conta aprovada).
+
+```sql
+-- grupo de cada navegador (o primeiro que ele recebeu)
+WITH grupo AS (
+  SELECT DISTINCT ON (anon_id) anon_id, props::jsonb->>'variant' AS variant, occurred_on AS dia0
+  FROM analytics_events WHERE name = 'ad_experiment' ORDER BY anon_id, created_at
+),
+dias AS (SELECT DISTINCT anon_id, occurred_on FROM analytics_events)
+SELECT g.variant,
+       count(*) AS navegadores,
+       round(100.0 * count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dias d WHERE d.anon_id = g.anon_id AND d.occurred_on = g.dia0 + 1)) / count(*), 1) AS d1,
+       round(100.0 * count(*) FILTER (WHERE EXISTS (SELECT 1 FROM dias d WHERE d.anon_id = g.anon_id AND d.occurred_on = g.dia0 + 7)) / count(*), 1) AS d7
+FROM grupo g
+WHERE g.dia0 <= current_date - 8
+GROUP BY g.variant;
+
+-- tempo de sessão por grupo
+SELECT props::jsonb->>'variant' AS variant, props::jsonb->>'minutes' AS minutos, count(*)
+FROM analytics_events WHERE name = 'session_length'
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- banner: vezes mostrado e clicado, por lugar
+SELECT name, props::jsonb->>'placement' AS lugar, count(*)
+FROM analytics_events WHERE name IN ('ad_banner_shown', 'ad_banner_clicked') GROUP BY 1, 2;
+```
+
+### Visual de 1 dia (anúncio com recompensa)
+
+- Na loja, em cada visual de herói vendido na loja ou do passe que a pessoa não tem: "Ver anúncio e
+  experimentar por 1 dia". É opcional, fora da partida, e dá só o visual por 24 h (não é moeda, não é
+  posse e não acelera nada). No máximo `ADS_REWARDED_DAILY_CAP` por dia por conta, contado no servidor
+  (`cosmetic_trials`). Itens de fundador nunca são emprestados.
+- O servidor só libera se o anúncio durou pelo menos 10 s desde o pedido, e cada pedido vale uma vez.
+  Anúncio fechado ou com falha não dá nada e não tira nada. Apoiador experimenta sem anúncio.
+- Sem `VITE_ADS_PROVIDER`, só apoiadores veem o botão (os outros não teriam anúncio para ver).
+
+### Ações manuais do dono (prompt 05)
+
+- **TODO**: preços finais do passe e do apoiador (os padrões acima são sugestões, não pesquisa).
+- **TODO**: calendário das temporadas (datas de `s1` e da próxima) e os cosméticos de cada mês do apoiador.
+- **TODO**: conta de anúncios aprovada (AdSense/AdMob) antes de qualquer anúncio real; revisar Termos e
+  Privacidade para citar anúncios e o experimento quando forem ligados.
+- Ordem sugerida: analytics → passe e apoiador (sem anúncio) → experimento do banner com o placeholder
+  → só então, se os números deixarem, um provedor real.

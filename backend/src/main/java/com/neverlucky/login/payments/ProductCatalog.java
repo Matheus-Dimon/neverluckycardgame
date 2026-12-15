@@ -2,6 +2,8 @@ package com.neverlucky.login.payments;
 
 import com.neverlucky.login.cosmetics.CosmeticCatalog;
 import com.neverlucky.login.cosmetics.CosmeticItem;
+import com.neverlucky.login.season.SeasonConfig;
+import com.neverlucky.login.supporter.SupporterConfig;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -30,14 +32,18 @@ public class ProductCatalog {
 
     private final CosmeticCatalog cosmetics;
     private final ShopProduct founderPack;
+    private final SeasonConfig season;
+    private final SupporterConfig supporter;
 
-    public ProductCatalog(CosmeticCatalog cosmetics,
+    public ProductCatalog(CosmeticCatalog cosmetics, SeasonConfig season, SupporterConfig supporter,
                           @Value("${founder.price-brl-cents:2990}") int founderBrl,
                           @Value("${founder.price-usd-cents:599}") int founderUsd,
                           @Value("${founder.sale-start:}") String saleStart,
                           @Value("${founder.sale-end:}") String saleEnd,
                           @Value("${founder.limit:}") String limit) {
         this.cosmetics = cosmetics;
+        this.season = season;
+        this.supporter = supporter;
         Integer max = limit == null || limit.isBlank() || Integer.parseInt(limit.trim()) <= 0 ? null : Integer.parseInt(limit.trim());
         this.founderPack = new ShopProduct(FOUNDER_PACK, ShopProduct.Kind.PACK, FOUNDER_ITEMS, founderBrl, founderUsd,
                 instant(saleStart), instant(saleEnd), max);
@@ -53,6 +59,8 @@ public class ProductCatalog {
     public List<ShopProduct> all() {
         List<ShopProduct> products = new ArrayList<>();
         products.add(founderPack);
+        passProduct().ifPresent(products::add);
+        supporterProduct().ifPresent(products::add);
         for (CosmeticItem item : cosmetics.all()) {
             if (item.soldAlone()) products.add(single(item));
         }
@@ -61,7 +69,30 @@ public class ProductCatalog {
 
     public Optional<ShopProduct> find(String id) {
         if (FOUNDER_PACK.equals(id)) return Optional.of(founderPack);
+        if (season.passProductId().equals(id)) return passProduct();
+        if (SupporterConfig.PRODUCT.equals(id)) return supporterProduct();
         return cosmetics.find(id).filter(CosmeticItem::soldAlone).map(ProductCatalog::single);
+    }
+
+    /** The paid track of the season on the calendar, on sale between its start and end. */
+    private Optional<ShopProduct> passProduct() {
+        if (!season.enabled()) return Optional.empty();
+        return Optional.of(new ShopProduct(season.passProductId(), ShopProduct.Kind.PASS, List.of(),
+                season.priceBrlCents(), season.priceUsdCents(), season.start(), season.end(), null));
+    }
+
+    private Optional<ShopProduct> supporterProduct() {
+        if (!supporter.enabled()) return Optional.empty();
+        return Optional.of(new ShopProduct(SupporterConfig.PRODUCT, ShopProduct.Kind.SUPPORTER, List.of(),
+                supporter.priceBrlCents(), supporter.priceUsdCents(), null, null, null));
+    }
+
+    /** What kind of product an order was for, also after it left the shop (a refund comes later). */
+    public static ShopProduct.Kind kindOf(String productId) {
+        if (FOUNDER_PACK.equals(productId)) return ShopProduct.Kind.PACK;
+        if (SeasonConfig.seasonOfProduct(productId) != null) return ShopProduct.Kind.PASS;
+        if (SupporterConfig.PRODUCT.equals(productId)) return ShopProduct.Kind.SUPPORTER;
+        return ShopProduct.Kind.ITEM;
     }
 
     public ShopProduct founderPack() {

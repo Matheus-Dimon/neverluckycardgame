@@ -1,9 +1,11 @@
 package com.neverlucky.login.cosmetics;
 
 import com.neverlucky.login.model.CosmeticAudit;
+import com.neverlucky.login.model.CosmeticTrial;
 import com.neverlucky.login.model.EquippedCosmetic;
 import com.neverlucky.login.model.UserCosmetic;
 import com.neverlucky.login.repository.CosmeticAuditRepository;
+import com.neverlucky.login.repository.CosmeticTrialRepository;
 import com.neverlucky.login.repository.EquippedCosmeticRepository;
 import com.neverlucky.login.repository.UserCosmeticRepository;
 import org.springframework.stereotype.Service;
@@ -34,20 +36,25 @@ public class CosmeticService {
 
     public record Owned(String itemId, String source, Instant grantedAt) {}
 
-    public record Inventory(List<Owned> owned, Map<String, String> equipped) {}
+    /** A skin tried for a day (see TrialService): worn while it lasts, never owned. */
+    public record Trial(String itemId, Instant expiresAt) {}
+
+    public record Inventory(List<Owned> owned, Map<String, String> equipped, List<Trial> trials) {}
 
     private final CosmeticCatalog catalog;
     private final UserCosmeticRepository owned;
     private final EquippedCosmeticRepository equipped;
     private final CosmeticAuditRepository audit;
+    private final CosmeticTrialRepository trials;
     private final Clock clock;
 
     public CosmeticService(CosmeticCatalog catalog, UserCosmeticRepository owned, EquippedCosmeticRepository equipped,
-                           CosmeticAuditRepository audit, Clock clock) {
+                           CosmeticAuditRepository audit, CosmeticTrialRepository trials, Clock clock) {
         this.catalog = catalog;
         this.owned = owned;
         this.equipped = equipped;
         this.audit = audit;
+        this.trials = trials;
         this.clock = clock;
     }
 
@@ -56,11 +63,20 @@ public class CosmeticService {
         List<Owned> items = owned.findByUserIdAndRevokedAtIsNullOrderByGrantedAt(userId).stream()
                 .map(o -> new Owned(o.getItemId(), o.getSource(), o.getGrantedAt()))
                 .toList();
-        return new Inventory(items, equippedOf(userId));
+        List<Trial> trying = trials.activeOf(List.of(userId), clock.instant()).stream()
+                .map(t -> new Trial(t.getItemId(), t.getExpiresAt()))
+                .toList();
+        return new Inventory(items, equippedOf(userId), trying);
     }
 
     public boolean owns(Long userId, String itemId) {
         return owned.existsByUserIdAndItemIdAndRevokedAtIsNull(userId, itemId);
+    }
+
+    /** Owned, or being tried right now: what may be worn. */
+    public boolean canWear(Long userId, String itemId) {
+        return owns(userId, itemId) || trials.activeOf(List.of(userId), clock.instant()).stream()
+                .anyMatch(t -> t.getItemId().equals(itemId));
     }
 
     /**
@@ -105,7 +121,7 @@ public class CosmeticService {
     @Transactional
     public Map<String, String> equip(Long userId, String itemId) {
         CosmeticItem item = catalog.find(itemId).orElseThrow(() -> new IllegalArgumentException("Unknown item"));
-        if (!owns(userId, item.id())) throw new SecurityException("Item not owned");
+        if (!canWear(userId, item.id())) throw new SecurityException("Item not owned");
         equipped.save(new EquippedCosmetic(userId, item.slot(), item.id()));
         return equippedOf(userId);
     }
@@ -118,12 +134,18 @@ public class CosmeticService {
         return equippedOf(userId);
     }
 
-    /** slot -> item of each of these accounts, only items still owned. Read once per match. */
+    /**
+     * slot -> item of each of these accounts, only items still owned or still being tried (a trial
+     * that ended just stops showing). Read once per match.
+     */
     @Transactional(readOnly = true)
     public Map<Long, Map<String, String>> equippedOf(Collection<Long> userIds) {
         Map<Long, Map<String, String>> result = new HashMap<>();
+        Set<String> trying = new HashSet<>();
+        for (CosmeticTrial t : trials.activeOf(userIds, clock.instant())) trying.add(t.getUserId() + ":" + t.getItemId());
         for (EquippedCosmetic e : equipped.findByUserIdIn(userIds)) {
             if (catalog.find(e.getItemId()).isEmpty()) continue;
+            if (!trying.contains(e.getUserId() + ":" + e.getItemId()) && !owns(e.getUserId(), e.getItemId())) continue;
             result.computeIfAbsent(e.getUserId(), k -> new TreeMap<>()).put(e.getSlot(), e.getItemId());
         }
         return result;

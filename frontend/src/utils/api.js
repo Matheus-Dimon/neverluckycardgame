@@ -370,3 +370,32 @@ export const adminAPI = {
   }),
   alerts: () => apiRequest('/api/admin/orders/alerts', { headers: authHeader() }),
 };
+
+/** The season pass. Online matches count on their own; a match on this device is reported here. */
+export const seasonAPI = {
+  view: () => apiRequest('/api/season', { headers: authHeader() }),
+  localMatch: (mode, won) => apiRequest('/api/season/local-match', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ mode, won }), retries: 0,
+  }),
+  claim: () => apiRequest('/api/season/claim', { method: 'POST', headers: authHeader() }),
+};
+
+/** Supporters: the player's own time, and the names in the credits (public). */
+export const supporterAPI = {
+  mine: () => apiRequest('/api/supporter', { headers: authHeader() }),
+  credits: () => apiRequest('/api/supporter/credits'),
+};
+
+/** Ads and the skin tried for a day. The server decides who sees what, and lends the skin. */
+export const monetizationAPI = {
+  me: () => apiRequest('/api/monetization/me', { headers: authHeader() }),
+  startTrial: (itemId) => apiRequest('/api/rewards/trial/start', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ itemId }), retries: 0,
+  }),
+  completeTrial: (token) => apiRequest('/api/rewards/trial/complete', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ token }), retries: 0,
+  }),
+  abandonTrial: (token) => apiRequest('/api/rewards/trial/abandon', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ token }), retries: 0,
+  }),
+};

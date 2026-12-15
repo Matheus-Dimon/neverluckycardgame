@@ -43,6 +43,9 @@ public class AccountService {
     private final MatchmakingService matchmaking;
     private final CosmeticService cosmetics;
     private final ShopOrderRepository orders;
+    private final SeasonProgressRepository seasonProgress;
+    private final SeasonClaimRepository seasonClaims;
+    private final CosmeticTrialRepository trials;
     private final Clock clock;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
@@ -52,7 +55,9 @@ public class AccountService {
                           FriendshipRepository friendships, FriendRequestRepository friendRequests,
                           UserBlockRepository blocks, PasswordResetTokenRepository resetTokens,
                           GameRepository games, GameService gameService, MatchmakingService matchmaking,
-                          CosmeticService cosmetics, ShopOrderRepository orders, Clock clock) {
+                          CosmeticService cosmetics, ShopOrderRepository orders,
+                          SeasonProgressRepository seasonProgress, SeasonClaimRepository seasonClaims,
+                          CosmeticTrialRepository trials, Clock clock) {
         this.users = users;
         this.presets = presets;
         this.progress = progress;
@@ -67,6 +72,9 @@ public class AccountService {
         this.matchmaking = matchmaking;
         this.cosmetics = cosmetics;
         this.orders = orders;
+        this.seasonProgress = seasonProgress;
+        this.seasonClaims = seasonClaims;
+        this.trials = trials;
         this.clock = clock;
     }
 
@@ -116,6 +124,10 @@ public class AccountService {
         rankedStats.deleteById(id);
         resetTokens.deleteByUserId(id);
         cosmetics.forget(id);
+        // The season and the skins tried go with the progress; supporter time stays, like the orders
+        seasonProgress.deleteAllOf(id);
+        seasonClaims.deleteAllOf(id);
+        trials.deleteAllOf(id);
         orders.forgetEmailOf(id);
 
         byte[] secret = new byte[32];

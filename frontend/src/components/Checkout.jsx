@@ -6,6 +6,7 @@ import ErrorNote from './ErrorNote'
 import { onResume } from '../native/platform'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
+import { monetization } from '../utils/monetization'
 import Icon from './icons'
 
 const OPEN = ['CREATED', 'PENDING']
@@ -19,7 +20,7 @@ const newKey = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math
  * the items as yours. resumeOrderId reopens an order that was waiting when the player left (for
  * the bank's app, for instance): it is asked to the server again as soon as the game is back.
  */
-export default function Checkout({ product, onClose, onCollection, resumeOrderId = null }) {
+export default function Checkout({ product, onClose, onCollection, onPaid, resumeOrderId = null }) {
   const { t, language, serverMessage } = useLanguage()
   const { catalog, equipped } = useCosmetics()
   const [email, setEmail] = useState('')
@@ -78,8 +79,14 @@ export default function Checkout({ product, onClose, onCollection, resumeOrderId
   }, [order?.id, order?.status])
 
   useEffect(() => {
-    if (order?.status === 'PAID') cosmetics.loadMine().catch(() => {})
+    if (order?.status !== 'PAID') return
+    cosmetics.loadMine().catch(() => {})
+    monetization.load()
+    onPaid?.()
   }, [order?.status])
+
+  // The pass and the supporter give no single item at checkout: what they are is said in words
+  const service = product.kind === 'PASS' ? 'season' : product.kind === 'SUPPORTER' ? 'supporter' : null
 
   const nameOf = (id) => {
     const item = itemOf(catalog, id)
@@ -130,6 +137,7 @@ export default function Checkout({ product, onClose, onCollection, resumeOrderId
         <ul className="checkout-items">
           {product.items.map(id => <li key={id}>{nameOf(id)}</li>)}
           {product.kind === 'PACK' && <li>{t('founder.credits')}</li>}
+          {service && <li>{t(`${service}.checkoutLine`)}</li>}
         </ul>
         <p className="checkout-total">{formatPrice(product, 'BRL')} <span>{t('checkout.pixOnly')}</span></p>
 
@@ -172,7 +180,8 @@ export default function Checkout({ product, onClose, onCollection, resumeOrderId
         {order?.status === 'PAID' && (
           <div className="checkout-done">
             <p className="checkout-ok"><Icon name="check" /> {t('checkout.paid')}</p>
-            <p>{t('checkout.granted')}</p>
+            {service && <p>{t(`${service}.paidLine`)}</p>}
+            {order.items.length > 0 && <p>{t('checkout.granted')}</p>}
             <ul className="checkout-granted">
               {order.items.map(id => {
                 const item = itemOf(catalog, id)

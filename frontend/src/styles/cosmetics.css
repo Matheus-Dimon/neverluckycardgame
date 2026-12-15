@@ -225,3 +225,158 @@
   .founder-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .account-orders li { grid-template-columns: 1fr 1fr; }
 }
+
+/* ============================================================
+   TEMPORADA DAS CINZAS, APOIADOR, ANÚNCIO E TESTE DE UM DIA (prompt 05)
+   Mesma pedra e mesma paleta; só aparência, nada disto entra na regra da partida.
+   ============================================================ */
+
+/* ── Itens novos: versos ─────────────────────────────────── */
+.card-back[data-back="back_lanterna"] {
+  --back-tint: #2a1a10;
+  --back-rim: #8a5a24;
+  --back-ink: #f3c470;
+  background:
+    radial-gradient(45% 35% at 50% 48%, rgba(243, 176, 80, 0.45), transparent 75%),
+    var(--rock) 0 0 / 120px,
+    var(--back-tint);
+}
+.card-back[data-back="back_cinzas"] { --back-tint: #2b2826; --back-rim: #6f6860; --back-ink: #c9c1b4; }
+.card-back[data-back="back_coroa_cinzas"] {
+  --back-tint: #262220;
+  --back-rim: var(--gold);
+  --back-ink: var(--gold-light);
+  background:
+    radial-gradient(60% 40% at 50% 100%, rgba(160, 150, 140, 0.35), transparent 75%),
+    var(--rock) 0 0 / 120px,
+    var(--back-tint);
+}
+
+/* ── Itens novos: molduras ───────────────────────────────── */
+[data-frame="frame_lanterna"] .nlc-frame {
+  border-color: #2a1606;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(70% 30% at 50% 0%, rgba(243, 176, 80, 0.35), transparent 75%),
+    linear-gradient(170deg, #9a6a30, #5a3a18 55%, #2a1a0a),
+    #5a3a18;
+}
+[data-frame="frame_cinzas"] .nlc-frame {
+  border-color: #111;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(150deg, transparent 35%, rgba(230, 220, 205, 0.18) 48%, transparent 60%),
+    linear-gradient(170deg, #8b847a, #4a4540 50%, #1f1c1a),
+    #4a4540;
+}
+[data-frame="frame_ferro_velho"] .nlc-frame {
+  border-color: #000;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(circle at 7px 7px, #b9b2a6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #b9b2a6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at 7px calc(100% - 7px), #b9b2a6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #b9b2a6 0 1.5px, #222 2px, transparent 2.6px),
+    linear-gradient(165deg, #6e6a63, #3b3834 60%, #1c1a18),
+    #3b3834;
+}
+
+/* ── Itens novos: tabuleiros ─────────────────────────────── */
+[data-board="board_lanterna"] {
+  background:
+    radial-gradient(22% 40% at 8% 50%, rgba(243, 176, 80, 0.3), transparent 70%),
+    radial-gradient(22% 40% at 92% 50%, rgba(243, 176, 80, 0.3), transparent 70%),
+    linear-gradient(180deg, rgba(40, 24, 10, 0.3), rgba(20, 12, 6, 0.4));
+  box-shadow: inset 0 0 22px rgba(243, 160, 60, 0.2);
+}
+[data-board="board_salao_cinzas"] {
+  background:
+    radial-gradient(1.5px 1.5px at 22% 26%, #d8d0c4 60%, transparent),
+    radial-gradient(1.5px 1.5px at 70% 14%, #bdb5a8 60%, transparent),
+    radial-gradient(1.5px 1.5px at 48% 70%, #d8d0c4 60%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 58%, #bdb5a8 60%, transparent),
+    linear-gradient(180deg, rgba(60, 56, 52, 0.35), rgba(20, 18, 16, 0.45));
+  box-shadow: inset 0 0 24px rgba(200, 190, 175, 0.16);
+}
+
+/* ── Itens novos: visuais de herói ───────────────────────── */
+[data-skin="skin_guerreiro_cinzas"] .pixel-art { filter: grayscale(0.85) brightness(1.05) contrast(1.15); }
+[data-skin="skin_mago_cinzas"] .pixel-art { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2); }
+[data-skin="skin_arqueiro_cinzas"] .pixel-art { filter: grayscale(0.75) hue-rotate(-10deg) brightness(1.08); }
+.hero[data-skin$="_cinzas"] .hero-img { outline-color: #8b847a; }
+
+/* ── Itens novos: selos ──────────────────────────────────── */
+.hero-badge[data-badge="badge_cinzas"] { background: radial-gradient(circle at 35% 30%, #d8d0c4, #7d766d 55%, #39342f); color: #1c1a18; }
+.hero-badge[data-badge="badge_passe_cinzas"] { background: radial-gradient(circle at 35% 30%, #e6dccb, #8b847a 50%, var(--gold-dark)); color: #2a1f0c; }
+
+/* ── Avisos da loja e teste de um dia ────────────────────── */
+.shop-notice { margin: 0; color: var(--gold-light); }
+.shop-trial { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--stone-3); }
+.shop-trial small { color: var(--parchment-dim); }
+
+/* ── Apoiador ────────────────────────────────────────────── */
+.supporter-pack { border-color: var(--blood-light); }
+.supporter-pack h3 { color: var(--parchment); }
+.supporter-previews { grid-template-columns: repeat(2, 140px); }
+
+/* ── Anúncio de teste (recompensa) ───────────────────────── */
+.rewarded-screen {
+  display: grid; place-items: center; gap: 8px; height: 200px; padding: 16px;
+  border: 1px solid #000; background: var(--wall) 0 0 / 220px, #2a2521; background-blend-mode: overlay, normal;
+  color: var(--parchment-dim); text-align: center; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+}
+.rewarded-screen > .icon { font-size: 40px; color: var(--gold); }
+.rewarded-count { color: var(--gold-light); font: 700 22px var(--carved-font); }
+
+/* ── Banner: um só tamanho, fixo ao lado do conteúdo, sem animação ─ */
+.ad-banner {
+  position: fixed; top: 50%; right: 16px; z-index: 5; transform: translateY(-50%);
+  display: flex; flex-direction: column; box-sizing: border-box;
+  border: 1px solid #000; background: var(--stone-1);
+  box-shadow: inset 0 0 0 1px var(--stone-3), 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+.ad-banner-label { padding: 2px 6px; color: var(--iron); font: 700 10px var(--carved-font); letter-spacing: 0.1em; text-transform: uppercase; }
+.ad-banner-body {
+  display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px;
+  border: 0; background: var(--wall) 0 0 / 200px, var(--stone-2); background-blend-mode: overlay, normal;
+  color: var(--parchment-dim); font: 13px/1.4 var(--body-font); text-align: center; cursor: pointer;
+}
+.ad-banner-body .icon { font-size: 34px; color: var(--gold); }
+.ad-banner-body strong { color: var(--parchment); font-family: var(--carved-font); }
+@media not all and (min-width: 1280px) and (min-height: 760px) and (pointer: fine) { .ad-banner { display: none; } }
+
+/* ── Passe de temporada ──────────────────────────────────── */
+.season-page { gap: 16px; }
+.season-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 18px; padding: 18px; border-color: var(--gold-dark); }
+.season-head h3 { margin: 0 0 6px; color: var(--gold-light); font-family: var(--carved-font); }
+.season-progress { display: grid; gap: 6px; color: var(--parchment-dim); }
+.season-progress strong { color: var(--parchment); font: 700 18px var(--carved-font); }
+.season-bar { height: 14px; border: 1px solid #000; background: var(--stone-1); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8); }
+.season-bar span { display: block; height: 100%; background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-dark)); }
+.season-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 18px; }
+.season-buy p { flex: 1 1 280px; margin: 0; color: var(--parchment-dim); line-height: 1.45; }
+.season-track { display: grid; gap: 8px; }
+.season-row { display: grid; grid-template-columns: 48px repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.season-row--labels { align-items: end; }
+.season-track-name { color: var(--gold-light); font: 700 14px var(--carved-font); letter-spacing: 0.06em; text-transform: uppercase; }
+.season-level { display: grid; place-items: center; border: 1px solid #000; background: var(--stone-2); color: var(--iron); font: 700 18px var(--carved-font); }
+.season-row--labels .season-level { border: 0; background: none; }
+.season-row--reached .season-level { color: var(--gold-light); box-shadow: inset 0 0 0 1px var(--gold-dark); }
+.season-cell { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 8px; border: 1px solid #000; background: var(--stone-1); }
+.season-cell--empty { border-style: dashed; border-color: var(--stone-3); background: transparent; }
+.season-cell--locked { opacity: 0.6; }
+.season-cell--reached { border-color: var(--gold); }
+.season-cell--claimed { border-color: var(--gold-dark); }
+.season-preview { grid-row: span 2; display: grid; place-items: center; height: 96px; overflow: hidden; border: 1px solid #000; background: var(--wall) 0 0 / 160px, #2a2521; background-blend-mode: overlay, normal; }
+.season-preview > * { transform: scale(0.62); }
+.season-item-name { color: var(--parchment); font: 700 14px var(--carved-font); }
+.season-state { color: var(--parchment-dim); font-size: 13px; }
+.season-cell--reached .season-state { color: var(--gold-light); }
+
+@media (max-width: 760px) {
+  .season-head { grid-template-columns: 1fr; }
+  .season-row { grid-template-columns: 36px repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .season-cell { grid-template-columns: 1fr; }
+  .season-preview { grid-row: auto; height: 80px; }
+  .supporter-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

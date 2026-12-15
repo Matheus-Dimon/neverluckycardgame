@@ -7,6 +7,9 @@ import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.UserRepository;
 import com.neverlucky.login.service.AccountService;
 import com.neverlucky.login.service.EmailService;
+import com.neverlucky.login.season.SeasonConfig;
+import com.neverlucky.login.season.SeasonService;
+import com.neverlucky.login.supporter.SupporterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,10 +53,13 @@ public class OrderService {
     private final EmailService email;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final SeasonService season;
+    private final SupporterService supporter;
 
     public OrderService(ShopOrderRepository orders, ProductCatalog products, CosmeticCatalog catalog,
                         CosmeticService cosmetics, PaymentGateway gateway, UserRepository users,
-                        EmailService email, TransactionTemplate tx, Clock clock) {
+                        EmailService email, TransactionTemplate tx, Clock clock,
+                        SeasonService season, SupporterService supporter) {
         this.orders = orders;
         this.products = products;
         this.catalog = catalog;
@@ -63,6 +69,8 @@ public class OrderService {
         this.email = email;
         this.tx = tx;
         this.clock = clock;
+        this.season = season;
+        this.supporter = supporter;
     }
 
     // ── creating ────────────────────────────────────────────────────────────
@@ -92,9 +100,19 @@ public class OrderService {
         }
         Optional<ShopOrder> open = openOrderFor(user.getId(), product.id(), now);
         if (open.isPresent()) return open.get();
-        if (product.items().stream().allMatch(item -> cosmetics.owns(user.getId(), item))
-                || !orders.findByUserIdAndProductIdAndStatusIn(user.getId(), product.id(), List.of(ShopOrder.Status.PAID)).isEmpty()) {
-            throw new IllegalStateException("Already owned");
+        switch (product.kind()) {
+            case ITEM, PACK -> {
+                if (product.items().stream().allMatch(item -> cosmetics.owns(user.getId(), item))
+                        || !orders.findByUserIdAndProductIdAndStatusIn(user.getId(), product.id(), List.of(ShopOrder.Status.PAID)).isEmpty()) {
+                    throw new IllegalStateException("Already owned");
+                }
+            }
+            case PASS -> {
+                if (season.hasPremium(user.getId(), SeasonConfig.seasonOfProduct(product.id()))) {
+                    throw new IllegalStateException("Already owned");
+                }
+            }
+            case SUPPORTER -> supporter.checkCanBuy(user.getId()); // renewing is buying again
         }
         if (product.limit() != null && sold(product) >= product.limit()) throw new IllegalStateException("Sold out");
         String receipt = AccountService.normalizeEmail(req.email() == null || req.email().isBlank() ? user.getEmail() : req.email());
@@ -163,6 +181,8 @@ public class OrderService {
 
     private String describe(ShopProduct product) {
         if (product.kind() == ShopProduct.Kind.PACK) return "NeverLucky - Pacote de Fundador (cosmeticos)";
+        if (product.kind() == ShopProduct.Kind.PASS) return "NeverLucky - Passe da Temporada (cosmeticos)";
+        if (product.kind() == ShopProduct.Kind.SUPPORTER) return "NeverLucky - Apoiador por 30 dias";
         return "NeverLucky - " + catalog.find(product.id()).map(CosmeticItem::namePt).orElse(product.id()) + " (cosmetico)";
     }
 
@@ -224,6 +244,17 @@ public class OrderService {
                             cosmetics.grant(order.getUserId(), item, new CosmeticService.Cause(
                                     CosmeticService.Source.PURCHASE, null, order.getId(), "order " + order.reference() + " paid"));
                         }
+                        Long buyer = order.getUserId();
+                        switch (ProductCatalog.kindOf(order.getProductId())) {
+                            case PASS -> {
+                                String seasonId = SeasonConfig.seasonOfProduct(order.getProductId());
+                                season.markPremium(buyer, seasonId, order.getId());
+                                // The levels already reached give their paid rewards once the order is saved
+                                after.add(() -> season.syncSeason(buyer, seasonId));
+                            }
+                            case SUPPORTER -> supporter.onPaid(buyer, order.getId());
+                            default -> { }
+                        }
                         ShopOrder paid = order;
                         after.add(() -> sendReceipt(paid));
                     }
@@ -237,6 +268,12 @@ public class OrderService {
                         for (String item : order.itemList()) {
                             cosmetics.revoke(order.getUserId(), item, new CosmeticService.Cause(
                                     CosmeticService.Source.PURCHASE, null, order.getId(), "order " + order.reference() + " " + detail));
+                        }
+                        switch (ProductCatalog.kindOf(order.getProductId())) {
+                            case PASS -> season.dropPremium(order.getUserId(),
+                                    SeasonConfig.seasonOfProduct(order.getProductId()), order.getId());
+                            case SUPPORTER -> supporter.onRefunded(order.getUserId(), order.getId(), detail);
+                            default -> { }
                         }
                     }
                 }
@@ -299,6 +336,12 @@ public class OrderService {
                 .append("Pedido: ").append(order.reference()).append('\n')
                 .append("Valor: ").append(money.format(order.getAmountCents() / 100.0)).append(" (Pix)\n")
                 .append("Itens (só aparência, não mudam nada na partida):\n");
+        switch (ProductCatalog.kindOf(order.getProductId())) {
+            case PASS -> text.append("  - Trilha paga do Passe da Temporada: os cosméticos dos níveis já alcançados")
+                    .append(" chegam agora, e os próximos conforme você joga\n");
+            case SUPPORTER -> text.append("  - Apoiador por 30 dias: selo, item do mês, nome nos créditos e sem anúncios\n");
+            default -> { }
+        }
         for (String item : order.itemList()) {
             text.append("  - ").append(catalog.find(item).map(CosmeticItem::namePt).orElse(item)).append('\n');
         }

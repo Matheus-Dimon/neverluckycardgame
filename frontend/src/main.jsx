@@ -8,11 +8,13 @@ import Dungeon from './components/Dungeon.jsx'
 import NativeLayer from './native/NativeLayer.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
+import { installSessionTracking } from './utils/monetization.js'
 
 // What build this is (see vite.config.js): readable on the page as <html data-commit>
 document.documentElement.dataset.commit = __APP_COMMIT__
 
 installInterfaceSounds()
+installSessionTracking()
 
 createRoot(document.getElementById('root')).render(
 	<React.StrictMode>
