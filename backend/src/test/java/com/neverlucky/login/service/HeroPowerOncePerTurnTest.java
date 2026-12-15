@@ -40,10 +40,10 @@ class HeroPowerOncePerTurnTest {
 
     @Test
     void samePowerIsRefusedTheSecondTime() {
-        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(3);
+        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(5);
 
         assertThatThrownBy(() -> use("p1_armor")).isInstanceOf(IllegalStateException.class);
-        assertThat(games.getGame(game).getPlayer1State().getArmor()).isEqualTo(3);
+        assertThat(games.getGame(game).getPlayer1State().getArmor()).isEqualTo(5);
     }
 
     @Test
@@ -62,7 +62,7 @@ class HeroPowerOncePerTurnTest {
         games.endTurn(game, "player2", ana);
 
         assertThat(games.getGame(game).getPlayer1State().getUsedHeroPowers()).isEmpty();
-        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(6);
+        assertThat(use("p1_armor").getPlayer1State().getArmor()).isEqualTo(10);
     }
 
     private GameDTO use(String power) {

@@ -21,9 +21,9 @@ export const HERO_POWER_OPTIONS = {
       cost: 2,
       requiresTarget: true,
       effect: "damage",
-      amount: 3,
+      amount: 4,
       icon: 'flame',
-      description: "Causa 3 de dano a um alvo"
+      description: "Causa 4 de dano a um alvo"
     },
     {
       id: "p1_divine_healing",
@@ -31,9 +31,9 @@ export const HERO_POWER_OPTIONS = {
       cost: 1,
       requiresTarget: true,
       effect: "heal_target",
-      amount: 3,
+      amount: 4,
       icon: 'chalice',
-      description: "Cura 3 de vida a um aliado (herói ou unidade)"
+      description: "Cura 4 de vida a um aliado (herói ou unidade)"
     },
     {
       id: "p1_armor",
@@ -41,14 +41,14 @@ export const HERO_POWER_OPTIONS = {
       cost: 1,
       requiresTarget: false,
       effect: "armor",
-      amount: 3,
+      amount: 5,
       icon: 'shield',
-      description: "Ganha 3 de armadura"
+      description: "Ganha 5 de armadura"
     },
     {
       id: "p1_draw",
       name: "Concentração",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "draw",
       amount: 1,
@@ -58,7 +58,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p1_charge",
       name: "Ímpeto",
-      cost: 3,
+      cost: 2,
       requiresTarget: false,
       effect: "charge_melee",
       amount: 1,
@@ -68,7 +68,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p1_damage_all",
       name: "Tempestade",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "damage_all_enemies",
       amount: 1,
@@ -88,7 +88,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p1_resurrect",
       name: "Ressurreição",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "draw_from_graveyard",
       amount: 1,
@@ -104,9 +104,9 @@ export const HERO_POWER_OPTIONS = {
       cost: 2,
       requiresTarget: true,
       effect: "damage",
-      amount: 3,
+      amount: 4,
       icon: 'flame',
-      description: "Causa 3 de dano a um alvo"
+      description: "Causa 4 de dano a um alvo"
     },
     {
       id: "p2_divine_healing",
@@ -114,9 +114,9 @@ export const HERO_POWER_OPTIONS = {
       cost: 1,
       requiresTarget: true,
       effect: "heal_target",
-      amount: 3,
+      amount: 4,
       icon: 'chalice',
-      description: "Cura 3 de vida a um aliado (herói ou unidade)"
+      description: "Cura 4 de vida a um aliado (herói ou unidade)"
     },
     {
       id: "p2_armor",
@@ -124,14 +124,14 @@ export const HERO_POWER_OPTIONS = {
       cost: 1,
       requiresTarget: false,
       effect: "armor",
-      amount: 3,
+      amount: 5,
       icon: 'shield',
-      description: "Ganha 3 de armadura"
+      description: "Ganha 5 de armadura"
     },
     {
       id: "p2_draw",
       name: "Concentração",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "draw",
       amount: 1,
@@ -141,7 +141,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p2_charge",
       name: "Ímpeto",
-      cost: 3,
+      cost: 2,
       requiresTarget: false,
       effect: "charge_melee",
       amount: 1,
@@ -151,7 +151,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p2_damage_all",
       name: "Tempestade",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "damage_all_enemies",
       amount: 1,
@@ -171,7 +171,7 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p2_resurrect",
       name: "Ressurreição",
-      cost: 2,
+      cost: 1,
       requiresTarget: false,
       effect: "draw_from_graveyard",
       amount: 1,
@@ -198,8 +198,8 @@ export const HEROES = [
     quote: 'Plano? O plano é a minha testa!',
     power: {
       id: 'hero_warrior', name: 'Cabeçada Diplomática', cost: 2, requiresTarget: true, unitsOnly: true,
-      effect: 'strike', amount: 4, icon: 'fist',
-      description: 'Causa 4 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
+      effect: 'strike', amount: 5, icon: 'fist',
+      description: 'Causa 5 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
     }
   },
   {
@@ -212,8 +212,8 @@ export const HEROES = [
     quote: 'Calma, era exatamente isso que devia explodir.',
     power: {
       id: 'hero_mage', name: 'Espirro Arcano', cost: 3, requiresTarget: false,
-      effect: 'damage_all_enemies', amount: 2, icon: 'burst',
-      description: 'Causa 2 de dano a todas as unidades inimigas'
+      effect: 'damage_all_enemies', amount: 3, icon: 'burst',
+      description: 'Causa 3 de dano a todas as unidades inimigas'
     }
   },
   {
@@ -226,8 +226,8 @@ export const HEROES = [
     quote: 'Duas flechas: uma é talento, a outra é garantia.',
     power: {
       id: 'hero_archer', name: 'Duas Pelo Preço de Uma', cost: 2, requiresTarget: true, targets: 2,
-      effect: 'double_shot', amount: 2, icon: 'bow',
-      description: 'Causa 2 de dano a dois alvos diferentes, o herói inimigo incluído'
+      effect: 'double_shot', amount: 3, icon: 'bow',
+      description: 'Causa 3 de dano a dois alvos diferentes, o herói inimigo incluído'
     }
   },
 ]

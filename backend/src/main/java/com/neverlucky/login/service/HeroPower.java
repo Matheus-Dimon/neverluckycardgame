@@ -9,18 +9,18 @@ import java.util.Map;
 record HeroPower(int cost, int amount, boolean needsTarget) {
 
     private static final Map<String, HeroPower> BY_NAME = Map.ofEntries(
-            Map.entry("fireblast",      new HeroPower(2, 3, true)),
-            Map.entry("divine_healing", new HeroPower(1, 3, true)),
-            Map.entry("armor",          new HeroPower(1, 3, false)),
-            Map.entry("draw",           new HeroPower(2, 1, false)),
-            Map.entry("charge",         new HeroPower(3, 1, false)),
-            Map.entry("damage_all",     new HeroPower(2, 1, false)),
+            Map.entry("fireblast",      new HeroPower(2, 4, true)),
+            Map.entry("divine_healing", new HeroPower(1, 4, true)),
+            Map.entry("armor",          new HeroPower(1, 5, false)),
+            Map.entry("draw",           new HeroPower(1, 1, false)),
+            Map.entry("charge",         new HeroPower(2, 1, false)),
+            Map.entry("damage_all",     new HeroPower(1, 1, false)),
             Map.entry("mana_boost",     new HeroPower(0, 1, false)),
-            Map.entry("resurrect",      new HeroPower(2, 1, false)),
+            Map.entry("resurrect",      new HeroPower(1, 1, false)),
             // Each one belongs to a hero (see Hero.powerId) and cannot be chosen
-            Map.entry("hero_warrior",   new HeroPower(2, 4, true)),
-            Map.entry("hero_mage",      new HeroPower(3, 2, false)),
-            Map.entry("hero_archer",    new HeroPower(2, 2, true)));
+            Map.entry("hero_warrior",   new HeroPower(2, 5, true)),
+            Map.entry("hero_mage",      new HeroPower(3, 3, false)),
+            Map.entry("hero_archer",    new HeroPower(2, 3, true)));
 
     /** "p1_fireblast" and "p2_fireblast" are the same power. */
     static String nameOf(String powerId) {

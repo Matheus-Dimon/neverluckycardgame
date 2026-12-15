@@ -5,6 +5,7 @@ import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/o
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
+import { weakened } from '../utils/challenge.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
 import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
@@ -526,7 +527,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       const { lane } = card.type
       if (player.field[lane].length >= MAX_LANE_SIZE) return state
       player.field = safeLaneCopy(player.field)
-      player.field[lane].push(asUnit({...card, id: uid(card.id + '_')}, player, state.turnCount))
+      player.field[lane].push(asUnit({...weakened(card, player.attackCut), id: uid(card.id + '_')}, player, state.turnCount))
       return {...state, [playerKey]: player}
     }
 
@@ -782,7 +783,9 @@ export function reducer(state=initialState, action){
         mana: STARTING_MANA,
         maxMana: STARTING_MANA,
         heroPowers: rival.powers.map(p => ({...p})),
-        deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck),
+        deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck).map(card => weakened(card, rival.attackCut)),
+        // Só os rivais do Desafio têm: as unidades que ele põe em campo pelos poderes também perdem
+        attackCut: rival.attackCut || 0,
         passiveSkills: rivalPassives
       }, rivalPassives)
 

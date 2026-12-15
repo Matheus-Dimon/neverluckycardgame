@@ -29,8 +29,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class MatchRulesTest {
 
-    // 1/3, 3/3, heals 2 (2 of defense), 3/2 with charge, 2/3 with lifesteal, 5/5, 6/4 that deals 3 on dying,
-    // and 2/2 that deals 1 on dying
+    // 2/4, 4/4, heals 3 (3 of defense), 4/3 with charge, 3/4 with lifesteal, 6/6, 7/5 that deals 3 on dying,
+    // and 3/3 that deals 1 on dying
     private static final String TAUNT = "p1_001", ARCHER = "p1_008", CLERIC = "p1_003", WARRIOR = "p1_004",
             VAMPIRIC_ARCHER = "p1_005", IMMUNE = "p1_010", DEATHRATTLE_ARCHER = "p1_014", SKELETON = "p2_001";
 
@@ -55,20 +55,20 @@ class MatchRulesTest {
 
     @Test
     void onlyMeleeAgainstMeleeIsAnswered() {
-        String archer = onMyField(ARCHER), warrior = onMyField(WARRIOR), enemy = onEnemyField(WARRIOR); // 3/2
+        String archer = onMyField(ARCHER), warrior = onMyField(WARRIOR), enemy = onEnemyField(WARRIOR); // 4/3
 
-        attack(archer, enemy);      // 3 damage kills it, from afar
-        assertThat(unit(me(), archer).getDefense()).isEqualTo(3);
+        attack(archer, enemy);      // 4 damage kills it, from afar
+        assertThat(unit(me(), archer).getDefense()).isEqualTo(4);
 
-        String strong = onEnemyField("p1_006"); // 3/5
+        String strong = onEnemyField("p1_006"); // 4/6
         GameDTO after = attack(warrior, strong);
-        assertThat(after.getPlayer1State().getMeleeField()).as("2 of defense against 3 of attack").isEmpty();
+        assertThat(after.getPlayer1State().getMeleeField()).as("3 of defense against 4 of attack").isEmpty();
         assertThat(unit(after.getPlayer2State(), strong).getDefense()).isEqualTo(2);
     }
 
     @Test
     void theAnswerComesEvenWhenTheTargetDies() {
-        String mine = onMyField("p1_016"), enemy = onEnemyField(WARRIOR); // 6/6 against 3/2
+        String mine = onMyField("p1_016"), enemy = onEnemyField(WARRIOR); // 7/7 against 4/3
 
         assertThat(unit(attack(mine, enemy).getPlayer1State(), mine).getDefense()).isEqualTo(3);
     }
@@ -77,14 +77,14 @@ class MatchRulesTest {
     void deathrattleHitsTheEnemyOfTheDeadUnit() {
         String attacker = onMyField("p1_011"), dying = onEnemyField(DEATHRATTLE_ARCHER), bystander = onEnemyField(WARRIOR);
 
-        GameDTO after = attack(attacker, dying); // 4 damage, 4 of defense
-        assertThat(unit(after.getPlayer1State(), attacker).getDefense()).isEqualTo(4 - 3);
-        assertThat(unit(after.getPlayer2State(), bystander).getDefense()).isEqualTo(2);
+        GameDTO after = attack(attacker, dying); // 5 damage, 5 of defense
+        assertThat(unit(after.getPlayer1State(), attacker).getDefense()).isEqualTo(5 - 3);
+        assertThat(unit(after.getPlayer2State(), bystander).getDefense()).isEqualTo(3);
     }
 
     @Test
     void deathrattleHitsTheHeroWhenThereAreNoUnits() {
-        arrange((me, enemy) -> enemy.getMeleeField().add(card(SKELETON))); // 2 of defense
+        arrange((me, enemy) -> enemy.getMeleeField().add(card(SKELETON))); // 3 of defense
 
         GameDTO after = fireblast(enemyUnits().get(0).getUniqueId());
         assertThat(after.getPlayer1State().getHp()).isEqualTo(29);
@@ -98,7 +98,7 @@ class MatchRulesTest {
 
         assertRefused(() -> attack(warrior, ranged), "melee unit first");
         assertRefused(() -> attackHero(warrior), "melee unit first");
-        assertThat(attackHero(archer).getPlayer2State().getHp()).isEqualTo(27);
+        assertThat(attackHero(archer).getPlayer2State().getHp()).isEqualTo(26);
 
         String taunt = onEnemyField("p1_015"); // a cleric with taunt, in the ranged lane
         assertRefused(() -> attack(warrior, melee), "taunted unit first");
@@ -136,10 +136,10 @@ class MatchRulesTest {
 
         assertThatThrownBy(() -> attack(cleric, enemy)).isInstanceOf(IllegalArgumentException.class);
         GameDTO after = attack(cleric, warrior);
-        assertThat(unit(after.getPlayer1State(), warrior).getDefense()).isEqualTo(4);
+        assertThat(unit(after.getPlayer1State(), warrior).getDefense()).isEqualTo(6);
         assertThat(after.getLastAction().type()).isEqualTo(GameActionDTO.Type.HEAL);
         assertRefused(() -> attackHero(cleric), "cannot attack");
-        assertThat(attackHero(onMyField(CLERIC)).getPlayer1State().getHp()).isEqualTo(32);
+        assertThat(attackHero(onMyField(CLERIC)).getPlayer1State().getHp()).isEqualTo(33);
     }
 
     @Test
@@ -147,7 +147,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.setHp(50));
         assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(50);
         arrange((me, enemy) -> me.setHp(20));
-        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(22);
+        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(23);
     }
 
     // ── cards and hero powers ───────────────────────────────────────────────
@@ -167,7 +167,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.setMana(2));
 
         assertThat(fireblastHero().getPlayer1State().getMana()).isEqualTo(1);
-        assertThat(games.useHeroPower(game, "player1", "p1_draw", null, null, null, ana).getPlayer1State().getMana()).isZero();
+        assertThat(games.useHeroPower(game, "player1", "p1_draw", null, null, null, ana).getPlayer1State().getMana()).as("draw costs 1, so it is free").isEqualTo(1);
     }
 
     @Test
@@ -180,7 +180,7 @@ class MatchRulesTest {
     @Test
     void resurrectionBringsBackTheOldestDeadUnitWhole() {
         // Dies in the opposite order of the ids, which is the order H2 would return by itself
-        String second = onEnemyField("p1_011"), first = onEnemyField("p1_004"); // 4/4 and 3/2
+        String second = onEnemyField("p1_011"), first = onEnemyField("p1_004"); // 5/5 and 4/3
         String a = onMyField(ARCHER), b = onMyField("p1_011");
         attack(a, first);
         attack(b, second);
@@ -190,7 +190,7 @@ class MatchRulesTest {
         GameDTO after = games.useHeroPower(game, "player2", "p1_resurrect", null, null, null, bia);
         CardDTO revived = last(after.getPlayer2State().getHand());
         assertThat(revived.getUniqueId()).isEqualTo(first);
-        assertThat(revived.getDefense()).isEqualTo(2);
+        assertThat(revived.getDefense()).isEqualTo(3);
     }
 
     @Test
@@ -209,7 +209,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.getHand().add(card(CLERIC)));
         String cleric = last(me().getHand()).getUniqueId();
 
-        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(32);
+        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(33);
     }
 
     // ── turns and end of the match ──────────────────────────────────────────
@@ -249,7 +249,7 @@ class MatchRulesTest {
         GameDTO after = attackHero(onMyField(ARCHER));
         assertThat(after.getRevision()).isGreaterThan(before);
         assertThat(after.getLastAction().player()).isEqualTo("player1");
-        assertThat(after.getLastAction().amount()).isEqualTo(3);
+        assertThat(after.getLastAction().amount()).isEqualTo(4);
         assertThat(end("player1").getRevision()).isGreaterThan(after.getRevision());
     }
 

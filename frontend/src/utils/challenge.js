@@ -68,6 +68,13 @@ const RIVALS = [
   { name: 'Rei Lich',          portrait: 'lich', hp: 98, mana: 6, growth: 3, maxMana: 24, skill: 3, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 13, 16, 11, 19, 22, 17, 19, 23, 24, 25, 28, 27, 22] },
 ]
 
+// The units of the Challenge rivals hit this much less than the card says (never below 1). Clerics
+// heal as usual. In December 2026 every card got +1/+1, so they ended up 1 attack below what they had.
+export const ATTACK_CUT = 2
+
+/** The card as the rival of the Challenge plays it. cut: the attack it loses (see ATTACK_CUT). */
+export const weakened = (card, cut) => cut && card.attack > 0 ? { ...card, attack: Math.max(1, card.attack - cut) } : card
+
 const LAST = RIVALS[RIVALS.length - 1]
 const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X']
 
@@ -86,6 +93,7 @@ export function rivalOf(level) {
     growth,
     maxMana,
     skill,
+    attackCut: ATTACK_CUT,
     passives,
     powers: rival.powers,
     deck,

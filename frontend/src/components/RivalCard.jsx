@@ -22,6 +22,12 @@ export default function RivalCard({ rival, badge }) {
             <dt>{t('challenge.growth')}</dt>
             <dd><Icon name="mana" /> +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
           </div>
+          {rival.attackCut > 0 && (
+            <div className="record">
+              <dt>{t('challenge.attackCut')}</dt>
+              <dd><Icon name="sword" /> −{rival.attackCut} <small>{t('challenge.attackCutNote')}</small></dd>
+            </div>
+          )}
           <div className="record">
             <dt>{t('challenge.skill')}</dt>
             <dd aria-label={`${rival.skill + 1}/${MAX_SKILL + 1}`}>
