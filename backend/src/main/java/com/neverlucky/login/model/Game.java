@@ -2,6 +2,7 @@ package com.neverlucky.login.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Entity
@@ -68,6 +69,9 @@ public class Game {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    // When the current turn started: it lasts GameService.TURN_TIME. Null outside the match itself.
+    private Instant turnStartedAt;
 
     @PrePersist
     protected void onCreate() {

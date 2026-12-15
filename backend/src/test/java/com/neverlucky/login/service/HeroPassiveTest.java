@@ -13,7 +13,7 @@ class HeroPassiveTest {
 
     private Card played(String id, Hero hero) {
         Card card = catalog.buildCard(id, 1);
-        GameService.heroPassive(card, hero);
+        MatchRules.heroPassive(card, hero);
         return card;
     }
 

@@ -130,6 +130,7 @@ export default function RankedPage() {
             {searching ? (
               <>
                 <p><span className="ranked-spinner"><Icon name="dice" /></span> {t('ranked.searching')} <strong>{clock(seconds)}</strong></p>
+                <p className="score-note">{t('ranked.botNote')}</p>
                 <button className="btn" data-sfx="back" onClick={() => setSearching(false)}>{t('targeting.cancel')}</button>
               </>
             ) : (

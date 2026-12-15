@@ -106,6 +106,23 @@ convites nos dois sentidos.
 troca forçada de nome ofensivo e bloqueio também na fila ranqueada (dois jogadores que se bloquearam
 ainda podem cair na mesma partida ranqueada).
 
+## Tempo de turno e bots da ranqueada
+
+Toda partida online (ranqueada e amigos) tem **40 segundos por turno**. O servidor passa o turno
+sozinho quando o tempo acaba (com 2 s de folga para a jogada que já estava a caminho); quem deixa o
+tempo acabar **3 turnos seguidos sem jogar nada** perde a partida, valendo pontos na ranqueada. Na
+preparação continua valendo a regra antiga: 2 minutos parado e o outro pode reivindicar a vitória.
+
+Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor no
+nível mais forte que temos: ele testa sequências inteiras do turno com as mesmas regras do servidor
+e escolhe a melhor, sem ver a mão do jogador. Os bots são contas da tabela `users` com `bot = true`
+e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra numa conta de bot, eles
+não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
+contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank dele.
+
+Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`
+e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
+
 ## Links de comunidade
 
 Ficam todos em `frontend/src/config/links.js`. Link vazio não aparece. Eles aparecem na página

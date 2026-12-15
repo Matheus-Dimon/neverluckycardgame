@@ -33,6 +33,10 @@ public class User {
     /** Set when the player deleted the account: the row stays, anonymized (see AccountService). */
     private Instant deletedAt;
 
+    /** An opponent played by the server in the ranked queue (see BotService). Nobody logs in as one. */
+    @Column(nullable = false)
+    private boolean bot = false;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -52,4 +56,7 @@ public class User {
     public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 
     public boolean isDeleted() { return deletedAt != null; }
+
+    public boolean isBot() { return bot; }
+    public void setBot(boolean bot) { this.bot = bot; }
 }

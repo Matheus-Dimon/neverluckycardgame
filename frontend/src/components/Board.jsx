@@ -29,6 +29,7 @@ import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
+import TurnTimer from './TurnTimer.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
 
@@ -563,6 +564,7 @@ export default function Board({ onLogout }) {
         </div>
 
         <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
+          {isMultiplayer && !gameOver && <TurnTimer endsAt={state.turnEndsAt} total={state.turnSeconds} mine={turn === 1} />}
           <button className="btn end-turn" data-tutorial="end-turn" data-sfx="none" onClick={endTurn} disabled={turn !== 1}>
             {isMultiplayer && turn !== 1
               ? t('online.opponentTurn', { name: state.opponentName })

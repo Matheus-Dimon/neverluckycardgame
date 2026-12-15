@@ -65,7 +65,10 @@ export default function useOnlineMatch(state, dispatch) {
     }
 
     const update = { type: 'UPDATE_GAME_STATE', payload: game }
-    const animation = !(game.revision <= current.revision) && moveAnimation(game.lastAction, current)
+    const fresh = !(game.revision <= current.revision)
+    // The server passed the turn of this player, whose time ran out
+    if (fresh && game.lastAction?.timedOut && game.lastAction.player === current.currentPlayerKey) setNotice('online.timeUp')
+    const animation = fresh && moveAnimation(game.lastAction, current)
     if (animation) {
       animated.current = game
       dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: update } })

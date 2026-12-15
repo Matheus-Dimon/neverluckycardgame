@@ -76,6 +76,9 @@ export function multiplayerView(game, playerKey) {
     gamePhase: inSetup ? game.gamePhase : 'PLAYING',
     turn: game.turn && toLocal(game.turn.toLowerCase()) === 'player2' ? 2 : 1,
     turnCount: game.turnCount || 1,
+    // When the turn ends, on this device's clock: the server sends its own clock too, which may differ
+    turnEndsAt: game.turnEndsAt ? Date.now() + (game.turnEndsAt - (game.serverTime ?? Date.now())) : null,
+    turnSeconds: game.turnSeconds || 40,
     gameOver: game.gameOver || false,
     winner: game.winner ? toLocal(game.winner) : null,
     isMultiplayer: true,

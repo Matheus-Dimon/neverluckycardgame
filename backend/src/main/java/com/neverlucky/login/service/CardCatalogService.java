@@ -135,6 +135,11 @@ public class CardCatalogService {
         return card;
     }
 
+    /** Every card, in the order of their ids. */
+    public List<CardDef> all() {
+        return CATALOG.values().stream().sorted(Comparator.comparing(CardDef::id)).toList();
+    }
+
     /** All known card IDs — used for validation. */
     public boolean exists(String cardId) {
         return CATALOG.containsKey(cardId);

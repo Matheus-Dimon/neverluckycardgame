@@ -1,0 +1,180 @@
+package com.neverlucky.login.service;
+
+import com.neverlucky.login.model.Card;
+import com.neverlucky.login.model.Game;
+import com.neverlucky.login.model.Hero;
+import com.neverlucky.login.model.PlayerState;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The ranked bot: it plays by the rules and plays well. Matches held in memory only. */
+class BotBrainTest {
+
+    private final CardCatalogService catalog = new CardCatalogService();
+
+    @Test
+    void itSeesLethalBehindATaunt() {
+        Game game = match();
+        PlayerState bot = game.getPlayer1State(), enemy = game.getPlayer2State();
+        bot.setMana(2);
+        bot.getHeroPowers().add("p1_fireblast");
+        bot.getRangedField().add(ready("p1_011")); // 5/5
+        bot.getMeleeField().add(ready("p1_004"));  // 4/3
+        enemy.getMeleeField().add(ready("p1_001")); // 2/4 taunt
+        enemy.setHp(6);
+
+        playTurn(game, "player1");
+
+        assertThat(game.getPlayer2State().getHp()).isZero();
+    }
+
+    @Test
+    void itUsesItsManaAndProtectsItselfWhenLow() {
+        Game game = match();
+        PlayerState bot = game.getPlayer1State(), enemy = game.getPlayer2State();
+        bot.setMana(3);
+        bot.setHp(5);
+        bot.getHand().add(catalog.buildCard("p1_006", 1)); // 4/6 taunt for 3
+        enemy.getMeleeField().add(ready("p1_004"));         // 4/3: could almost kill it
+
+        playTurn(game, "player1");
+
+        assertThat(game.getPlayer1State().getMeleeField()).extracting(Card::getCardId).containsExactly("p1_006");
+    }
+
+    @Test
+    void itTakesAValidDeckWithEveryHero() {
+        for (Hero hero : Hero.values()) {
+            BotBrain.Setup setup = BotBrain.setup(hero, catalog.all());
+            assertThat(setup.hero()).isEqualTo(hero);
+            assertThat(setup.deck()).hasSize(PresetService.DECK_MAX).allMatch(id -> id.startsWith("p1_") && catalog.exists(id));
+            assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
+            assertThat(setup.passives()).hasSize(3);
+            assertThat(setup.powers()).hasSize(2).allSatisfy(HeroPower::requireChoosable);
+        }
+    }
+
+    @Test
+    void itBeatsAPlayerWhoMovesAtRandom() {
+        Random random = new Random(7);
+        int wins = 0, matches = 6;
+        for (int i = 0; i < matches; i++) {
+            Game game = fullMatch(Hero.values()[i % 3], Hero.values()[(i + 1) % 3]);
+            String winner = playOut(game, random);
+            if ("player1".equals(winner)) wins++;
+        }
+        assertThat(wins).as("matches won of " + matches).isGreaterThanOrEqualTo(matches - 1);
+    }
+
+    @Test
+    void everyMoveItChoosesIsAcceptedByTheRules() {
+        Random random = new Random(11);
+        for (int i = 0; i < 3; i++) {
+            Game game = fullMatch(Hero.values()[i], Hero.values()[i]);
+            for (int turn = 0; turn < 12 && !over(game); turn++) {
+                String key = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
+                playTurn(game, key); // fails if a move is refused
+                MatchRules.endTurn(game, key);
+            }
+        }
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    /** Plays the bot's whole turn on the match itself; every move must be accepted. */
+    private void playTurn(Game game, String key) {
+        for (int moves = 0; moves < 60; moves++) {
+            BotBrain.Move move = BotBrain.next(game, key);
+            if (move instanceof BotBrain.End || over(game)) return;
+            Game after = BotBrain.apply(game, key, move);
+            assertThat(after).as("move refused: " + move).isNotNull();
+            game.setPlayer1State(after.getPlayer1State());
+            game.setPlayer2State(after.getPlayer2State());
+            if (over(game)) return;
+        }
+        throw new AssertionError("The turn never ended");
+    }
+
+    private void randomTurn(Game game, String key, Random random) {
+        for (int moves = 0; moves < 30 && !over(game); moves++) {
+            List<BotBrain.Move> options = BotBrain.moves(game, key);
+            if (options.isEmpty() || random.nextInt(4) == 0) return;
+            Game after = BotBrain.apply(game, key, options.get(random.nextInt(options.size())));
+            if (after == null) continue;
+            game.setPlayer1State(after.getPlayer1State());
+            game.setPlayer2State(after.getPlayer2State());
+        }
+    }
+
+    private String playOut(Game game, Random random) {
+        for (int turn = 0; turn < 80 && !over(game); turn++) {
+            String key = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
+            if (key.equals("player1")) playTurn(game, key);
+            else randomTurn(game, key, random);
+            if (!over(game)) MatchRules.endTurn(game, key);
+        }
+        if (game.getPlayer2State().getHp() <= 0) return "player1";
+        if (game.getPlayer1State().getHp() <= 0) return "player2";
+        return null;
+    }
+
+    private boolean over(Game game) {
+        return game.getPlayer1State().getHp() <= 0 || game.getPlayer2State().getHp() <= 0;
+    }
+
+    /** A match as it starts once both have chosen the bot's setup; player 1 begins. */
+    private Game fullMatch(Hero hero1, Hero hero2) {
+        Game game = match();
+        int side = 0;
+        for (PlayerState ps : List.of(game.getPlayer1State(), game.getPlayer2State())) {
+            BotBrain.Setup setup = BotBrain.setup(side++ == 0 ? hero1 : hero2, catalog.all());
+            ps.setHero(setup.hero());
+            ps.getPassiveSkills().addAll(setup.passives());
+            ps.getHeroPowers().addAll(setup.powers());
+            List<String> deck = new ArrayList<>(setup.deck());
+            Collections.shuffle(deck, new Random(side));
+            for (String id : deck) ps.getDeck().add(catalog.buildCard(id, 1));
+            MatchRules.applyStartingPassives(ps);
+            for (int i = 0; i < (side == 1 ? 4 : 5); i++) ps.getHand().add(ps.getDeck().remove(0));
+        }
+        return game;
+    }
+
+    private Game match() {
+        Game game = new Game();
+        game.setGamePhase(Game.GamePhase.PLAYING);
+        game.setTurn(Game.Turn.PLAYER1);
+        game.setFirstTurn(Game.Turn.PLAYER1);
+        game.setTurnCount(1);
+        game.setGameOver(false);
+        game.setPlayer1State(state());
+        game.setPlayer2State(state());
+        return game;
+    }
+
+    private PlayerState state() {
+        PlayerState ps = new PlayerState();
+        ps.setHp(30);
+        ps.setMana(1);
+        ps.setMaxMana(1);
+        ps.setArmor(0);
+        ps.setUsedHeroPowers(new ArrayList<>());
+        ps.setHand(new ArrayList<>());
+        ps.setDeck(new ArrayList<>());
+        ps.setMeleeField(new ArrayList<>());
+        ps.setRangedField(new ArrayList<>());
+        ps.setGraveyard(new ArrayList<>());
+        ps.setHeroPowers(new ArrayList<>());
+        ps.setPassiveSkills(new ArrayList<>());
+        return ps;
+    }
+
+    private Card ready(String cardId) {
+        Card card = catalog.buildCard(cardId, 1);
+        card.setCanAttack(true);
+        return card;
+    }
+}

@@ -18,6 +18,7 @@ import java.util.Map;
  * Players of the same rank are paired at once. The longer somebody waits, the further the rank of
  * the opponent may be, so that a small number of players online never leaves anyone without a match.
  * The screens ask for their status every few seconds, which is when the waiting ones are compared.
+ * Whoever finds nobody for BOT_AFTER plays against a bot (BotService), at its best.
  */
 @Service
 public class MatchmakingService {
@@ -26,6 +27,8 @@ public class MatchmakingService {
     static final Duration MAX_WAIT = Duration.ofSeconds(90);
     /** Each time this passes, the opponent may be one more rank away... */
     static final Duration WIDEN_EVERY = Duration.ofSeconds(12);
+    /** Waiting this long without an opponent, the player faces a bot. */
+    static final Duration BOT_AFTER = Duration.ofSeconds(30);
 
     private static final class Waiting {
         final int rank;
@@ -47,6 +50,14 @@ public class MatchmakingService {
     private final UserRepository userRepository;
     private final RankedService ranked;
     private final Clock clock;
+
+    // Optional: without it (tests that build this service by hand) nobody plays a bot
+    private BotService bots;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setBots(BotService bots) {
+        this.bots = bots;
+    }
 
     public MatchmakingService(GameService gameService,
                                NotificationService notifications,
@@ -112,6 +123,8 @@ public class MatchmakingService {
                 closest = distance;
             }
         }
+        if (opponent == null && bots != null && !clock.instant().isBefore(me.since.plus(BOT_AFTER)))
+            opponent = bots.pick();
         return opponent == null ? QueueStatusDTO.waiting(position) : pair(opponent, userId);
     }
 

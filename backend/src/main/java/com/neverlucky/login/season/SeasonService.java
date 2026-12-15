@@ -123,8 +123,9 @@ public class SeasonService {
     /** The server saw an online match end (ranked or between friends): both players get xp. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onMatchFinished(MatchFinished match) {
-        if (match.player1() == null || match.player2() == null || match.player1().equals(match.player2())) return;
-        for (Long player : List.of(match.player1(), match.player2())) {
+        // Nobody stands for a bot (see GameService.finish): only the person gets xp
+        if (match.player1() != null && match.player1().equals(match.player2())) return;
+        for (Long player : java.util.stream.Stream.of(match.player1(), match.player2()).filter(java.util.Objects::nonNull).toList()) {
             try {
                 int xp = player.equals(match.winner()) ? 40 : 25;
                 fresh.executeWithoutResult(s -> addXp(player, xp));

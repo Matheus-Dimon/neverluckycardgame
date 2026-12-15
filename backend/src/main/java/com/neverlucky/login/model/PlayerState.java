@@ -34,6 +34,10 @@ public class PlayerState {
     // Rolled only when both players want the same: the higher one gets their wish.
     private Integer diceRoll;
 
+    // Turns in a row that ran out of time without a move (see GameService.timeOutTurn).
+    @Column(nullable = false)
+    private Integer idleTurns = 0;
+
     // Each collection uses its OWN FK column in the cards table so that
     // Hibernate does not mix cards across collections when loading.
     // Every pile needs an explicit order: without ORDER BY, PostgreSQL returns rows in physical

@@ -24,6 +24,11 @@ public class GameDTO {
     private Boolean ranked;
     private Integer player1RankChange; // known when a ranked match is over
     private Integer player2RankChange;
+    // The turn's time: when it ends, by the server's clock, which is also sent so that a screen
+    // with its clock wrong still counts it right. turnEndsAt is null outside the match itself.
+    private Long turnEndsAt;
+    private Long serverTime;
+    private Integer turnSeconds;
 
     private Long player1Id;
     private Long player2Id;

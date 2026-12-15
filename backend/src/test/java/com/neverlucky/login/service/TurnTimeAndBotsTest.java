@@ -1,0 +1,179 @@
+package com.neverlucky.login.service;
+
+import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.UserDTO;
+import com.neverlucky.login.model.Card;
+import com.neverlucky.login.model.Game;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.GameRepository;
+import com.neverlucky.login.repository.RankedStatsRepository;
+import com.neverlucky.login.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The 40 seconds of each turn and the bots of the ranked queue, on stored matches. The clock that
+ * does both by itself is off in the tests (src/test/resources/application.properties): here the
+ * time is moved by hand.
+ */
+@SpringBootTest
+class TurnTimeAndBotsTest {
+
+    private static final String TAUNT = "p1_001";
+
+    @Autowired private GameService games;
+    @Autowired private BotService bots;
+    @Autowired private FriendService friends;
+    @Autowired private UserService userService;
+    @Autowired private GameRepository gameRepository;
+    @Autowired private UserRepository users;
+    @Autowired private RankedStatsRepository stats;
+    @Autowired private TransactionTemplate transaction;
+
+    private Long ana, bia;
+
+    @BeforeEach
+    void players() {
+        ana = user();
+        bia = user();
+    }
+
+    // ── the turn's time ─────────────────────────────────────────────────────
+
+    @Test
+    void aTurnThatRunsOutPassesToTheOtherWithTimeOfItsOwn() {
+        Long game = start(ana, bia);
+        GameDTO before = games.getGame(game);
+        assertThat(before.getTurnSeconds()).isEqualTo(40);
+        assertThat(before.getTurnEndsAt()).isBetween(before.getServerTime() + 38_000, before.getServerTime() + 40_000);
+        assertThat(games.timeOutTurn(game)).as("there is still time").isFalse();
+
+        late(game);
+        assertThat(games.overdueTurns()).contains(game);
+        assertThat(games.timeOutTurn(game)).isTrue();
+
+        GameDTO after = games.getGame(game);
+        assertThat(after.getTurn()).isEqualTo(Game.Turn.PLAYER2);
+        assertThat(after.getTurnEndsAt()).isGreaterThan(before.getTurnEndsAt());
+        assertThat(games.overdueTurns()).doesNotContain(game);
+    }
+
+    @Test
+    void threeTurnsInARowWithoutAMoveLoseTheMatch() {
+        Long game = start(ana, bia);
+        for (int i = 0; i < 2; i++) {
+            late(game);
+            games.timeOutTurn(game);
+            games.endTurn(game, "player2", bia);
+        }
+        late(game);
+        games.timeOutTurn(game);
+
+        GameDTO over = games.getGame(game);
+        assertThat(over.getGameOver()).isTrue();
+        assertThat(over.getWinner()).isEqualTo("player2");
+        assertThat(over.getPlayer2RankChange()).as("settled as ranked").isPositive();
+    }
+
+    @Test
+    void aMoveStartsTheCountAgain() {
+        Long game = start(ana, bia);
+        for (int i = 0; i < 2; i++) {
+            late(game);
+            games.timeOutTurn(game);
+            games.endTurn(game, "player2", bia);
+        }
+        String card = games.getGameForPlayer(game, ana).getPlayer1State().getHand().get(0).getUniqueId();
+        games.playCard(game, card, "player1", null, null, ana);
+        late(game);
+        games.timeOutTurn(game);
+
+        assertThat(games.getGame(game).getGameOver()).isFalse();
+    }
+
+    // ── bots ────────────────────────────────────────────────────────────────
+
+    @Test
+    void aBotSetsItselfUpAndBeatsAPlayerWhoDoesNothing() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(ana, bot).getId();
+        assertThat(games.botStep(game, false)).as("its whole setup at once").isTrue();
+        setUp(game, "player1", ana, false);
+
+        for (int steps = 0; steps < 2_000 && !games.getGame(game).getGameOver(); steps++) {
+            if (games.getGame(game).getTurn() == Game.Turn.PLAYER2) assertThat(games.botStep(game, false)).isTrue();
+            else games.endTurn(game, "player1", ana);
+        }
+
+        GameDTO over = games.getGame(game);
+        assertThat(over.getGameOver()).isTrue();
+        assertThat(over.getWinner()).isEqualTo("player2");
+        assertThat(over.getPlayer2RankChange()).as("settled as ranked").isPositive();
+        assertThat(stats.findById(bot)).as("a bot keeps no points").isEmpty();
+    }
+
+    @Test
+    void aBotWaitsBeforeMovingSoTheOtherCanFollow() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(bot, ana).getId();
+        games.botStep(game, false);
+        setUp(game, "player2", ana, false); // the bot wants to begin: it does
+
+        assertThat(games.getGame(game).getTurn()).isEqualTo(Game.Turn.PLAYER1);
+        assertThat(games.botStep(game, true)).as("the turn has just started").isFalse();
+        assertThat(games.botStep(game, false)).isTrue();
+    }
+
+    @Test
+    void aBotIsNoPlayer() {
+        User bot = users.findById(bots.pick()).orElseThrow();
+        assertThat(bot.isBot()).isTrue();
+        assertThat(bot.getUsername()).startsWith("Bot ");
+        assertThat(userService.authenticate(bot.getUsername(), bot.getPassword())).as("nobody logs in as a bot").isFalse();
+
+        User someone = users.findById(ana).orElseThrow();
+        assertThat(friends.searchUsers("Bot", someone)).extracting(UserDTO::getUsername).noneMatch(n -> n.startsWith("Bot "));
+        assertThat(stats.ranking(PageRequest.of(0, 500))).noneMatch(r -> r.getUsername().startsWith("Bot "));
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    /** A ranked match already in play, player 1 begins. */
+    private Long start(Long player1, Long player2) {
+        Long id = games.createQueueGame(player1, player2).getId();
+        setUp(id, "player1", player1, true);
+        setUp(id, "player2", player2, false);
+        return id;
+    }
+
+    private void setUp(Long game, String player, Long user, boolean first) {
+        games.selectPassiveSkills(game, player, List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), user);
+        games.selectDeck(game, player, Collections.nCopies(15, TAUNT), user);
+        games.selectHeroPowers(game, player, List.of("p1_fireblast", "p1_resurrect"), user);
+        games.chooseTurn(game, player, first, user);
+    }
+
+    /** The turn started longer ago than it lasts. */
+    private void late(Long game) {
+        transaction.executeWithoutResult(tx -> gameRepository.findByIdForUpdate(game).orElseThrow()
+                .setTurnStartedAt(Instant.now().minus(GameService.TURN_TIME).minus(GameService.TURN_GRACE).minusSeconds(1)));
+    }
+
+    private Long user() {
+        User user = new User();
+        user.setUsername("timer_" + UUID.randomUUID().toString().substring(0, 8));
+        user.setPassword("unused");
+        return users.save(user).getId();
+    }
+}

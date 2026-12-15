@@ -15,11 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
+
+import static com.neverlucky.login.service.MatchRules.*;
 
 @Service
 @Transactional
@@ -46,6 +50,15 @@ public class GameService {
     static final int PASSIVE_CHEAPER_FROM = 4; // units of this cost or more cost 1 less
     /** In a ranked match, how long somebody can take before the other may claim the victory. */
     static final Duration MAX_INACTIVITY = Duration.ofMinutes(2);
+    /** Each turn of an online match; the screens get it in GameDTO.turnSeconds. */
+    static final Duration TURN_TIME = Duration.ofSeconds(40);
+    /** A move sent at the last second still arrives before the turn is passed for the player. */
+    static final Duration TURN_GRACE = Duration.ofSeconds(2);
+    /** Turns in a row that run out of time: whoever lets this many pass has left and loses. */
+    static final int MAX_IDLE_TURNS = 3;
+    /** The bot waits as a person would, so its moves can be followed on the other screen. */
+    static final Duration BOT_FIRST_MOVE = Duration.ofMillis(2500);
+    static final Duration BOT_BETWEEN_MOVES = Duration.ofMillis(1300);
 
     private final GameRepository gameRepository;
     private final UserRepository userRepository;
@@ -58,6 +71,14 @@ public class GameService {
     // build this service by hand have none.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.context.ApplicationEventPublisher events;
+
+    // The time of the turns. Optional for the same reason: without one, the system's.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private Clock clock;
+
+    private Instant now() {
+        return (clock != null ? clock : Clock.systemUTC()).instant();
+    }
 
     public GameService(GameRepository gameRepository,
                        UserRepository userRepository,
@@ -266,67 +287,27 @@ public class GameService {
 
     public GameDTO endTurn(Long gameId, String playerKey, Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
-
-        game.setTurn(game.getTurn() == Game.Turn.PLAYER1 ? Game.Turn.PLAYER2 : Game.Turn.PLAYER1);
-        if (game.getTurn() == game.getFirstTurn()) game.setTurnCount(game.getTurnCount() + 1);
-
-        PlayerState next = opposingState(game, playerKey);
-        int newMax = Math.min(10, next.getMaxMana() + 1);
-        next.setMaxMana(newMax);
-        next.setMana(newMax);
-        next.setUsedHeroPowers(new ArrayList<>());
-
-        draw(next, 1, game);
-
-        int currentTurn = game.getTurnCount();
-        for (Card c : field(next)) {
-            c.setCanAttack(true);
-            c.setCurrentTurn(currentTurn);
-            c.setImmuneFirstTurn(false); // it lasted through the opponent's turn
-        }
-
+        playing(game, playerKey);
+        passTurn(game, playerKey);
         return publish(game, GameActionDTO.of(Type.END_TURN, playerKey), viewerId);
+    }
+
+    /** The other player's turn starts now, with its own time. */
+    private void passTurn(Game game, String playerKey) {
+        MatchRules.endTurn(game, playerKey);
+        game.setTurnStartedAt(now());
+    }
+
+    /** Whoever makes a move is still at the table. */
+    private void playing(Game game, String playerKey) {
+        resolveState(game, playerKey).setIdleTurns(0);
     }
 
     public GameDTO playCard(Long gameId, String cardId, String playerKey,
                             String targetId, Boolean targetIsHero, Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
-
-        PlayerState ps  = resolveState(game, playerKey);
-        PlayerState opp = opposingState(game, playerKey);
-
-        Card card = ps.getHand().stream()
-                .filter(c -> c.getUniqueId().equals(cardId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Card not found in hand"));
-
-        // Apply mana-cost passive: the expensive ones cost 1 less
-        int effectiveMana = card.getMana();
-        if (hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2")
-                && effectiveMana >= PASSIVE_CHEAPER_FROM)
-            effectiveMana--;
-
-        List<Card> targetLane = card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
-        if (targetLane.size() >= MAX_LANE_SIZE)
-            throw new IllegalStateException("Lane is full (max " + MAX_LANE_SIZE + " cards)");
-
-        spendMana(ps, effectiveMana);
-
-        // Apply per-card passive boosts before placing
-        applyPassivesToCard(card, ps.getPassiveSkills());
-        heroPassive(card, ps.getHero());
-
-        int currentTurn = game.getTurnCount();
-        card.setTurnPlayed(currentTurn);
-        card.setCurrentTurn(currentTurn);
-        card.setCanAttack(card.hasCharge());
-        card.setImmuneFirstTurn(card.hasImmunity());
-
-        ps.getHand().remove(card);
-        place(card, targetLane, game);
-
-        applyBattlecry(card, ps, opp, game, targetId, targetIsHero);
-
+        MatchRules.playCard(game, playerKey, cardId, targetId, targetIsHero);
+        playing(game, playerKey);
         return publish(game, new GameActionDTO(Type.PLAY_CARD, playerKey, cardId, null,
                 targetId, targetIsHero, null, null), viewerId);
     }
@@ -335,60 +316,18 @@ public class GameService {
     public GameDTO attack(Long gameId, String attackerId, String targetId,
                           Boolean targetIsHero, String playerKey, Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
-
-        PlayerState atk = resolveState(game, playerKey);
-        PlayerState def = opposingState(game, playerKey);
-
-        Card attacker = findInField(atk, attackerId);
-        if (attacker == null)
-            throw new IllegalArgumentException("Attacker not found in your field");
-        if (!Boolean.TRUE.equals(attacker.getCanAttack()))
-            throw new IllegalStateException("Card cannot attack this turn");
-        requireTarget(targetId, targetIsHero);
-
-        boolean heals  = attacker.getUnitType() == Card.UnitType.CLERIC;
-        boolean atHero = Boolean.TRUE.equals(targetIsHero);
-        int amount = heals ? attacker.getHealValue() : attacker.getAttack();
-
-        if (heals) {
-            applyHeal(atk, targetId, targetIsHero, amount);
-        } else {
-            Card target = atHero ? null : findInField(def, targetId);
-            if (!atHero && target == null) throw new IllegalArgumentException("Target not found");
-            requireReachable(attacker, target, def);
-
-            if (attacker.hasLifesteal()) lifesteal(atk, amount);
-            if (atHero) damageHero(def, amount);
-            else        resolveCardCombat(attacker, target, atk, def, game);
-        }
-        attacker.setCanAttack(false);
-
-        return publish(game, new GameActionDTO(heals ? Type.HEAL : Type.ATTACK, playerKey, attackerId, null,
-                targetId, targetIsHero, null, amount), viewerId);
+        Acted acted = MatchRules.attack(game, playerKey, attackerId, targetId, targetIsHero);
+        playing(game, playerKey);
+        return publish(game, new GameActionDTO(acted.heals() ? Type.HEAL : Type.ATTACK, playerKey, attackerId, null,
+                targetId, targetIsHero, null, acted.amount()), viewerId);
     }
 
     public GameDTO useHeroPower(Long gameId, String playerKey, String powerId,
                                 String targetId, Boolean targetIsHero, String secondTargetId,
                                 Long viewerId) {
         Game game = findGameInPlay(gameId, playerKey);
-
-        PlayerState ps  = resolveState(game, playerKey);
-        PlayerState opp = opposingState(game, playerKey);
-
-        boolean ownPower = ps.getHero() != null && ps.getHero().powerId().equals(powerId);
-        if (!ownPower && !ps.getHeroPowers().contains(powerId))
-            throw new IllegalArgumentException("Hero power not available");
-        if (ps.getUsedHeroPowers().contains(powerId))
-            throw new IllegalStateException("Hero power already used this turn");
-
-        HeroPower power = HeroPower.of(powerId);
-        if (power.needsTarget()) requireTarget(targetId, targetIsHero);
-        spendMana(ps, hasPassive(ps, "passive_hero_power_cheap", "passive_hero_power_cheap_p2")
-                ? Math.max(0, power.cost() - 1) : power.cost());
-
-        applyHeroPower(powerId, power.amount(), ps, opp, game, targetId, targetIsHero, secondTargetId);
-        ps.getUsedHeroPowers().add(powerId);
-
+        HeroPower power = heroPower(game, playerKey, powerId, targetId, targetIsHero, secondTargetId);
+        playing(game, playerKey);
         return publish(game, new GameActionDTO(Type.HERO_POWER, playerKey, null, powerId,
                 targetId, targetIsHero, secondTargetId, power.needsTarget() ? power.amount() : null), viewerId);
     }
@@ -428,247 +367,137 @@ public class GameService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // PRIVATE — GAME RULES
+    // TURN TIME
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void applyBattlecry(Card card, PlayerState own, PlayerState opp,
-                                 Game game, String targetId, Boolean targetIsHero) {
-        if (card.getEffects() == null) return;
-
-        for (String effect : List.copyOf(card.getEffects())) {
-            switch (kindOf(effect)) {
-                case "BATTLECRY_DAMAGE_ALL" -> damageAll(opp, sizeOf(effect, BATTLECRY_DAMAGE), game);
-                case "BATTLECRY_BUFF_ALLIES" -> {
-                    int buff = sizeOf(effect, BATTLECRY_BUFF);
-                    buffField(own.getMeleeField(),  buff, buff, card.getUniqueId());
-                    buffField(own.getRangedField(), buff, buff, card.getUniqueId());
-                }
-                case "BATTLECRY_DRAW" -> draw(own, sizeOf(effect, BATTLECRY_DRAW), game);
-                case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
-                default -> { /* passive effects handled inline */ }
-            }
-        }
-    }
-
-    /** "BATTLECRY_DRAW_2" is a BATTLECRY_DRAW. */
-    static String kindOf(String effect) {
-        return effect.replaceFirst("_\\d+$", "");
-    }
-
-    /** How much the effect does: the number at its end, or `plain` when it has none. */
-    static int sizeOf(String effect, int plain) {
-        String kind = kindOf(effect);
-        return kind.length() == effect.length() ? plain : Integer.parseInt(effect.substring(kind.length() + 1));
-    }
-
-    private void buffField(List<Card> field, int atk, int def, String excludeId) {
-        for (Card c : field) {
-            if (!c.getUniqueId().equals(excludeId)) {
-                c.setAttack(c.getAttack() + atk);
-                c.setDefense(c.getDefense() + def);
-            }
-        }
-    }
-
-    private void applyHeroPower(String powerId, int amount, PlayerState ps, PlayerState opp,
-                                 Game game, String targetId, Boolean targetIsHero, String secondTargetId) {
-        switch (HeroPower.nameOf(powerId)) {
-            case "fireblast"      -> applyDamage(ps, opp, game, targetId, targetIsHero, amount);
-            case "divine_healing" -> applyHeal(ps, targetId, targetIsHero, amount);
-            case "armor"          -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + amount));
-            case "draw"           -> draw(ps, amount, game);
-            case "charge"         -> ps.getMeleeField().forEach(c -> c.setCanAttack(true));
-            case "damage_all", "hero_mage" -> damageAll(opp, amount, game);
-            case "hero_warrior"   -> strikeUnit(ps, opp, game, targetId, targetIsHero, amount);
-            case "hero_archer"    -> shootTwo(ps, opp, game, targetId, secondTargetId, targetIsHero, amount);
-            case "mana_boost"     -> ps.setMana(ps.getMana() + amount);
-            case "resurrect" -> {
-                // No luck involved: always the unit that has been in the graveyard the longest
-                if (!ps.getGraveyard().isEmpty()) {
-                    Card revived = ps.getGraveyard().remove(0);
-                    revived.setCanAttack(false);
-                    revived.setImmuneFirstTurn(false);
-                    revived.setTurnPlayed(-1);
-                    place(revived, ps.getHand(), game);
-                }
-            }
-            default -> throw new IllegalArgumentException("Unknown hero power: " + powerId);
-        }
-    }
-
-    /** Only melee against melee is answered, even when the target dies. */
-    private void resolveCardCombat(Card attacker, Card target,
-                                    PlayerState atkState, PlayerState defState, Game game) {
-        boolean answered = attacker.getLane() == Card.Lane.MELEE && target.getLane() == Card.Lane.MELEE;
-        int answer = target.getAttack();
-
-        damageUnit(target, attacker.getAttack(), defState, atkState, game);
-        // The target's deathrattle may have killed the attacker already
-        if (answered && findInField(atkState, attacker.getUniqueId()) != null)
-            damageUnit(attacker, answer, atkState, defState, game);
+    /** Matches whose turn has run out of time. */
+    @Transactional(readOnly = true)
+    public List<Long> overdueTurns() {
+        return gameRepository.findTurnsStartedBefore(Game.GameStatus.ACTIVE, Game.GamePhase.PLAYING,
+                now().minus(TURN_TIME).minus(TURN_GRACE));
     }
 
     /**
-     * Damages a unit and sends it to the graveyard if it dies. It keeps the defense it had, so
-     * that it comes back whole if it is resurrected.
+     * Passes the turn of whoever let the time run out, or ends the match against them when it is
+     * the MAX_IDLE_TURNS-th in a row. Returns whether it did anything.
      */
-    private void damageUnit(Card unit, int amount, PlayerState owner, PlayerState enemy, Game game) {
-        if (amount < unit.getDefense()) {
-            unit.setDefense(unit.getDefense() - amount);
-            return;
+    public boolean timeOutTurn(Long gameId) {
+        Game game = findGameForUpdate(gameId);
+        if (game.getStatus() != Game.GameStatus.ACTIVE || game.getGamePhase() != Game.GamePhase.PLAYING
+                || Boolean.TRUE.equals(game.getGameOver()) || game.getTurnStartedAt() == null
+                || now().isBefore(game.getTurnStartedAt().plus(TURN_TIME).plus(TURN_GRACE)))
+            return false;
+
+        String playerKey = turnKey(game);
+        PlayerState idle = resolveState(game, playerKey);
+        idle.setIdleTurns(idle.getIdleTurns() + 1);
+        if (idle.getIdleTurns() >= MAX_IDLE_TURNS) {
+            finish(game, otherKey(playerKey));
+            publish(game, GameActionDTO.of(Type.SURRENDER, playerKey), null);
+        } else {
+            passTurn(game, playerKey);
+            publish(game, GameActionDTO.timedOut(playerKey), null);
         }
-        bury(unit, owner, game);
-        triggerDeathrattle(unit, enemy, owner, game);
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // BOTS
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** Matches in progress against a bot. */
+    @Transactional(readOnly = true)
+    public List<Long> gamesWithBots() {
+        return gameRepository.findActiveWithBots(Game.GameStatus.ACTIVE);
     }
 
     /**
-     * Deterministic deathrattle: hits the enemy unit with the lowest current defense, or the
-     * enemy hero if there is none. Ties broken by order in field (melee first, then ranged).
-     * No randomness — same board state always produces the same target.
-     */
-    private void triggerDeathrattle(Card dead, PlayerState enemy, PlayerState owner, Game game) {
-        if (dead.getEffects() == null) return;
-        Optional<String> effect = dead.getEffects().stream()
-                .filter(e -> kindOf(e).equals("DEATHRATTLE_DAMAGE")).findFirst();
-        if (effect.isEmpty()) return;
-        int damage = sizeOf(effect.get(), DEATHRATTLE_DAMAGE);
-
-        field(enemy).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
-                target -> damageUnit(target, damage, enemy, owner, game),
-                () -> damageHero(enemy, damage));
-    }
-
-    private void damageHero(PlayerState hero, int amount) {
-        int absorbed = Math.min(hero.getArmor(), amount);
-        hero.setArmor(hero.getArmor() - absorbed);
-        hero.setHp(Math.max(0, hero.getHp() - (amount - absorbed)));
-    }
-
-    /** Capped to prevent infinite overheal, but never takes away health gained otherwise. */
-    private void lifesteal(PlayerState hero, int amount) {
-        hero.setHp(Math.max(hero.getHp(), Math.min(MAX_LIFESTEAL_HP, hero.getHp() + amount)));
-    }
-
-    private void applyDamage(PlayerState own, PlayerState opp, Game game,
-                              String targetId, Boolean targetIsHero, int amount) {
-        if (Boolean.TRUE.equals(targetIsHero)) {
-            damageHero(opp, amount);
-            return;
-        }
-        Card target = findInField(opp, targetId);
-        if (target == null) throw new IllegalArgumentException("Target not found");
-        requireNotImmune(target);
-        damageUnit(target, amount, opp, own, game);
-    }
-
-    /** The warrior goes there in person: a melee unit hits them back, even if it dies. */
-    private void strikeUnit(PlayerState own, PlayerState opp, Game game,
-                             String targetId, Boolean targetIsHero, int amount) {
-        if (Boolean.TRUE.equals(targetIsHero)) throw new IllegalArgumentException("Only units can be struck");
-        Card target = findInField(opp, targetId);
-        int answer = target != null && target.getLane() == Card.Lane.MELEE ? target.getAttack() : 0;
-
-        applyDamage(own, opp, game, targetId, false, amount);
-        damageHero(own, answer);
-    }
-
-    /** Two different targets, the enemy hero included. A single one only when there is no other. */
-    private void shootTwo(PlayerState own, PlayerState opp, Game game, String targetId,
-                           String secondTargetId, Boolean targetIsHero, int amount) {
-        boolean atHero = Boolean.TRUE.equals(targetIsHero);
-        List<Card> targets = new ArrayList<>();
-        for (String id : new LinkedHashSet<>(Arrays.asList(targetId, secondTargetId))) {
-            if (id == null) continue;
-            Card target = findInField(opp, id);
-            if (target == null) throw new IllegalArgumentException("Target not found");
-            requireNotImmune(target);
-            targets.add(target);
-        }
-        long possible = 1 + field(opp).stream().filter(c -> !Boolean.TRUE.equals(c.getImmuneFirstTurn())).count();
-        if (targets.size() + (atHero ? 1 : 0) != Math.min(2, possible))
-            throw new IllegalArgumentException("Choose two targets");
-
-        for (Card target : targets) // the first one's deathrattle may have led to the second one's death
-            if (findInField(opp, target.getUniqueId()) != null) damageUnit(target, amount, opp, own, game);
-        if (atHero) damageHero(opp, amount);
-    }
-
-    /** Heals the player's own hero or one of their units. Overheal allowed (design decision). */
-    private void applyHeal(PlayerState own, String targetId, Boolean targetIsHero, int amount) {
-        if (Boolean.TRUE.equals(targetIsHero)) {
-            own.setHp(own.getHp() + amount);
-        } else if (targetId != null) {
-            Card target = findInField(own, targetId);
-            if (target == null) throw new IllegalArgumentException("Target not found");
-            target.setDefense(target.getDefense() + amount);
-        }
-    }
-
-    /** Damage to every unit of a player. Deaths caused this way do not trigger deathrattles. */
-    private void damageAll(PlayerState owner, int amount, Game game) {
-        for (Card c : field(owner)) {
-            if (c.getDefense() <= amount) bury(c, owner, game);
-            else c.setDefense(c.getDefense() - amount);
-        }
-    }
-
-    private void bury(Card unit, PlayerState owner, Game game) {
-        owner.getMeleeField().remove(unit);
-        owner.getRangedField().remove(unit);
-        place(unit, owner.getGraveyard(), game);
-    }
-
-    private void draw(PlayerState ps, int count, Game game) {
-        for (int i = 0; i < count && !ps.getDeck().isEmpty(); i++)
-            place(ps.getDeck().remove(0), ps.getHand(), game);
-    }
-
-    /** Puts the card at the end of a pile and records it, so it is still there when reloaded. */
-    private void place(Card card, List<Card> pile, Game game) {
-        card.setZoneOrder(game.getRevision());
-        pile.add(card);
-    }
-
-    private void spendMana(PlayerState ps, int cost) {
-        if (ps.getMana() < cost) throw new IllegalStateException("Not enough mana");
-        ps.setMana(ps.getMana() - cost);
-    }
-
-    private void requireTarget(String targetId, Boolean targetIsHero) {
-        if (targetId == null && !Boolean.TRUE.equals(targetIsHero))
-            throw new IllegalArgumentException("Choose a target");
-    }
-
-    private void requireNotImmune(Card target) {
-        if (Boolean.TRUE.equals(target.getImmuneFirstTurn()))
-            throw new IllegalStateException("Target is immune this turn");
-    }
-
-    /**
-     * Who can be attacked: taunted units first, in any lane; without them, melee only gets past
-     * the enemy melee lane when it is empty, and ranged reaches everyone.
+     * What the bot of that match does now, if anything: its whole setup at once, or one move of its
+     * turn (BotBrain chooses it). Returns whether it did something.
      *
-     * @param target null for the hero
+     * @param paced wait between moves as a person would (false only in tests)
      */
-    private void requireReachable(Card attacker, Card target, PlayerState def) {
-        if (hasAnyTaunt(def)) {
-            if (target == null || !target.hasTaunt())
-                throw new IllegalStateException("Must attack a taunted unit first");
-        } else if (attacker.getLane() == Card.Lane.MELEE && !def.getMeleeField().isEmpty()
-                && (target == null || target.getLane() != Card.Lane.MELEE)) {
-            throw new IllegalStateException("Must attack a melee unit first");
+    public boolean botStep(Long gameId, boolean paced) {
+        Game game = findGameForUpdate(gameId);
+        String botKey = botKeyOf(game);
+        if (botKey == null || game.getStatus() != Game.GameStatus.ACTIVE || Boolean.TRUE.equals(game.getGameOver()))
+            return false;
+
+        if (game.getGamePhase() != Game.GamePhase.PLAYING) {
+            PlayerState bot = resolveState(game, botKey);
+            if (bot.getWantsFirst() == null) {
+                BotBrain.Setup setup = BotBrain.setup(BotService.heroOf(seat(game, botKey).getUsername()), catalog.all());
+                bot.setHero(setup.hero());
+                bot.setPassiveSkills(new ArrayList<>(setup.passives()));
+                buildDeck(bot, setup.deck(), game.getTurnCount());
+                bot.setHeroPowers(new ArrayList<>(setup.powers()));
+                bot.setWantsFirst(setup.wantsFirst());
+                finishSetupStep(game, null);
+                return true;
+            }
+            // Left during the setup: the bot takes the victory, as a person would (claimVictory)
+            String humanKey = otherKey(botKey);
+            if (Boolean.TRUE.equals(game.getRanked()) && isWaitingFor(game, humanKey)
+                    && game.getUpdatedAt().plus(MAX_INACTIVITY).isBefore(LocalDateTime.now())) {
+                finish(game, botKey);
+                publish(game, GameActionDTO.of(Type.SURRENDER, humanKey), null);
+                return true;
+            }
+            return false;
         }
-        if (target != null) requireNotImmune(target);
+
+        if (!botKey.equals(turnKey(game)) || (paced && !botMayMove(game))) return false;
+
+        BotBrain.Move move = BotBrain.next(game, botKey);
+        GameActionDTO action;
+        if (move instanceof BotBrain.Play p) {
+            MatchRules.playCard(game, botKey, p.cardId(), p.targetId(), p.targetIsHero());
+            action = new GameActionDTO(Type.PLAY_CARD, botKey, p.cardId(), null, p.targetId(), p.targetIsHero(), null, null);
+        } else if (move instanceof BotBrain.Strike s) {
+            Acted acted = MatchRules.attack(game, botKey, s.attackerId(), s.targetId(), s.targetIsHero());
+            action = new GameActionDTO(acted.heals() ? Type.HEAL : Type.ATTACK, botKey, s.attackerId(), null,
+                    s.targetId(), s.targetIsHero(), null, acted.amount());
+        } else if (move instanceof BotBrain.Power p) {
+            HeroPower power = heroPower(game, botKey, p.powerId(), p.targetId(), p.targetIsHero(), p.secondTargetId());
+            action = new GameActionDTO(Type.HERO_POWER, botKey, null, p.powerId(), p.targetId(), p.targetIsHero(),
+                    p.secondTargetId(), power.needsTarget() ? power.amount() : null);
+        } else {
+            passTurn(game, botKey);
+            action = GameActionDTO.of(Type.END_TURN, botKey);
+        }
+        playing(game, botKey);
+        publish(game, action, null);
+        return true;
     }
 
-    private boolean hasAnyTaunt(PlayerState ps) {
-        return field(ps).stream().anyMatch(Card::hasTaunt);
+    /** Whether the other player has had the time to see the turn start and the bot's last move. */
+    private boolean botMayMove(Game game) {
+        Instant started = game.getTurnStartedAt();
+        if (started != null && now().isBefore(started.plus(BOT_FIRST_MOVE))) return false;
+        return game.getUpdatedAt() == null || !LocalDateTime.now().isBefore(game.getUpdatedAt().plus(BOT_BETWEEN_MOVES));
     }
 
-    private void validateTurn(Game game, String playerKey) {
-        String currentKey = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
-        if (!playerKey.equals(currentKey)) throw new IllegalStateException("Not your turn");
+    private static String botKeyOf(Game game) {
+        if (game.getPlayer1() != null && game.getPlayer1().isBot()) return "player1";
+        if (game.getPlayer2() != null && game.getPlayer2().isBot()) return "player2";
+        return null;
     }
+
+    private static User seat(Game game, String playerKey) {
+        return "player1".equals(playerKey) ? game.getPlayer1() : game.getPlayer2();
+    }
+
+    private static String turnKey(Game game) {
+        return game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
+    }
+
+    private static String otherKey(String playerKey) {
+        return "player1".equals(playerKey) ? "player2" : "player1";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // PRIVATE — END OF THE MATCH
+    // ─────────────────────────────────────────────────────────────────────────
 
     private void checkGameOver(Game game) {
         if (game.getPlayer1State().getHp() <= 0)      finish(game, "player2");
@@ -681,97 +510,15 @@ public class GameService {
         game.setStatus(Game.GameStatus.FINISHED);
         ranked.settle(game);
         if (events != null && game.getPlayer1() != null && game.getPlayer2() != null) {
-            Long winnerId = "player1".equals(winner) ? game.getPlayer1().getId()
-                    : "player2".equals(winner) ? game.getPlayer2().getId() : null;
+            // A bot earns no season xp: it goes as nobody
+            Long player1 = game.getPlayer1().isBot() ? null : game.getPlayer1().getId();
+            Long player2 = game.getPlayer2().isBot() ? null : game.getPlayer2().getId();
+            Long winnerId = "player1".equals(winner) ? player1 : "player2".equals(winner) ? player2 : null;
             events.publishEvent(new com.neverlucky.login.season.SeasonService.MatchFinished(
-                    game.getId(), game.getPlayer1().getId(), game.getPlayer2().getId(), winnerId));
+                    game.getId(), player1, player2, winnerId));
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // PRIVATE — PASSIVE SKILLS
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Returns true if the PlayerState has any of the given passive skill IDs.
-     * Covers both P1 and P2 variants (which share the same suffix pattern).
-     */
-    private boolean hasPassive(PlayerState ps, String... passiveIds) {
-        if (ps.getPassiveSkills() == null) return false;
-        for (String passiveId : passiveIds)
-            if (ps.getPassiveSkills().contains(passiveId)) return true;
-        return false;
-    }
-
-    /**
-     * The hero's own passive, on each unit it puts on the field: the warrior's get +1 defense,
-     * the archer's ranged attackers +1 attack, the mage's healers heal 1 more.
-     * Mirrors heroBonus in frontend/src/utils/constants.js.
-     */
-    static void heroPassive(Card card, Hero hero) {
-        if (hero == null) return;
-        boolean healer = card.getHealValue() != null && card.getHealValue() > 0;
-        switch (hero) {
-            case WARRIOR -> card.setDefense(card.getDefense() + HERO_BONUS);
-            case ARCHER -> {
-                if (card.getLane() == Card.Lane.RANGED && !healer) card.setAttack(card.getAttack() + HERO_BONUS);
-            }
-            case MAGE -> {
-                if (healer) card.setHealValue(card.getHealValue() + HERO_BONUS);
-            }
-        }
-    }
-
-    /**
-     * Apply "on-play" passive buffs to a card the moment it enters the field.
-     * Per-card effects: attack boost, defense boost, ranged attack bonus,
-     * melee charge, and cost reduction are handled here.
-     */
-    private void applyPassivesToCard(Card card, List<String> passiveSkills) {
-        if (passiveSkills == null) return;
-        for (String id : passiveSkills) {
-            switch (id) {
-                case "passive_hp_boost", "passive_hp_boost_p2" ->
-                    card.setDefense(card.getDefense() + PASSIVE_VIGOR);
-                case "passive_atk_boost", "passive_atk_boost_p2" ->
-                    card.setAttack(card.getAttack() + PASSIVE_FURY);
-                case "passive_ranged_damage", "passive_ranged_damage_p2" -> {
-                    if (card.getLane() == Card.Lane.RANGED)
-                        card.setAttack(card.getAttack() + PASSIVE_PRECISION);
-                }
-                case "passive_charge_melee", "passive_charge_melee_p2" -> {
-                    if (card.getLane() == Card.Lane.MELEE
-                            && !card.getEffects().contains("CHARGE")) {
-                        card.getEffects().add("CHARGE");
-                        card.setCanAttack(true); // already on field, grant immediately
-                    }
-                }
-                // manaCost passive is applied before placement (in playCard)
-                default -> { /* other passives are starting-state only */ }
-            }
-        }
-    }
-
-    /**
-     * Apply passives that affect the starting state of a player (called once
-     * when both players have finished hero-power selection and the game begins).
-     */
-    private void applyStartingPassives(PlayerState ps) {
-        if (ps.getPassiveSkills() == null) return;
-        for (String id : ps.getPassiveSkills()) {
-            switch (id) {
-                case "passive_hp_hero", "passive_hp_hero_p2" ->
-                    ps.setHp(ps.getHp() + PASSIVE_LIFE);
-                case "passive_armor_start", "passive_armor_start_p2" ->
-                    ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + PASSIVE_ARMOR));
-                case "passive_mana_regen", "passive_mana_regen_p2" -> {
-                    ps.setMaxMana(Math.min(10, ps.getMaxMana() + 1));
-                    ps.setMana(ps.getMaxMana());
-                }
-                default -> { /* per-card passives applied at play time */ }
-            }
-        }
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // PRIVATE — SETUP
@@ -798,6 +545,7 @@ public class GameService {
             decideWhoStarts(game);
             drawInitialHands(game);
             game.setGamePhase(Game.GamePhase.PLAYING);
+            game.setTurnStartedAt(now());
         }
 
         return publish(game, null, viewerId);
@@ -935,29 +683,6 @@ public class GameService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
     }
 
-    private PlayerState resolveState(Game game, String playerKey) {
-        return switch (playerKey) {
-            case "player1" -> game.getPlayer1State();
-            case "player2" -> game.getPlayer2State();
-            default -> throw new IllegalArgumentException("Invalid playerKey: " + playerKey);
-        };
-    }
-
-    private PlayerState opposingState(Game game, String playerKey) {
-        return "player1".equals(playerKey) ? game.getPlayer2State() : game.getPlayer1State();
-    }
-
-    /** A copy with the units of both lanes, melee first. */
-    private List<Card> field(PlayerState ps) {
-        List<Card> units = new ArrayList<>(ps.getMeleeField());
-        units.addAll(ps.getRangedField());
-        return units;
-    }
-
-    private Card findInField(PlayerState ps, String uniqueId) {
-        return field(ps).stream().filter(c -> c.getUniqueId().equals(uniqueId)).findFirst().orElse(null);
-    }
-
     private PlayerState emptyPlayerState() {
         PlayerState ps = new PlayerState();
         ps.setHp(30);
@@ -992,6 +717,11 @@ public class GameService {
         dto.setRanked(game.getRanked());
         dto.setPlayer1RankChange(game.getPlayer1RankChange());
         dto.setPlayer2RankChange(game.getPlayer2RankChange());
+        if (game.getGamePhase() == Game.GamePhase.PLAYING && !Boolean.TRUE.equals(game.getGameOver())
+                && game.getTurnStartedAt() != null)
+            dto.setTurnEndsAt(game.getTurnStartedAt().plus(TURN_TIME).toEpochMilli());
+        dto.setTurnSeconds((int) TURN_TIME.toSeconds());
+        dto.setServerTime(now().toEpochMilli());
 
         if (game.getPlayer1() != null) {
             dto.setPlayer1Id(game.getPlayer1().getId());

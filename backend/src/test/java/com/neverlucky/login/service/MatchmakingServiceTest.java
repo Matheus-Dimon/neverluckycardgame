@@ -52,6 +52,22 @@ class MatchmakingServiceTest {
     }
 
     @Test
+    void whoFindsNobodyPlaysABot() {
+        BotService bots = mock(BotService.class);
+        when(bots.pick()).thenReturn(99L);
+        matchmaking.setBots(bots);
+
+        matchmaking.join(ANA);
+        clock.advance(MatchmakingService.BOT_AFTER.minusSeconds(1));
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.WAITING);
+        verify(bots, never()).pick();
+
+        clock.advance(java.time.Duration.ofSeconds(1));
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.MATCHED);
+        verify(games).createQueueGame(99L, ANA);
+    }
+
+    @Test
     void expiredWaitIsNeverPaired() {
         matchmaking.join(ANA);
         clock.advance(MatchmakingService.MAX_WAIT);

@@ -61,6 +61,9 @@ public class RankedService {
         boolean player1Won = "player1".equals(game.getWinner());
         RankedStats p1 = find(game.getPlayer1().getId());
         RankedStats p2 = find(game.getPlayer2().getId());
+        // A bot plays at the level of its opponent and keeps no points: it is never in the ranking
+        if (game.getPlayer1().isBot()) p1 = standIn(p2);
+        if (game.getPlayer2().isBot()) p2 = standIn(p1);
         RankedStats winner = player1Won ? p1 : p2, loser = player1Won ? p2 : p1;
 
         int won = change(winner.getPoints(), loser.getPoints());
@@ -69,8 +72,8 @@ public class RankedService {
         winner.setWins(winner.getWins() + 1);
         loser.setPoints(loser.getPoints() - lost);
         loser.setLosses(loser.getLosses() + 1);
-        stats.save(winner);
-        stats.save(loser);
+        if (winner.getUserId() != null) stats.save(winner);
+        if (loser.getUserId() != null) stats.save(loser);
 
         game.setPlayer1RankChange(player1Won ? won : -lost);
         game.setPlayer2RankChange(player1Won ? -lost : won);
@@ -80,6 +83,13 @@ public class RankedService {
     static int change(int winner, int loser) {
         double expected = 1 / (1 + Math.pow(10, (loser - winner) / 400.0));
         return Math.max(MIN_CHANGE, (int) Math.round(STAKES * (1 - expected)));
+    }
+
+    /** Stats with the points of that player, for the bot playing against them; never saved. */
+    private static RankedStats standIn(RankedStats opponent) {
+        RankedStats bot = new RankedStats();
+        bot.setPoints(opponent.getPoints());
+        return bot;
     }
 
     private RankedStats find(Long userId) {
