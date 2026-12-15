@@ -7,8 +7,8 @@ import { strikeSounds } from '../hooks/useMatchSounds.js'
  *
  * It keeps the exact onComplete contract (fires the queued callbackAction
  * that applies damage/heal after `duration`), but the *visuals* are now
- * delegated to the GPU-accelerated combatFX engine instead of being built
- * imperatively out of DOM nodes.
+ * delegated to combatFX, which plays the pixel art films. What the blow causes
+ * beyond its target is drawn by useBoardFX, from the new state.
  */
 export default function AnimationLayer({ animation, onComplete }) {
   // Through a ref: the board re-rendering midway must not start the animation over
@@ -36,7 +36,7 @@ export default function AnimationLayer({ animation, onComplete }) {
     // Launch the traveling projectile right away (ranged / spells).
     if (proj) for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration)
 
-    const impactKind = isHeal ? 'heal' : isFire ? 'fire' : 'strike'
+    const impactKind = isHeal ? 'heal' : isFire ? 'fire' : proj === 'spark' ? 'magic' : 'strike'
 
     const hit = setTimeout(() => {
       strikeSounds.impact(animation)
@@ -45,10 +45,11 @@ export default function AnimationLayer({ animation, onComplete }) {
         const angle = Math.atan2(ey - sy, ex - sx)
         combatFX.slash(ex, ey, angle)
       }
-      for (const { x, y } of ends) combatFX.impact(x, y, impactKind)
-      if (isHeal) combatFX.heal(ex, ey)
-      if (animation.heroPowerEffect) combatFX.heroPower(ex, ey, animation.heroPowerEffect, animation.faction)
-      combatFX.shake(isFire ? 11 : proj ? 6 : 9)
+      for (const { x, y } of ends) {
+        if (animation.heroPowerEffect === 'destroy') combatFX.play('curse', x, y, { scale: 1 })
+        else combatFX.impact(x, y, impactKind)
+      }
+      if (!isHeal) combatFX.shake(isFire ? 11 : proj ? 5 : 9)
       if (animation.damage !== undefined && animation.damage !== null) {
         for (const { x, y } of ends) combatFX.floatNumber(x, y, Math.abs(animation.damage), isHeal ? 'heal' : 'damage')
       }

@@ -29,8 +29,20 @@ public class GameService {
     static final int MAX_LANE_SIZE  = 7;
     static final int MAX_ARMOR      = 30;
     static final int MAX_LIFESTEAL_HP   = 45;
+    // What an effect without a number does (old cards); the others say it: BATTLECRY_DRAW_2
+    static final int BATTLECRY_DAMAGE   = 1;
     static final int BATTLECRY_HEAL     = 3;
+    static final int BATTLECRY_DRAW     = 1;
+    static final int BATTLECRY_BUFF     = 1;
     static final int DEATHRATTLE_DAMAGE = 2;
+    // The passives — mirror PASSIVE in frontend/src/utils/constants.js
+    static final int PASSIVE_VIGOR      = 1;  // defense of each unit
+    static final int PASSIVE_FURY       = 1;  // attack of each unit
+    static final int PASSIVE_PRECISION  = 2;  // attack of each ranged unit
+    static final int PASSIVE_CARDS      = 2;  // more cards in the opening hand
+    static final int PASSIVE_ARMOR      = 10;
+    static final int PASSIVE_LIFE       = 12;
+    static final int PASSIVE_CHEAPER_FROM = 4; // units of this cost or more cost 1 less
     /** In a ranked match, how long somebody can take before the other may claim the victory. */
     static final Duration MAX_INACTIVITY = Duration.ofMinutes(2);
 
@@ -281,10 +293,11 @@ public class GameService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Card not found in hand"));
 
-        // Apply mana-cost passive (-1 cost, min 1)
+        // Apply mana-cost passive: the expensive ones cost 1 less
         int effectiveMana = card.getMana();
-        if (hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2"))
-            effectiveMana = Math.max(1, effectiveMana - 1);
+        if (hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2")
+                && effectiveMana >= PASSIVE_CHEAPER_FROM)
+            effectiveMana--;
 
         List<Card> targetLane = card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
         if (targetLane.size() >= MAX_LANE_SIZE)
@@ -414,18 +427,30 @@ public class GameService {
                                  Game game, String targetId, Boolean targetIsHero) {
         if (card.getEffects() == null) return;
 
-        for (String effect : card.getEffects()) {
-            switch (effect) {
-                case "BATTLECRY_DAMAGE_ALL" -> damageAll(opp, 1, game);
+        for (String effect : List.copyOf(card.getEffects())) {
+            switch (kindOf(effect)) {
+                case "BATTLECRY_DAMAGE_ALL" -> damageAll(opp, sizeOf(effect, BATTLECRY_DAMAGE), game);
                 case "BATTLECRY_BUFF_ALLIES" -> {
-                    buffField(own.getMeleeField(),  1, 1, card.getUniqueId());
-                    buffField(own.getRangedField(), 1, 1, card.getUniqueId());
+                    int buff = sizeOf(effect, BATTLECRY_BUFF);
+                    buffField(own.getMeleeField(),  buff, buff, card.getUniqueId());
+                    buffField(own.getRangedField(), buff, buff, card.getUniqueId());
                 }
-                case "BATTLECRY_DRAW" -> draw(own, 1, game);
-                case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, BATTLECRY_HEAL);
+                case "BATTLECRY_DRAW" -> draw(own, sizeOf(effect, BATTLECRY_DRAW), game);
+                case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
                 default -> { /* passive effects handled inline */ }
             }
         }
+    }
+
+    /** "BATTLECRY_DRAW_2" is a BATTLECRY_DRAW. */
+    static String kindOf(String effect) {
+        return effect.replaceFirst("_\\d+$", "");
+    }
+
+    /** How much the effect does: the number at its end, or `plain` when it has none. */
+    static int sizeOf(String effect, int plain) {
+        String kind = kindOf(effect);
+        return kind.length() == effect.length() ? plain : Integer.parseInt(effect.substring(kind.length() + 1));
     }
 
     private void buffField(List<Card> field, int atk, int def, String excludeId) {
@@ -494,11 +519,15 @@ public class GameService {
      * No randomness — same board state always produces the same target.
      */
     private void triggerDeathrattle(Card dead, PlayerState enemy, PlayerState owner, Game game) {
-        if (dead.getEffects() == null || !dead.getEffects().contains("DEATHRATTLE_DAMAGE")) return;
+        if (dead.getEffects() == null) return;
+        Optional<String> effect = dead.getEffects().stream()
+                .filter(e -> kindOf(e).equals("DEATHRATTLE_DAMAGE")).findFirst();
+        if (effect.isEmpty()) return;
+        int damage = sizeOf(effect.get(), DEATHRATTLE_DAMAGE);
 
         field(enemy).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
-                target -> damageUnit(target, DEATHRATTLE_DAMAGE, enemy, owner, game),
-                () -> damageHero(enemy, DEATHRATTLE_DAMAGE));
+                target -> damageUnit(target, damage, enemy, owner, game),
+                () -> damageHero(enemy, damage));
     }
 
     private void damageHero(PlayerState hero, int amount) {
@@ -670,12 +699,12 @@ public class GameService {
         for (String id : passiveSkills) {
             switch (id) {
                 case "passive_hp_boost", "passive_hp_boost_p2" ->
-                    card.setDefense(card.getDefense() + 3);
+                    card.setDefense(card.getDefense() + PASSIVE_VIGOR);
                 case "passive_atk_boost", "passive_atk_boost_p2" ->
-                    card.setAttack(card.getAttack() + 3);
+                    card.setAttack(card.getAttack() + PASSIVE_FURY);
                 case "passive_ranged_damage", "passive_ranged_damage_p2" -> {
                     if (card.getLane() == Card.Lane.RANGED)
-                        card.setAttack(card.getAttack() + 4);
+                        card.setAttack(card.getAttack() + PASSIVE_PRECISION);
                 }
                 case "passive_charge_melee", "passive_charge_melee_p2" -> {
                     if (card.getLane() == Card.Lane.MELEE
@@ -699,9 +728,9 @@ public class GameService {
         for (String id : ps.getPassiveSkills()) {
             switch (id) {
                 case "passive_hp_hero", "passive_hp_hero_p2" ->
-                    ps.setHp(ps.getHp() + 15);
+                    ps.setHp(ps.getHp() + PASSIVE_LIFE);
                 case "passive_armor_start", "passive_armor_start_p2" ->
-                    ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + 15));
+                    ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + PASSIVE_ARMOR));
                 case "passive_mana_regen", "passive_mana_regen_p2" -> {
                     ps.setMaxMana(Math.min(10, ps.getMaxMana() + 1));
                     ps.setMana(ps.getMaxMana());
@@ -791,7 +820,7 @@ public class GameService {
     private void drawInitialHand(PlayerState ps, boolean playsFirst, Game game) {
         applyStartingPassives(ps);
         int cards = INITIAL_HAND;
-        if (hasPassive(ps, "passive_card_draw", "passive_card_draw_p2")) cards += 3;
+        if (hasPassive(ps, "passive_card_draw", "passive_card_draw_p2")) cards += PASSIVE_CARDS;
         if (!playsFirst) cards++; // compensation for going second
         draw(ps, cards, game);
     }

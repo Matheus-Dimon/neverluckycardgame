@@ -423,7 +423,7 @@ const translations = {
           melee: "Corpo a corpo: recebe dano de volta ao atacar outra unidade corpo a corpo.",
           ranged: "Longa distância: não recebe dano ao atacar.",
           meleeVsRanged: "Unidades corpo a corpo só atacam as de longa distância se não houver inimigo corpo a corpo.",
-          mists: "Névoa verde: a unidade pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou."
+          mists: "Névoa verde em volta da carta: a unidade pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou."
         },
         cardEffects: {
           title: "Efeitos das Cartas",
@@ -875,7 +875,7 @@ const translations = {
           melee: "Melee: Attacks in close combat. Takes damage when attacking melee units.",
           ranged: "Ranged: Attacks from distance. Takes no damage when attacking.",
           meleeVsRanged: "Melee can attack ranged if no enemy melee units are present.",
-          mists: "Green mist: the unit can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked."
+          mists: "Green mist around the card: the unit can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked."
         },
         cardEffects: {
           title: "Card Effects",

@@ -114,7 +114,7 @@ class PresetTest {
         GameDTO view = games.chooseTurn(game, "player1", true, ana);
         assertThat(view.getGamePhase()).isEqualTo(GamePhase.PLAYING);
         assertThat(view.getPlayer1State().getHeroPowers()).containsExactlyInAnyOrderElementsOf(POWERS);
-        assertThat(view.getPlayer1State().getHp()).isEqualTo(45);
+        assertThat(view.getPlayer1State().getHp()).isEqualTo(42);
         assertThat(drawnCards(game)).isEqualTo(DECK);
     }
 

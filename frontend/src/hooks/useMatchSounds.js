@@ -62,6 +62,7 @@ function compare(before, after) {
   const healing = hit === 'heal'
   const hurt = { player1: false, player2: false }
   let deaths = 0
+  let arrivals = 0
   let drew = false
 
   for (const key of ['player1', 'player2']) {
@@ -86,6 +87,8 @@ function compare(before, after) {
         continue
       }
       sfx.play(PLAYED[unit.type?.name] || 'playWarrior')
+      // Each creature says something of its own as it lands; the enemy's a little further away
+      if (arrivals++ < 2) sfx.voice(unit.voice, false, { delay: 0.12, gain: key === 'player1' ? 0.8 : 0.65 })
       if (isLegendary(unit)) sfx.play('legendary', { delay: 0.08 })
       for (const { type, effect } of unit.effects || []) {
         if (effect === 'TAUNT') sfx.play('taunt', { delay: 0.18, gain: 0.7 })
@@ -101,6 +104,7 @@ function compare(before, after) {
     for (const unit of oldUnits.values()) {
       hurt[key] = true
       if (deaths < 4) sfx.play('death', { delay: 0.1 + deaths * 0.09 })
+      if (deaths < 2) sfx.voice(unit.voice, true, { delay: 0.05 + deaths * 0.15, gain: 0.7 })
       if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { delay: 0.34 })
       deaths++
     }

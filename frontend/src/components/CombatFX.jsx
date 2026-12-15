@@ -1,362 +1,229 @@
 import React from 'react'
-import { Application, Container, Sprite, Texture, Graphics, Text, TextStyle } from 'pixi.js'
+import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import { gsap } from 'gsap'
+import { films, numbers } from '../images/fx/fx.json'
 
 /**
- * CombatFX — positioned, GPU-accelerated combat spectacle (PixiJS v8).
+ * CombatFX — the board's animations, in pixel art (PixiJS v8).
  *
- * A single full-viewport overlay canvas exposes an imperative API
- * (`combatFX.projectile/impact/slash/heal/heroPower/floatNumber/shake`).
- * Effects are placed in viewport (clientX/clientY) coordinates, so callers
- * can feed them straight from getBoundingClientRect(). Purely cosmetic and
- * fully decoupled from game state — it replaces the old centred
- * HologramLayer and the imperative DOM particles in AnimationLayer.
+ * One full-viewport canvas that plays the films drawn by scripts/pixel-art/fx.mjs. Effects are
+ * placed in viewport (clientX/clientY) coordinates, so callers can feed them straight from
+ * getBoundingClientRect(). Purely cosmetic and fully decoupled from game state.
  */
 
-function makeGlowTexture() {
-  const size = 64
-  const c = document.createElement('canvas')
-  c.width = c.height = size
-  const g = c.getContext('2d')
-  const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  grd.addColorStop(0, 'rgba(255,255,255,1)')
-  grd.addColorStop(0.35, 'rgba(255,255,255,0.55)')
-  grd.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grd
-  g.fillRect(0, 0, size, size)
-  return Texture.from(c)
+const files = import.meta.glob('../images/fx/*.png', { eager: true, query: '?url', import: 'default' })
+
+// The files are read once; each canvas makes its own textures out of them
+let pictures = null
+const loadPictures = () => (pictures ||= Promise.all(
+  [...Object.keys(films), 'numeros-dano', 'numeros-cura', 'numeros-armadura'].map(async (name) => {
+    const image = new Image()
+    image.src = files[`../images/fx/${name}.png`]
+    await image.decode()
+    return [name, image]
+  })
+).catch((err) => { pictures = null; throw err }))
+
+const cut = (image, w, h, count) => {
+  const { source } = Texture.from(image, true)
+  source.scaleMode = 'nearest'
+  return Array.from({ length: count }, (_, i) => new Texture({ source, frame: new Rectangle(i * w, 0, w, h) }))
 }
 
 // Not `true`: that also wipes the pools PixiJS shares between every app on the
 // page, and crashes the one still drawing (menu and board overlap for a moment).
 const REMOVE_CANVAS = { removeView: true }
 
-const rand = (a, b) => a + Math.random() * (b - a)
-
-const PROJECTILE = {
-  arrow: { color: 0xf3ead0, size: 14, trail: 0xd9c89a },
-  stone: { color: 0xcabfa6, size: 16, trail: 0x8d8372 },
-  spark: { color: 0xf3e0b0, size: 15, trail: 0xb78f3d },
-  fireball: { color: 0xff7a2a, size: 26, trail: 0xff4d1a },
-  healglow: { color: 0xfaf0cc, size: 18, trail: 0xd8bd7c },
-}
-
-const IMPACT = {
-  strike: { color: 0xfff2c8, ring: 0xffe08a, sparks: 10 },
-  fire: { color: 0xffb060, ring: 0xff5a1e, sparks: 16 },
-  heal: { color: 0xfaf0cc, ring: 0xd8bd7c, sparks: 10 },
-}
+const NUMBER_KIND = { damage: 'dano', heal: 'cura', armor: 'armadura' }
+// What each projectile leaves behind, and how often (ms)
+const TRAIL = { arrow: ['puff', 55], stone: ['puff', 45], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
 
 class CombatFXEngine {
   constructor() {
     this.app = null
-    this.glow = null
+    this.textures = {}
     this.ready = false
+    this.marks = []
+    this.struck = 0 // when the last blow landed
   }
 
-  attach(app) {
+  attach(app, loaded) {
     this.app = app
-    this.glow = makeGlowTexture()
+    this.textures = Object.fromEntries(loaded.map(([name, image]) => {
+      const film = films[name]
+      return [name, film ? cut(image, film.w, film.h, film.n) : cut(image, numbers.w, numbers.h, numbers.glyphs.length)]
+    }))
     this.ready = true
   }
 
   detach() {
     this.ready = false
     this.app = null
-    this.glow = null
+    for (const [first] of Object.values(this.textures)) first.source.destroy()
+    this.textures = {}
   }
 
-  _add(child) {
-    if (this.ready) this.app.stage.addChild(child)
-    return child
-  }
-
-  _sprite(x, y, size, color, alpha = 1, blend = 'add') {
-    const s = new Sprite(this.glow)
-    s.anchor.set(0.5)
-    s.x = x
-    s.y = y
-    s.width = s.height = size
-    s.tint = color
-    s.alpha = alpha
-    s.blendMode = blend
-    return s
-  }
+  /** How many screen pixels each drawn pixel takes. */
+  get px() { return Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3 }
+  snap(v) { return Math.round(v / this.px) * this.px }
 
   _kill(obj) {
-    if (!obj) return
+    if (!obj || obj.destroyed) return
     gsap.killTweensOf(obj)
-    if (obj.parent) obj.parent.removeChild(obj)
-    obj.destroy?.()
+    obj.parent?.removeChild(obj)
+    obj.destroy({ children: true })
   }
 
-  /* ── floating damage / heal number ─────────────────────────── */
-  floatNumber(x, y, value, kind = 'damage') {
+  /**
+   * Plays a film once. at: which part of the picture stays on the point (0 top, 1 bottom);
+   * scale: whole number added to the size of the pixels; turn: quarter turns.
+   */
+  play(name, x, y, { at = 0.5, scale = 0, turn = 0, flip = false, delay = 0, speed = 1 } = {}) {
     if (!this.ready) return
-    const isHeal = kind === 'heal'
-    const style = new TextStyle({
-      fontFamily: 'Cinzel, serif',
-      fontSize: 42,
-      fontWeight: '900',
-      fill: isHeal ? 0xf8ecc0 : 0xe8573f,
-      stroke: { color: 0x120608, width: 6 },
-      dropShadow: { color: 0x000000, blur: 6, distance: 2, alpha: 0.8, angle: Math.PI / 2 },
-    })
-    const label = new Text({ text: (isHeal ? '+' : '') + value, style })
-    label.anchor.set(0.5)
-    label.x = x
-    label.y = y
-    label.scale.set(0.3)
-    this._add(label)
-
-    gsap.timeline({ onComplete: () => this._kill(label) })
-      .to(label.scale, { x: 1.15, y: 1.15, duration: 0.18, ease: 'back.out(3)' })
-      .to(label.scale, { x: 1, y: 1, duration: 0.12 })
-      .to(label, { y: y - 70, duration: 0.9, ease: 'power1.out' }, 0)
-      .to(label, { alpha: 0, duration: 0.4 }, 0.7)
-  }
-
-  /* ── impact burst (ring + sparks + flash) ──────────────────── */
-  impact(x, y, kind = 'strike') {
-    if (!this.ready) return
-    const cfg = IMPACT[kind] || IMPACT.strike
-
-    const flash = this._sprite(x, y, 20, cfg.color, 0.95)
-    this._add(flash)
-    gsap.timeline({ onComplete: () => this._kill(flash) })
-      .to(flash, { width: 150, height: 150, alpha: 0, duration: 0.4, ease: 'power3.out' })
-
-    const ring = new Graphics()
-    ring.circle(0, 0, 14).stroke({ width: 3, color: cfg.ring, alpha: 0.9 })
-    ring.x = x
-    ring.y = y
-    ring.blendMode = 'add'
-    this._add(ring)
-    gsap.timeline({ onComplete: () => this._kill(ring) })
-      .to(ring.scale, { x: 4.2, y: 4.2, duration: 0.45, ease: 'power3.out' }, 0)
-      .to(ring, { alpha: 0, duration: 0.45, ease: 'power2.out' }, 0)
-
-    for (let i = 0; i < cfg.sparks; i++) {
-      const ang = (i / cfg.sparks) * Math.PI * 2 + rand(-0.3, 0.3)
-      const dist = rand(40, 95)
-      const sp = this._sprite(x, y, rand(6, 12), cfg.color, 1)
-      this._add(sp)
-      gsap.timeline({ onComplete: () => this._kill(sp) })
-        .to(sp, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist, duration: rand(0.4, 0.7), ease: 'power3.out' }, 0)
-        .to(sp, { width: 1, height: 1, alpha: 0, duration: 0.5, ease: 'power2.in' }, 0.1)
+    if (delay) {
+      gsap.delayedCall(delay, () => this.play(name, x, y, { at, scale, turn, flip, speed }))
+      return
     }
+    const sprite = new AnimatedSprite(this.textures[name])
+    sprite.anchor.set(0.5, at)
+    sprite.position.set(this.snap(x), this.snap(y))
+    sprite.scale.set((this.px + scale) * (flip ? -1 : 1), this.px + scale)
+    sprite.rotation = turn * (Math.PI / 2)
+    sprite.animationSpeed = (films[name].fps / 60) * speed
+    sprite.loop = false
+    sprite.onComplete = () => this._kill(sprite)
+    this.app.stage.addChild(sprite)
+    sprite.play()
   }
 
-  /* ── crescent slash (melee contact) ────────────────────────── */
-  slash(x, y, angle = 0, color = 0xfff0c0) {
+  /** Whether a number has just come up here: the same wound is not shown twice. */
+  marked(x, y, kind, within = 900) {
+    const now = performance.now()
+    this.marks = this.marks.filter(mark => now - mark.time < within)
+    return this.marks.some(mark => mark.kind === kind && Math.hypot(mark.x - x, mark.y - y) < 90)
+  }
+
+  /* ── floating number ───────────────────────────────────────── */
+  floatNumber(x, y, value, kind = 'damage') {
+    this.marks.push({ x, y, kind, time: performance.now() })
     if (!this.ready) return
-    const g = new Graphics()
-    g.arc(0, 0, 46, -0.9, 0.9).stroke({ width: 7, color, alpha: 0.95, cap: 'round' })
-    g.x = x
-    g.y = y
-    g.rotation = angle
-    g.blendMode = 'add'
-    g.scale.set(0.2)
-    g.alpha = 0
-    this._add(g)
-    gsap.timeline({ onComplete: () => this._kill(g) })
-      .to(g, { alpha: 1, duration: 0.06 }, 0)
-      .to(g.scale, { x: 1.3, y: 1.3, duration: 0.22, ease: 'power4.out' }, 0)
-      .to(g, { rotation: angle + 0.5, duration: 0.22, ease: 'power2.out' }, 0)
-      .to(g, { alpha: 0, duration: 0.18, ease: 'power2.in' }, 0.14)
+    const size = this.px + 1, glyphs = `${kind === 'damage' ? '-' : '+'}${value}`
+    const label = new Container()
+    ;[...glyphs].forEach((glyph, i) => {
+      const digit = new Sprite(this.textures[`numeros-${NUMBER_KIND[kind]}`][numbers.glyphs.indexOf(glyph)])
+      digit.x = i * (numbers.w - 2)
+      label.addChild(digit)
+    })
+    label.pivot.set((glyphs.length * (numbers.w - 2)) / 2, numbers.h / 2)
+    label.position.set(this.snap(x), this.snap(y))
+    this.app.stage.addChild(label)
+
+    // It jumps, stays to be read and goes up, always in whole pixels
+    const move = { y: 0, size: size + 2 }
+    gsap.timeline({
+      onUpdate: () => {
+        if (label.destroyed) return
+        label.scale.set(Math.round(move.size))
+        label.y = this.snap(y + move.y)
+      },
+      onComplete: () => this._kill(label),
+    })
+      .to(move, { size, duration: 0.14, ease: 'power2.in' })
+      .to(move, { y: -26, duration: 0.2, ease: 'power3.out' }, 0)
+      .to(move, { y: -66, duration: 0.6, ease: 'power1.in' }, 0.62)
+      .call(() => { if (!label.destroyed) label.alpha = 0.55 }, null, 1.05)
   }
 
-  /* ── traveling projectile with trail ───────────────────────── */
+  /* ── contact ───────────────────────────────────────────────── */
+  impact(x, y, kind = 'strike') {
+    this.struck = performance.now()
+    if (kind === 'fire') this.play('explosion', x, y)
+    else if (kind === 'magic') this.play('shock', x, y)
+    else if (kind === 'heal') this.play('heal', x, y, { at: 0.6 })
+    else this.play('hit', x, y)
+  }
+
+  /** The cut follows the strike, in one of four directions. */
+  slash(x, y, angle = 0) {
+    this.play('slash', x, y, { turn: Math.round(angle / (Math.PI / 2)), scale: 1 })
+  }
+
+  /* ── what flies, with its trail ────────────────────────────── */
   projectile(from, to, kind = 'spark', duration = 800) {
     if (!this.ready) return
-    const cfg = PROJECTILE[kind] || PROJECTILE.spark
-    const durS = Math.max(0.15, (duration * 0.62) / 1000)
-
-    const head = this._sprite(from.x, from.y, cfg.size * 2.2, cfg.color, 1)
-    this._add(head)
-
-    let lastTrail = 0
-    const emitTrail = () => {
-      const t = this._sprite(head.x, head.y, cfg.size * 1.4, cfg.trail, 0.7)
-      this._add(t)
-      gsap.to(t, {
-        width: 2, height: 2, alpha: 0, duration: 0.4, ease: 'power2.out',
-        onComplete: () => this._kill(t),
-      })
+    const textures = this.textures[kind] || this.textures.spark
+    const [trail, every] = TRAIL[kind] || TRAIL.spark
+    const head = new AnimatedSprite(textures)
+    head.anchor.set(0.5)
+    head.scale.set(this.px)
+    if (kind === 'arrow') { // one picture for each direction
+      const turn = Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI * 2)
+      head.gotoAndStop(((Math.round(turn * textures.length) % textures.length) + textures.length) % textures.length)
+    } else {
+      head.animationSpeed = films[kind].fps / 60
+      head.play()
     }
-    const ticker = () => {
+    this.app.stage.addChild(head)
+
+    // What is thrown goes over the board in a low arc; arrows and spells go straight
+    const high = kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0
+    const way = { t: 0 }
+    let last = 0
+    const place = () => {
+      if (head.destroyed) return
+      head.position.set(this.snap(from.x + (to.x - from.x) * way.t), this.snap(from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high))
       const now = performance.now()
-      if (now - lastTrail > 16) { emitTrail(); lastTrail = now }
+      if (now - last < every) return
+      last = now
+      const spread = this.px * 3
+      this.play(trail, head.x + (Math.random() - 0.5) * spread, head.y + (Math.random() - 0.5) * spread)
     }
-    if (this.ready) this.app.ticker.add(ticker)
-
-    gsap.to(head, {
-      x: to.x,
-      y: to.y,
-      duration: durS,
+    place()
+    gsap.to(way, {
+      t: 1,
+      duration: Math.max(0.15, (duration * 0.62) / 1000),
       ease: kind === 'fireball' ? 'power1.in' : 'none',
-      onComplete: () => {
-        if (this.ready) this.app.ticker.remove(ticker)
-        this._kill(head)
-      },
+      onUpdate: place,
+      onComplete: () => this._kill(head),
     })
   }
 
-  /* ── holy heal aura (upward motes + ring) ──────────────────── */
-  heal(x, y) {
-    if (!this.ready) return
-    const ring = new Graphics()
-    ring.circle(0, 0, 18).stroke({ width: 3, color: 0xe9d49a, alpha: 0.85 })
-    ring.x = x
-    ring.y = y
-    ring.blendMode = 'add'
-    this._add(ring)
-    gsap.timeline({ onComplete: () => this._kill(ring) })
-      .to(ring.scale, { x: 3, y: 3, duration: 0.6, ease: 'power2.out' }, 0)
-      .to(ring, { alpha: 0, duration: 0.6 }, 0)
+  /* ── summons, deaths and the rest ──────────────────────────── */
+  cast(x, y, faction) { this.play(faction === 'trevas' ? 'cast-trevas' : 'cast-luz', x, y) }
+  death(x, y) { this.play('death', x, y, { at: 0.6 }) }
 
-    for (let i = 0; i < 14; i++) {
-      const sp = this._sprite(x + rand(-34, 34), y + rand(-10, 24), rand(5, 10), i % 3 ? 0xe9d49a : 0xfffbe8, 0.9)
-      this._add(sp)
-      gsap.timeline({ onComplete: () => this._kill(sp), delay: rand(0, 0.25) })
-        .to(sp, { y: `-=${rand(60, 110)}`, duration: rand(0.7, 1.1), ease: 'power1.out' }, 0)
-        .to(sp, { alpha: 0, width: 1, height: 1, duration: 0.6, ease: 'power2.in' }, 0.3)
-    }
-  }
-
-  /* ── hero-power flavour burst ──────────────────────────────── */
-  heroPower(x, y, effect, faction) {
-    if (!this.ready) return
-    if (effect === 'damage') {
-      this.impact(x, y, 'fire')
-      for (let i = 0; i < 14; i++) {
-        const sp = this._sprite(x + rand(-14, 14), y + rand(-4, 10), rand(8, 18), i % 2 ? 0xff7a2a : 0xffc24d, 0.95)
-        this._add(sp)
-        gsap.timeline({ onComplete: () => this._kill(sp), delay: rand(0, 0.18) })
-          .to(sp, { y: `-=${rand(60, 120)}`, x: `+=${rand(-26, 26)}`, duration: rand(0.5, 0.9), ease: 'power1.out' }, 0)
-          .to(sp, { alpha: 0, duration: 0.5 }, 0.2)
-      }
-      this.shake(10)
-    } else if (effect === 'heal_target' || effect === 'heal') {
-      this.heal(x, y)
-      const ring = new Graphics()
-      ring.circle(0, 0, 18).stroke({ width: 3, color: 0xffe9a8, alpha: 0.9 })
-      ring.x = x
-      ring.y = y
-      ring.blendMode = 'add'
-      this._add(ring)
-      gsap.timeline({ onComplete: () => this._kill(ring) })
-        .to(ring.scale, { x: 3.4, y: 3.4, duration: 0.6, ease: 'power2.out' }, 0)
-        .to(ring, { alpha: 0, duration: 0.6 }, 0)
-    } else {
-      this.impact(x, y, 'strike')
-      this.cast(x, y, faction)
-    }
-  }
-
-  /* ── summon / battlecry rune pulse ─────────────────────────── */
-  cast(x, y, faction) {
-    if (!this.ready) return
-    const color = faction === 'trevas' ? 0xa8301f : 0xd8ab4c
-    for (const [startR, endR, delay] of [[0.2, 2.6, 0], [0.2, 3.4, 0.08]]) {
-      const ring = new Graphics()
-      ring.circle(0, 0, 16).stroke({ width: 3, color, alpha: 0.85 })
-      ring.x = x
-      ring.y = y
-      ring.blendMode = 'add'
-      ring.scale.set(startR)
-      this._add(ring)
-      gsap.timeline({ onComplete: () => this._kill(ring), delay })
-        .to(ring.scale, { x: endR, y: endR, duration: 0.55, ease: 'power3.out' }, 0)
-        .to(ring, { alpha: 0, duration: 0.5 }, 0.1)
-    }
-    for (let i = 0; i < 8; i++) {
-      const sp = this._sprite(x + rand(-18, 18), y + rand(-6, 14), rand(4, 8), color, 0.9)
-      this._add(sp)
-      gsap.timeline({ onComplete: () => this._kill(sp), delay: rand(0, 0.15) })
-        .to(sp, { y: `-=${rand(40, 80)}`, duration: rand(0.5, 0.8), ease: 'power1.out' }, 0)
-        .to(sp, { alpha: 0, duration: 0.5 }, 0.2)
-    }
-  }
-
-  /* ── death dissolve (ash + dark ring) ──────────────────────── */
-  death(x, y) {
-    if (!this.ready) return
-    for (let i = 0; i < 16; i++) {
-      const ang = rand(0, Math.PI * 2)
-      const dist = rand(18, 66)
-      const sp = this._sprite(x + rand(-8, 8), y + rand(-8, 8), rand(9, 20), i % 3 ? 0x6f6961 : 0x2b2723, 0.85, 'normal')
-      this._add(sp)
-      gsap.timeline({ onComplete: () => this._kill(sp) })
-        .to(sp, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist + 22, duration: rand(0.6, 1.0), ease: 'power2.out' }, 0)
-        .to(sp, { alpha: 0, width: '+=22', height: '+=22', duration: 0.6, ease: 'power1.in' }, 0.2)
-    }
-    const ring = new Graphics()
-    ring.circle(0, 0, 16).stroke({ width: 3, color: 0x9c9284, alpha: 0.7 })
-    ring.x = x
-    ring.y = y
-    this._add(ring)
-    gsap.timeline({ onComplete: () => this._kill(ring) })
-      .to(ring.scale, { x: 3, y: 3, duration: 0.4, ease: 'power2.out' }, 0)
-      .to(ring, { alpha: 0, duration: 0.4 }, 0)
-  }
-
-  /* ── legendary reveal (golden burst + rays) ────────────────── */
   legendaryReveal(x, y) {
-    if (!this.ready) return
-    const gold = 0xffcf6b
-    const flash = this._sprite(x, y, 40, 0xffffff, 0.9)
-    this._add(flash)
-    gsap.to(flash, { width: 360, height: 360, alpha: 0, duration: 0.5, ease: 'power3.out', onComplete: () => this._kill(flash) })
-
-    const ring = new Graphics()
-    ring.circle(0, 0, 22).stroke({ width: 4, color: gold, alpha: 0.95 })
-    ring.x = x
-    ring.y = y
-    ring.blendMode = 'add'
-    this._add(ring)
-    gsap.timeline({ onComplete: () => this._kill(ring) })
-      .to(ring.scale, { x: 6, y: 6, duration: 0.6, ease: 'power3.out' }, 0)
-      .to(ring, { alpha: 0, duration: 0.6 }, 0)
-
-    for (let i = 0; i < 22; i++) {
-      const ang = (i / 22) * Math.PI * 2
-      const dist = rand(80, 180)
-      const sp = this._sprite(x, y, rand(6, 14), i % 2 ? gold : 0xfff2c8, 1)
-      this._add(sp)
-      gsap.timeline({ onComplete: () => this._kill(sp) })
-        .to(sp, { x: x + Math.cos(ang) * dist, y: y + Math.sin(ang) * dist, duration: rand(0.5, 0.9), ease: 'power3.out' }, 0)
-        .to(sp, { alpha: 0, width: 1, height: 1, duration: 0.5 }, 0.2)
-    }
+    this.play('legendary', x, y)
+    this.screenFlash(0xf6d878, 0.16, 0.4)
   }
 
-  /* ── full-screen colour flash ──────────────────────────────── */
+  /* ── full-screen colour flash, in three steps ──────────────── */
   screenFlash(color = 0xffffff, alpha = 0.5, duration = 0.6) {
     if (!this.ready) return
     const { width, height } = this.app.screen
     const g = new Graphics()
-    g.rect(0, 0, width, height).fill({ color, alpha })
-    g.blendMode = 'screen'
-    this._add(g)
-    gsap.to(g, { alpha: 0, duration, ease: 'power2.out', onComplete: () => this._kill(g) })
+    g.rect(0, 0, width, height).fill({ color })
+    g.alpha = alpha
+    this.app.stage.addChildAt(g, 0)
+    gsap.to(g, { alpha: 0, duration, ease: 'steps(4)', onComplete: () => this._kill(g) })
   }
 
   /* ── board screen-shake ────────────────────────────────────── */
   shake(intensity = 8) {
     const el = document.querySelector('.board-root')
-    if (!el) return
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     gsap.killTweensOf(el, 'x,y')
     gsap.fromTo(
       el,
       { x: 0, y: 0 },
       {
-        x: `random(-${intensity}, ${intensity})`,
-        y: `random(-${intensity * 0.6}, ${intensity * 0.6})`,
+        x: `random(-${intensity}, ${intensity}, 3)`,
+        y: `random(-${intensity * 0.6}, ${intensity * 0.6}, 3)`,
         duration: 0.05,
         repeat: 6,
         yoyo: true,
         repeatRefresh: true,
-        ease: 'power1.inOut',
+        ease: 'none',
         onComplete: () => gsap.set(el, { clearProps: 'x,y' }),
       }
     )
@@ -377,21 +244,22 @@ export default function CombatFXCanvas() {
     const start = async () => {
       try {
         app = new Application()
-        await app.init({
+        const [loaded] = await Promise.all([loadPictures(), app.init({
           resizeTo: window,
           backgroundAlpha: 0,
-          antialias: true,
+          antialias: false,
+          roundPixels: true,
           autoDensity: true,
           resolution: Math.min(window.devicePixelRatio || 1, 2),
           preference: 'webgl',
-        })
+        })])
         if (destroyed) {
           app.destroy(REMOVE_CANVAS)
           app = null
           return
         }
         host.appendChild(app.canvas)
-        combatFX.attach(app)
+        combatFX.attach(app, loaded)
       } catch (err) {
         console.warn('CombatFX disabled:', err?.message || err)
         if (app) {
@@ -404,9 +272,10 @@ export default function CombatFXCanvas() {
 
     return () => {
       destroyed = true
-      combatFX.detach()
-      if (app) {
-        try { app.destroy(REMOVE_CANVAS, { children: true, texture: true }) } catch {}
+      if (app && combatFX.app === app) {
+        combatFX.ready = false
+        try { app.destroy(REMOVE_CANVAS, { children: true }) } catch {}
+        combatFX.detach()
         app = null
       }
     }

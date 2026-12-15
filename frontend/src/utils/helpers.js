@@ -1,4 +1,4 @@
-import { heroOf, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_OPTIONS } from './constants.js'
+import { heroOf, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA } from './constants.js'
 import { rivalIn } from './rivals.js'
 
 export const shuffle = (arr) => {
@@ -39,7 +39,7 @@ export const hasPassive = (player, name) => !!player.passiveSkills?.some(id => i
 
 /** What a card in the player's hand really costs, with the passives applied. */
 export const cardCost = (player, card) =>
-  hasPassive(player, 'cheaper_minions') ? Math.max(1, card.mana - 1) : card.mana
+  hasPassive(player, 'cheaper_minions') && card.mana >= PASSIVE.cheaperFrom ? card.mana - 1 : card.mana
 
 /** What a hero power really costs, with the passives applied. */
 export const heroPowerCost = (player, power) =>

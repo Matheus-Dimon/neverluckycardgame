@@ -8,15 +8,21 @@ const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHO
 
 const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
 
-// The server only sends what changes during a match: the picture, the unit type and the
-// details of each effect come from the local catalog.
-const convertCard = (card) => ({
-  ...card,
-  id: card.uniqueId,
-  image: ALL_CARDS.find(c => c.id === card.cardId)?.image,
-  type: UNIT_TYPES[card.unitType],
-  effects: (card.effects || []).map(id => CARD_EFFECTS[id]).filter(Boolean)
-})
+// The server only sends what changes during a match: the picture, the name, the voice, the unit
+// type and the details of each effect come from the local catalog.
+const convertCard = (card) => {
+  const local = ALL_CARDS.find(c => c.id === card.cardId)
+  return {
+    ...card,
+    id: card.uniqueId,
+    name: local?.name ?? card.name,
+    flavor: local?.flavor,
+    voice: local?.voice,
+    image: local?.image,
+    type: UNIT_TYPES[card.unitType],
+    effects: (card.effects || []).map(id => CARD_EFFECTS[id]).filter(Boolean)
+  }
+}
 
 function convertPlayerState(backendState) {
   const hero = heroOf(backendState.hero) // none in a match from before there were heroes

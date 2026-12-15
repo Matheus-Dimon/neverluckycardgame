@@ -18,7 +18,6 @@ import Icon from './icons.jsx'
 import LanguageButton from './LanguageButton.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
-import { combatFX } from './CombatFX.jsx'
 import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
@@ -27,6 +26,7 @@ import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
 import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
 import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
+import useBoardFX from '../hooks/useBoardFX.js'
 import '../styles/board.css'
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
@@ -39,6 +39,7 @@ export default function Board({ onLogout }) {
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
   const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
   useMatchSounds(state)
+  useBoardFX(state)
 
   // In the Story it is John who fights, whoever lent him the power
   const myHero = heroOf(player1.hero)
@@ -64,51 +65,6 @@ export default function Board({ onLogout }) {
     if (isMultiplayer) online.send(move, animation)
     else dispatch({ type: 'INITIATE_ANIMATION', payload: { ...animation, callbackAction: move } })
   }
-
-  // Diff the battlefield between commits to fire summon/death/legendary VFX
-  // without touching the (pure) reducer. Positions are read straight from the
-  // DOM so effects land on the real cards.
-  const prevUnitsRef = React.useRef(null)
-  React.useLayoutEffect(() => {
-    const units = [
-      ...player1.field.melee, ...player1.field.ranged,
-      ...player2.field.melee, ...player2.field.ranged,
-    ]
-    const curr = new Map()
-    for (const c of units) {
-      const el = document.querySelector(`[data-card-id="${c.id}"]`)
-      curr.set(c.id, { card: c, rect: el ? el.getBoundingClientRect() : null })
-    }
-    const prev = prevUnitsRef.current
-    prevUnitsRef.current = curr
-    if (!prev || gameOver) return
-
-    // Deaths — a unit present last commit is gone now.
-    for (const [id, info] of prev) {
-      if (curr.has(id) || !info.rect || !info.rect.width) continue
-      const cx = info.rect.left + info.rect.width / 2
-      const cy = info.rect.top + info.rect.height / 2
-      combatFX.death(cx, cy)
-      if (info.card.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.impact(cx, cy, 'strike')
-    }
-
-    // Entries — a unit that just hit the battlefield (summon / battlecry).
-    for (const [id, info] of curr) {
-      if (prev.has(id)) continue
-      const faction = id.startsWith('p1_') ? 'luz' : 'trevas'
-      const isLegendary = (info.card.rarity || '').toLowerCase() === 'legendary'
-      // Re-query after the entrance animation settles for an accurate position.
-      setTimeout(() => {
-        const el = document.querySelector(`[data-card-id="${id}"]`)
-        if (!el) return
-        const r = el.getBoundingClientRect()
-        const cx = r.left + r.width / 2
-        const cy = r.top + r.height / 2
-        if (isLegendary) combatFX.legendaryReveal(cx, cy)
-        else combatFX.cast(cx, cy, faction)
-      }, 240)
-    }
-  }, [player1, player2, gameOver])
 
   // Apply tutorial highlight classes
   const getTutorialHighlightClass = (elementType) => {

@@ -18,6 +18,7 @@ export default function CardTooltip({ card, anchor }) {
       {card.effects?.map((effect, index) => (
         <div key={index}><EffectIcon effect={effect.effect} /> {tr(effect.description)}</div>
       ))}
+      {card.flavor && <div className="floating-info-flavor">{tr(card.flavor)}</div>}
     </FloatingInfo>
   )
 }

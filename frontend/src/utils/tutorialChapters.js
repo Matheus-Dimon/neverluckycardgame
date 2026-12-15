@@ -80,8 +80,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Como Atacar', en: 'How to Attack' },
         text: {
-          pt: 'A névoa sobre as suas unidades diz o que elas podem fazer. Verde: pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou. Clique em uma unidade com névoa verde e depois no alvo.',
-          en: 'The mist over your units tells what they can do. Green: it can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked. Click a unit in green mist and then its target.',
+          pt: 'A névoa em volta das suas unidades diz o que elas podem fazer. Verde: pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou. Clique em uma unidade com névoa verde e depois no alvo.',
+          en: 'The mist around your units tells what they can do. Green: it can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked. Click a unit in green mist and then its target.',
         },
         highlights: ['.unit-attackable'],
       },
@@ -192,8 +192,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Habilidades Passivas', en: 'Passive Skills' },
         text: {
-          pt: 'Antes de cada partida você escolhe 3 de 10 passivas, que valem o jogo inteiro: +3 de ataque para as suas unidades, +15 de vida para o herói, cartas mais baratas e outras.',
-          en: 'Before each match you choose 3 out of 10 passives, which last the whole game: +3 attack for your units, +15 life for your hero, cheaper cards and more.',
+          pt: 'Antes de cada partida você escolhe 3 de 10 passivas, que valem o jogo inteiro: +1 de ataque para as suas unidades, +12 de vida para o herói, cartas caras mais baratas e outras.',
+          en: 'Before each match you choose 3 out of 10 passives, which last the whole game: +1 attack for your units, +12 life for your hero, cheaper expensive cards and more.',
         },
         highlights: [],
       },

@@ -49,17 +49,16 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
         duration: 0.7
       }
     },
+    // The death itself is drawn by useBoardFX: the card only goes dark and sinks
     exit: {
-      scale: 1.3,
+      scale: 0.9,
       opacity: 0,
-      y: -50,
-      rotate: -20,
-      rotateY: 30,
+      y: 14,
       transition: {
-        duration: 0.6,
-        ease: "easeInOut"
+        duration: 0.5,
+        ease: "easeIn"
       },
-      filter: "brightness(1.5) hue-rotate(180deg)"
+      filter: "grayscale(1) brightness(0.35)"
     }
   }
 

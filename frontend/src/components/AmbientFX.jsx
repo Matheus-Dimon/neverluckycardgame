@@ -4,7 +4,7 @@ import { Application, Container, Sprite, Texture } from 'pixi.js'
 /**
  * AmbientFX — GPU-accelerated atmospheric layer (PixiJS v8).
  *
- * Renders rising embers, drifting dust motes and soft faction light
+ * Renders rising embers and drifting dust, both in fat pixels, and soft faction light
  * (dried blood up top, the enemy's side; old gold at the bottom, the player's) behind
  * the board. Purely decorative: pointer-events are disabled and the
  * whole thing degrades to nothing if WebGL is unavailable.
@@ -30,6 +30,11 @@ const REMOVE_CANVAS = { removeView: true }
 
 const rand = (a, b) => a + Math.random() * (b - a)
 
+// Embers and dust are pixels of the same size as the board's effects, on the same grid
+const PIXEL = 3
+const snap = (v) => Math.round(v / PIXEL) * PIXEL
+const inSteps = (v) => Math.round(v * 5) / 5
+
 export default function AmbientFX({ className = '' }) {
   const hostRef = React.useRef(null)
 
@@ -41,6 +46,7 @@ export default function AmbientFX({ className = '' }) {
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     let app = null
+    let glow = null
     let destroyed = false
     let cleanupResize = null
 
@@ -50,7 +56,7 @@ export default function AmbientFX({ className = '' }) {
         await app.init({
           resizeTo: host,
           backgroundAlpha: 0,
-          antialias: true,
+          antialias: false,
           autoDensity: true,
           resolution: Math.min(window.devicePixelRatio || 1, 2),
           preference: 'webgl',
@@ -62,7 +68,7 @@ export default function AmbientFX({ className = '' }) {
         }
 
         host.appendChild(app.canvas)
-        const glow = makeGlowTexture()
+        glow = makeGlowTexture()
         const W = () => app.screen.width
         const H = () => app.screen.height
 
@@ -107,8 +113,8 @@ export default function AmbientFX({ className = '' }) {
           p.y = initial ? rand(0, H()) : H() + rand(0, 40)
           p.vy = rand(10, 26)
           p.vx = rand(-6, 6)
-          p.size = rand(2.5, 6)
-          p.base = rand(0.35, 0.8)
+          p.size = Math.random() < 0.25 ? 2 : 1
+          p.base = rand(0.45, 0.95)
           p.flick = rand(0, Math.PI * 2)
           p.flickSpeed = rand(2, 5)
           p.warm = Math.random() < 0.5 ? 0xffb765 : 0xff7a3c
@@ -118,29 +124,27 @@ export default function AmbientFX({ className = '' }) {
           p.y = rand(0, H())
           p.vy = rand(-5, 5)
           p.vx = rand(-8, 8)
-          p.size = rand(1.5, 3.5)
-          p.base = rand(0.1, 0.3)
+          p.size = 1
+          p.base = rand(0.2, 0.45)
           p.flick = rand(0, Math.PI * 2)
           p.flickSpeed = rand(0.6, 1.6)
           p.cool = Math.random() < 0.5 ? 0xcabfa6 : 0x9c9284 // dust
         }
 
         for (let i = 0; i < EMBERS; i++) {
-          const s = new Sprite(glow)
-          s.anchor.set(0.5)
-          s.blendMode = 'add'
+          const s = new Sprite(Texture.WHITE)
           const p = { sprite: s }
           spawnEmber(p, true)
+          s.width = s.height = PIXEL * p.size
           s.tint = p.warm
           embers.push(p)
           emberLayer.addChild(s)
         }
         for (let i = 0; i < MOTES; i++) {
-          const s = new Sprite(glow)
-          s.anchor.set(0.5)
-          s.blendMode = 'add'
+          const s = new Sprite(Texture.WHITE)
           const p = { sprite: s }
           spawnMote(p, true)
+          s.width = s.height = PIXEL * p.size
           s.tint = p.cool
           motes.push(p)
           moteLayer.addChild(s)
@@ -159,10 +163,8 @@ export default function AmbientFX({ className = '' }) {
             p.x += p.vx * dt + Math.sin(t * 0.8 + p.flick) * 0.25
             p.flick += p.flickSpeed * dt
             const s = p.sprite
-            s.x = p.x
-            s.y = p.y
-            s.width = s.height = p.size * (2.4 + Math.sin(p.flick) * 0.2)
-            s.alpha = p.base * (0.6 + 0.4 * Math.sin(p.flick))
+            s.position.set(snap(p.x), snap(p.y))
+            s.alpha = inSteps(p.base * (0.6 + 0.4 * Math.sin(p.flick)))
             if (p.y < -20) spawnEmber(p, false)
           }
           for (const p of motes) {
@@ -170,10 +172,8 @@ export default function AmbientFX({ className = '' }) {
             p.x += p.vx * dt
             p.flick += p.flickSpeed * dt
             const s = p.sprite
-            s.x = p.x
-            s.y = p.y
-            s.width = s.height = p.size * 2.4
-            s.alpha = p.base * (0.5 + 0.5 * Math.sin(p.flick))
+            s.position.set(snap(p.x), snap(p.y))
+            s.alpha = inSteps(p.base * (0.5 + 0.5 * Math.sin(p.flick)))
             if (p.x < -20) p.x = W() + 10
             else if (p.x > W() + 20) p.x = -10
             if (p.y < -20) p.y = H() + 10
@@ -206,7 +206,8 @@ export default function AmbientFX({ className = '' }) {
       if (cleanupResize) cleanupResize()
       if (app) {
         try {
-          app.destroy(REMOVE_CANVAS, { children: true, texture: true })
+          app.destroy(REMOVE_CANVAS, { children: true })
+          glow?.destroy(true)
         } catch {}
         app = null
       }

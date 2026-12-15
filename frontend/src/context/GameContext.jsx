@@ -1,6 +1,6 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
-import { CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
+import { CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
@@ -174,9 +174,9 @@ function asUnit(card, player, turnCount) {
   const { lane } = card.type
   return {
     ...card,
-    defense: card.defense + (hasPassive(player, 'hp_boost') ? 3 : 0),
-    attack: card.attack + (hasPassive(player, 'atk_boost') ? 3 : 0)
-      + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? 4 : 0),
+    defense: card.defense + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0),
+    attack: card.attack + (hasPassive(player, 'atk_boost') ? PASSIVE.fury : 0)
+      + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0),
     // IMPORTANTE: Immune não dá charge!
     canAttack: effects.includes('CHARGE') || (lane === 'melee' && hasPassive(player, 'charge_melee')),
     hasAttacked: false,
@@ -316,7 +316,7 @@ function applyCardEffects(state, card, playerKey) {
         const player = {...newState[playerKey]}
         player.field = safeLaneCopy(player.field)
         ;['melee', 'ranged'].forEach(lane => {
-          player.field[lane] = player.field[lane].map(c => state.isMultiplayer && c.id === card.id ? c : ({
+          player.field[lane] = player.field[lane].map(c => c.id === card.id ? c : ({ // the others: the card itself already came with its numbers
             ...c,
             attack: c.attack + effect.value,
             defense: c.defense + effect.value
@@ -804,7 +804,7 @@ export function reducer(state=initialState, action){
       if (state.gamePhase !== 'TURN_CHOICE') return state // segundo clique, com a tela já saindo
       const { playsFirst } = action.payload
       const openingHand = (player, first) =>
-        drawCards(player, INITIAL_HAND + (hasPassive(player, 'card_draw') ? 3 : 0) + (first ? 0 : 1))
+        drawCards(player, INITIAL_HAND + (hasPassive(player, 'card_draw') ? PASSIVE.cards : 0) + (first ? 0 : 1))
 
       return {
         ...state,
@@ -1344,25 +1344,25 @@ export function reducer(state=initialState, action){
       // Tutorial deck with proper mana curve: 15 cards for educational gameplay
       const tutorialDeck = [
         // Early Game (Mana 1-3): 7 cards - Focus on basics and positioning
-        'p1_001', // Escudeiro (1) - Taunt demonstration
-        'p1_002', // Arqueiro Novato (1) - AoE demonstration
-        'p1_003', // Acólito (1) - Healing demonstration
-        'p1_004', // Lanceiro (2) - Charge demonstration
-        'p1_005', // Besteiro (2) - Lifesteal demonstration
-        'p1_006', // Cavaleiro (3) - Strong early game
-        'p1_007', // Guardião (3) - Taunt positioning
+        'p1_001', // Tonico Broquel (1) - Taunt demonstration
+        'p1_002', // Zeca Estilingue (1) - AoE demonstration
+        'p1_003', // Frei Mingau (1) - Healing demonstration
+        'p1_004', // Juca Apressado (2) - Charge demonstration
+        'p1_005', // Besta Quadrada (2) - Lifesteal demonstration
+        'p1_006', // Dona Bigorna (3) - Strong early game
+        'p1_007', // Irmã Muralha (2) - Taunt positioning
 
         // Mid Game (Mana 4-6): 6 cards - Strategic depth
-        'p1_010', // Paladino (4) - Immune first turn
-        'p1_011', // Caçador (4) - Mid game damage
-        'p1_012', // Sacerdote (4) - Mid game healing
-        'p1_013', // Capitão (5) - Buff allies
-        'p1_014', // Mago de Guerra (5) - Deathrattle
-        'p1_016', // Campeão (6) - Mid game beater
+        'p1_010', // Sir Banho-Tomado (4) - Immune first turn
+        'p1_011', // Zé Sanguessuga (4) - Mid game damage
+        'p1_012', // Padre Cataplasma (4) - Mid game healing
+        'p1_013', // Capitã Berrante (5) - Buff allies
+        'p1_014', // Mago Estopim (5) - Deathrattle
+        'p1_016', // Duque Sem-Freio (6) - Mid game beater
 
         // Late Game (Mana 7+): 2 cards - Finishers (kept low for tutorial pacing)
-        'p1_019', // General (7) - Late game tank
-        'p1_023'  // Dragão (8) - Late game AoE
+        'p1_019', // Marechala Tranca (7) - Late game tank
+        'p1_020'  // Madame Trovoada (7) - Late game AoE
       ]
       const tutorialPowers = ['p1_fireblast']
 
@@ -1649,19 +1649,15 @@ export function GameProvider({children}){
         const handCopy = [...state.player2.hand]
         while (remainingMana > 0) {
           const currentPlayable = handCopy.filter(c => {
-            let cost = c.mana
-            if (aiPlayer.passiveSkills?.some(id => id.includes('cheaper_minions'))) cost -= 1
-            cost = Math.max(1, cost)
+            let cost = cardCost(aiPlayer, c)
             // Only consider cards with effective cost of 1 or 2
             return cost <= remainingMana
           }).sort((a, b) => {
             // Sort by mana cost ascending to prioritize low cost (mana curve)
             let aCost = a.mana
             let bCost = b.mana
-            if (aiPlayer.passiveSkills?.some(id => id.includes('cheaper_minions'))) {
-              aCost = Math.max(1, aCost - 1)
-              bCost = Math.max(1, bCost - 1)
-            }
+            aCost = cardCost(aiPlayer, a)
+            bCost = cardCost(aiPlayer, b)
             if (aCost === bCost) {
               // If tied, prioritize highest stat value (attack + defense)
               let aStats = (a.attack || 0) + (a.defense || 0)
@@ -1684,9 +1680,7 @@ export function GameProvider({children}){
           })
           if (currentPlayable.length === 0) break
           const card = currentPlayable[0]
-          let cost = card.mana
-          if (aiPlayer.passiveSkills?.some(id => id.includes('cheaper_minions'))) cost -= 1
-          cost = Math.max(1, cost)
+          let cost = cardCost(aiPlayer, card)
           dispatch({type: 'PLAY_CARD', payload: {cardId: card.id, playerKey: 'player2'}})
           remainingMana -= cost
           const index = handCopy.findIndex(c => c.id === card.id)
@@ -1703,21 +1697,17 @@ export function GameProvider({children}){
           
           // 1. Filtra todas as cartas jogáveis com o Mana restante
           const playable = handCopy.filter(c => {
-            let cost = c.mana
-            if (aiPlayer.passiveSkills?.some(id => id.includes('cheaper_minions'))) cost -= 1
-            cost = Math.max(1, cost)
+            let cost = cardCost(aiPlayer, c)
             return cost <= remainingMana
           }).map(card => {
             // 2. Calcula o Score (mesma fórmula anterior)
             let attack = card.attack || 0
             let defense = card.defense || 0
-            if (aiPlayer.passiveSkills?.some(id => id.includes('hp_boost'))) defense += 1
-            if (aiPlayer.passiveSkills?.some(id => id.includes('atk_boost'))) attack += 1
-            if (card.type.lane === 'ranged' && aiPlayer.passiveSkills?.some(id => id.includes('ranged_damage'))) attack += 1
+            if (aiPlayer.passiveSkills?.some(id => id.includes('hp_boost'))) defense += PASSIVE.vigor
+            if (aiPlayer.passiveSkills?.some(id => id.includes('atk_boost'))) attack += PASSIVE.fury
+            if (card.type.lane === 'ranged' && aiPlayer.passiveSkills?.some(id => id.includes('ranged_damage'))) attack += PASSIVE.precision
 
-            let cost = card.mana
-            if (aiPlayer.passiveSkills?.some(id => id.includes('cheaper_minions'))) cost -= 1
-            cost = Math.max(1, cost)
+            let cost = cardCost(aiPlayer, card)
 
             let score = 0
             score = ((attack + defense) / cost) + ((card.effects?.length || 0) * 3) + (card.type.name === 'Clérigo' ? 2 : 0)
