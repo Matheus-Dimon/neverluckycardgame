@@ -5,6 +5,8 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
 import Checkout from '../components/Checkout'
+import { pendingOrder } from '../utils/pendingOrder'
+import { canSellHere } from '../native/platform'
 import FounderPack from '../components/FounderPack'
 import { shopAPI } from '../utils/api'
 import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
@@ -28,18 +30,37 @@ export default function ShopPage() {
   const [busy, setBusy] = useState(null)
   const [shop, setShop] = useState({ products: [], test: false })
   const [buying, setBuying] = useState(null)
+  const [resumeOrderId, setResumeOrderId] = useState(null)
 
   useEffect(() => {
     cosmetics.loadCatalog().catch(err => setError(serverMessage(err)))
     cosmetics.loadMine().catch(err => setError(serverMessage(err)))
-    shopAPI.products().then(setShop).catch(() => {})
+    shopAPI.products().then((loaded) => {
+      setShop(loaded)
+      // A Pix that was waiting when the game was left (for the bank's app) opens again by itself
+      const pending = pendingOrder.get()
+      const product = pending && loaded.products.find(p => p.id === pending.productId)
+      if (product) {
+        setResumeOrderId(pending.id)
+        setBuying(product)
+      } else if (pending) {
+        pendingOrder.clear()
+      }
+    }).catch(() => {})
   }, [])
+
+  const closeCheckout = () => {
+    setBuying(null)
+    setResumeOrderId(null)
+  }
 
   const currency = regionCurrency(language)
   const ownedIds = new Set(owned.map(o => o.itemId))
   const inUse = new Set(Object.values(equipped))
   const shown = tab === 'shop' ? catalog : catalog.filter(item => ownedIds.has(item.id))
-  const canBuy = purchasesEnabled && shop.purchasesEnabled
+  // In the Android app buying is off unless its build allows it (see native/platform.js)
+  const sellsHere = canSellHere()
+  const canBuy = purchasesEnabled && shop.purchasesEnabled && sellsHere
   const founderPack = shop.products.find(p => p.kind === 'PACK')
   const productOf = (item) => shop.products.find(p => p.id === item.id)
 
@@ -79,7 +100,7 @@ export default function ShopPage() {
       </div>
 
       <p className="shop-promise">{t('shop.promise')}</p>
-      {!canBuy && tab === 'shop' && <p className="shop-soon-note">{t('shop.soonNote')}</p>}
+      {!canBuy && tab === 'shop' && <p className="shop-soon-note">{t(sellsHere ? 'shop.soonNote' : 'shop.appNote')}</p>}
       {canBuy && shop.test && tab === 'shop' && <p className="shop-soon-note">{t('checkout.testMode')}</p>}
 
       {tab === 'shop' && founderPack && (
@@ -142,8 +163,8 @@ export default function ShopPage() {
       ))}
 
       {buying && (
-        <Checkout product={buying} onClose={() => setBuying(null)}
-          onCollection={() => { setBuying(null); setTab('collection') }} />
+        <Checkout product={buying} resumeOrderId={resumeOrderId} onClose={closeCheckout}
+          onCollection={() => { closeCheckout(); setTab('collection') }} />
       )}
     </div>
   )

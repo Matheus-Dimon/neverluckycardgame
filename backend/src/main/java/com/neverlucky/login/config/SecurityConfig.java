@@ -81,6 +81,12 @@ public class SecurityConfig {
             patterns.add(vercelPattern);
         }
 
+        // The Android app (Capacitor) serves the game from https://localhost inside the phone.
+        // Logins travel in the Authorization header, never in cookies, so this opens nothing else.
+        if (!patterns.contains("https://localhost")) {
+            patterns.add("https://localhost");
+        }
+
         config.setAllowedOriginPatterns(patterns);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));

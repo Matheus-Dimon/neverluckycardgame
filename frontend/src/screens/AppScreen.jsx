@@ -25,6 +25,12 @@ import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
 import TurnResult from './TurnResult'
 import Board from '../components/Board'
+import { useSurrender } from '../components/SurrenderButton'
+import { useBackHandler } from '../native/backButton'
+import { pendingOrder } from '../utils/pendingOrder'
+
+// The steps before an online match starts: leaving one of them gives the match up
+const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
 
 function InnerApp({ tutorialMode, currentUser, onLogout }) {
   const context = useContext(GameContext)
@@ -33,6 +39,13 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     return <div>{t('common.loading')}</div>
   }
   const { state, dispatch } = context
+
+  // Back in the game with a Pix still waiting (Android may have closed the app while the bank's
+  // app was open): the shop reopens it and asks the server whether it was paid.
+  useEffect(() => {
+    if (!tutorialMode && state.gamePhase === 'START_MENU' && pendingOrder.get()) dispatch({ type: 'GO_TO_SHOP' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Start tutorial when component mounts in tutorial mode
   useEffect(() => {
@@ -133,6 +146,30 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
       key = 'BOARD'
       break
   }
+
+  // Android's back button: a match (and an online match being set up) only ends after the same
+  // confirmation the surrender button asks; the main menu lets it close the app.
+  const surrender = useSurrender()
+  useBackHandler(() => {
+    if (current === 'START_MENU') return false
+    if (tutorialMode || state.tutorialMode) {
+      if (window.confirm(t('native.leaveTutorial'))) onLogout()
+      return true
+    }
+    if (key === 'BOARD') {
+      if (state.gameOver) dispatch({ type: 'RESTART_GAME' })
+      else surrender()
+      return true
+    }
+    if (state.isMultiplayer && SETUP_STEPS.includes(current)) {
+      surrender()
+      return true
+    }
+    if (state.presetEdit) dispatch({ type: 'GO_TO_PRESETS' })
+    else if (state.challenge && SETUP_STEPS.includes(current)) dispatch({ type: 'GO_TO_CHALLENGE' })
+    else dispatch({ type: 'GO_TO_START_MENU' })
+    return true
+  })
 
   return (
     <MusicProvider>

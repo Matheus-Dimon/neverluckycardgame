@@ -5,6 +5,7 @@ import './styles/screens.css'
 import './styles/account.css'
 import App from './App.jsx'
 import Dungeon from './components/Dungeon.jsx'
+import NativeLayer from './native/NativeLayer.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
 
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')).render(
 		<LanguageProvider>
 			<Dungeon />
 			<App />
+			<NativeLayer />
 		</LanguageProvider>
 	</React.StrictMode>
 )

@@ -79,6 +79,9 @@ export const authAPI = {
 
 const authHeader = () => ({ Authorization: `Bearer ${authAPI.getToken()}` });
 
+// The id of one move: sent again after a dropped connection, the server does not make it twice
+const moveHeaders = (moveId) => (moveId ? { ...authHeader(), 'X-Move-Id': moveId } : authHeader());
+
 export const gameAPI = {
   async getGame(gameId) {
     return apiRequest(`/api/game/${gameId}`, { headers: authHeader() });
@@ -152,30 +155,30 @@ export const gameAPI = {
   },
 
   // In-game actions
-  async playCard(gameId, cardId, targetId = null, targetIsHero = null) {
+  async playCard(gameId, cardId, targetId = null, targetIsHero = null, moveId = null) {
     return apiRequest(`/api/game/${gameId}/play-card`, {
       method: 'POST',
-      headers: authHeader(),
+      headers: moveHeaders(moveId),
       body: JSON.stringify({ cardId, targetId, targetIsHero }),
     });
   },
 
-  async attack(gameId, attackerId, targetId, targetIsHero) {
+  async attack(gameId, attackerId, targetId, targetIsHero, moveId = null) {
     return apiRequest(`/api/game/${gameId}/attack`, {
       method: 'POST',
-      headers: authHeader(),
+      headers: moveHeaders(moveId),
       body: JSON.stringify({ attackerId, targetId, targetIsHero }),
     });
   },
 
-  async endTurn(gameId) {
-    return apiRequest(`/api/game/${gameId}/end-turn`, { method: 'POST', headers: authHeader() });
+  async endTurn(gameId, moveId = null) {
+    return apiRequest(`/api/game/${gameId}/end-turn`, { method: 'POST', headers: moveHeaders(moveId) });
   },
 
-  async useHeroPower(gameId, powerId, targetId = null, targetIsHero = null, secondTargetId = null) {
+  async useHeroPower(gameId, powerId, targetId = null, targetIsHero = null, secondTargetId = null, moveId = null) {
     return apiRequest(`/api/game/${gameId}/hero-power`, {
       method: 'POST',
-      headers: authHeader(),
+      headers: moveHeaders(moveId),
       body: JSON.stringify({ powerId, targetId, targetIsHero, secondTargetId }),
     });
   },

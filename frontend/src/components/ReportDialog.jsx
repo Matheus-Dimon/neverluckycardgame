@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { BACK_PRIORITY, useBackHandler } from '../native/backButton'
 import { useLanguage } from '../context/LanguageContext'
 import { moderationAPI } from '../utils/api'
 import ErrorNote from './ErrorNote'
@@ -12,6 +13,7 @@ export default function ReportDialog({ username, onClose }) {
   const [details, setDetails] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useBackHandler(() => { onClose(false); return true }, BACK_PRIORITY.DIALOG)
 
   const send = async (event) => {
     event.preventDefault()

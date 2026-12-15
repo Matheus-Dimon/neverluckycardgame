@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -16,6 +17,8 @@ function commitOfBuild() {
 }
 
 const COMMIT = commitOfBuild();
+// The game's version (package.json): shown on the menu, and the Android app's versionName/versionCode
+const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const BUILT_AT = new Date().toISOString();
 
 const versionFile = () => ({
@@ -25,7 +28,7 @@ const versionFile = () => ({
     this.emitFile({
       type: 'asset',
       fileName: 'version.json',
-      source: JSON.stringify({ commit: COMMIT, builtAt: BUILT_AT }, null, 2) + '\n',
+      source: JSON.stringify({ commit: COMMIT, version: VERSION, builtAt: BUILT_AT }, null, 2) + '\n',
     });
   },
 });
@@ -38,6 +41,7 @@ export default defineConfig({
     global: 'globalThis',
     __APP_COMMIT__: JSON.stringify(COMMIT),
     __APP_BUILT_AT__: JSON.stringify(BUILT_AT),
+    __APP_VERSION__: JSON.stringify(VERSION),
   },
 
   server: {

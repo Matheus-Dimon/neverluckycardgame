@@ -1,6 +1,6 @@
 {
   "name": "neverlucky-cardgame",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
   "engines": {
     "node": ">=20.0.0",
@@ -12,9 +12,17 @@
     "preview": "vite preview",
     "pixel-art": "node scripts/pixel-art/build.mjs",
     "stone": "node scripts/stone/build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "android:icons": "node scripts/android/icons.mjs",
+    "android:sync": "vite build && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/network": "^8.0.1",
+    "@capacitor/splash-screen": "^8.0.2",
     "@stomp/stompjs": "^7.0.0",
     "axios": "^1.6.0",
     "framer-motion": "^10.16.5",
@@ -26,6 +34,7 @@
     "sockjs-client": "^1.6.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@vitejs/plugin-react": "^4.0.0",
     "vite": "^5.0.0"
   }

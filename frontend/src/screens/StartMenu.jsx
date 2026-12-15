@@ -7,6 +7,7 @@ import Icon from '../components/icons'
 import LanguageButton from '../components/LanguageButton'
 import CommunityLinks from '../components/CommunityLinks'
 import LegalLinks from '../components/LegalLinks'
+import { openLegal } from '../native/platform'
 import '../styles/board.css'
 
 const container = {
@@ -79,8 +80,8 @@ const StartMenu = ({ username, onLogout }) => {
       </motion.div>
 
       <CommunityLinks />
-      <LegalLinks onOpen={kind => window.open(`/${kind}`, '_blank', 'noopener')} />
-      <span className="start-menu-version">v2.0 &nbsp;·&nbsp; Anti-RNG</span>
+      <LegalLinks onOpen={openLegal} />
+      <span className="start-menu-version">v{__APP_VERSION__} &nbsp;·&nbsp; Anti-RNG</span>
     </div>
   )
 }

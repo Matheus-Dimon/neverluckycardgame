@@ -28,6 +28,7 @@ import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
+import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
@@ -58,6 +59,20 @@ export default function Board({ onLogout }) {
   }
 
   const togglePanel = (name) => setPanel(panel === name ? null : name)
+
+  // Android's back button first cancels a target being chosen, then closes help or the log;
+  // only after that does it reach the screen, which asks before leaving the match.
+  useBackHandler(() => {
+    if (targeting.active || targeting.healingActive) {
+      dispatch({ type: 'CANCEL_TARGETING' })
+      return true
+    }
+    if (panel) {
+      setPanel(null)
+      return true
+    }
+    return false
+  }, BACK_PRIORITY.MATCH)
 
   // Taunt, imunidade e o limite por fileira valem em todos os modos, menos no duelo solo
   const cardRules = isMultiplayer || !!challenge

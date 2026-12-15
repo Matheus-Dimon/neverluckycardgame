@@ -3,6 +3,9 @@ import { useLanguage } from '../context/LanguageContext'
 import { accountAPI, shopAPI } from '../utils/api'
 import { cosmetics, formatPrice, itemOf, useCosmetics } from '../utils/cosmetics'
 import ErrorNote from './ErrorNote'
+import { onResume } from '../native/platform'
+import { BACK_PRIORITY, useBackHandler } from '../native/backButton'
+import { pendingOrder } from '../utils/pendingOrder'
 import Icon from './icons'
 
 const OPEN = ['CREATED', 'PENDING']
@@ -13,9 +16,10 @@ const newKey = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math
 /**
  * Buying one product by Pix. This screen never decides that something was paid: it shows the
  * order as the server has it, asking again every few seconds, and only the server's PAID shows
- * the items as yours.
+ * the items as yours. resumeOrderId reopens an order that was waiting when the player left (for
+ * the bank's app, for instance): it is asked to the server again as soon as the game is back.
  */
-export default function Checkout({ product, onClose, onCollection }) {
+export default function Checkout({ product, onClose, onCollection, resumeOrderId = null }) {
   const { t, language, serverMessage } = useLanguage()
   const { catalog, equipped } = useCosmetics()
   const [email, setEmail] = useState('')
@@ -26,6 +30,16 @@ export default function Checkout({ product, onClose, onCollection }) {
   const [copied, setCopied] = useState(false)
   const [now, setNow] = useState(Date.now())
   const key = useRef(newKey())
+
+  const close = () => {
+    pendingOrder.clear() // it stays listed in "My orders"; closing only stops following it here
+    onClose()
+  }
+  useBackHandler(() => { close(); return true }, BACK_PRIORITY.DIALOG)
+
+  useEffect(() => {
+    if (resumeOrderId) shopAPI.order(resumeOrderId).then(setOrder).catch(() => pendingOrder.clear())
+  }, [resumeOrderId])
 
   useEffect(() => {
     accountAPI.get().then(account => {
@@ -49,6 +63,19 @@ export default function Checkout({ product, onClose, onCollection }) {
       clearInterval(tick)
     }
   }, [waiting, order?.id])
+
+  // Back from the bank's app (or from another tab): ask at once instead of waiting for the next poll
+  useEffect(() => {
+    if (!waiting) return undefined
+    return onResume(() => { shopAPI.order(order.id).then(setOrder).catch(() => {}) })
+  }, [waiting, order?.id])
+
+  // Remembered on the device only while the bank may still pay it
+  useEffect(() => {
+    if (!order) return
+    if (OPEN.includes(order.status)) pendingOrder.set(order.id, order.productId || product.id)
+    else pendingOrder.clear()
+  }, [order?.id, order?.status])
 
   useEffect(() => {
     if (order?.status === 'PAID') cosmetics.loadMine().catch(() => {})
@@ -95,7 +122,7 @@ export default function Checkout({ product, onClose, onCollection }) {
       <div className="panel checkout">
         <header className="checkout-header">
           <h3 id="checkout-title"><Icon name="coins" /> {t('checkout.title')}</h3>
-          <button type="button" className="btn btn-small" data-sfx="back" onClick={onClose}>{t('checkout.close')}</button>
+          <button type="button" className="btn btn-small" data-sfx="back" onClick={close}>{t('checkout.close')}</button>
         </header>
 
         {order?.test && <p className="checkout-test">{t('checkout.testMode')}</p>}

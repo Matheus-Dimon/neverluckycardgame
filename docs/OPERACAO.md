@@ -1,6 +1,7 @@
 # Operação do NeverLucky
 
 Guia para quem mantém o jogo no ar: o que configurar, onde, e como conferir.
+O app Android (build, assinatura, testes feitos e checklist da Play Store) está em [ANDROID.md](ANDROID.md).
 
 ## O site público roda o código do repositório?
 

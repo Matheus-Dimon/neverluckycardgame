@@ -1,0 +1,32 @@
+/* ── Conexão e app Android: avisos sobre qualquer tela, sem empurrar o layout ── */
+.connection-banner {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  z-index: 10000;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(92vw, 460px);
+  padding: 9px 20px;
+  text-align: center;
+  pointer-events: none;
+}
+.connection-banner strong { color: var(--blood-light); font-family: var(--carved-font); font-size: 15px; letter-spacing: .04em; }
+.connection-banner span { color: var(--parchment); font-size: 14px; }
+.connection-banner.online { color: var(--gold-light); font-weight: 600; }
+
+.exit-hint {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  z-index: 10001;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 8px 18px;
+  color: var(--gold-light);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}

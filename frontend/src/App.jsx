@@ -12,6 +12,9 @@ import { SoundToggle } from './components/BackgroundMusic';
 import { authAPI } from './utils/api';
 import { analytics } from './utils/analytics';
 import { cosmetics } from './utils/cosmetics';
+import { pendingOrder } from './utils/pendingOrder';
+import { useBackHandler } from './native/backButton';
+import { isNativeApp, openLegal } from './native/platform';
 
 /*
  * The screens with their own address, so they open from a link (an e-mail, the stores, the
@@ -68,6 +71,7 @@ const App = () => {
       // Logout errors are non-fatal — always clear local state
     }
     cosmetics.forget();
+    pendingOrder.clear();
     setCurrentUser(null);
     setIsLoggedIn(false);
     setTutorialMode(false);
@@ -81,6 +85,19 @@ const App = () => {
   };
 
   const leavePage = () => go(isLoggedIn ? 'game' : 'home');
+  // In the app the terms open in the browser, on the public site, and the form being filled stays
+  const openLegalPage = (kind) => (isNativeApp() ? openLegal(kind) : go(kind));
+
+  // Android's back button outside the game: each page returns where its own back button goes,
+  // and on the home page it lets the app close. Inside the game, AppScreen answers.
+  const inGame = (isLoggedIn || tutorialMode) && currentScreen === 'game';
+  useBackHandler(() => {
+    const back = { login: 'home', register: 'home', forgot: 'login', reset: 'login' }[currentScreen];
+    if (back) go(back);
+    else if (currentScreen === 'terms' || currentScreen === 'privacy') leavePage();
+    else return false;
+    return true;
+  }, 0, sessionChecked && !inGame);
 
   // Avoid rendering until the session check completes to prevent flicker.
   if (!sessionChecked) return null;
@@ -113,7 +130,7 @@ const App = () => {
           <RegisterPage
             onNavigateToLogin={() => go('login')}
             onNavigateToHome={() => go('home')}
-            onOpenLegal={go}
+            onOpenLegal={openLegalPage}
           />
         );
       case 'terms':
@@ -130,7 +147,7 @@ const App = () => {
             onNavigateToLogin={() => go('login')}
             onNavigateToRegister={() => go('register')}
             onStartTutorial={startTutorial}
-            onOpenLegal={go}
+            onOpenLegal={openLegalPage}
           />
         );
     }

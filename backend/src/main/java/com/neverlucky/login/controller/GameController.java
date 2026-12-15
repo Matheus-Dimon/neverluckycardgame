@@ -28,6 +28,7 @@ public class GameController {
     private final MatchmakingService matchmaking;
     private final UserService        userService;
     @Autowired private ModerationService moderation;
+    @Autowired private com.neverlucky.login.service.MoveLedger moves;
 
     private final InviteCodeStore    inviteCodes;
 
@@ -241,57 +242,81 @@ public class GameController {
     // IN-GAME ACTIONS
     // ─────────────────────────────────────────────────────────────────────────
 
+
+    /**
+     * A move sent again with the same X-Move-Id (a retry after the connection dropped) is answered
+     * with the match as it is, and never applied a second time. Checked before whose turn it is,
+     * so a repeated end of turn is not refused as "not your turn".
+     */
+    private ResponseEntity<?> once(Long gameId, String moveId, User user, java.util.function.Supplier<ResponseEntity<?>> move) {
+        return moves.once(gameId, moveId, move,
+                () -> ResponseEntity.ok(gameService.getGameForPlayer(gameId, user.getId())),
+                response -> response.getStatusCode().is2xxSuccessful());
+    }
+
     @PostMapping("/{gameId}/end-turn")
-    public ResponseEntity<?> endTurn(@PathVariable Long gameId, Authentication auth) {
+    public ResponseEntity<?> endTurn(@PathVariable Long gameId, Authentication auth,
+                                     @RequestHeader(value = "X-Move-Id", required = false) String moveId) {
         User user = currentUser(auth);
-        GameSeats game = gameService.getSeats(gameId);
-        String playerKey = game.playerKeyOf(user.getId());
-        if (playerKey == null || !game.isTurnOf(playerKey))
-            return forbidden("It is not your turn");
-        return ResponseEntity.ok(gameService.endTurn(gameId, playerKey, user.getId()));
+        return once(gameId, moveId, user, () -> {
+            GameSeats game = gameService.getSeats(gameId);
+            String playerKey = game.playerKeyOf(user.getId());
+            if (playerKey == null || !game.isTurnOf(playerKey))
+                return forbidden("It is not your turn");
+            return ResponseEntity.ok(gameService.endTurn(gameId, playerKey, user.getId()));
+        });
     }
 
     @PostMapping("/{gameId}/play-card")
     public ResponseEntity<?> playCard(@PathVariable Long gameId,
                                        @Valid @RequestBody PlayCardRequest req,
-                                       Authentication auth) {
+                                       Authentication auth,
+                                       @RequestHeader(value = "X-Move-Id", required = false) String moveId) {
         User user = currentUser(auth);
-        GameSeats game = gameService.getSeats(gameId);
-        String playerKey = game.playerKeyOf(user.getId());
-        if (playerKey == null || !game.isTurnOf(playerKey))
-            return forbidden("It is not your turn");
-        return ResponseEntity.ok(
-                gameService.playCard(gameId, req.getCardId(), playerKey,
-                                     req.getTargetId(), req.getTargetIsHero(), user.getId()));
+        return once(gameId, moveId, user, () -> {
+            GameSeats game = gameService.getSeats(gameId);
+            String playerKey = game.playerKeyOf(user.getId());
+            if (playerKey == null || !game.isTurnOf(playerKey))
+                return forbidden("It is not your turn");
+            return ResponseEntity.ok(
+                    gameService.playCard(gameId, req.getCardId(), playerKey,
+                                         req.getTargetId(), req.getTargetIsHero(), user.getId()));
+        });
     }
 
     @PostMapping("/{gameId}/attack")
     public ResponseEntity<?> attack(@PathVariable Long gameId,
                                      @Valid @RequestBody AttackRequest req,
-                                     Authentication auth) {
+                                     Authentication auth,
+                                     @RequestHeader(value = "X-Move-Id", required = false) String moveId) {
         User user = currentUser(auth);
-        GameSeats game = gameService.getSeats(gameId);
-        String playerKey = game.playerKeyOf(user.getId());
-        if (playerKey == null || !game.isTurnOf(playerKey))
-            return forbidden("It is not your turn");
-        return ResponseEntity.ok(
-                gameService.attack(gameId, req.getAttackerId(),
-                                   req.getTargetId(), req.getTargetIsHero(), playerKey, user.getId()));
+        return once(gameId, moveId, user, () -> {
+            GameSeats game = gameService.getSeats(gameId);
+            String playerKey = game.playerKeyOf(user.getId());
+            if (playerKey == null || !game.isTurnOf(playerKey))
+                return forbidden("It is not your turn");
+            return ResponseEntity.ok(
+                    gameService.attack(gameId, req.getAttackerId(),
+                                       req.getTargetId(), req.getTargetIsHero(), playerKey, user.getId()));
+        });
     }
 
     @PostMapping("/{gameId}/hero-power")
     public ResponseEntity<?> useHeroPower(@PathVariable Long gameId,
                                            @Valid @RequestBody HeroPowerRequest req,
-                                           Authentication auth) {
+                                           Authentication auth,
+                                           @RequestHeader(value = "X-Move-Id", required = false) String moveId) {
         User user = currentUser(auth);
-        GameSeats game = gameService.getSeats(gameId);
-        String playerKey = game.playerKeyOf(user.getId());
-        if (playerKey == null || !game.isTurnOf(playerKey))
-            return forbidden("It is not your turn");
-        return ResponseEntity.ok(
-                gameService.useHeroPower(gameId, playerKey, req.getPowerId(),
-                                         req.getTargetId(), req.getTargetIsHero(),
-                                         req.getSecondTargetId(), user.getId()));
+        return once(gameId, moveId, user, () -> {
+            GameSeats game = gameService.getSeats(gameId);
+            String playerKey = game.playerKeyOf(user.getId());
+            if (playerKey == null || !game.isTurnOf(playerKey))
+                return forbidden("It is not your turn");
+            return ResponseEntity.ok(
+                    gameService.useHeroPower(gameId, playerKey, req.getPowerId(),
+                                             req.getTargetId(), req.getTargetIsHero(),
+                                             req.getSecondTargetId(), user.getId()));
+        });
     }
 
     @PostMapping("/{gameId}/surrender")

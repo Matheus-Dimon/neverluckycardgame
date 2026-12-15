@@ -12,16 +12,17 @@ const NOTICE_MS = 4000
 const NOT_PREDICTED = ['SURRENDER', 'CLAIM_VICTORY']
 
 // Moves the server decides online. They are the same actions the reducer applies in the solo mode.
+// moveId: one per move, the same on every retry of it (see MoveLedger on the server).
 const REQUESTS = {
-  PLAY_CARD: (gameId, { cardId }) => gameAPI.playCard(gameId, cardId),
-  APPLY_ATTACK_DAMAGE: (gameId, { attackerId, targetId, targetIsHero }) =>
-    gameAPI.attack(gameId, attackerId, targetId, targetIsHero),
+  PLAY_CARD: (gameId, { cardId }, moveId) => gameAPI.playCard(gameId, cardId, null, null, moveId),
+  APPLY_ATTACK_DAMAGE: (gameId, { attackerId, targetId, targetIsHero }, moveId) =>
+    gameAPI.attack(gameId, attackerId, targetId, targetIsHero, moveId),
   // A card that heals when played is only played once its target is known
-  APPLY_HEAL_WITH_TARGET: (gameId, { healerId, fromHand, targetCardId, targetIsHero }) =>
-    (fromHand ? gameAPI.playCard : gameAPI.attack)(gameId, healerId, targetCardId, targetIsHero),
-  APPLY_HERO_POWER_WITH_TARGET: (gameId, { power, targetCardId, targetIsHero, secondTargetId }) =>
-    gameAPI.useHeroPower(gameId, power.id, targetCardId, targetIsHero, secondTargetId),
-  END_TURN: (gameId) => gameAPI.endTurn(gameId),
+  APPLY_HEAL_WITH_TARGET: (gameId, { healerId, fromHand, targetCardId, targetIsHero }, moveId) =>
+    (fromHand ? gameAPI.playCard : gameAPI.attack)(gameId, healerId, targetCardId, targetIsHero, moveId),
+  APPLY_HERO_POWER_WITH_TARGET: (gameId, { power, targetCardId, targetIsHero, secondTargetId }, moveId) =>
+    gameAPI.useHeroPower(gameId, power.id, targetCardId, targetIsHero, secondTargetId, moveId),
+  END_TURN: (gameId, _payload, moveId) => gameAPI.endTurn(gameId, moveId),
   SURRENDER: (gameId) => gameAPI.surrender(gameId),
   CLAIM_VICTORY: (gameId) => gameAPI.claimVictory(gameId),
 }
@@ -119,12 +120,13 @@ export default function useOnlineMatch(state, dispatch) {
       dispatch(prediction)
     }
     const refusalsBefore = refusals.current
+    const moveId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
     queue.current = queue.current.then(async () => {
       try {
         // A move made on top of one that was refused no longer makes sense
         if (refusals.current !== refusalsBefore) return
-        receive(await request(stateRef.current.gameId, action.payload || {}))
+        receive(await request(stateRef.current.gameId, action.payload || {}, moveId))
       } catch (error) {
         console.error('Move refused:', action.type, error)
         refusals.current++
@@ -159,9 +161,13 @@ export default function useOnlineMatch(state, dispatch) {
     // A phone drops the connection while its screen is off
     const onVisible = () => { if (!document.hidden) refresh() }
     document.addEventListener('visibilitychange', onVisible)
+    // and gets it back later: the match is read again at once (a move still on its way keeps its
+    // id, so the server never applies it twice)
+    window.addEventListener('online', refresh)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', refresh)
     }
   }, [isMultiplayer, gameId, gameOver, turn, refresh])
 

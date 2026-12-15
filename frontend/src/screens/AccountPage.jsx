@@ -6,6 +6,7 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CommunityLinks from '../components/CommunityLinks'
 import LegalLinks from '../components/LegalLinks'
+import { openLegal } from '../native/platform'
 import '../styles/presets.css'
 import '../styles/account.css'
 
@@ -99,7 +100,7 @@ export default function AccountPage({ onDeleted }) {
       )}
 
       <footer className="account-footer">
-        <LegalLinks onOpen={kind => window.open(`/${kind}`, '_blank', 'noopener')} />
+        <LegalLinks onOpen={openLegal} />
         <CommunityLinks />
       </footer>
     </div>
