@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
-import { accountAPI, moderationAPI } from '../utils/api'
+import { accountAPI, moderationAPI, shopAPI } from '../utils/api'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CommunityLinks from '../components/CommunityLinks'
@@ -16,10 +16,12 @@ export default function AccountPage({ onDeleted }) {
   const [account, setAccount] = useState(null)
   const [blocked, setBlocked] = useState([])
   const [loadError, setLoadError] = useState('')
+  const [orders, setOrders] = useState([])
 
   const load = () => {
     accountAPI.get().then(setAccount).catch(error => setLoadError(serverMessage(error)))
     moderationAPI.blocked().then(setBlocked).catch(() => {})
+    shopAPI.orders().then(setOrders).catch(() => {})
   }
   useEffect(load, [])
 
@@ -44,6 +46,32 @@ export default function AccountPage({ onDeleted }) {
             {!account.email && <p className="account-warning">{t('account.noEmail')}</p>}
             <EmailForm current={account.email} onSaved={load} />
           </section>
+
+          {orders.length > 0 && (
+            <section className="panel account-section">
+              <h3>{t('orders.title')}</h3>
+              <p>{t('orders.help')}</p>
+              <ul className="account-orders">
+                {orders.map(order => (
+                  <li key={order.id}>
+                    <strong>{order.reference}</strong>
+                    <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+                    <span>{(order.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: order.currency })}</span>
+                    <span className={`order-status order-${order.status.toLowerCase()}`}>{t(`orders.status.${order.status}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {account.admin && (
+            <section className="panel account-section">
+              <h3>{t('orders.adminTitle')}</h3>
+              <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'GO_TO_ADMIN_ORDERS' })}>
+                {t('orders.adminOpen')}
+              </button>
+            </section>
+          )}
 
           <section className="panel account-section">
             <h3>{t('account.blockedTitle')}</h3>

@@ -84,6 +84,22 @@ class CosmeticsTest {
                 .andExpect(jsonPath("$.items[0].name.en").isNotEmpty());
     }
 
+    @Test
+    void withTheShopFlagOffNothingCanBeBoughtAndEverythingElseWorks() throws Exception {
+        String player = register("closed");
+        grant(player, "back_musgo", "test");
+
+        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"back_brasa\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Shop closed"));
+        http.perform(get("/api/shop/products")).andExpect(status().isOk()).andExpect(jsonPath("$.purchasesEnabled").value(false));
+
+        // What was owned stays owned and wearable
+        equip(player, "back_musgo").andExpect(status().isOk());
+        mine(player).andExpect(jsonPath("$.equipped.CARD_BACK").value("back_musgo"));
+    }
+
     // ── owning ──────────────────────────────────────────────────────────────
 
     @Test

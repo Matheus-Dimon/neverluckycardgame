@@ -55,6 +55,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /** The payment provider did not answer: nothing was charged by us, try again later. */
+    @ExceptionHandler(com.neverlucky.login.payments.PixProvider.ProviderException.class)
+    public ProblemDetail handleProvider(com.neverlucky.login.payments.PixProvider.ProviderException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, ex.getMessage());
+        problem.setType(URI.create("/errors/payment-provider"));
+        problem.setTitle("Payment Provider Unavailable");
+        return problem;
+    }
+
     /** Something asked for by name that is not there, e.g. a player in an admin grant. */
     @ExceptionHandler(java.util.NoSuchElementException.class)
     public ProblemDetail handleNotFound(java.util.NoSuchElementException ex) {

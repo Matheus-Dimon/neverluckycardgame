@@ -30,6 +30,8 @@ export const LEGAL = {
       { title: '5. Itens cosméticos e compras', body: [
         'Quando houver loja, ela venderá apenas itens cosméticos (aparência de cartas, tabuleiro, herói, títulos e selos). Eles não dão vantagem, não têm valor em dinheiro e não podem ser trocados ou revendidos.',
         'Não há caixas aleatórias: você compra sempre o item exato que escolheu.',
+        'O pagamento é por Pix, processado pelo Mercado Pago. O item só passa a ser seu quando o pagamento é confirmado ao nosso servidor; um Pix que vence sem pagamento não cobra nada. Se o pagamento for estornado ou contestado, o item é retirado da conta.',
+        'Quem compra o Pacote de Fundador tem o nome de usuário listado nos créditos dos fundadores, visível para todos.',
         'TODO: regras de pagamento, arrependimento (art. 49 do CDC) e reembolso, revisadas por advogado antes de a loja abrir.',
       ] },
       { title: '6. Disponibilidade', body: [
@@ -53,6 +55,7 @@ export const LEGAL = {
         'E-mail, se você cadastrar: só para recuperar a senha. Base: execução do contrato.',
         'Jogo: decks salvos, partidas e jogadas, resultados, progresso na História e no Desafio, pontos e posição nos rankings, amigos, convites, bloqueios e denúncias. Base: execução do contrato e legítimo interesse (jogo limpo).',
         'Seu nome de usuário, pontos e posição aparecem nos rankings e para os jogadores com quem você interage.',
+        'Compras: o pedido (número, item, valor, situação e datas) e o e-mail do recibo. Base: execução do contrato e cumprimento de obrigação legal.',
       ] },
       { title: '3. Dados técnicos', body: [
         'O endereço IP de cada pedido é usado na hora para limitar tentativas de login e de cadastro; o jogo não o grava no banco de dados. Os serviços de hospedagem (Render, para o servidor, e Vercel, para o site) mantêm seus próprios registros de acesso.',
@@ -65,12 +68,14 @@ export const LEGAL = {
       { title: '5. Com quem compartilhamos', body: [
         'Hospedagem: Render (servidor e banco de dados) e Vercel (site).',
         'E-mail: o envio do link de nova senha usa a Resend, que recebe seu e-mail e o texto da mensagem.',
-        'Pagamentos, quando houver loja: o provedor de pagamento recebe o necessário para cobrar; o jogo não guarda dados de cartão.',
+        'Pagamentos: o Mercado Pago recebe o e-mail do recibo, o valor e a descrição do item para gerar o Pix. Os dados bancários de quem paga ficam com o banco e com o Mercado Pago; o jogo nunca os recebe.',
         'TODO: confirmar a lista final de serviços e onde cada um guarda os dados (transferência internacional, art. 33 da LGPD).',
       ] },
       { title: '6. Por quanto tempo', body: [
         'Enquanto a conta existir. Links de nova senha deixam de valer em 30 minutos.',
-        'Ao excluir a conta, apagamos e-mail, senha, amigos, pedidos, bloqueios, decks, progresso e rankings. O nome vira "conta excluída" nas partidas antigas, para que o histórico de quem jogou contra você continue inteiro.',
+        'Ao excluir a conta, apagamos e-mail, senha, amigos, pedidos de amizade, bloqueios, decks, progresso e rankings. O nome vira "conta excluída" nas partidas antigas, para que o histórico de quem jogou contra você continue inteiro.',
+        'Os registros de compra (número, item, valor e datas) continuam guardados, sem o e-mail do recibo, porque a lei fiscal exige.',
+        'TODO: prazo de guarda dos registros de compra, confirmado com o contador.',
         'TODO: prazo de guarda de denúncias e de registros exigidos por lei (por exemplo, o Marco Civil da Internet).',
       ] },
       { title: '7. Seus direitos', body: [
@@ -109,6 +114,8 @@ export const LEGAL = {
       { title: '5. Cosmetic items and purchases', body: [
         'When there is a shop, it will only sell cosmetic items (looks of cards, board, hero, titles and badges). They give no advantage, have no cash value and cannot be traded or resold.',
         'There are no random boxes: you always buy the exact item you chose.',
+        'Payment is by Pix, processed by Mercado Pago. The item becomes yours only when the payment is confirmed to our server; a Pix that expires unpaid charges nothing. If the payment is reversed or disputed, the item is taken from the account.',
+        'Whoever buys the Founder Pack has their username listed in the founders\' credits, visible to everyone.',
         'TODO: payment, withdrawal (Brazilian Consumer Code, art. 49) and refund rules, reviewed by a lawyer before the shop opens.',
       ] },
       { title: '6. Availability', body: [
@@ -132,6 +139,7 @@ export const LEGAL = {
         'E-mail, if you add one: only to recover the password. Basis: performance of the contract.',
         'Game: saved decks, matches and moves, results, progress in Story and Challenge, ranking points and position, friends, invites, blocks and reports. Basis: performance of the contract and legitimate interest (fair play).',
         'Your username, points and position appear in the rankings and to the players you interact with.',
+        'Purchases: the order (number, item, amount, status and dates) and the receipt e-mail. Basis: performance of the contract and compliance with a legal obligation.',
       ] },
       { title: '3. Technical data', body: [
         'The IP address of each request is used at that moment to limit login and sign-up attempts; the game does not store it in its database. The hosting services (Render, for the server, and Vercel, for the site) keep their own access logs.',
@@ -144,12 +152,14 @@ export const LEGAL = {
       { title: '5. Who we share with', body: [
         'Hosting: Render (server and database) and Vercel (site).',
         'E-mail: sending the new-password link uses Resend, which receives your e-mail address and the message.',
-        'Payments, when there is a shop: the payment provider receives what it needs to charge; the game does not keep card data.',
+        'Payments: Mercado Pago receives the receipt e-mail, the amount and the description of the item to create the Pix. The payer\'s bank details stay with the bank and Mercado Pago; the game never receives them.',
         'TODO: confirm the final list of services and where each one keeps the data (international transfer, LGPD art. 33).',
       ] },
       { title: '6. For how long', body: [
         'While the account exists. New-password links stop working after 30 minutes.',
-        'When you delete the account, we erase the e-mail, password, friends, requests, blocks, decks, progress and rankings. The name becomes "deleted account" in old matches, so the history of whoever played against you stays whole.',
+        'When you delete the account, we erase the e-mail, password, friends, friend requests, blocks, decks, progress and rankings. The name becomes "deleted account" in old matches, so the history of whoever played against you stays whole.',
+        'Purchase records (number, item, amount and dates) are kept, without the receipt e-mail, because tax law requires it.',
+        'TODO: how long purchase records are kept, confirmed with the accountant.',
         'TODO: how long reports and records required by law (for example, Brazil\'s Marco Civil da Internet) are kept.',
       ] },
       { title: '7. Your rights', body: [

@@ -14,6 +14,7 @@ export const SHOP_TEXTS = {
       wearing: "Em uso",
       equip: "Equipar",
       unequip: "Desequipar",
+      buy: "Comprar · {{price}}",
       type: {
         CARD_BACK: "Versos de carta",
         CARD_FRAME: "Molduras",
@@ -33,6 +34,65 @@ export const SHOP_TEXTS = {
         EVENT: "Prêmio de evento"
       }
     },
+    checkout: {
+      title: "Comprar com Pix",
+      close: "Fechar",
+      testMode: "MODO DE TESTE: este Pix não cobra nada e não pode ser pago.",
+      pixOnly: "Pix, em reais",
+      how: "Você recebe um código Pix válido por 30 minutos. O item fica seu quando o banco confirmar o pagamento ao nosso servidor, em geral em segundos.",
+      email: "E-mail para o recibo",
+      emailFromAccount: "O e-mail da sua conta. Pode trocar só para este recibo.",
+      emailWhy: "O recibo vai para ele. O provedor de pagamento também pede um e-mail.",
+      generate: "Gerar Pix",
+      creating: "Gerando...",
+      retry: "Tentar de novo",
+      orderNumber: "Pedido",
+      qrAlt: "QR Code do Pix",
+      noQr: "Use o código abaixo no app do seu banco (Pix copia e cola).",
+      copyPaste: "Pix copia e cola",
+      copy: "Copiar código",
+      copied: "Copiado",
+      waiting: "Aguardando a confirmação do banco. Pode deixar esta janela aberta.",
+      expiresIn: "Vence em {{time}}",
+      paid: "Pagamento confirmado",
+      granted: "Já é seu:",
+      whereToEquip: "Você pode equipar aqui ou depois em Loja > Minha coleção. Guarde o número do pedido para o suporte.",
+      toCollection: "Ver minha coleção",
+      newPix: "Gerar outro Pix",
+      providerDown: "O provedor de pagamento não respondeu. Nada foi cobrado. Tente de novo em instantes.",
+      status: {
+        EXPIRED: "Este Pix venceu sem pagamento. Nada foi cobrado.",
+        CANCELED: "Este pagamento foi cancelado ou recusado. Nada foi cobrado.",
+        REFUNDED: "Este pedido foi reembolsado; os itens dele foram retirados."
+      }
+    },
+    founder: {
+      title: "Pacote de Fundador",
+      text: "Para quem quer apoiar o NeverLucky desde o começo. Só aparência, como tudo na loja.",
+      credits: "Seu nome nos créditos dos fundadores",
+      count: "{{count}} fundador(es) até agora",
+      remaining: "Restam {{count}} de {{limit}}",
+      startsOn: "À venda a partir de {{date}}",
+      endsOn: "À venda até {{date}}",
+      noEnd: "Sem data para sair da loja por enquanto",
+      notOnSale: "Fora de venda",
+      youAre: "Você é fundador",
+      seeCredits: "Ver os créditos"
+    },
+    orders: {
+      title: "Meus pedidos",
+      help: "Para falar com o suporte sobre uma compra, informe o número do pedido.",
+      adminTitle: "Administração",
+      adminOpen: "Abrir pedidos",
+      status: {
+        CREATED: "Criado",
+        PENDING: "Aguardando pagamento",
+        PAID: "Pago",
+        EXPIRED: "Vencido",
+        CANCELED: "Cancelado",
+        REFUNDED: "Reembolsado"
+      }
+    },
     cosmetics: {
       deckPile: "Cartas no baralho",
       handPile: "Cartas na mão"
@@ -40,7 +100,16 @@ export const SHOP_TEXTS = {
     server: {
       "Item not owned": "Você não possui esse item",
       "Unknown item": "Esse item não existe mais",
-      "Admins only": "Só administradores"
+      "Admins only": "Só administradores",
+      "Shop closed": "As compras estão fechadas agora. Nada foi cobrado.",
+      "Already owned": "Você já tem isso",
+      "Not for sale": "Isso não está à venda agora",
+      "Sold out": "Esgotado",
+      "Only Pix in reais for now": "Por enquanto só aceitamos Pix, em reais",
+      "Email required for the receipt": "Informe um e-mail para o recibo",
+      "Invalid email": "E-mail inválido",
+      "Payment provider unavailable": "O provedor de pagamento não respondeu. Nada foi cobrado. Tente de novo.",
+      "Order not found": "Pedido não encontrado"
     }
   },
   en: {
@@ -57,6 +126,7 @@ export const SHOP_TEXTS = {
       wearing: "In use",
       equip: "Equip",
       unequip: "Unequip",
+      buy: "Buy · {{price}}",
       type: {
         CARD_BACK: "Card backs",
         CARD_FRAME: "Frames",
@@ -76,6 +146,65 @@ export const SHOP_TEXTS = {
         EVENT: "Event prize"
       }
     },
+    checkout: {
+      title: "Buy with Pix",
+      close: "Close",
+      testMode: "TEST MODE: this Pix charges nothing and cannot be paid.",
+      pixOnly: "Pix, in Brazilian reais",
+      how: "You get a Pix code valid for 30 minutes. The item is yours when the bank confirms the payment to our server, usually within seconds.",
+      email: "E-mail for the receipt",
+      emailFromAccount: "Your account's e-mail. You can change it just for this receipt.",
+      emailWhy: "The receipt goes there. The payment provider also asks for an e-mail.",
+      generate: "Generate Pix",
+      creating: "Generating...",
+      retry: "Try again",
+      orderNumber: "Order",
+      qrAlt: "Pix QR code",
+      noQr: "Use the code below in your bank's app (Pix copy and paste).",
+      copyPaste: "Pix copy and paste",
+      copy: "Copy code",
+      copied: "Copied",
+      waiting: "Waiting for the bank to confirm. You can keep this window open.",
+      expiresIn: "Expires in {{time}}",
+      paid: "Payment confirmed",
+      granted: "Now yours:",
+      whereToEquip: "Equip it here or later in Shop > My collection. Keep the order number for support.",
+      toCollection: "See my collection",
+      newPix: "Generate another Pix",
+      providerDown: "The payment provider did not answer. Nothing was charged. Try again in a moment.",
+      status: {
+        EXPIRED: "This Pix expired unpaid. Nothing was charged.",
+        CANCELED: "This payment was canceled or refused. Nothing was charged.",
+        REFUNDED: "This order was refunded; its items were taken back."
+      }
+    },
+    founder: {
+      title: "Founder Pack",
+      text: "For those who want to support NeverLucky from the start. Looks only, like everything in the shop.",
+      credits: "Your name in the founders' credits",
+      count: "{{count}} founder(s) so far",
+      remaining: "{{count}} of {{limit}} left",
+      startsOn: "On sale from {{date}}",
+      endsOn: "On sale until {{date}}",
+      noEnd: "No date to leave the shop for now",
+      notOnSale: "Not on sale",
+      youAre: "You are a founder",
+      seeCredits: "See the credits"
+    },
+    orders: {
+      title: "My orders",
+      help: "To ask support about a purchase, give the order number.",
+      adminTitle: "Administration",
+      adminOpen: "Open orders",
+      status: {
+        CREATED: "Created",
+        PENDING: "Waiting for payment",
+        PAID: "Paid",
+        EXPIRED: "Expired",
+        CANCELED: "Canceled",
+        REFUNDED: "Refunded"
+      }
+    },
     cosmetics: {
       deckPile: "Cards in the deck",
       handPile: "Cards in hand"
@@ -83,7 +212,16 @@ export const SHOP_TEXTS = {
     server: {
       "Item not owned": "You do not own that item",
       "Unknown item": "That item no longer exists",
-      "Admins only": "Admins only"
+      "Admins only": "Admins only",
+      "Shop closed": "Purchases are closed right now. Nothing was charged.",
+      "Already owned": "You already have this",
+      "Not for sale": "This is not on sale now",
+      "Sold out": "Sold out",
+      "Only Pix in reais for now": "For now we only take Pix, in Brazilian reais",
+      "Email required for the receipt": "Give an e-mail for the receipt",
+      "Invalid email": "Invalid e-mail",
+      "Payment provider unavailable": "The payment provider did not answer. Nothing was charged. Try again.",
+      "Order not found": "Order not found"
     }
   }
 };

@@ -1,5 +1,6 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.cosmetics.AdminAccess;
 import com.neverlucky.login.dto.AccountRequests;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.AccountService;
@@ -18,10 +19,12 @@ public class AccountController {
 
     private final UserService users;
     private final AccountService accounts;
+    private final AdminAccess admins;
 
-    public AccountController(UserService users, AccountService accounts) {
+    public AccountController(UserService users, AccountService accounts, AdminAccess admins) {
         this.users = users;
         this.accounts = accounts;
+        this.admins = admins;
     }
 
     @GetMapping
@@ -31,6 +34,7 @@ public class AccountController {
         body.put("id", user.getId());
         body.put("username", user.getUsername());
         body.put("email", user.getEmail());
+        body.put("admin", admins.isAdmin(user)); // shows the orders page; the server checks again on every call
         return body;
     }
 

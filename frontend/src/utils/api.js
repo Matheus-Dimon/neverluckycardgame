@@ -345,3 +345,25 @@ export const cosmeticsAPI = {
   unequip: (slot) => apiRequest(`/api/cosmetics/equip/${encodeURIComponent(slot)}`, { method: 'DELETE', headers: authHeader() }),
   equipped: (usernames) => apiRequest(`/api/cosmetics/equipped?users=${encodeURIComponent(usernames.join(','))}`, { headers: authHeader() }),
 };
+
+/** Buying. The server prices, charges and says when it is paid; the client only asks. */
+export const shopAPI = {
+  products: () => apiRequest('/api/shop/products'),
+  founders: () => apiRequest('/api/shop/founders'),
+  // The same key on every retry of the same purchase: the server answers with the same order
+  createOrder: (productId, idempotencyKey, email) => apiRequest('/api/shop/orders', {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ productId, currency: 'BRL', idempotencyKey, email }),
+  }),
+  order: (id) => apiRequest(`/api/shop/orders/${id}`, { headers: authHeader(), retries: 0 }),
+  orders: () => apiRequest('/api/shop/orders', { headers: authHeader() }),
+};
+
+/** Only for the accounts in ADMIN_USERNAMES; the server checks every call. */
+export const adminAPI = {
+  orders: (filter = {}) => apiRequest(`/api/admin/orders?${new URLSearchParams(Object.entries(filter).filter(([, v]) => v))}`, { headers: authHeader() }),
+  check: (id) => apiRequest(`/api/admin/orders/${id}/check`, { method: 'POST', headers: authHeader() }),
+  simulate: (id, status) => apiRequest(`/api/admin/orders/${id}/simulate`, {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ status }),
+  }),
+  alerts: () => apiRequest('/api/admin/orders/alerts', { headers: authHeader() }),
+};

@@ -57,6 +57,25 @@ frontend:
 shop:
   purchases-enabled: ${SHOP_PURCHASES_ENABLED:false}
 
+# Payments by Pix (see docs/OPERACAO.md). provider: mercadopago, fake (charges nobody) or empty (off).
+payments:
+  provider: ${PAYMENTS_PROVIDER:}
+  backend-url: ${BACKEND_PUBLIC_URL:}
+  alert-email: ${ALERT_EMAIL:}
+  mercadopago:
+    access-token: ${MERCADOPAGO_ACCESS_TOKEN:}
+    webhook-secret: ${MERCADOPAGO_WEBHOOK_SECRET:}
+  fake:
+    secret: ${FAKE_PAYMENTS_SECRET:fake-local-secret}
+
+# The founder pack: price proposal in cents, sale window (dates like 2027-01-31) and an optional limit.
+founder:
+  price-brl-cents: ${FOUNDER_PRICE_BRL_CENTS:2990}
+  price-usd-cents: ${FOUNDER_PRICE_USD_CENTS:599}
+  sale-start: ${FOUNDER_SALE_START:}
+  sale-end: ${FOUNDER_SALE_END:}
+  limit: ${FOUNDER_LIMIT:}
+
 # Accounts that may grant and revoke cosmetics by hand (comma-separated). Empty: nobody.
 admin:
   usernames: ${ADMIN_USERNAMES:}

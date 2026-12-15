@@ -45,6 +45,9 @@ public class CosmeticCatalog {
             item("frame_obsidiana", CosmeticType.CARD_FRAME, "Moldura de Obsidiana", "Obsidian Frame",
                     "Pedra vulcânica polida, com brilho roxo.", "Polished volcanic glass with a purple shine.",
                     "EPIC", 990, 199, Origin.SHOP, null),
+            item("frame_fundador", CosmeticType.CARD_FRAME, "Moldura do Fundador", "Founder's Frame",
+                    "Ouro velho com o selo dos primeiros.", "Old gold with the seal of the first ones.",
+                    "LEGENDARY", 0, 0, Origin.FOUNDER, null),
 
             // Hero skins: the same portrait in another palette
             item("skin_guerreiro_inverno", CosmeticType.HERO_SKIN, "Godofredo do Inverno", "Winter Godofredo",

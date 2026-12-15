@@ -30,7 +30,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     static final Map<String, Integer> LIMITS = Map.of(
             "auth", 10,          // login, register, forgot and reset password
             "analytics", 120,    // product events, sent in bursts while playing
-            "orders", 20,        // creating orders and asking about them
+            "orders", 40,        // creating orders and asking about them (the checkout asks every 5 s)
             "webhook", 120,      // payment provider notifications
             "rewards", 20);      // rewarded ads
 

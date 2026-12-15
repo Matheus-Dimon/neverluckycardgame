@@ -81,6 +81,19 @@
     #120c18;
 }
 
+[data-frame="frame_fundador"] .nlc-frame {
+  border-color: #2b1d05;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(135deg, transparent 40%, rgba(255, 244, 200, 0.35) 50%, transparent 60%),
+    linear-gradient(165deg, #f1d68f, var(--gold) 40%, #6b4d16 80%),
+    var(--gold);
+  box-shadow:
+    0 0 0 calc(var(--u) * 2.4) var(--state),
+    inset 0 0 0 calc(var(--u) * 2) rgba(255, 240, 200, 0.4),
+    0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+}
+
 /* ── Tabuleiro: só a metade de quem usa ──────────────────── */
 [data-board="board_cripta"] {
   background:
@@ -158,4 +171,57 @@
 @media (max-width: 600px) {
   .shop-grid { grid-template-columns: 1fr; }
   .shop-preview { height: 130px; }
+}
+
+/* ── Pacote de fundador ──────────────────────────────────── */
+.founder-pack { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 18px; border-color: var(--gold); }
+.founder-text h3 { margin: 0 0 8px; color: var(--gold-light); font-family: var(--carved-font); }
+.founder-text p, .founder-text li { color: var(--parchment-dim); line-height: 1.5; }
+.founder-text ul { margin: 6px 0 10px; padding-left: 20px; }
+.founder-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
+.founder-credits { margin-top: 10px; font-style: italic; overflow-wrap: anywhere; }
+.founder-previews { display: grid; grid-template-columns: repeat(3, 140px); gap: 10px; align-content: start; }
+.founder-previews .shop-preview { height: 150px; }
+
+/* ── Compra por Pix ──────────────────────────────────────── */
+.checkout-backdrop { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.72); }
+.checkout { display: flex; flex-direction: column; gap: 10px; width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 20px; box-sizing: border-box; }
+.checkout-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.checkout-header h3 { margin: 0; color: var(--gold-light); font-family: var(--carved-font); }
+.checkout-test { margin: 0; padding: 6px 10px; border: 1px dashed var(--ember); color: var(--ember); font-weight: 700; }
+.checkout-items { margin: 0; padding-left: 20px; color: var(--parchment); }
+.checkout-total { margin: 0; color: var(--gold-light); font: 700 22px var(--carved-font); }
+.checkout-total span { color: var(--parchment-dim); font: 400 13px var(--body-font); }
+.checkout-note, .checkout-wait, .checkout-ref { margin: 0; color: var(--parchment-dim); font-size: 14px; line-height: 1.45; }
+.checkout-ref strong { color: var(--parchment); letter-spacing: 0.04em; }
+.checkout-email, .checkout-code { display: grid; gap: 4px; color: var(--parchment); font-size: 14px; }
+.checkout-email small { color: var(--parchment-dim); }
+.checkout-code textarea { resize: none; font: 12px/1.3 monospace; word-break: break-all; }
+.checkout-pix { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.checkout-qr { width: 220px; height: 220px; padding: 8px; background: #fff; image-rendering: pixelated; }
+.checkout-noqr { margin: 0; color: var(--parchment-dim); font-style: italic; }
+.checkout-wait span { display: block; color: var(--gold-light); }
+.checkout-done { display: flex; flex-direction: column; gap: 10px; }
+.checkout-ok { margin: 0; color: var(--gold-light); font: 700 18px var(--carved-font); }
+.checkout-fail { margin: 0; color: var(--blood-light); }
+.checkout-granted { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.checkout-granted li { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--parchment); }
+
+/* ── Pedidos ─────────────────────────────────────────────── */
+.account-orders { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.account-orders li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px; align-items: center; color: var(--parchment-dim); }
+.order-paid { color: var(--gold-light); }
+.order-refunded, .order-canceled, .order-expired { color: var(--blood-light); }
+.admin-orders { max-width: 1200px; }
+.admin-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.admin-filter label { display: grid; gap: 4px; color: var(--parchment-dim); font-size: 13px; }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; color: var(--parchment); font-size: 13px; }
+.admin-table th, .admin-table td { padding: 6px 8px; border-bottom: 1px solid var(--stone-3); text-align: left; white-space: nowrap; }
+.admin-actions { display: flex; gap: 6px; }
+
+@media (max-width: 760px) {
+  .founder-pack { grid-template-columns: 1fr; }
+  .founder-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .account-orders li { grid-template-columns: 1fr 1fr; }
 }

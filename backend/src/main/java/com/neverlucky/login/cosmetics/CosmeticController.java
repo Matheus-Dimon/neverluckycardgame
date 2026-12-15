@@ -2,7 +2,7 @@ package com.neverlucky.login.cosmetics;
 
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
-import org.springframework.beans.factory.annotation.Value;
+import com.neverlucky.login.payments.PaymentGateway;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
@@ -33,21 +33,21 @@ public class CosmeticController {
     private final CosmeticCatalog catalog;
     private final CosmeticService cosmetics;
     private final UserService users;
-    private final boolean purchasesEnabled;
+    private final PaymentGateway gateway;
 
     public CosmeticController(CosmeticCatalog catalog, CosmeticService cosmetics, UserService users,
-                              @Value("${shop.purchases-enabled:false}") boolean purchasesEnabled) {
+                              PaymentGateway gateway) {
         this.catalog = catalog;
         this.cosmetics = cosmetics;
         this.users = users;
-        this.purchasesEnabled = purchasesEnabled;
+        this.gateway = gateway;
     }
 
-    /** purchasesEnabled: false shows "coming soon" on every buy button. Nothing is charged here. */
+    /** purchasesEnabled: the shop flag is on and a payment provider is set; otherwise "coming soon". */
     @GetMapping("/catalog")
     public Map<String, Object> catalog() {
         List<CatalogEntry> items = catalog.all().stream().filter(CosmeticItem::active).map(CatalogEntry::of).toList();
-        return Map.of("purchasesEnabled", purchasesEnabled, "items", items);
+        return Map.of("purchasesEnabled", gateway.canSell(), "items", items);
     }
 
     @GetMapping("/me")

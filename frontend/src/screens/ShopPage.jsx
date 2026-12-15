@@ -4,6 +4,9 @@ import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
+import Checkout from '../components/Checkout'
+import FounderPack from '../components/FounderPack'
+import { shopAPI } from '../utils/api'
 import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
 import '../styles/presets.css'
@@ -12,8 +15,9 @@ import '../styles/cosmetics.css'
 
 /**
  * The shop and the player's collection. Only looks: nothing here changes a match, and every item
- * is the exact one shown, never a random box. Buying is not on yet: while the server says
- * purchasesEnabled is false every buy button says "coming soon" and does nothing.
+ * is the exact one shown, never a random box. While the server says purchasesEnabled is false
+ * every buy button says "coming soon" and does nothing; when it is true, buying is by Pix
+ * (Checkout), and the item is the player's only when the server says the order is paid.
  */
 export default function ShopPage() {
   const { dispatch } = useContext(GameContext)
@@ -22,16 +26,22 @@ export default function ShopPage() {
   const [tab, setTab] = useState('shop')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(null)
+  const [shop, setShop] = useState({ products: [], test: false })
+  const [buying, setBuying] = useState(null)
 
   useEffect(() => {
     cosmetics.loadCatalog().catch(err => setError(serverMessage(err)))
     cosmetics.loadMine().catch(err => setError(serverMessage(err)))
+    shopAPI.products().then(setShop).catch(() => {})
   }, [])
 
   const currency = regionCurrency(language)
   const ownedIds = new Set(owned.map(o => o.itemId))
   const inUse = new Set(Object.values(equipped))
   const shown = tab === 'shop' ? catalog : catalog.filter(item => ownedIds.has(item.id))
+  const canBuy = purchasesEnabled && shop.purchasesEnabled
+  const founderPack = shop.products.find(p => p.kind === 'PACK')
+  const productOf = (item) => shop.products.find(p => p.id === item.id)
 
   const wear = async (item, on) => {
     setBusy(item.id)
@@ -69,7 +79,13 @@ export default function ShopPage() {
       </div>
 
       <p className="shop-promise">{t('shop.promise')}</p>
-      {!purchasesEnabled && tab === 'shop' && <p className="shop-soon-note">{t('shop.soonNote')}</p>}
+      {!canBuy && tab === 'shop' && <p className="shop-soon-note">{t('shop.soonNote')}</p>}
+      {canBuy && shop.test && tab === 'shop' && <p className="shop-soon-note">{t('checkout.testMode')}</p>}
+
+      {tab === 'shop' && founderPack && (
+        <FounderPack pack={founderPack} canBuy={canBuy} owned={founderPack.items.every(id => ownedIds.has(id))}
+          onBuy={() => setBuying(founderPack)} />
+      )}
 
       <ErrorNote>{error}</ErrorNote>
       {!catalogLoaded && !error && <p className="shop-empty">{t('shop.loading')}</p>}
@@ -104,10 +120,15 @@ export default function ShopPage() {
                     ) : item.soldAlone ? (
                       <>
                         <span className="shop-price">{formatPrice(item, currency)}</span>
-                        {/* Prompt 03 puts the payment here; until then nothing pretends to charge */}
-                        <button type="button" className="btn btn-small" disabled title={t('shop.soonNote')}>
-                          {t('shop.soon')}
-                        </button>
+                        {canBuy && productOf(item) ? (
+                          <button type="button" className="btn btn-small" onClick={() => setBuying(productOf(item))}>
+                            {t('shop.buy', { price: formatPrice(item, 'BRL') })}
+                          </button>
+                        ) : (
+                          <button type="button" className="btn btn-small" disabled title={t('shop.soonNote')}>
+                            {t('shop.soon')}
+                          </button>
+                        )}
                       </>
                     ) : (
                       <span className="shop-origin">{t(`shop.origin.${item.origin}`)}</span>
@@ -119,6 +140,11 @@ export default function ShopPage() {
           </div>
         </section>
       ))}
+
+      {buying && (
+        <Checkout product={buying} onClose={() => setBuying(null)}
+          onCollection={() => { setBuying(null); setTab('collection') }} />
+      )}
     </div>
   )
 }

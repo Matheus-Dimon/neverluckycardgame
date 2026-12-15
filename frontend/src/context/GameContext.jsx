@@ -578,6 +578,10 @@ export function reducer(state=initialState, action){
       return { ...initialState, gamePhase: 'RANKING' };
     }
 
+    case 'GO_TO_ADMIN_ORDERS': {
+      return { ...initialState, gamePhase: 'ADMIN_ORDERS' };
+    }
+
     case 'GO_TO_SHOP': {
       return { ...initialState, gamePhase: 'SHOP' };
     }

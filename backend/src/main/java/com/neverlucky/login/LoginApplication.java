@@ -2,8 +2,10 @@ package com.neverlucky.login;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
+@EnableScheduling // closes Pix orders past their time (OrderService)
 public class LoginApplication {
 
 	public static void main(String[] args) {
