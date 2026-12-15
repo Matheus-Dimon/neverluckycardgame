@@ -55,4 +55,4 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://neverlucky-backend-x0rh.onrender.com
+          VITE_API_URL: https://neverlucky-backend-x0rh.onrender.com

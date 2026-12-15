@@ -209,7 +209,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.getHand().add(card(CLERIC)));
         String cleric = last(me().getHand()).getUniqueId();
 
-        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(33);
+        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(32); // the battlecry heals 2
     }
 
     // ── turns and end of the match ──────────────────────────────────────────

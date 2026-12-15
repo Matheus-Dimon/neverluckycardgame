@@ -26,6 +26,7 @@ class HealthEndpointTest {
         MockMvcBuilders.webAppContextSetup(context).addFilters(security).build()
                 .perform(get(path))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.commit").exists());
     }
 }

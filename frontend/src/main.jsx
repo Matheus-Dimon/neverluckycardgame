@@ -7,6 +7,9 @@ import Dungeon from './components/Dungeon.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
 
+// What build this is (see vite.config.js): readable on the page as <html data-commit>
+document.documentElement.dataset.commit = __APP_COMMIT__
+
 installInterfaceSounds()
 
 createRoot(document.getElementById('root')).render(

@@ -1,0 +1,17 @@
+name: Deploy check
+
+# Run by hand (Actions > Deploy check > Run workflow) after a push to master, once Vercel and
+# Render have finished: it says whether the public front and back run this commit.
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Compare public site with this commit
+        run: node scripts/check-deploy.mjs "$GITHUB_SHA"

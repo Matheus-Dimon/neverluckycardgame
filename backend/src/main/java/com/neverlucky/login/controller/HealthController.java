@@ -34,6 +34,9 @@ public class HealthController {
         Map<String, String> response = new HashMap<>();
         response.put("status", "UP");
         response.put("service", "neverlucky-backend");
+        // What Render deployed, so scripts/check-deploy.mjs can compare it with git
+        String commit = System.getenv("RENDER_GIT_COMMIT");
+        response.put("commit", commit == null || commit.isBlank() ? "unknown" : commit);
         return response;
     }
 }
