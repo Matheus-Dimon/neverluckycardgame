@@ -19,7 +19,8 @@ import java.util.Set;
 public class PresetService {
 
     static final int MAX_PRESETS     = 3;
-    static final int DECK_SIZE       = 15;
+    static final int DECK_MIN        = 15;
+    static final int DECK_MAX        = 20;
     static final int MAX_CARD_COPIES = 3;
     static final int PASSIVES        = 3;
     static final int POWERS          = 2;
@@ -85,8 +86,8 @@ public class PresetService {
     }
 
     private void requireValidDeck(List<String> cards) {
-        if (cards.size() != DECK_SIZE)
-            throw new IllegalArgumentException("Deck must have exactly " + DECK_SIZE + " cards");
+        if (cards.size() < DECK_MIN || cards.size() > DECK_MAX)
+            throw new IllegalArgumentException("Deck must have from " + DECK_MIN + " to " + DECK_MAX + " cards");
         for (String card : cards) {
             if (card == null || !card.startsWith("p1_") || !catalog.exists(card))
                 throw new IllegalArgumentException("Unknown card: " + card);

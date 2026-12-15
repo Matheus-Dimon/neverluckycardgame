@@ -11,6 +11,7 @@ import GameLog from './GameLog.jsx'
 import PassiveList from './PassiveList.jsx'
 import SurrenderButton from './SurrenderButton.jsx'
 import { Portrait } from './PixelArt.jsx'
+import { skinPortrait } from '../utils/cosmeticLook.js'
 import LuckOverlay from './LuckOverlay.jsx'
 import ClaimVictory from './ClaimVictory.jsx'
 import { SoundToggle } from './BackgroundMusic.jsx'
@@ -151,7 +152,10 @@ export default function Board({ onLogout }) {
 
   const endTurn = () => {
     if (turn !== 1) return
-    if (isMultiplayer && animation.active) return // the result of the attack is not on screen yet
+    if (animation.active) return // the result of the attack is not on screen yet
+    // An attack, heal or hero power still waiting for its target ends with the turn
+    if (targeting.active || targeting.healingActive) dispatch({ type: 'CANCEL_TARGETING' })
+    if (state.selectedCardId) dispatch({ type: 'SELECT_ATTACKER', payload: { cardId: null } })
     play({ type: 'END_TURN' })
   }
 
@@ -213,6 +217,8 @@ export default function Board({ onLogout }) {
   const onTargetClick = (target, isHero = false, targetHeroKey = null) => {
     // One move at a time: a second one would replace the animation that applies the first
     if (animation.active) return
+    // Nothing is aimed in the rival's turn, not even what was left waiting from one's own
+    if (turn !== 1) return
 
     // Handle cleric healing targeting first
     if (targeting.healingActive && targeting.playerUsing === 'player1') {
@@ -452,7 +458,7 @@ export default function Board({ onLogout }) {
             mana={player2.mana}
             armor={player2.armor}
             image={HERO_IMAGES.PLAYER2}
-            portrait={theirPortrait && <Portrait who={theirPortrait} mood="smug" face className="hero-img" />}
+            portrait={theirPortrait && <Portrait who={skinPortrait(looks.theirs.skin, theirPortrait)} mood="smug" face className="hero-img" />}
             look={looks.theirs}
             titleText={looks.theirTitle}
             badgeText={looks.theirBadge}
@@ -534,7 +540,7 @@ export default function Board({ onLogout }) {
             mana={player1.mana}
             armor={player1.armor}
             image={HERO_IMAGES.PLAYER1}
-            portrait={myPortrait && <Portrait who={myPortrait} face className="hero-img" />}
+            portrait={myPortrait && <Portrait who={challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)} face className="hero-img" />}
             look={challenge?.story ? { ...looks.mine, skin: null } : looks.mine}
             titleText={looks.myTitle}
             badgeText={looks.myBadge}

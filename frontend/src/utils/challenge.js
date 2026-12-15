@@ -12,11 +12,11 @@ const POWERS = {
   bones:      { id: 'rival_bones',      name: 'Escudo de Ossos',   art: 'ossos', cost: 0, effect: 'armor',              amount: 3, description: 'Ganha 3 de armadura' },
   impulse:    { id: 'rival_impulse',    name: 'Ímpeto',            art: 'raio', cost: 3, effect: 'charge_melee',       amount: 1, description: 'As unidades corpo a corpo podem atacar neste turno' },
   venom:      { id: 'rival_venom',      name: 'Veneno',            art: 'teia', cost: 1, effect: 'damage',             amount: 3, requiresTarget: true, description: 'Causa 3 de dano a um alvo' },
-  brood:      { id: 'rival_brood',      name: 'Ninhada',           art: 'ovo', cost: 2, effect: 'summon',             unit: 'p2_005', description: 'Põe uma Dona Aranha em campo' },
+  brood:      { id: 'rival_brood',      name: 'Ninhada',           art: 'ovo', cost: 2, effect: 'summon',             unit: 'p2_005', description: 'Põe uma Aranha Tecelã em campo' },
   warCry:     { id: 'rival_war_cry',    name: 'Grito de Guerra',   art: 'trompa', cost: 2, effect: 'buff_all',           amount: 1, description: '+1/+1 a todas as unidades dele' },
   drain:      { id: 'rival_drain',      name: 'Drenar Vida',       art: 'sangue', cost: 2, effect: 'drain',              amount: 3, description: 'Tira 3 de vida do seu herói e cura a mesma quantia' },
   bats:       { id: 'rival_bats',       name: 'Nuvem de Morcegos', art: 'morcego', cost: 2, effect: 'damage_all_enemies', amount: 1, description: 'Causa 1 de dano a todas as suas unidades' },
-  raiseDead:  { id: 'rival_raise_dead', name: 'Erguer os Mortos',  art: 'caixao', cost: 2, effect: 'summon',             unit: 'p2_004', description: 'Põe um Zumbi Preguiça, com Taunt, em campo' },
+  raiseDead:  { id: 'rival_raise_dead', name: 'Erguer os Mortos',  art: 'caixao', cost: 2, effect: 'summon',             unit: 'p2_004', description: 'Põe um Zumbi Arrastado, com Taunt, em campo' },
   recall:     { id: 'rival_recall',     name: 'Chamado do Túmulo', art: 'tumba', cost: 1, effect: 'draw_from_graveyard', amount: 1, description: 'Devolve à mão a unidade morta mais antiga' },
   quake:      { id: 'rival_quake',      name: 'Terremoto',         art: 'vulcao', cost: 3, effect: 'damage_all_enemies', amount: 2, description: 'Causa 2 de dano a todas as suas unidades' },
   stoneSkin:  { id: 'rival_stone_skin', name: 'Pele de Pedra',     art: 'escudoPedra', cost: 1, effect: 'armor',              amount: 6, description: 'Ganha 6 de armadura' },
@@ -24,7 +24,7 @@ const POWERS = {
   acid:       { id: 'rival_acid',       name: 'Jato Ácido',        art: 'frasco', cost: 3, effect: 'damage',             amount: 5, requiresTarget: true, description: 'Causa 5 de dano a um alvo' },
   fireBreath: { id: 'rival_breath',     name: 'Sopro de Fogo',     art: 'chama', cost: 3, effect: 'damage_all_enemies', amount: 2, description: 'Causa 2 de dano a todas as suas unidades' },
   hoard:      { id: 'rival_hoard',      name: 'Tesouro do Dragão', art: 'moedas', cost: 1, effect: 'draw',               amount: 2, description: 'Compra 2 cartas' },
-  knights:    { id: 'rival_knights',    name: 'Guarda Real',       art: 'escudo', cost: 6, effect: 'summon',             unit: 'p2_010', description: 'Põe um Cavaleiro Breu em campo' },
+  knights:    { id: 'rival_knights',    name: 'Guarda Real',       art: 'escudo', cost: 6, effect: 'summon',             unit: 'p2_010', description: 'Põe um Cavaleiro do Breu em campo' },
   soulRend:   { id: 'rival_soul_rend',  name: 'Rasgar Almas',      art: 'almas', cost: 3, effect: 'drain',              amount: 4, description: 'Tira 4 de vida do seu herói e cura a mesma quantia' },
 }
 

@@ -4,7 +4,8 @@ import { C as BASE, strands } from './faces.mjs'
 /*
  * The pieces of the cards' pictures. A card shows 64 x 90 fat pixels: the head is in the middle of
  * the upper half, because the gems, the name and the effects cover the corners and the bottom.
- * Everybody here is a caricature: big eyes, bigger noses.
+ * They were caricatures, big eyes and bigger noses; since December 2026 they are drawn straighter
+ * (see TONE): smaller eyes, noses and grins, darker light. The jokes stay in the props.
  */
 export const W = 64
 export const H = 90
@@ -69,18 +70,30 @@ const PLACES = {
   }],
 }
 
+/*
+ * The tone of the faces: what a drawing asks for, the way it is drawn now. The cartoon looks
+ * (open mouths, crossed eyes, a smile full of gaps) become restrained ones.
+ */
+const TONE = {
+  mouth: { o: 'flat', missing: 'smirk', grin: 'grim', pout: 'flat' },
+  eyes: { cross: 'side', wide: 'round', happy: 'shut' },
+  eye: 2.55, // the white of the eyes (it was 3.3)
+  nose: 0.72,
+  cheeks: 0.35,
+}
+
 /** A card: its place, dimmed around the edges, and whoever `draw` draws in front of it. */
 export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
   const [colors, paint] = PLACES[place]
   const back = new Picture(W, H)
   back.place = colors
   paint(back)
-  back.darken(all, (x, y) => Math.max(0.42, 1.06 - Math.hypot((x - 32) * 1.1, (y - 34) * 0.75) / 62))
+  back.darken(all, (x, y) => Math.max(0.3, 1.02 - Math.hypot((x - 32) * 1.1, (y - 34) * 0.75) / 54))
   if (light) back.glow(light[0], light[1], 34, light[2], light[3])
 
   const front = new Picture(W, H)
   draw(front)
-  front.darken((x, y) => y > 58, (x, y) => 1 - (y - 58) / 64)
+  front.darken((x, y) => y > 54, (x, y) => 1 - (y - 54) / 52)
   front.rim('#ffd9a0', 1, 0.35)
   back.glows.push(...front.glows)
   const out = back.render({ outline: false }), top = front.render({ dither: 0.45 })
@@ -116,6 +129,10 @@ export function face(p, {
   cx = CX, cy = 33, w = 11.5, top = 18, chin = 48, jaw = 8, skin = C.blush, eyes = 'round', color = '#4a7a9a', gap = 5.4, nose = 1, noseColors,
   brows = 'flat', brow = C.brown, mouth = 'smile', ears = true, cheeks = 0, wrinkles = 0, warts = 0,
 } = {}) {
+  eyes = TONE.eyes[eyes] || eyes
+  mouth = TONE.mouth[mouth] || mouth
+  nose *= TONE.nose
+  cheeks *= TONE.cheeks
   if (ears) for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.5), cy + 1.5, 2.6, 4), colors: skin, round: 3, light: -0.04, shadow: 0.3 })
   p.add({
     shape: skull(cx, cy, w, top, chin, jaw), colors: skin, round: 9, contrast: 1.08,
@@ -146,10 +163,10 @@ function eyesOf(p, { cx, cy, gap, style, color, skin }) {
       p.paint(ell(x, cy, 3.2, 2.6), '#0a070c').paint(ell(x, cy, 1.7, 1.5), color).dot(x - 0.5, cy - 0.5, '#fffbe0').glow(x, cy, 8, color, 0.7)
       continue
     }
-    const big = style === 'wide' ? 3.9 : 3.3
-    p.paint(ell(x, cy, big + 0.9, big + 0.4), '#140b10').paint(ell(x, cy, big, big - 0.5), s < 0 ? '#f6ecd2' : '#d5c6a8')
+    const big = style === 'wide' ? TONE.eye + 0.6 : TONE.eye
+    p.paint(ell(x, cy, big + 0.9, big + 0.4), '#140b10').paint(ell(x, cy, big, big - 0.6), s < 0 ? '#ddd2b8' : '#b9ac90')
     const look = style === 'side' ? 1.6 : style === 'cross' ? -s * 1.6 : style === 'wide' ? 0 : -s * 0.4
-    const small = style === 'wide' ? 1 : 1.7
+    const small = style === 'wide' ? 1 : 1.5
     p.paint(ell(x + look, cy + (style === 'up' ? -1 : 0.3), small, small), color).dot(x + look - 0.5, cy, '#0b080d').dot(x + look, cy, '#0b080d')
     if (style === 'sleepy') p.stain(both(ell(x, cy, big + 1, big), (a, b) => b < cy + 0.2), skin, 0).add({ shape: both(ell(x, cy, big + 0.9, big + 0.3), (a, b) => b < cy + 0.3), colors: skin, round: 2, light: -0.08, shadow: 0 }).line(x - 3, cy, x + 3, cy, '#140b10')
     if (style === 'angry') p.add({ shape: both(ell(x, cy, big + 1, big + 0.5), (a, b) => b < cy - 0.6 - (a - x) * s * 0.55), colors: skin, round: 2, light: -0.14, shadow: 0 }).line(x - s * 3, cy + 1, x + s * 3, cy - 2.4, '#140b10')
@@ -173,6 +190,9 @@ function mouthOf(p, { cx, y, style, skin }) {
   if (style === 'grin') {
     p.paint(poly([[cx - 6, y - 1.5], [cx + 6, y - 1.5], [cx + 4, y + 3.5], [cx - 4, y + 3.5]]), ink).paint(poly([[cx - 5, y - 1], [cx + 5, y - 1], [cx + 4.5, y + 1], [cx - 4.5, y + 1]]), teeth)
     p.paint(ell(cx, y + 2.6, 2.4, 0.9), red)
+  }
+  if (style === 'grim') { // a tight smile that shows a little of the teeth
+    p.paint(poly([[cx - 4.5, y - 1], [cx + 4.5, y - 1], [cx + 3, y + 1.8], [cx - 3, y + 1.8]]), ink).paint(poly([[cx - 3.5, y - 0.5], [cx + 3.5, y - 0.5], [cx + 3, y + 0.6], [cx - 3, y + 0.6]]), teeth)
   }
   if (style === 'teeth') {
     p.paint(poly([[cx - 6, y - 2], [cx + 6, y - 2], [cx + 6, y + 2.5], [cx - 6, y + 2.5]]), ink).paint(poly([[cx - 5, y - 1], [cx + 5, y - 1], [cx + 5, y + 1.6], [cx - 5, y + 1.6]]), teeth)

@@ -1,6 +1,6 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
-import { CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2 } from '../utils/constants.js'
+import { CARD_OPTIONS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN } from '../utils/constants.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
@@ -108,7 +108,8 @@ function selectAIPassives() {
   return selected.slice(0, 3)
 }
 
-function selectAIDeck() {
+// As many cards as the player brought, so neither side runs out first
+function selectAIDeck(size = DECK_MIN) {
   const pool = CARD_OPTIONS.P2
   const selectedCards = []
 
@@ -130,13 +131,15 @@ function selectAIDeck() {
     for (let i = 0; i < Math.min(3, scored.length); i++) selectedCards.push(scored[i].id)
   })
 
-  // Deterministic fill to reach 15
-  for (const card of pool) {
-    if (selectedCards.length >= 15) break
-    if (!selectedCards.includes(card.id)) selectedCards.push(card.id)
+  // Deterministic fill to reach the size, a second copy of the best ones after one of each
+  for (const copy of [1, 2]) {
+    for (const card of pool) {
+      if (selectedCards.length >= size) break
+      if (selectedCards.filter(id => id === card.id).length < copy) selectedCards.push(card.id)
+    }
   }
 
-  return selectedCards.slice(0, 15)
+  return selectedCards.slice(0, size)
 }
 
 function selectAIPowers() {
@@ -175,11 +178,13 @@ const drawCards = (player, count) => ({
 function asUnit(card, player, turnCount) {
   const effects = (card.effects || []).map(e => e.effect)
   const { lane } = card.type
+  const hero = heroBonus(player.hero, card)
   return {
     ...card,
-    defense: card.defense + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0),
-    attack: card.attack + (hasPassive(player, 'atk_boost') ? PASSIVE.fury : 0)
+    defense: card.defense + hero.defense + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0),
+    attack: card.attack + hero.attack + (hasPassive(player, 'atk_boost') ? PASSIVE.fury : 0)
       + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0),
+    ...(card.healValue ? { healValue: card.healValue + hero.heal } : {}),
     // IMPORTANTE: Immune não dá charge!
     canAttack: effects.includes('CHARGE') || (lane === 'melee' && hasPassive(player, 'charge_melee')),
     hasAttacked: false,
@@ -334,6 +339,10 @@ function applyCardEffects(state, card, playerKey) {
 }
 
 /* ------------------- HERO POWER ------------------- */
+// A move only counts in the turn of whoever makes it: one left waiting (a target being
+// chosen, an animation still flying) when the turn ends is dropped, never applied later.
+const outOfTurn = (state, playerKey) => state.turn !== (playerKey === 'player2' ? 2 : 1)
+
 const hasUsedPower = (player, power) => (player.usedHeroPowers || []).includes(power.id)
 
 // Cada poder vale uma vez por rodada, não importa quanta mana sobre.
@@ -781,7 +790,7 @@ export function reducer(state=initialState, action){
       const rivalHero = state.challenge ? null : selectAIHero(hero)
       const rival = state.challenge ? rivalIn(state.challenge) : {
         passives: selectAIPassives().map(id => ({id})),
-        deck: selectAIDeck(),
+        deck: selectAIDeck(state.selectedDeckCards.length),
         powers: [rivalHero.power, ...selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))]
       }
       const rivalPassives = rival.passives.map(p => p.id)
@@ -861,7 +870,7 @@ export function reducer(state=initialState, action){
       // For now, use AI selections for player1 and player2 setup for player2
 
       const p1Passives = selectAIPassives() // Placeholder for player1 setup
-      const p1DeckCards = selectAIDeck()
+      const p1DeckCards = selectAIDeck(state.selectedDeckCards.length)
       const p1Powers = selectAIPowers()
 
       const p2Powers = state.selectedHeroPowers.map(powerId => {
@@ -975,7 +984,8 @@ export function reducer(state=initialState, action){
       const player = state[playerKey]
       const heroPowers = Array.isArray(player.heroPowers) ? player.heroPowers : []
       const power = powerId ? heroPowers.find(p => p.id === powerId) : heroPowers[0]
-      
+
+      if (outOfTurn(state, playerKey)) return state
       if (!power || hasUsedPower(player, power)) return state
       
       const cost = heroPowerCost(player, power)
@@ -999,6 +1009,7 @@ export function reducer(state=initialState, action){
 
     case 'APPLY_HERO_POWER_WITH_TARGET': {
       const {playerKey, power, targetCardId, targetIsHero, secondTargetId} = action.payload
+      if (outOfTurn(state, playerKey)) return {...state, targeting: initialState.targeting}
       const newState = spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
       const { targeting } = initialState
       if (newState === state) return {...state, targeting}
@@ -1023,6 +1034,7 @@ export function reducer(state=initialState, action){
 
     case 'INITIATE_HEAL_TARGETING': {
       const { healerId, healAmount, fromHand = false } = action.payload
+      if (outOfTurn(state, 'player1')) return state
       // Start charging animation for healer (similar to attack)
       const healerEl = document.querySelector(`[data-card-id="${healerId}"]`)
       if (healerEl) {
@@ -1051,6 +1063,7 @@ export function reducer(state=initialState, action){
       const { healerId, healAmount, targetCardId, targetIsHero } = action.payload
       const { playerUsing } = state.targeting
       const healingKey = playerUsing || 'player1'
+      if (outOfTurn(state, healingKey)) return {...state, targeting: initialState.targeting}
       const player = { ...state[healingKey] }
 
       player.field = markAttackerAsUsed(player.field, healerId)
@@ -1103,6 +1116,7 @@ export function reducer(state=initialState, action){
 
     case 'APPLY_ATTACK_DAMAGE': {
       const {attackerId, targetId, targetIsHero, damage, playerKey} = action.payload
+      if (outOfTurn(state, playerKey)) return state
       const opponentKey = playerKey === 'player1' ? 'player2' : 'player1'
 
       // Marca atacante como usado
@@ -1326,8 +1340,11 @@ export function reducer(state=initialState, action){
       next.hand = [...next.hand, ...drawn]
       next.deck = next.deck.slice(drawn.length)
 
-      // Add log entry for turn change
-      let newState = {...state, turn: nextTurn, turnCount: newTurnCount, [nextKey]: next}
+      // Add log entry for turn change. Whatever was waiting for a target is cancelled with the turn.
+      let newState = {
+        ...state, turn: nextTurn, turnCount: newTurnCount, [nextKey]: next,
+        targeting: initialState.targeting, selectedCardId: null
+      }
       newState = addGameLogEntry(newState, {
         type: 'turn_start',
         player: nextKey,
@@ -1365,25 +1382,25 @@ export function reducer(state=initialState, action){
       // Tutorial deck with proper mana curve: 15 cards for educational gameplay
       const tutorialDeck = [
         // Early Game (Mana 1-3): 7 cards - Focus on basics and positioning
-        'p1_001', // Tonico Broquel (1) - Taunt demonstration
-        'p1_002', // Zeca Estilingue (1) - AoE demonstration
-        'p1_003', // Frei Mingau (1) - Healing demonstration
-        'p1_004', // Juca Apressado (2) - Charge demonstration
-        'p1_005', // Besta Quadrada (2) - Lifesteal demonstration
-        'p1_006', // Dona Bigorna (3) - Strong early game
+        'p1_001', // Velho Broquel (1) - Taunt demonstration
+        'p1_002', // Fundeiro da Vila (1) - AoE demonstration
+        'p1_003', // Irmão Esmoler (1) - Healing demonstration
+        'p1_004', // Escudeiro Afoito (2) - Charge demonstration
+        'p1_005', // Besteira da Torre (2) - Lifesteal demonstration
+        'p1_006', // Ferreira da Muralha (3) - Strong early game
         'p1_007', // Irmã Muralha (2) - Taunt positioning
 
         // Mid Game (Mana 4-6): 6 cards - Strategic depth
-        'p1_010', // Sir Banho-Tomado (4) - Immune first turn
-        'p1_011', // Zé Sanguessuga (4) - Mid game damage
-        'p1_012', // Padre Cataplasma (4) - Mid game healing
-        'p1_013', // Capitã Berrante (5) - Buff allies
-        'p1_014', // Mago Estopim (5) - Deathrattle
-        'p1_016', // Duque Sem-Freio (6) - Mid game beater
+        'p1_010', // Cavaleiro Polido (4) - Immune first turn
+        'p1_011', // Barbeiro Sangrador (4) - Mid game damage
+        'p1_012', // Padre Unguento (4) - Mid game healing
+        'p1_013', // Capitã do Clarim (5) - Buff allies
+        'p1_014', // Mestre da Pólvora (5) - Deathrattle
+        'p1_016', // Duque Desenfreado (6) - Mid game beater
 
         // Late Game (Mana 7+): 2 cards - Finishers (kept low for tutorial pacing)
-        'p1_019', // Marechala Tranca (7) - Late game tank
-        'p1_020'  // Madame Trovoada (7) - Late game AoE
+        'p1_019', // Marechala de Ferro (7) - Late game tank
+        'p1_020'  // Senhora das Tormentas (7) - Late game AoE
       ]
       const tutorialPowers = ['p1_fireblast']
 

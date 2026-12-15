@@ -122,6 +122,82 @@
 .hero[data-skin="skin_mago_sombra"] .hero-img { outline-color: #4b3566; }
 .hero[data-skin="skin_arqueiro_ouro"] .hero-img { outline-color: var(--gold); }
 
+/* ── Skins lendárias: retrato próprio (SKIN_PORTRAIT) e uma aura que pulsa ── */
+[data-skin="skin_guerreiro_solar"] { --aura: #ffd25a; --aura-soft: rgba(255, 210, 90, 0.55); }
+[data-skin="skin_mago_astral"] { --aura: #6ae0ff; --aura-soft: rgba(106, 224, 255, 0.5); }
+[data-skin="skin_arqueiro_esmeralda"] { --aura: #6ade86; --aura-soft: rgba(106, 222, 134, 0.5); }
+:is(.hero, .preview-skin):is([data-skin="skin_guerreiro_solar"], [data-skin="skin_mago_astral"], [data-skin="skin_arqueiro_esmeralda"]) .hero-img {
+  outline-color: var(--aura);
+  animation: skin-aura 2.8s ease-in-out infinite;
+}
+.hero:is([data-skin="skin_guerreiro_solar"], [data-skin="skin_mago_astral"], [data-skin="skin_arqueiro_esmeralda"]) {
+  box-shadow: inset 0 5px 12px #000, 0 1px 0 rgba(255, 238, 205, 0.2), 0 0 14px -2px var(--aura-soft);
+}
+/* Um brilho que atravessa o nicho do herói de tempos em tempos */
+.hero:is([data-skin="skin_guerreiro_solar"], [data-skin="skin_mago_astral"], [data-skin="skin_arqueiro_esmeralda"])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, var(--aura-soft) 50%, transparent 65%) -150% 0 / 60% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation: skin-sheen 5.5s ease-in-out infinite;
+}
+@keyframes skin-aura {
+  0%, 100% { box-shadow: 0 3px 8px #000, 0 0 6px 1px var(--aura-soft); }
+  50% { box-shadow: 0 3px 8px #000, 0 0 16px 4px var(--aura-soft), 0 0 3px 1px var(--aura); }
+}
+@keyframes skin-sheen {
+  0%, 55% { background-position: -150% 0; }
+  85%, 100% { background-position: 250% 0; }
+}
+
+/* Moldura Solar: ouro polido com um reflexo que corre pela borda */
+[data-frame="frame_solar"] .nlc-frame {
+  border-color: #3a2604;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(120deg, transparent 38%, rgba(255, 250, 220, 0.75) 50%, transparent 62%) -200% 0 / 50% 100% no-repeat,
+    linear-gradient(165deg, #fff0b0, #f0bc3a 35%, #c88a22 65%, #6b4d16),
+    #f0bc3a;
+  box-shadow:
+    0 0 0 calc(var(--u) * 2.4) var(--state),
+    inset 0 0 0 calc(var(--u) * 2) rgba(255, 246, 200, 0.55),
+    0 0 calc(var(--u) * 10) rgba(255, 200, 80, 0.45),
+    0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+  animation: frame-gleam 4.5s ease-in-out infinite;
+}
+@keyframes frame-gleam {
+  0%, 50% { background-position: -200% 0, 0 0, 0 0; }
+  90%, 100% { background-position: 300% 0, 0 0, 0 0; }
+}
+
+/* Verso Astral: safira e estrelas que piscam */
+.card-back[data-back="back_astral"] {
+  --back-tint: #0a1430;
+  --back-rim: #6aa2ea;
+  --back-ink: #e8f4ff;
+  background:
+    radial-gradient(1.4px 1.4px at 20% 22%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 74% 16%, #cfe8ff 60%, transparent),
+    radial-gradient(1.6px 1.6px at 62% 70%, #fff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 30% 80%, #bfe0ff 60%, transparent),
+    radial-gradient(1.2px 1.2px at 86% 52%, #fff 60%, transparent),
+    radial-gradient(60% 45% at 50% 45%, rgba(106, 162, 234, 0.45), transparent 75%),
+    linear-gradient(170deg, #1f4590, #0a1430 70%);
+  box-shadow: inset 0 0 0 3px var(--back-rim), inset 0 0 0 4px #000, inset 0 0 14px rgba(150, 200, 255, 0.45), 0 3px 6px rgba(0, 0, 0, 0.7);
+  animation: back-twinkle 3.2s ease-in-out infinite;
+}
+@keyframes back-twinkle {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25) saturate(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-img, .hero::after, .nlc-frame, .card-back { animation: none !important; }
+}
+
 /* ── Título e selo ───────────────────────────────────────── */
 .hero-title { flex: 0 0 100%; margin-top: -2px; color: var(--parchment-dim); font: italic 600 clamp(10px, 6cqh, 13px)/1.1 var(--body-font); text-shadow: 0 1px 1px #000; }
 .hero-badge { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-right: 4px; vertical-align: -0.2em; border: 1px solid #000; border-radius: 50%; font-size: 0.9em; }

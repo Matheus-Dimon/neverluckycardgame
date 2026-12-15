@@ -38,3 +38,11 @@ test('an item is found by its id', () => {
   assert.equal(itemOf(catalog, 'b'), catalog[1])
   assert.equal(itemOf(catalog, 'c'), undefined)
 })
+
+test('the legendary skins have a portrait of their own; the others keep the hero portrait', async () => {
+  const { skinPortrait } = await import('../src/utils/cosmeticLook.js')
+  assert.equal(skinPortrait('skin_guerreiro_solar', 'guerreiro'), 'guerreiro-solar')
+  assert.equal(skinPortrait('skin_mago_sombra', 'mago'), 'mago')
+  assert.equal(skinPortrait(null, 'arqueiro'), 'arqueiro')
+  assert.equal(skinPortrait('skin_mago_astral', undefined), undefined)
+})

@@ -1,11 +1,11 @@
-import React, { useContext } from 'react'
-import { CARD_OPTIONS } from '../utils/constants.js'
+import React, { useContext, useState } from 'react'
+import { CARD_OPTIONS, DECK_MAX, DECK_MIN, UNIT_TYPES } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
 import { showClassArt } from '../utils/helpers.js'
 import useSetupStep from '../hooks/useSetupStep.js'
-import Icon, { EffectIcon } from './icons.jsx'
+import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
 import Tile from './Tile.jsx'
@@ -22,14 +22,20 @@ function CardStats({ card }) {
   )
 }
 
+// The tabs above the cards: all of them, or one class at a time
+const TABS = ['ALL', 'WARRIOR', 'ARCHER', 'CLERIC']
+
 export default function DeckSetup() {
   const { state, dispatch } = useContext(GameContext)
   const { t, tr } = useLanguage()
   const pool = CARD_OPTIONS.P1
+  const [tab, setTab] = useState('ALL')
+  const shown = tab === 'ALL' ? pool : pool.filter(c => c.type === UNIT_TYPES[tab])
   const selected = state.selectedDeckCards || []
   const step = useSetupStep('Deck')
   const locked = step.confirmed || step.sending
   const maxAllowed = 3 // Max 3 copies per card
+  const ready = selected.length >= DECK_MIN && selected.length <= DECK_MAX
 
   const handleCardClick = (cardId, selectedCards) => {
     const count = selectedCards.filter(x => x === cardId).length
@@ -63,25 +69,35 @@ export default function DeckSetup() {
 
   return (
     <div className="deck-setup">
-      <SetupHeader icon="cards" texts="setup.deck" count={selected.length} complete={selected.length === 15} step={step} />
+      <SetupHeader icon="cards" texts="setup.deck" count={selected.length} complete={ready} step={step} />
 
-      {selected.length === 15 && <div className="deck-done carved">{t('setup.deckDone')}</div>}
+      {ready && <div className="deck-done carved">{t('setup.deckDone')}</div>}
 
       <div className="deck-setup-container">
         <div className="deck-selection-area">
+          <div className="deck-tabs" role="tablist">
+            {TABS.map(name => (
+              <button key={name} type="button" role="tab" aria-selected={tab === name} data-sfx="select"
+                className={`btn btn-small ${tab === name ? 'active' : ''}`} onClick={() => setTab(name)}>
+                {name === 'ALL' ? <Icon name="cards" /> : <UnitSigil type={UNIT_TYPES[name]} />}
+                {t(`setup.deckTab.${name}`)}
+                <small>{selected.filter(id => name === 'ALL' || pool.find(c => c.id === id)?.type === UNIT_TYPES[name]).length}</small>
+              </button>
+            ))}
+          </div>
           <div className="deck-grid">
-            {pool.map(c => {
+            {shown.map(c => {
               const count = selected.filter(x => x === c.id).length
               return (
               <Tile
                 key={c.id}
                 className="deck-card"
                 selected={count > 0}
-                sound={locked ? 'none' : count === maxAllowed ? 'deselect' : selected.length >= 15 ? 'error' : 'select'}
+                sound={locked ? 'none' : count === maxAllowed ? 'deselect' : selected.length >= DECK_MAX ? 'error' : 'select'}
                 onClick={() => {
                   if (locked) return
                   const newSelection = handleCardClick(c.id, selected)
-                  if (newSelection.length > 15) {
+                  if (newSelection.length > DECK_MAX) {
                     alert(t('setup.deckFull'))
                     return
                   }
@@ -144,8 +160,8 @@ export default function DeckSetup() {
 
       <SetupFooter
         step={step}
-        ready={selected.length === 15}
-        missingLabel={t('setup.deckMissing', { count: 15 - selected.length })}
+        ready={ready}
+        missingLabel={t('setup.deckMissing', { count: DECK_MIN - selected.length })}
         confirmLabel={t(step.online ? 'setup.deckConfirm' : 'setup.deckNext')}
         confirmIcon={step.online ? 'check' : 'next'}
         onConfirm={handleNext}

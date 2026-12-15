@@ -122,6 +122,10 @@
 
 .deck-setup-container { display: flex; align-items: flex-start; gap: 24px; }
 .deck-selection-area { flex: 1; min-width: 0; }
+.deck-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.deck-tabs .btn { display: inline-flex; align-items: center; gap: 6px; }
+.deck-tabs .btn small { min-width: 1.6em; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-size: 12px; text-align: center; }
+.deck-tabs .btn.active { filter: brightness(1.25); outline: 2px solid var(--gold); outline-offset: 2px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 13px; margin-bottom: 30px; }
 .deck-card { padding: 9px; }
 .deck-card img { display: block; width: 100%; height: 140px; object-fit: cover; object-position: 50% 25%; border: 1px solid #000; box-sizing: border-box; filter: sepia(0.22) brightness(0.9); }

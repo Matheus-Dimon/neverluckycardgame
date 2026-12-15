@@ -7,6 +7,9 @@ export const STARTING_HP = 30
 export const STARTING_MANA = 1
 export const STARTING_MANAP2 = 3
 export const MAX_MANA = 10
+// A deck has from DECK_MIN to DECK_MAX cards, at most 3 of each (PresetService and GameService on the server)
+export const DECK_MIN = 15
+export const DECK_MAX = 20
 
 export const HERO_IMAGES = {
   PLAYER1: heroiP1,
@@ -196,6 +199,7 @@ export const HEROES = [
     title: 'Sir Godofredo Quebra-Queixo de Pancadópolis, o Terror das Portas Trancadas',
     story: 'Usa uma panela como elmo desde que a taverna lhe negou o segundo prato. Nunca perdeu uma briga, embora várias tenham discordado.',
     quote: 'Plano? O plano é a minha testa!',
+    passive: { kind: 'toughness', name: 'Couro Curtido', description: 'Suas unidades entram em campo com +1 de vida' },
     power: {
       id: 'hero_warrior', name: 'Cabeçada Diplomática', cost: 2, requiresTarget: true, unitsOnly: true,
       effect: 'strike', amount: 5, icon: 'fist',
@@ -210,6 +214,7 @@ export const HEROES = [
     title: 'Arquimago Zebedelfo Barbachama von Fumaceira, o Quase Sempre Intencional',
     story: 'Estuda o fogo há duzentos anos e a barba ainda não se apagou. Três torres já levaram o seu nome; nenhuma continua de pé.',
     quote: 'Calma, era exatamente isso que devia explodir.',
+    passive: { kind: 'mercy', name: 'Bênção Erudita', description: 'Suas unidades que curam curam +1' },
     power: {
       id: 'hero_mage', name: 'Espirro Arcano', cost: 3, requiresTarget: false,
       effect: 'damage_all_enemies', amount: 3, icon: 'burst',
@@ -224,6 +229,7 @@ export const HEROES = [
     title: 'Dom Robinaldo Flechadupla de Miralonge e Arredores, Aquele Que Mirava no Outro',
     story: 'Sempre acerta o alvo, desde que lhe contem depois qual era. A flecha no chapéu é dele mesmo, e ele prefere não falar disso.',
     quote: 'Duas flechas: uma é talento, a outra é garantia.',
+    passive: { kind: 'aim', name: 'Olho de Falcão', description: 'Suas unidades à distância que atacam têm +1 de ataque' },
     power: {
       id: 'hero_archer', name: 'Duas Pelo Preço de Uma', cost: 2, requiresTarget: true, targets: 2,
       effect: 'double_shot', amount: 3, icon: 'bow',
@@ -233,6 +239,21 @@ export const HEROES = [
 ]
 
 export const heroOf = (id) => HEROES.find(hero => hero.id === id)
+
+/*
+ * What each hero's passive adds to the units of its side as they enter the field.
+ * Mirrored in heroPassive in the backend's GameService, which applies it online.
+ */
+export const HERO_BONUS = 1
+export function heroBonus(heroId, card) {
+  const kind = heroOf(heroId)?.passive?.kind
+  const healer = !!card.healValue
+  return {
+    defense: kind === 'toughness' ? HERO_BONUS : 0,
+    attack: kind === 'aim' && card.type?.lane === 'ranged' && !healer ? HERO_BONUS : 0,
+    heal: kind === 'mercy' && healer ? HERO_BONUS : 0
+  }
+}
 
 /*
  * How much each passive gives. The same numbers are in the backend's GameService: online, it is the

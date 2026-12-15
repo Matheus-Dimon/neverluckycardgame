@@ -34,7 +34,7 @@ const STORY_POWERS = {
   },
   raffle: {
     id: 'luck_raffle', name: 'Tributo Sorteado', art: 'sorteio', cost: 3, effect: 'summon', unit: 'p2_010',
-    description: 'Sorteia um nome da urna. Sempre sai o maior: o Cavaleiro Breu.',
+    description: 'Sorteia um nome da urna. Sempre sai o maior: o Cavaleiro do Breu.',
     luck: luck('ticket', '1 nome em 100', 'SORTEADO!'),
   },
   scratch: {
@@ -89,7 +89,7 @@ const STORY_POWERS = {
   },
   twins: {
     id: 'luck_twins', name: 'Par Perfeito', art: 'dados', cost: 4, effect: 'summon', unit: 'p2_014',
-    description: 'Se os dois tirarem o mesmo número, entra um Devorador Guloso. Sempre tiram.',
+    description: 'Se os dois tirarem o mesmo número, entra um Devorador Faminto. Sempre tiram.',
     luck: luck('die', '1 chance em 6', 'IGUAIS!'),
   },
   d10: {

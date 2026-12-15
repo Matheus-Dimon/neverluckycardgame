@@ -2,6 +2,7 @@ import React, { useContext, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
+import { DECK_MAX, DECK_MIN } from '../utils/constants.js'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import '../styles/presets.css'
 
@@ -15,7 +16,7 @@ export default function SavePresetPanel() {
   const [message, setMessage] = useState('')
 
   const complete = state.selectedPassiveSkills.length === 3
-    && state.selectedDeckCards.length === 15
+    && state.selectedDeckCards.length >= DECK_MIN && state.selectedDeckCards.length <= DECK_MAX
     && state.selectedHeroPowers.length === 2
 
   const handleSave = async (slot, current) => {

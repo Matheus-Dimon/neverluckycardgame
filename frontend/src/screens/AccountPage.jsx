@@ -93,11 +93,12 @@ export default function AccountPage({ onDeleted }) {
             )}
           </section>
 
-          <section className="panel account-section danger">
-            <h3>{t('account.deleteTitle')}</h3>
+          {/* Closed by default and compact: it is there for who looks for it, not in the way */}
+          <details className="panel account-section danger account-delete">
+            <summary>{t('account.deleteTitle')}</summary>
             <p>{t('account.deleteText')}</p>
             <DeleteForm username={account.username} onDeleted={onDeleted} />
-          </section>
+          </details>
         </>
       )}
 
@@ -179,7 +180,7 @@ function DeleteForm({ username, onDeleted }) {
   }
 
   return (
-    <form className="account-form" onSubmit={remove}>
+    <form className="account-form account-delete-form" onSubmit={remove}>
       <div className="form-group">
         <label htmlFor="delete-username">{t('account.typeUsername', { username })}</label>
         <input id="delete-username" type="text" autoComplete="off" value={typed} onChange={e => setTyped(e.target.value)} required />
@@ -190,7 +191,7 @@ function DeleteForm({ username, onDeleted }) {
                onChange={e => setPassword(e.target.value)} required />
       </div>
       <ErrorNote>{error}</ErrorNote>
-      <button type="submit" className="btn btn-danger" disabled={busy || typed !== username || !password}>
+      <button type="submit" className="btn btn-small btn-danger" disabled={busy || typed !== username || !password}>
         {busy ? t('account.deleting') : t('account.deleteButton')}
       </button>
     </form>

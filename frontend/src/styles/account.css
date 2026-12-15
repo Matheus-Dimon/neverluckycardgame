@@ -9,6 +9,16 @@
 .account-section dl { margin: 0 0 14px; display: grid; gap: 6px; }
 .account-section.danger { border-color: var(--blood); }
 .account-section.danger h3 { color: var(--blood-light); }
+.account-delete { padding: 8px 14px; font-size: 13px; }
+.account-delete summary { cursor: pointer; color: var(--blood-light); font: 600 14px/1.6 var(--carved-font); letter-spacing: 0.04em; }
+.account-delete[open] summary { margin-bottom: 6px; }
+.account-delete p { font-size: 12.5px; line-height: 1.4; margin-bottom: 8px; }
+.account-delete-form { grid-template-columns: 1fr 1fr; gap: 4px 10px; align-items: end; }
+.account-delete-form .form-group { margin: 0; }
+.account-delete-form label { font-size: 12px; }
+.account-delete-form input { padding: 6px 8px; font-size: 13px; }
+.account-delete-form > :not(.form-group) { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 520px) { .account-delete-form { grid-template-columns: 1fr; } }
 .account-warning { color: var(--ember) !important; }
 .account-ok { color: var(--gold-light); margin: 6px 0; }
 .account-form { display: grid; gap: 4px; }

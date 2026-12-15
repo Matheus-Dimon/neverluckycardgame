@@ -4,6 +4,18 @@ export const TYPE_ORDER = ['CARD_BACK', 'CARD_FRAME', 'HERO_SKIN', 'BOARD', 'TIT
 
 export const itemOf = (catalog, id) => catalog.find(item => item.id === id)
 
+/*
+ * The skins that have a portrait of their own (drawn in scripts/pixel-art/heroes.mjs); the others
+ * are the hero's portrait in another palette (styles/cosmetics.css).
+ */
+export const SKIN_PORTRAIT = {
+  skin_guerreiro_solar: 'guerreiro-solar',
+  skin_mago_astral: 'mago-astral',
+  skin_arqueiro_esmeralda: 'arqueiro-esmeralda',
+}
+/** The portrait to draw: the skin's, if it has one, or the hero's own. */
+export const skinPortrait = (skin, portrait) => (portrait && SKIN_PORTRAIT[skin]) || portrait
+
 /** What a player wears, by place, for the hero they play with. */
 export const lookOf = (equipped = {}, heroId) => ({
   back: equipped.CARD_BACK || null,

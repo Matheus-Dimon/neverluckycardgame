@@ -4,6 +4,7 @@ import { Portrait } from './PixelArt'
 import { CardBack, HeroBadge } from './CosmeticBits'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
+import { skinPortrait } from '../utils/cosmeticLook.js'
 import { useLanguage } from '../context/LanguageContext'
 
 // A real card of the game, to show a frame on it
@@ -26,7 +27,7 @@ export default function CosmeticPreview({ item }) {
       const hero = heroOf(item.hero)
       return (
         <div className="preview-skin" data-skin={item.id}>
-          {hero && <Portrait who={hero.portrait} face className="hero-img" />}
+          {hero && <Portrait who={skinPortrait(item.id, hero.portrait)} mood="smug" face className="hero-img" />}
         </div>
       )
     }

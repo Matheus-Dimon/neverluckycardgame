@@ -6,7 +6,7 @@ import '../styles/cosmetics.css'
 
 const BACK_ICON = {
   back_brasa: 'flame', back_musgo: 'moon', back_real: 'crown', back_fundador: 'star',
-  back_lanterna: 'candle', back_cinzas: 'tomb', back_coroa_cinzas: 'crown',
+  back_lanterna: 'candle', back_cinzas: 'tomb', back_coroa_cinzas: 'crown', back_astral: 'moon',
 }
 const BADGE_ICON = { badge_fundador: 'star', badge_apoiador: 'candle', badge_cinzas: 'flag', badge_passe_cinzas: 'medal' }
 

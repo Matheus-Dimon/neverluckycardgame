@@ -52,6 +52,11 @@ export default function HeroSetup() {
                 <strong><Icon name={hero.power.icon} /> {tr(hero.power.name)} <em>{hero.power.cost}<Icon name="mana" /></em></strong>
                 <p>{tr(hero.power.description)}</p>
               </div>
+              <div className="hero-card-power hero-card-passive panel-flat">
+                <small>{t('setup.heroPassive')}</small>
+                <strong><Icon name="shield" /> {tr(hero.passive.name)}</strong>
+                <p>{tr(hero.passive.description)}</p>
+              </div>
               {selected && <div className="selected-badge"><Icon name="check" /></div>}
             </Tile>
           )

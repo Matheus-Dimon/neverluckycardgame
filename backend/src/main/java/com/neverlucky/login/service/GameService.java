@@ -36,6 +36,7 @@ public class GameService {
     static final int BATTLECRY_BUFF     = 1;
     static final int DEATHRATTLE_DAMAGE = 2;
     // The passives — mirror PASSIVE in frontend/src/utils/constants.js
+    static final int HERO_BONUS         = 1;  // what the hero's passive adds (see heroPassive)
     static final int PASSIVE_VIGOR      = 1;  // defense of each unit
     static final int PASSIVE_FURY       = 1;  // attack of each unit
     static final int PASSIVE_PRECISION  = 2;  // attack of each ranged unit
@@ -212,8 +213,9 @@ public class GameService {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
-        if (cardIds == null || cardIds.size() < 15)
-            throw new IllegalArgumentException("Deck must have at least 15 cards");
+        if (cardIds == null || cardIds.size() < PresetService.DECK_MIN || cardIds.size() > PresetService.DECK_MAX)
+            throw new IllegalArgumentException("Deck must have from " + PresetService.DECK_MIN
+                    + " to " + PresetService.DECK_MAX + " cards");
 
         for (String cid : cardIds)
             if (!catalog.exists(cid)) throw new IllegalArgumentException("Unknown card: " + cid);
@@ -312,6 +314,7 @@ public class GameService {
 
         // Apply per-card passive boosts before placing
         applyPassivesToCard(card, ps.getPassiveSkills());
+        heroPassive(card, ps.getHero());
 
         int currentTurn = game.getTurnCount();
         card.setTurnPlayed(currentTurn);
@@ -701,6 +704,25 @@ public class GameService {
     }
 
     /**
+     * The hero's own passive, on each unit it puts on the field: the warrior's get +1 defense,
+     * the archer's ranged attackers +1 attack, the mage's healers heal 1 more.
+     * Mirrors heroBonus in frontend/src/utils/constants.js.
+     */
+    static void heroPassive(Card card, Hero hero) {
+        if (hero == null) return;
+        boolean healer = card.getHealValue() != null && card.getHealValue() > 0;
+        switch (hero) {
+            case WARRIOR -> card.setDefense(card.getDefense() + HERO_BONUS);
+            case ARCHER -> {
+                if (card.getLane() == Card.Lane.RANGED && !healer) card.setAttack(card.getAttack() + HERO_BONUS);
+            }
+            case MAGE -> {
+                if (healer) card.setHealValue(card.getHealValue() + HERO_BONUS);
+            }
+        }
+    }
+
+    /**
      * Apply "on-play" passive buffs to a card the moment it enters the field.
      * Per-card effects: attack boost, defense boost, ranged attack bonus,
      * melee charge, and cost reduction are handled here.
@@ -800,7 +822,7 @@ public class GameService {
     }
 
     private boolean skillsDone(PlayerState ps) { return ps != null && ps.getPassiveSkills() != null && ps.getPassiveSkills().size() >= 3; }
-    private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= 15; }
+    private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= PresetService.DECK_MIN; }
     private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= 2; }
 
     /** Both get what they want; if they want the same, the one with the higher die does. */

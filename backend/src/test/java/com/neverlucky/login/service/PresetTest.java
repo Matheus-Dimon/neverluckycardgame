@@ -94,7 +94,17 @@ class PresetTest {
         refused(List.of("passive_hp_hero", "passive_hp_hero", "passive_hp_boost"), DECK, POWERS);
         refused(PASSIVES, DECK, List.of("p1_draw", "p1_draw"));
         refused(PASSIVES, DECK, List.of("p1_draw", "unknown"));
+        // From 15 to 20 cards: 21 is one too many
+        List<String> big = IntStream.rangeClosed(1, 21).mapToObj(i -> String.format("p1_%03d", 41 - i)).toList();
+        refused(PASSIVES, big, POWERS);
         assertThat(presets.list(ana)).isEmpty();
+    }
+
+    @Test
+    void aDeckCanHaveUpToTwentyCardsTheNewOnesIncluded() {
+        List<String> twenty = IntStream.rangeClosed(1, 20).mapToObj(i -> String.format("p1_%03d", 41 - i)).toList();
+        presets.save(ana, 1, request("Vinte", twenty));
+        assertThat(presets.get(ana, 1).deckCards()).hasSize(20).contains("p1_040", "p1_031");
     }
 
     // ── Entering a game ──────────────────────────────────────────────────────
