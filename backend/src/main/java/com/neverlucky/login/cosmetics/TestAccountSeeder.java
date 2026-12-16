@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
  * It exists only where ADMIN_TEST_PASSWORD is set (never in the code: the repository is public).
  * On each start the account is made if missing, its password is set to that value (so nobody who
  * registered the name first keeps it), and it receives every item of the catalog, the new ones
- * included. Without the variable, nothing happens.
+ * included. Without the variable, an account already registered under that name still receives
+ * every item (its password untouched, not an admin).
  */
 @Component
 public class TestAccountSeeder implements ApplicationRunner {
@@ -43,7 +44,11 @@ public class TestAccountSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (username.isEmpty() || password.isEmpty()) return;
+        if (username.isEmpty()) return;
+        if (password.isEmpty()) {
+            unlockExisting();
+            return;
+        }
         try {
             User account = users.findByUsername(username);
             if (account == null) {
@@ -55,15 +60,32 @@ public class TestAccountSeeder implements ApplicationRunner {
             account.setBot(false);
             account.setDeletedAt(null);
             account = users.save(account);
-
-            int given = 0;
-            for (CosmeticItem item : catalog.all())
-                if (cosmetics.grant(account.getId(), item.id(), CosmeticService.Cause.admin(account.getId(), REASON)))
-                    given++;
-            log.info("Test account '{}' ready: {} new item(s), {} in the catalog", username, given, catalog.all().size());
+            grantAll(account);
         } catch (RuntimeException e) {
             // The game must start even if this fails
             log.warn("Test account '{}' could not be prepared: {}", username, e.toString());
         }
+    }
+
+    /**
+     * Without ADMIN_TEST_PASSWORD: the owner registered the account in the game himself. It keeps
+     * its password and is not made an admin, but it receives every item of the catalog.
+     */
+    private void unlockExisting() {
+        try {
+            User account = users.findByUsername(username);
+            if (account == null || account.isDeleted()) return;
+            grantAll(account);
+        } catch (RuntimeException e) {
+            log.warn("Test account '{}' could not receive the items: {}", username, e.toString());
+        }
+    }
+
+    private void grantAll(User account) {
+        int given = 0;
+        for (CosmeticItem item : catalog.all())
+            if (cosmetics.grant(account.getId(), item.id(), CosmeticService.Cause.admin(account.getId(), REASON)))
+                given++;
+        log.info("Test account '{}' ready: {} new item(s), {} in the catalog", username, given, catalog.all().size());
     }
 }

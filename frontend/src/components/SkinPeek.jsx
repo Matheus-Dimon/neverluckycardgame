@@ -1,0 +1,139 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { gsap } from 'gsap'
+import Hero from './Hero'
+import Card from './Card'
+import { Portrait } from './PixelArt'
+import { CARD_OPTIONS } from '../utils/cards.js'
+import { heroOf } from '../utils/constants.js'
+import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
+import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
+import { useLanguage } from '../context/LanguageContext'
+import '../styles/board.css'
+import '../styles/cosmetics.css'
+
+const KEY = 'shop-peek' // data-hero of the hero in the preview; the gestures find it by this
+const WIDTH = 300
+const FIRST_GESTURE = 900 // after the portrait has come in turning (ms)
+const EVERY = 2800
+
+// An enemy unit for the power to hit, from the dark side's cards
+const TARGET = CARD_OPTIONS.P2.find(card => card.rarity === 'COMMON') || CARD_OPTIONS.P2[0]
+
+/** When the blow of each hero's power lands, from the start of the gesture (ms). */
+const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
+
+/**
+ * A hero look as it is in a match: the same niche the board draws (frame and gems of the rarity,
+ * the gleam, the legendary aura, the portrait that comes in turning), playing the hero's power on
+ * an enemy unit over and over, with the list of what changes. Shown beside the item in the shop
+ * while the pointer is over it (or after a tap, where there is no pointer).
+ */
+export default function SkinPeek({ item, anchor }) {
+  const { t, tr } = useLanguage()
+  const hero = heroOf(item.hero)
+  const box = useRef(null)
+  const target = useRef(null)
+  const arrow = useRef(null)
+  const stage = useRef(null)
+  const [place, setPlace] = useState(null)
+
+  // Beside the item: to the right where it fits, else to the left, else over it
+  useLayoutEffect(() => {
+    if (!anchor || !box.current) return
+    const rect = anchor.getBoundingClientRect()
+    const height = box.current.offsetHeight
+    const gap = 12, margin = 8
+    let left = rect.right + gap
+    if (left + WIDTH > window.innerWidth - margin) left = rect.left - gap - WIDTH
+    if (left < margin) left = Math.max(margin, Math.min(rect.left + (rect.width - WIDTH) / 2, window.innerWidth - WIDTH - margin))
+    const top = Math.max(margin, Math.min(rect.top, window.innerHeight - height - margin))
+    setPlace({ left, top })
+  }, [anchor])
+
+  // The power, again and again: the hero's gesture, then the unit shakes where the blow lands
+  useEffect(() => {
+    if (!hero || reducedMotion()) return
+    const timers = []
+    const play = () => {
+      const unit = target.current
+      if (!unit) return
+      const rect = unit.getBoundingClientRect()
+      if (hero.id === 'WARRIOR') headbutt(KEY, rect)
+      else if (hero.id === 'ARCHER') drawBow(KEY, rect)
+      else sneeze(KEY, -1) // the enemy is above, as on the board
+      if (hero.id === 'ARCHER') timers.push(setTimeout(shoot, BOW_DRAW))
+      timers.push(setTimeout(hit, HIT_AT[hero.id] || 400))
+    }
+    // Dom Robinaldo's arrow, from the top of his portrait to the bottom of the unit
+    const shoot = () => {
+      const el = arrow.current, from = heroFrame(KEY), unit = target.current
+      if (!el || !from || !unit || !stage.current) return
+      const base = stage.current.getBoundingClientRect(), a = from.getBoundingClientRect(), b = unit.getBoundingClientRect()
+      const x0 = a.left + a.width / 2 - base.left, y0 = a.top - base.top
+      const x1 = b.left + b.width / 2 - base.left, y1 = b.bottom - base.top
+      const angle = Math.atan2(x1 - x0, y0 - y1) * 180 / Math.PI
+      gsap.fromTo(el, { opacity: 1, x: x0, y: y0, rotation: angle }, {
+        x: x1, y: y1, duration: 0.18, ease: 'none', onComplete: () => gsap.set(el, { opacity: 0 }),
+      })
+    }
+    const hit = () => {
+      const unit = target.current
+      if (!unit) return
+      gsap.killTweensOf(unit)
+      gsap.fromTo(unit, { x: 0 }, {
+        x: 'random(-4, 4, 1)', duration: 0.045, repeat: 6, yoyo: true, repeatRefresh: true, ease: 'none',
+        onComplete: () => gsap.set(unit, { x: 0 }),
+      })
+      unit.classList.remove('is-hit')
+      void unit.offsetWidth // restart the flash
+      unit.classList.add('is-hit')
+    }
+    timers.push(setTimeout(play, FIRST_GESTURE))
+    const loop = setInterval(play, EVERY)
+    return () => {
+      clearInterval(loop)
+      timers.forEach(clearTimeout)
+      if (target.current) gsap.killTweensOf(target.current)
+    }
+  }, [hero])
+
+  if (!hero) return null
+
+  const rarity = item.rarity
+  const effects = [
+    t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
+    t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
+    rarity !== 'COMMON' && t('shop.peek.sheen'),
+    rarity === 'LEGENDARY' && t('shop.peek.aura'),
+    t('shop.peek.entrance'),
+    t('shop.peek.gesture', { power: tr(hero.power.name) }),
+  ].filter(Boolean)
+
+  return createPortal(
+    <div ref={box} className={`skin-peek panel rarity-${rarity.toLowerCase()}`} role="tooltip"
+      style={{ width: WIDTH, left: place?.left ?? -9999, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}>
+      <h4 className="skin-peek-title">{t('shop.peek.title')}</h4>
+      <div ref={stage} className="skin-peek-stage">
+        <div ref={target} className="skin-peek-target">
+          <Card card={{ ...TARGET, id: 'p2_peek' }} inert />
+        </div>
+        {hero.id === 'ARCHER' && <span ref={arrow} className="skin-peek-arrow" aria-hidden="true" />}
+        <Hero
+          heroKey={KEY}
+          name={tr(hero.name)}
+          hp={30}
+          mana={5}
+          look={{ skin: item.id }}
+          rarity={rarity}
+          portrait={<Portrait who={skinPortrait(item.id, hero.portrait)} face className="hero-img" />}
+        />
+      </div>
+      <ul className="skin-peek-effects">
+        {effects.map(text => <li key={text}>{text}</li>)}
+      </ul>
+      <p className="skin-peek-note">{t('shop.peek.looksOnly')}</p>
+    </div>,
+    document.body,
+  )
+}

@@ -202,8 +202,8 @@ export const HEROES = [
     passive: { kind: 'toughness', name: 'Couro Curtido', description: 'Suas unidades entram em campo com +1 de vida' },
     power: {
       id: 'hero_warrior', name: 'Cabeçada Diplomática', cost: 2, requiresTarget: true, unitsOnly: true,
-      effect: 'strike', amount: 5, icon: 'fist',
-      description: 'Causa 5 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
+      effect: 'strike', amount: 6, icon: 'fist',
+      description: 'Causa 6 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
     }
   },
   {

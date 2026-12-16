@@ -1,9 +1,10 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
+import SkinPeek from '../components/SkinPeek'
 import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
 import { canSellHere } from '../native/platform'
@@ -41,6 +42,9 @@ export default function ShopPage() {
   const [notice, setNotice] = useState('')
   const [watching, setWatching] = useState(null)
   const [paidCount, setPaidCount] = useState(0)
+  // The hero look shown as it is in a match, beside the item the pointer is over
+  const [peek, setPeek] = useState(null)
+  const peekTimer = useRef(null)
 
   useEffect(() => {
     cosmetics.loadCatalog().catch(err => setError(serverMessage(err)))
@@ -59,6 +63,27 @@ export default function ShopPage() {
       }
     }).catch(() => {})
   }, [])
+
+  // A short wait, so crossing the grid does not open a preview at every item
+  const openPeek = (item, anchor) => {
+    clearTimeout(peekTimer.current)
+    peekTimer.current = setTimeout(() => setPeek({ item, anchor }), 140)
+  }
+  const closePeek = () => {
+    clearTimeout(peekTimer.current)
+    setPeek(null)
+  }
+  // Where there is no pointer to rest on the item, a tap on the picture opens and closes it
+  const tapPeek = (item, anchor) => {
+    if (window.matchMedia?.('(hover: hover)').matches) return
+    setPeek(open => (open?.item.id === item.id ? null : { item, anchor }))
+  }
+  useEffect(() => {
+    if (!peek) return
+    window.addEventListener('scroll', closePeek, true)
+    return () => window.removeEventListener('scroll', closePeek, true)
+  }, [peek])
+  useEffect(() => () => clearTimeout(peekTimer.current), [])
 
   const closeCheckout = () => {
     setBuying(null)
@@ -184,9 +209,15 @@ export default function ShopPage() {
               const wearing = inUse.has(item.id)
               const offer = !has && tab === 'shop' && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
               const hero = item.hero && heroOf(item.hero)
+              const peeks = item.type === 'HERO_SKIN' && !!hero
               return (
-                <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()}`}>
-                  <div className="shop-preview"><CosmeticPreview item={item} /></div>
+                <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
+                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : undefined}
+                  onMouseLeave={peeks ? closePeek : undefined}>
+                  <div className="shop-preview"
+                    onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
+                    <CosmeticPreview item={item} />
+                  </div>
                   <div className="shop-item-text">
                     <h4>{item.name[language] || item.name.pt}</h4>
                     <span className="shop-rarity">
@@ -237,6 +268,8 @@ export default function ShopPage() {
           </div>
         </section>
       ))}
+
+      {peek && !buying && !watching && <SkinPeek key={peek.item.id} item={peek.item} anchor={peek.anchor} />}
 
       {watching && <RewardedAd provider={adsProvider} onDone={adDone} />}
 

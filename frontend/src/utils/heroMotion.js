@@ -87,11 +87,10 @@ export function drawBow(key, targetRect) {
 /** When Zebedelfo's sneeze bursts out, from the start of the gesture (ms). */
 export const SNEEZE_AT = 460
 
-/** Zebedelfo breathes in twice and sneezes toward the enemy side. */
-export function sneeze(key) {
+/** Zebedelfo breathes in twice and sneezes toward the enemy side (-1 up, 1 down). */
+export function sneeze(key, towardEnemy = key === 'player1' ? -1 : 1) { // the enemy sits above player 1
   const el = heroFrame(key)
   if (!el || reducedMotion()) return
-  const towardEnemy = key === 'player1' ? -1 : 1 // the enemy sits above player 1
   gsap.killTweensOf(el)
   gsap.timeline({ onComplete: () => gsap.set(el, { clearProps: 'transform' }) })
     .to(el, { scaleX: 0.95, scaleY: 1.06, y: -towardEnemy * 2, duration: 0.12, ease: 'power1.out' })

@@ -27,6 +27,23 @@ export const SHOP_TEXTS = {
         EMOTE: "Emotes"
       },
       rarity: { COMMON: "Comum", RARE: "Rara", EPIC: "Épica", LEGENDARY: "Lendária" },
+      peek: {
+        title: "Como fica na partida",
+        ownPortrait: "Retrato próprio, desenhado só para este visual",
+        palette: "O retrato do herói em outra paleta de cores",
+        frame: "Moldura {{rarity}}: {{look}}",
+        rim: {
+          COMMON: "borda e gemas de pedra",
+          RARE: "borda e gemas azuis",
+          EPIC: "borda e gemas roxas",
+          LEGENDARY: "gemas de ouro e borda na cor da aura"
+        },
+        sheen: "Um brilho atravessa o retrato e as gemas dos cantos piscam",
+        aura: "Aura que pulsa em volta do retrato e um reflexo que corre pelo nicho do herói",
+        entrance: "No começo da partida o retrato entra girando, com um clarão",
+        gesture: "O gesto do poder ({{power}}) com o novo visual",
+        looksOnly: "Só aparência: o poder e o dano continuam os mesmos."
+      },
       origin: {
         SHOP: "Fora da loja",
         PASS: "Vem com o passe de temporada",
@@ -140,6 +157,23 @@ export const SHOP_TEXTS = {
         EMOTE: "Emotes"
       },
       rarity: { COMMON: "Common", RARE: "Rare", EPIC: "Epic", LEGENDARY: "Legendary" },
+      peek: {
+        title: "How it looks in a match",
+        ownPortrait: "A portrait of its own, drawn only for this look",
+        palette: "The hero's portrait in another palette",
+        frame: "{{rarity}} frame: {{look}}",
+        rim: {
+          COMMON: "stone rim and gems",
+          RARE: "blue rim and gems",
+          EPIC: "purple rim and gems",
+          LEGENDARY: "gold gems and a rim in the aura's colour"
+        },
+        sheen: "A gleam crosses the portrait and the corner gems glint",
+        aura: "An aura pulses around the portrait and a shine runs across the hero's niche",
+        entrance: "When the match starts the portrait turns in, with a flash",
+        gesture: "The power's gesture ({{power}}) in the new look",
+        looksOnly: "Looks only: the power and its damage stay the same."
+      },
       origin: {
         SHOP: "Out of the shop",
         PASS: "Comes with the season pass",
