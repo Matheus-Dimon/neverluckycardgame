@@ -148,6 +148,16 @@ da loja, ponha `active` em `false`: quem já tem continua tendo. Nunca reaprovei
 Os preços atuais são uma proposta (itens simples R$ 4,90–9,90; skins e tabuleiros R$ 14,90–24,90).
 Os itens de origem `FOUNDER` e `SUPPORTER` não são vendidos sozinhos.
 
+### Conta de teste do dono
+
+Uma conta de administrador que tem todos os cosméticos, para ver tudo em jogo. Ela só existe onde a
+variável `ADMIN_TEST_PASSWORD` estiver definida no Render (nunca no código: o repositório é público).
+O nome é `admin` (troque com `ADMIN_TEST_USERNAME`). A cada vez que o servidor sobe, a conta é criada
+se faltar, a senha volta a ser a da variável (quem tiver registrado o nome antes perde o acesso), ela
+ganha todos os itens do catálogo, os novos também, e pode dar e tirar itens como as contas de
+`ADMIN_USERNAMES`. Cada item dado fica em `cosmetic_audit` com o motivo "conta de teste do dono".
+Para desligar, apague a variável: a conta continua existindo, mas deixa de ser administradora.
+
 ### Dar ou tirar um item à mão
 
 Só para as contas em `ADMIN_USERNAMES`. O motivo é obrigatório e fica gravado em `cosmetic_audit`

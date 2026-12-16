@@ -108,6 +108,11 @@ ads:
 # Accounts that may grant and revoke cosmetics by hand (comma-separated). Empty: nobody.
 admin:
   usernames: ${ADMIN_USERNAMES:}
+  # The owner's test account (TestAccountSeeder): admin and owner of every cosmetic. It exists only
+  # where ADMIN_TEST_PASSWORD is set; never put the password here, the repository is public.
+  test-account:
+    username: ${ADMIN_TEST_USERNAME:admin}
+    password: ${ADMIN_TEST_PASSWORD:}
 
 logging:
   level:

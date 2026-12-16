@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
@@ -10,6 +10,7 @@ import RankBadge from './RankBadge'
 import { HERO_IMAGES } from '../utils/constants'
 import ArtFrame, { NeverLucky } from './ArtFrame'
 import { Portrait } from './PixelArt'
+import { victoryPose } from '../utils/heroMotion'
 import '../styles/game-over.css'
 
 const COLORS = ['#e0c078', '#f2e3b8', '#b78f3d', '#7a1c18', '#d9762b'] // gold leaf, blood and embers
@@ -21,6 +22,14 @@ const CONFETTI = Array.from({ length: 44 }, (_, i) => ({
   '--time': `${4 + (i * 13) % 40 / 10}s`,
   '--delay': `${-((i * 29) % 70) / 10}s`,
   '--drift': `${(i * 53) % 160 - 80}px`,
+}))
+
+// Sparks around the winner, also without randomness
+const SPARKS = Array.from({ length: 14 }, (_, i) => ({
+  '--x': `${8 + ((i * 41) % 84)}%`,
+  '--y': `${12 + ((i * 29) % 70)}%`,
+  '--delay': `${((i * 37) % 26) / 10}s`,
+  '--size': `${4 + (i % 3) * 2}px`,
 }))
 
 /** What a match of the Challenge did to the score. result: null until the server answers. */
@@ -69,16 +78,23 @@ function RankedResult({ change }) {
  * tries again, or of the Story, which has more to tell. rankChange: points, in a ranked match.
  * hero: whose portrait celebrates the victory, if there is one (see Portrait).
  */
-export default function GameOverModal({ winner, challenge, challengeResult, rankChange, hero, onRestart, onChallenge, onRanked }) {
+export default function GameOverModal({ winner, challenge, challengeResult, rankChange, hero, legendary = false, onRestart, onChallenge, onRanked }) {
   const { t, tr } = useLanguage()
   const isVictory = winner === 'player1'
+  const stage = useRef(null)
+
+  // The winner jumps in triumph and stays up, breathing (nothing with less motion)
+  useEffect(() => {
+    if (!isVictory || !hero) return
+    return victoryPose(stage.current?.querySelector('.victory-art > .portrait'))
+  }, [isVictory, hero])
   const rival = challenge && rivalIn(challenge)
   const nextRival = challenge && !challenge.story && rivalOf(challenge.level + 1)
 
   // Outside the board, whose blur would keep even a fixed element within its edges
   return createPortal(
     <motion.div
-      className={`game-over-overlay ${isVictory ? 'is-victory' : 'is-defeat'}`}
+      className={`game-over-overlay ${isVictory ? 'is-victory' : 'is-defeat'} ${isVictory && legendary ? 'is-legendary' : ''}`}
       role="dialog"
       aria-modal="true"
       initial={{ opacity: 0 }}
@@ -92,10 +108,13 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
         </div>
       )}
 
-      <div className={`go-stage ${(challenge && !challenge.story) || rankChange !== null ? 'has-points' : ''}`}>
+      <div ref={stage} className={`go-stage ${(challenge && !challenge.story) || rankChange !== null ? 'has-points' : ''}`}>
         {isVictory ? (
           <ArtFrame className="victory-art" image={HERO_IMAGES.PLAYER1} art={hero && <Portrait who={hero} mood="happy" />} title={t('gameOver.victory')}>
             <span className="go-sheen" aria-hidden="true" />
+            <span className="go-sparks" aria-hidden="true">
+              {SPARKS.map((style, i) => <i key={i} style={style} />)}
+            </span>
           </ArtFrame>
         ) : <NeverLucky />}
 
@@ -108,6 +127,8 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
           <h1 className="go-title">
             {isVictory ? t(challenge?.story ? 'story.won' : 'gameOver.won') : <>{t('gameOver.lost')} <strong>{t('gameOver.mock')}</strong></>}
           </h1>
+
+          {isVictory && <p className="go-signature">{t('gameOver.signature')}</p>}
 
           {challenge && (
             <div className="go-detail">

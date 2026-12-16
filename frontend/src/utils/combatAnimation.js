@@ -1,5 +1,6 @@
 import { gsap } from 'gsap'
 import { unitsOf } from './rules.js'
+import { BOW_DRAW, drawBow, headbutt, reducedMotion, targetKey } from './heroMotion.js'
 
 /*
  * What a move looks like, whoever makes it. Each function returns the payload of
@@ -13,6 +14,8 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
   const endRect = targetEl.getBoundingClientRect()
   const damage = attacker.attack || 1
 
+  const targets = [targetKey(targetEl)]
+
   if (attacker.type.lane === 'melee') {
     // Viewport-space delta between card centres (drives the lunge direction).
     const dx = (endRect.left + endRect.width / 2) - (startRect.left + startRect.width / 2)
@@ -21,7 +24,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
     // Clean GSAP lunge: anticipate → strike toward target → elastic recoil.
     // combatFX paints the slash/impact when AnimationLayer fires (duration=300ms),
     // which lands right at the lunge's peak.
-    gsap.timeline({
+    if (!reducedMotion()) gsap.timeline({
       onComplete: () => gsap.set(attackerEl, { clearProps: 'transform,zIndex,filter' }),
     })
       .set(attackerEl, { zIndex: 60 })
@@ -29,13 +32,13 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
       .to(attackerEl, { x: dx * 0.55, y: dy * 0.55, scale: 1.0, duration: 0.14, ease: 'power3.in' })
       .to(attackerEl, { x: 0, y: 0, scale: 1, filter: 'brightness(1)', duration: 0.36, ease: 'elastic.out(1, 0.6)' })
 
-    return { startRect, endRect, duration: 300, damage }
+    return { startRect, endRect, duration: 300, damage, targets }
   }
 
   // Ranged / caster: pick projectile flavour, quick recoil, combatFX flies it.
   const unit = attacker.type.name.toLowerCase()
   const projectile = unit.includes('arqueiro') ? 'arrow' : unit.includes('cler') ? 'spark' : 'stone'
-  gsap.fromTo(
+  if (!reducedMotion()) gsap.fromTo(
     attackerEl,
     { scale: 1 },
     {
@@ -47,7 +50,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
       onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
     }
   )
-  return { startRect, endRect, duration: 800, damage, projectile }
+  return { startRect, endRect, duration: 800, damage, projectile, targets }
 }
 
 export function healAnimation(amount, healerEl, targetEl) {
@@ -57,6 +60,7 @@ export function healAnimation(amount, healerEl, targetEl) {
     duration: 1000,
     damage: -amount, // negative for heal
     projectile: 'healglow',
+    targets: [targetKey(targetEl)],
   }
 }
 
@@ -67,11 +71,19 @@ export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike']
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   const { effect } = power
+  const endRect = targetEl.getBoundingClientRect()
+  const duration = effect === 'strike' ? 400 : 800
+  // Each hero's own gesture: Godofredo goes in person, Robinaldo draws the bow first
+  if (effect === 'strike') headbutt(playerKey, endRect, duration)
+  const drawing = effect === 'double_shot' && !reducedMotion()
+  if (drawing) drawBow(playerKey, endRect)
   return {
     startRect: heroElement(playerKey).getBoundingClientRect(),
-    endRect: targetEl.getBoundingClientRect(),
+    endRect,
     secondRect: secondEl?.getBoundingClientRect(),
-    duration: effect === 'strike' ? 400 : 800,
+    duration,
+    launchDelay: drawing ? BOW_DRAW : 0,
+    targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
     projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
     heroPowerEffect: power.effect,

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { combatFX } from './CombatFX.jsx'
 import { strikeSounds } from '../hooks/useMatchSounds.js'
+import { tremble } from '../utils/heroMotion.js'
 
 /**
  * AnimationLayer — timing/orchestration only.
@@ -25,7 +26,8 @@ export default function AnimationLayer({ animation, onComplete }) {
     const ex = e.left + e.width / 2
     const ey = e.top + e.height / 2
     const second = animation.secondRect // the other target of a power that has two
-    const ends = [e, second].filter(Boolean).map(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))
+    // targets: what each end is, as the board names it ('card:<id>', 'hero:<key>'), when known
+    const ends = [e, second].filter(Boolean).map((r, i) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: animation.targets?.[i] || null }))
     const duration = animation.duration || 800
     const proj = animation.projectile && animation.projectile !== 'default' ? animation.projectile : null
     const isHeal = (animation.damage || 0) < 0 || proj === 'healglow'
@@ -33,8 +35,11 @@ export default function AnimationLayer({ animation, onComplete }) {
 
     strikeSounds.launch(animation)
 
-    // Launch the traveling projectile right away (ranged / spells).
-    if (proj) for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration)
+    // The projectile leaves at once (or once the bow is drawn) and arrives on impact
+    const launch = Math.min(animation.launchDelay || 0, duration - 150)
+    const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration - launch) }
+    const launched = proj && launch > 0 ? setTimeout(fly, launch) : null
+    if (proj && !launched) fly()
 
     const impactKind = isHeal ? 'heal' : isFire ? 'fire' : proj === 'spark' ? 'magic' : 'strike'
 
@@ -45,18 +50,21 @@ export default function AnimationLayer({ animation, onComplete }) {
         const angle = Math.atan2(ey - sy, ex - sx)
         combatFX.slash(ex, ey, angle)
       }
-      for (const { x, y } of ends) {
+      for (const { x, y, key } of ends) {
         if (animation.heroPowerEffect === 'destroy') combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
+        if (!isHeal) tremble(key, isFire || !proj ? 6 : 4)
       }
       if (!isHeal) combatFX.shake(isFire ? 11 : proj ? 5 : 9)
       if (animation.damage !== undefined && animation.damage !== null) {
-        for (const { x, y } of ends) combatFX.floatNumber(x, y, Math.abs(animation.damage), isHeal ? 'heal' : 'damage')
+        // With the target's name: the board's own count of this wound or cure (useBoardFX) is
+        // then skipped however late the state comes, so a lag never shows it twice
+        for (const { x, y, key } of ends) combatFX.floatNumber(x, y, Math.abs(animation.damage), isHeal ? 'heal' : 'damage', { key })
       }
       onCompleteRef.current?.(animation.callbackAction, animation)
     }, duration)
 
-    return () => clearTimeout(hit)
+    return () => { clearTimeout(hit); clearTimeout(launched) }
   }, [animation])
 
   return null

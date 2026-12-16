@@ -1,5 +1,5 @@
 import React from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
 import Card from './Card'
 
@@ -18,6 +18,7 @@ function getCombatState(card, isOwnerTurn, turnCount) {
 // choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
 export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
   const { t } = useLanguage()
+  const calm = useReducedMotion()
 
   const laneVariants = {
     hidden: {},
@@ -49,16 +50,21 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
         duration: 0.7
       }
     },
-    // The death itself is drawn by useBoardFX: the card only goes dark and sinks
-    exit: {
-      scale: 0.9,
+    // The death (useBoardFX marks the card .is-petrifying): it cracks with a tremor, stands as
+    // stone for a moment, and only then breaks and sinks out of the field
+    exit: calm ? {
       opacity: 0,
-      y: 14,
+      transition: { duration: 0.6, delay: 0.5 }
+    } : {
+      x: [0, -3, 3, -2, 2, 0, 0, 0],
+      y: [0, 0, 0, 0, 0, 0, 3, 22],
+      scale: [1, 1, 1, 1, 1, 1, 0.98, 0.88],
+      opacity: [1, 1, 1, 1, 1, 1, 1, 0],
       transition: {
-        duration: 0.5,
+        duration: 1.1,
+        times: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.5, 1],
         ease: "easeIn"
-      },
-      filter: "grayscale(1) brightness(0.35)"
+      }
     }
   }
 

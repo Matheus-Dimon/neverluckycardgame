@@ -395,6 +395,7 @@ const translations = {
       won: "Hoje a sorte foi sua!",
       lost: "Você perdeu,",
       mock: "OTÁRIO!",
+      signature: "Sem sorte. Só habilidade.",
       playAgain: "Jogar novamente"
     },
 
@@ -861,6 +862,7 @@ const translations = {
       won: "Today luck was yours!",
       lost: "You lost,",
       mock: "SUCKER!",
+      signature: "No luck. Just skill.",
       playAgain: "Play again"
     },
 

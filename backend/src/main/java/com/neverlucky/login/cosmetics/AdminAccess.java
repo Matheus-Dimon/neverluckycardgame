@@ -9,16 +9,19 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Who may grant and revoke items by hand: the accounts named in ADMIN_USERNAMES (comma-separated).
- * Empty, the default, means nobody.
+ * Who may grant and revoke items by hand: the accounts named in ADMIN_USERNAMES (comma-separated),
+ * and the owner's test account when it is set up (TestAccountSeeder). Empty, the default, means nobody.
  */
 @Component
 public class AdminAccess {
 
     private final Set<String> admins;
 
-    public AdminAccess(@Value("${admin.usernames:}") String usernames) {
-        this.admins = Arrays.stream(usernames.split(","))
+    public AdminAccess(@Value("${admin.usernames:}") String usernames,
+                       @Value("${admin.test-account.username:admin}") String testAccount,
+                       @Value("${admin.test-account.password:}") String testPassword) {
+        String all = testPassword == null || testPassword.isEmpty() ? usernames : usernames + "," + testAccount;
+        this.admins = Arrays.stream(all.split(","))
                 .map(String::trim)
                 .filter(name -> !name.isEmpty())
                 .map(String::toLowerCase)

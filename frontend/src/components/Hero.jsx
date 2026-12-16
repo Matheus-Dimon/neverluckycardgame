@@ -1,6 +1,9 @@
 import React from 'react'
 import Icon from './icons'
 import { CardBack, HeroBadge } from './CosmeticBits'
+import '../styles/hero-frames.css'
+
+const GEMS = ['tl', 'tr', 'bl', 'br']
 
 export default function Hero({
   name = 'Hero',
@@ -14,6 +17,7 @@ export default function Hero({
   isPicked = false, // the first of the two targets of a power
   heroKey = 'player',
   look = {}, // what the player wears: skin, title and badge here, back on the piles
+  rarity, // of the skin worn, from the catalog: the frame of the portrait follows it
   titleText, // the title worn, in the language of the screen
   badgeText,
   deckCount, // cards left in the deck
@@ -28,7 +32,15 @@ export default function Hero({
       className={`hero ${isTargetable ? 'targetable' : ''} ${isPicked ? 'picked' : ''}`}
       onClick={onClick}
     >
-      {portrait || <img src={image} alt={name} className="hero-img" />}
+      {/* The frame: border and gems of the skin's rarity, a gleam that crosses it, the portrait
+          floating at rest; a new skin comes in turning (the key restarts it) */}
+      <div className="hero-frame" data-rarity={rarity ? rarity.toLowerCase() : 'base'}>
+        <div className="hero-frame-float" key={look.skin || 'base'}>
+          {portrait || <img src={image} alt={name} className="hero-img" />}
+          <span className="hero-frame-sheen" aria-hidden="true" />
+          {GEMS.map(corner => <i key={corner} className={`hero-gem hero-gem--${corner}`} aria-hidden="true" />)}
+        </div>
+      </div>
 
       <div className="hero-info">
         <div className="hero-name">

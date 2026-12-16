@@ -33,9 +33,12 @@ export default function useMatchLooks(state, language) {
   }
   const mine = lookOf(equipped, state.player1?.hero)
   const theirs = lookOf(theirEquipped, state.player2?.hero)
+  const rarityOf = (id) => (id && itemOf(catalog, id)?.rarity) || null
   return {
     mine,
     theirs,
+    myRarity: rarityOf(mine.skin), // the frame of each portrait follows the skin's rarity
+    theirRarity: rarityOf(theirs.skin),
     myTitle: nameOf(mine.title),
     myBadge: nameOf(mine.badge),
     theirTitle: nameOf(theirs.title),

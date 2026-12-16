@@ -461,6 +461,7 @@ export default function Board({ onLogout }) {
             image={HERO_IMAGES.PLAYER2}
             portrait={theirPortrait && <Portrait who={skinPortrait(looks.theirs.skin, theirPortrait)} mood="smug" face className="hero-img" />}
             look={looks.theirs}
+            rarity={looks.theirRarity}
             titleText={looks.theirTitle}
             badgeText={looks.theirBadge}
             deckCount={player2.deckSize ?? player2.deck?.length}
@@ -543,6 +544,7 @@ export default function Board({ onLogout }) {
             image={HERO_IMAGES.PLAYER1}
             portrait={myPortrait && <Portrait who={challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)} face className="hero-img" />}
             look={challenge?.story ? { ...looks.mine, skin: null } : looks.mine}
+            rarity={challenge?.story ? null : looks.myRarity}
             titleText={looks.myTitle}
             badgeText={looks.myBadge}
             deckCount={player1.deckSize ?? player1.deck?.length}
@@ -639,7 +641,8 @@ export default function Board({ onLogout }) {
           winner={winner}
           challenge={challenge}
           challengeResult={state.challengeResult}
-          hero={myPortrait}
+          hero={challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)}
+          legendary={!challenge?.story && looks.myRarity === 'LEGENDARY'}
           rankChange={state.ranked ? state.rankChange ?? 0 : null}
           onRanked={() => dispatch({type: 'GO_TO_RANKED'})}
           onRestart={() => dispatch({type: 'RESTART_GAME'})}

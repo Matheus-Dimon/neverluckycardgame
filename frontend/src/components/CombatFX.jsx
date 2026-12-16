@@ -2,6 +2,7 @@ import React from 'react'
 import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import { gsap } from 'gsap'
 import { films, numbers } from '../images/fx/fx.json'
+import { reducedMotion } from '../utils/heroMotion.js'
 
 /**
  * CombatFX — the board's animations, in pixel art (PixiJS v8).
@@ -35,6 +36,12 @@ const cut = (image, w, h, count) => {
 const REMOVE_CANVAS = { removeView: true }
 
 const NUMBER_KIND = { damage: 'dano', heal: 'cura', armor: 'armadura' }
+/*
+ * Numbers with the target's name (see marked): one shown by the blow waits this long for the board
+ * to catch up, and a cure already counted ignores a late correction of itself for as long.
+ */
+const NAMED_MARK_MS = 6000
+
 // What each projectile leaves behind, and how often (ms)
 const TRAIL = { arrow: ['puff', 55], stone: ['puff', 45], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
 
@@ -96,16 +103,43 @@ class CombatFXEngine {
     sprite.play()
   }
 
-  /** Whether a number has just come up here: the same wound is not shown twice. */
-  marked(x, y, kind, within = 900) {
+  /**
+   * Whether this wound or cure already has its number, so the same one is not shown twice.
+   * key: the target ('card:<id>', 'hero:<key>'). A number the blow showed for that target is
+   * taken by the first change of the board that follows, however late the state comes; a cure
+   * counted that way also covers the server's correction of it. Without names, the place decides.
+   */
+  marked(x, y, kind, within = 900, key = null) {
     const now = performance.now()
-    this.marks = this.marks.filter(mark => now - mark.time < within)
-    return this.marks.some(mark => mark.kind === kind && Math.hypot(mark.x - x, mark.y - y) < 90)
+    this.marks = this.marks.filter(mark => now - mark.time < (mark.key ? NAMED_MARK_MS : within))
+    if (key) {
+      const waiting = this.marks.find(mark => mark.key === key && mark.kind === kind && !mark.taken)
+      if (waiting) {
+        waiting.taken = now
+        return true
+      }
+      if (kind === 'heal' && this.marks.some(mark => mark.key === key && mark.kind === kind && mark.blow && mark.taken && now - mark.taken < NAMED_MARK_MS)) return true
+    }
+    return this.marks.some(mark => !mark.key && mark.kind === kind && now - mark.time < within && Math.hypot(mark.x - x, mark.y - y) < 90)
   }
 
   /* ── floating number ───────────────────────────────────────── */
-  floatNumber(x, y, value, kind = 'damage') {
-    this.marks.push({ x, y, kind, time: performance.now() })
+  /**
+   * key: the target, so the board does not count it again (see marked); counted: the board is the
+   * one showing it, so it waits for nothing; delay: in seconds.
+   */
+  floatNumber(x, y, value, kind = 'damage', { key = null, counted = false, delay = 0 } = {}) {
+    const now = performance.now()
+    this.marks.push({ x, y, kind, key, time: now, taken: counted ? now : 0, blow: !counted })
+    if (!this.ready) return
+    if (delay) {
+      gsap.delayedCall(delay, () => this.drawNumber(x, y, value, kind))
+      return
+    }
+    this.drawNumber(x, y, value, kind)
+  }
+
+  drawNumber(x, y, value, kind) {
     if (!this.ready) return
     const size = this.px + 1, glyphs = `${kind === 'damage' ? '-' : '+'}${value}`
     const label = new Container()
@@ -117,6 +151,13 @@ class CombatFXEngine {
     label.pivot.set((glyphs.length * (numbers.w - 2)) / 2, numbers.h / 2)
     label.position.set(this.snap(x), this.snap(y))
     this.app.stage.addChild(label)
+
+    // Less motion: the number only appears, stays to be read and goes
+    if (reducedMotion()) {
+      label.scale.set(size)
+      gsap.delayedCall(1.3, () => this._kill(label))
+      return
+    }
 
     // It jumps, stays to be read and goes up, always in whole pixels
     const move = { y: 0, size: size + 2 }

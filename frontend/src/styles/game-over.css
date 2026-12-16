@@ -134,7 +134,40 @@
   .go-stage .victory-art figcaption { font-size: 8.4vw; }
 }
 
+/* ── A pose de vitória: faíscas em pixel em volta do herói e a assinatura do jogo ── */
+.go-sparks { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.go-sparks i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  background: #fff6c8;
+  box-shadow: 0 0 0 2px #e8b84a;
+  opacity: 0;
+  animation: go-spark 2.6s steps(6, end) var(--delay) infinite;
+}
+@keyframes go-spark {
+  0% { opacity: 0; transform: translateY(0) scale(0.4); }
+  15% { opacity: 1; transform: translateY(-6px) scale(1); }
+  45% { opacity: 0.8; transform: translateY(-22px) scale(0.8) rotate(45deg); }
+  60%, 100% { opacity: 0; transform: translateY(-34px) scale(0.3) rotate(90deg); }
+}
+.go-signature {
+  margin: -4px 0 0;
+  color: var(--gold-light);
+  font: 700 clamp(15px, 2vw, 22px) var(--carved-font);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 #2b1a05, 0 0 12px rgba(240, 188, 58, 0.45);
+}
+/* Vitória lendária (skin lendária vestida): mais ouro, mais faíscas */
+.is-legendary .victory-art { box-shadow: 0 0 0 3px #f0bc3a, 0 0 40px rgba(255, 214, 110, 0.55); }
+.is-legendary .go-sparks i { background: #ffffff; box-shadow: 0 0 0 2px #f6d878, 0 0 8px #f0bc3a; animation-duration: 1.8s; }
+.is-legendary .go-rays { background: repeating-conic-gradient(rgba(255, 220, 120, 0) 0deg, rgba(255, 214, 110, 0.2) 6deg, rgba(255, 220, 120, 0) 13deg); }
+
 @media (prefers-reduced-motion: reduce) {
   .go-rays, .go-sheen, .victory-art img, .is-defeat .go-title strong { animation: none; }
   .go-confetti { display: none; }
+  .go-sparks i { animation: none; opacity: 0.85; }
 }

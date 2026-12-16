@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { combatFX } from '../components/CombatFX.jsx'
+import { heroOf } from '../utils/constants.js'
+import { SNEEZE_AT, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { unitsOf } from '../utils/rules.js'
 
 /*
@@ -10,6 +12,11 @@ import { unitsOf } from '../utils/rules.js'
  */
 
 const PLAYERS = ['player1', 'player2']
+const SNEEZE_POWER = heroOf('MAGE').power.id
+/** When the sneeze reaches the enemy units, in seconds. */
+const SNEEZE_LANDS = SNEEZE_AT / 1000 + 0.28
+/** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
+const CRUMBLE_AT = 0.55
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
@@ -44,11 +51,22 @@ function snapshot(player) {
   }
 }
 
-/** A number, unless this wound has already shown one. */
-function number(place, amount, kind) {
-  if (!amount || combatFX.marked(place.x, place.y, kind)) return false
-  combatFX.floatNumber(place.x, place.y - place.h * 0.15, amount, kind)
+/** A number, unless this wound has already shown one. key: the target ('card:<id>', 'hero:<key>'). */
+function number(place, amount, kind, key, delay = 0) {
+  if (!amount || combatFX.marked(place.x, place.y, kind, 900, key)) return false
+  combatFX.floatNumber(place.x, place.y - place.h * 0.15, amount, kind, { key, counted: true, delay })
   return true
+}
+
+/** The unit cracks and turns to stone where it fell, and only then breaks apart and leaves. */
+function petrify(id, place) {
+  const el = unitElement(id) // still on the field: AnimatePresence keeps it while it leaves
+  el?.classList.add('is-petrifying')
+  const delay = reducedMotion() ? 0 : CRUMBLE_AT
+  combatFX.death(place.x, place.y)
+  combatFX.play('puff', place.x - place.h * 0.18, place.y + place.h * 0.3, { delay })
+  combatFX.play('puff', place.x + place.h * 0.16, place.y + place.h * 0.34, { delay: delay + 0.06 })
+  combatFX.play('stone', place.x, place.y + place.h * 0.2, { delay: delay + 0.03 })
 }
 
 function compare(state, before, now) {
@@ -63,6 +81,7 @@ function compare(state, before, now) {
 
     // Powers without a target (the others fly from the hero, with AnimationLayer)
     const powers = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id)?.effect)
+    if (is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
     for (const effect of powers) {
       if (effect === 'draw' && hero) combatFX.play('draw', hero.x, hero.y)
       if (effect === 'mana_boost' && hero) combatFX.play('mana', hero.x, hero.y)
@@ -75,8 +94,13 @@ function compare(state, before, now) {
         })
       }
       if (effect === 'damage_all_enemies') {
+        const sneezed = is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER) && !reducedMotion()
+        const start = sneezed ? SNEEZE_LANDS : 0
+        if (sneezed && hero) combatFX.play('shock', hero.x, hero.y, { delay: SNEEZE_AT / 1000 })
         ;[...before[otherKey].units.values()].forEach(({ place }, i) => {
-          if (place) combatFX.play('storm', place.x, place.y + place.h * 0.35, { at: 0.86, delay: i * 0.07 })
+          if (!place) return
+          if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => combatFX.projectile(hero, place, 'spark', 450))
+          combatFX.play('storm', place.x, place.y + place.h * 0.35, { at: 0.86, delay: start + i * 0.07 })
         })
       }
     }
@@ -84,12 +108,14 @@ function compare(state, before, now) {
     // The storm of the other side has already been drawn over each of them.
     const enemy = side ? mine : theirs
     const enemyStorm = now[otherKey].used.some(id => !before[otherKey].used.includes(id) && enemy.heroPowers?.find(p => p.id === id)?.effect === 'damage_all_enemies')
+    // Zebedelfo's sneeze: its wounds show when it lands
+    const sneezedAt = now[otherKey].used.includes(SNEEZE_POWER) && !before[otherKey].used.includes(SNEEZE_POWER) && !reducedMotion() ? SNEEZE_LANDS : 0
     const wound = (place) => combatFX.play(lastWords ? 'curse' : 'hit', place.x, place.y)
 
     // Who left the field
     for (const [id, { unit, place }] of was.units) {
       if (is.units.has(id) || !place) continue
-      combatFX.death(place.x, place.y)
+      petrify(id, place)
       if (unit.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.play('curse', place.x, place.y, { delay: 0.3 })
     }
 
@@ -114,8 +140,8 @@ function compare(state, before, now) {
       const life = unit.defense - old.defense
       const stronger = (unit.attack || 0) > (old.attack || 0) || (unit.healValue || 0) > (old.healValue || 0)
       if (stronger) combatFX.play('buff', place.x, place.y)
-      if (life < 0 && number(place, -life, 'damage') && !enemyStorm) wound(place)
-      if (life > 0 && !stronger && number(place, life, 'heal')) combatFX.play('heal', place.x, place.y + place.h * 0.2, { at: 0.8 })
+      if (life < 0 && number(place, -life, 'damage', `card:${id}`, sneezedAt) && !enemyStorm) wound(place)
+      if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y + place.h * 0.2, { at: 0.8 })
     }
 
     // The hero
@@ -123,17 +149,22 @@ function compare(state, before, now) {
     const armor = is.armor - was.armor
     if (armor > 0) {
       combatFX.play('shield', hero.x, hero.y)
-      number(hero, armor, 'armor')
+      number(hero, armor, 'armor', `hero:${key}`)
     }
     const life = is.hp - was.hp
-    if (life < 0 && number(hero, -life, 'damage')) {
+    if (life < 0 && number(hero, -life, 'damage', `hero:${key}`)) {
       if (powers.length === 0 && now[otherKey].used.length > before[otherKey].used.length) combatFX.play('curse', hero.x, hero.y)
       else if (!struck) combatFX.play('hit', hero.x, hero.y)
     }
-    if (life > 0 && number(hero, life, 'heal')) {
+    if (life > 0 && number(hero, life, 'heal', `hero:${key}`)) {
       combatFX.play(struck || powers.includes('drain') ? 'drain' : 'heal', hero.x, hero.y + (struck ? 0 : hero.h * 0.2), { at: struck ? 0.5 : 0.8 })
     }
   })
+}
+
+/** Runs fn after that many seconds. */
+function later(seconds, fn) {
+  setTimeout(fn, seconds * 1000)
 }
 
 export default function useBoardFX(state) {

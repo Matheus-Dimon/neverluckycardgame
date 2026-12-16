@@ -28,6 +28,9 @@ services:
       # Exemplo: https://neverluckycardgame.vercel.app,https://outro-url.vercel.app
       - key: FRONTEND_URLS
         sync: false
+      # Senha da conta de teste "admin" (todas as skins, pode dar itens). Só no painel do Render.
+      - key: ADMIN_TEST_PASSWORD
+        sync: false
 
 databases:
   - name: neverlucky-db

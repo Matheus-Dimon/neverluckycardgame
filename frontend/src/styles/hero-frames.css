@@ -1,0 +1,145 @@
+/* ============================================================
+   MOLDURAS DOS HERÓIS e MORTE EM PEDRA
+   A moldura segue a raridade da skin vestida (catálogo cosmético): borda, gemas nos cantos e um
+   brilho que atravessa. Sem skin, o nicho de sempre. Só transform e opacity se movem.
+   ============================================================ */
+
+.hero .hero-frame {
+  --hero-size: clamp(38px, min(36cqh, 38cqw), 96px);
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--hero-size);
+  height: var(--hero-size);
+}
+.hero-frame-float {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: hero-skin-in 0.45s steps(6, end) both, hero-float 3.6s ease-in-out 0.45s infinite;
+}
+.hero .hero-frame .hero-img { width: 100%; height: 100%; }
+
+/* As cores de cada raridade: borda, sombra da borda, gema e o brilho da gema */
+.hero-frame[data-rarity="common"]    { --rim: #a8987c; --rim-dark: #4a4034; --gem: #c9bca2; --gem-light: #f4ecd8; }
+.hero-frame[data-rarity="rare"]      { --rim: #5aa0e8; --rim-dark: #1c3a66; --gem: #6ab8ff; --gem-light: #e0f2ff; }
+.hero-frame[data-rarity="epic"]      { --rim: #a66ae0; --rim-dark: #3c1e62; --gem: #c48af6; --gem-light: #f6e8ff; }
+.hero-frame[data-rarity="legendary"] { --rim: var(--aura, #f0bc3a); --rim-dark: #5a3c0c; --gem: #f6c64a; --gem-light: #fffbe0; }
+
+/* A borda dupla da raridade em volta do arco do retrato */
+.hero .hero-frame:not([data-rarity="base"]) .hero-img {
+  outline-color: var(--rim);
+  box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim-dark), 0 3px 8px #000;
+}
+
+/* Gemas: quadrados de pé nos quatro cantos, com um ponto de luz que pisca em vez */
+.hero-gem {
+  position: absolute;
+  z-index: 2;
+  width: 17%;
+  aspect-ratio: 1;
+  border: 2px solid #000;
+  background: linear-gradient(135deg, var(--gem-light) 0 22%, var(--gem) 22% 62%, var(--rim-dark) 62%);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.hero-gem--tl { top: -7%; left: -7%; }
+.hero-gem--tr { top: -7%; right: -7%; }
+.hero-gem--bl { bottom: -7%; left: -7%; }
+.hero-gem--br { bottom: -7%; right: -7%; }
+.hero-gem::after {
+  content: '';
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 28%;
+  height: 28%;
+  background: #fff;
+  opacity: 0;
+  animation: hero-gem-glint 4.2s steps(2, end) infinite;
+}
+.hero-gem--tr::after { animation-delay: 1.05s; }
+.hero-gem--br::after { animation-delay: 2.1s; }
+.hero-gem--bl::after { animation-delay: 3.15s; }
+.hero-frame[data-rarity="base"] .hero-gem,
+.hero-frame[data-rarity="common"] .hero-gem::after { display: none; }
+
+/* O brilho que atravessa o retrato de tempos em tempos (raras para cima) */
+.hero-frame-sheen {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50% 50% 4px 4px;
+  pointer-events: none;
+}
+.hero-frame-sheen::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgba(255, 252, 230, 0.55), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: hero-sheen 5.2s ease-in-out 1.2s infinite;
+}
+.hero-frame[data-rarity="base"] .hero-frame-sheen,
+.hero-frame[data-rarity="common"] .hero-frame-sheen { display: none; }
+.hero[data-hero="player2"] .hero-frame-sheen::before { animation-delay: 3.6s; }
+
+/* Troca de skin: o retrato novo entra girando, com um clarão */
+.hero-frame-float::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: 50% 50% 4px 4px;
+  background: #fffbe0;
+  opacity: 0;
+  pointer-events: none;
+  animation: hero-skin-flash 0.5s steps(4, end);
+}
+
+@keyframes hero-skin-in {
+  0% { transform: scaleX(0.05); }
+  60% { transform: scaleX(1.08); }
+  100% { transform: scaleX(1); }
+}
+@keyframes hero-skin-flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes hero-sheen { 0%, 40% { transform: translateX(-160%) skewX(-18deg); } 75%, 100% { transform: translateX(420%) skewX(-18deg); } }
+@keyframes hero-gem-glint { 0%, 88%, 100% { opacity: 0; } 92% { opacity: 0.95; } }
+
+/* ── Morte: a unidade racha, vira pedra e só então se desfaz (BattlefieldLane, useBoardFX) ── */
+.lane-cards > .is-petrifying { pointer-events: none; }
+.lane-cards > .is-petrifying::before,
+.lane-cards > .is-petrifying::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 2%;
+  border-radius: 7%;
+  pointer-events: none;
+  opacity: 0;
+}
+/* A pedra: tira a cor da carta e põe a textura do muro por cima */
+.lane-cards > .is-petrifying::before {
+  background: var(--rock) 0 0 / 120px, #8c857b;
+  background-blend-mode: overlay;
+  mix-blend-mode: color;
+  animation: petrify-stone 0.32s steps(4, end) 0.14s forwards;
+}
+/* As rachaduras, em pixel, desenhadas antes da pedra tomar a carta */
+.lane-cards > .is-petrifying::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70' shape-rendering='crispEdges'%3E%3Cg fill='none' stroke-linecap='square'%3E%3Cpath d='M25 0v6l-4 5 3 6-6 7 2 6-5 8 1 7-6 9M24 17l6 5-1 6 6 4M19 31l-7 1-3 5M21 46l7 4 2 7 6 3M14 45l-5 5' stroke='%23140f0c' stroke-width='2'/%3E%3Cpath d='M26 0v6l-4 5 3 6-6 7 2 6-5 8 1 7-6 9' stroke='%23d9cfbd' stroke-width='0.6' transform='translate(1.2 0.6)'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  animation: petrify-crack 0.2s steps(3, end) forwards;
+}
+@keyframes petrify-stone { to { opacity: 0.92; } }
+@keyframes petrify-crack { to { opacity: 1; } }
+
+/* Menos movimento: tudo parado; a troca de skin e a pedra só aparecem */
+@media (prefers-reduced-motion: reduce) {
+  .hero-frame-float, .hero-frame-float::before, .hero-frame-sheen::before, .hero-gem::after { animation: none !important; }
+  .lane-cards > .is-petrifying::before { animation: none; opacity: 0.92; }
+  .lane-cards > .is-petrifying::after { animation: none; opacity: 1; }
+}
