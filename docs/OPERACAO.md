@@ -148,6 +148,10 @@ da loja, ponha `active` em `false`: quem já tem continua tendo. Nunca reaprovei
 Os preços atuais são uma proposta (itens simples R$ 4,90–9,90; skins e tabuleiros R$ 14,90–24,90).
 Os itens de origem `FOUNDER` e `SUPPORTER` não são vendidos sozinhos.
 
+Não há mais verso de carta (o jogo nunca mostra uma carta virada). Os ids `back_*` continuam no
+`CosmeticCatalog` com `active=false` só porque contas e pedidos antigos os citam: não aparecem na loja
+nem na coleção e não podem ser equipados. Não reutilize esses ids.
+
 ### Conta de teste do dono
 
 Uma conta de administrador que tem todos os cosméticos, para ver tudo em jogo. Ela só existe onde a
@@ -167,7 +171,7 @@ com quem fez.
 TOKEN=...   # o token de login da conta de administrador
 curl -X POST https://neverlucky-backend-x0rh.onrender.com/api/admin/cosmetics/grant \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"username":"fulano","itemId":"back_brasa","reason":"vencedor do torneio de dezembro"}'
+  -d '{"username":"fulano","itemId":"frame_bronze","reason":"vencedor do torneio de dezembro"}'
 ```
 
 Para tirar, o mesmo em `/api/admin/cosmetics/revoke`. O histórico de uma conta:
@@ -239,9 +243,13 @@ tela de resultado.
 ### Passe de temporada
 
 - A temporada fica no código (`SeasonTrack.java`): `s1`, "Temporada das Cinzas", 20 níveis de 100 XP,
-  trilha gratuita (título, verso, moldura, selo) e trilha do passe (selo, moldura, 3 visuais de herói,
-  título, tabuleiro, verso). Para uma temporada nova: um `SeasonTrack` novo, os itens no
-  `CosmeticCatalog` com o desenho em `cosmetics.css`, e trocar `SEASON_ID` e as datas.
+  trilha gratuita (título no nível 2, título "Atiçador de Brasas" no 7, moldura, selo) e trilha do passe
+  (selo, moldura, 3 visuais de herói, título, tabuleiro e, no nível 20, a moldura lendária "Coroa de
+  Cinzas"). Para uma temporada nova: um `SeasonTrack` novo, os itens no `CosmeticCatalog` com o desenho
+  em `cosmetics.css`, e trocar `SEASON_ID` e as datas.
+- Trocar a recompensa de um nível já aberto: ponha a nova num nível e trilha que ninguém recebeu ainda.
+  O recebido é guardado por nível e trilha, então quem já pegou o item antigo naquele nível nunca
+  receberia o novo.
 - XP: partida online (ranqueada ou amigos) conta sozinha no servidor ao terminar (vitória 40, derrota 25);
   partida no aparelho (IA, História, Desafio) é informada pelo jogo (30/20), no máximo uma por minuto.
   Limite de 300 XP por dia (Brasília) para tudo. Nada disso mexe na ranqueada.
@@ -255,7 +263,7 @@ tela de resultado.
 
 - Produto `apoiador_30d`: 30 dias por Pix, **sem renovação automática** (não há cartão nem assinatura).
   Comprar de novo soma 30 dias depois do tempo já pago, até cerca de dois meses à frente.
-- Dá: o selo `badge_apoiador`, o cosmético do mês (`SupporterService.MONTHLY`: dez/2026 verso Lanterna,
+- Dá: o selo `badge_apoiador`, o cosmético do mês (`SupporterService.MONTHLY`: dez/2026 título "Guardião da Lanterna",
   jan/2027 moldura Lanterna, fev/2027 tabuleiro Lanterna; **TODO do dono**: escolher e desenhar os
   meses seguintes), o nome em "Ver os apoiadores" e os menus sem banner; experimentar visuais sem anúncio.
 - Cada período fica em `supporter_periods` (início, fim, pedido, itens dados, como terminou e quem

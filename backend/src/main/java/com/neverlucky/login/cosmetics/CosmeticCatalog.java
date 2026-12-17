@@ -19,28 +19,15 @@ import java.util.Optional;
  * pixel art.
  *
  * None of these is read by the rules of a match.
+ *
+ * Card backs are gone: the game never shows the back of a card, so they sold nothing anyone would
+ * see. Their ids stay at the end of the list, out of the shop and never worn (see
+ * CosmeticItem.wearable), because accounts and orders already name them.
  */
 @Component
 public class CosmeticCatalog {
 
     private static final List<CosmeticItem> ITEMS = List.of(
-            // Card backs: seen on both decks and on the opponent's hand
-            item("back_brasa", CosmeticType.CARD_BACK, "Verso de Brasa", "Ember Back",
-                    "Pedra rachada com brasa acesa por baixo.", "Cracked stone with embers glowing beneath.",
-                    "RARE", 490, 99, Origin.SHOP, null),
-            item("back_musgo", CosmeticType.CARD_BACK, "Verso de Musgo", "Moss Back",
-                    "Pedra antiga tomada pelo musgo do calabouço.", "Old stone taken over by dungeon moss.",
-                    "COMMON", 490, 99, Origin.SHOP, null),
-            item("back_real", CosmeticType.CARD_BACK, "Verso Real", "Royal Back",
-                    "Ouro velho sobre pedra escura, com a coroa ao centro.", "Old gold on dark stone, the crown in the middle.",
-                    "EPIC", 990, 199, Origin.SHOP, null),
-            item("back_astral", CosmeticType.CARD_BACK, "Verso Astral", "Astral Back",
-                    "Céu de safira com estrelas que piscam.", "A sapphire sky with twinkling stars.",
-                    "LEGENDARY", 990, 199, Origin.SHOP, null),
-            item("back_fundador", CosmeticType.CARD_BACK, "Verso do Fundador", "Founder's Back",
-                    "De quem acreditou no calabouço antes de todo mundo.", "For those who believed in the dungeon before anyone else.",
-                    "LEGENDARY", 0, 0, Origin.FOUNDER, null),
-
             // Card frames: the border of every card of the owner, in the hand and on the field
             item("frame_bronze", CosmeticType.CARD_FRAME, "Moldura de Bronze", "Bronze Frame",
                     "Bronze batido a martelo, com rebites.", "Hammered bronze with rivets.",
@@ -104,7 +91,7 @@ public class CosmeticCatalog {
                     "EPIC", 0, 0, Origin.SUPPORTER, null),
 
             // Supporter items of the month (SupporterService.MONTHLY): kept forever once given
-            item("back_lanterna", CosmeticType.CARD_BACK, "Verso da Lanterna", "Lantern Back",
+            item("title_lanterna", CosmeticType.TITLE, "Guardião da Lanterna", "Lantern Keeper",
                     "A luz que os apoiadores deixam acesa no corredor.", "The light supporters leave on in the hallway.",
                     "EPIC", 0, 0, Origin.SUPPORTER, null),
             item("frame_lanterna", CosmeticType.CARD_FRAME, "Moldura da Lanterna", "Lantern Frame",
@@ -118,8 +105,8 @@ public class CosmeticCatalog {
             item("title_cinzas", CosmeticType.TITLE, "Caminhante das Cinzas", "Ash Walker",
                     "Jogou a Temporada das Cinzas.", "Played the Season of Ashes.",
                     "COMMON", 0, 0, Origin.PASS, null),
-            item("back_cinzas", CosmeticType.CARD_BACK, "Verso de Cinzas", "Ash Back",
-                    "Pedra coberta de cinza fina.", "Stone under a layer of fine ash.",
+            item("title_aticador", CosmeticType.TITLE, "Atiçador de Brasas", "Ember Stoker",
+                    "Mexe na brasa até ela pegar.", "Pokes the embers until they catch.",
                     "COMMON", 0, 0, Origin.PASS, null),
             item("frame_ferro_velho", CosmeticType.CARD_FRAME, "Moldura de Ferro Velho", "Old Iron Frame",
                     "Ferro gasto de mil batalhas.", "Iron worn by a thousand battles.",
@@ -149,9 +136,20 @@ public class CosmeticCatalog {
             item("skin_arqueiro_cinzas", CosmeticType.HERO_SKIN, "Robinaldo das Cinzas", "Ashen Robinaldo",
                     "Flechas com ponta de brasa (só na aparência).", "Ember-tipped arrows (in looks only).",
                     "EPIC", 0, 0, Origin.PASS, Hero.ARCHER),
-            item("back_coroa_cinzas", CosmeticType.CARD_BACK, "Coroa de Cinzas", "Crown of Ashes",
-                    "O verso de quem fechou a temporada no passe.", "The back of those who finished the pass.",
-                    "LEGENDARY", 0, 0, Origin.PASS, null)
+            item("frame_coroa_cinzas", CosmeticType.CARD_FRAME, "Coroa de Cinzas", "Crown of Ashes",
+                    "Ouro velho sobre pedra de cinza, com brasa correndo pela borda. De quem fechou a temporada no passe.",
+                    "Old gold over ash stone, an ember running along the rim. For those who finished the pass.",
+                    "LEGENDARY", 0, 0, Origin.PASS, null),
+
+            // Retired: card backs. Kept only so the ids already stored still mean something.
+            retired("back_brasa", "Verso de Brasa", "Ember Back", "RARE", 490, 99, Origin.SHOP),
+            retired("back_musgo", "Verso de Musgo", "Moss Back", "COMMON", 490, 99, Origin.SHOP),
+            retired("back_real", "Verso Real", "Royal Back", "EPIC", 990, 199, Origin.SHOP),
+            retired("back_astral", "Verso Astral", "Astral Back", "LEGENDARY", 990, 199, Origin.SHOP),
+            retired("back_fundador", "Verso do Fundador", "Founder's Back", "LEGENDARY", 0, 0, Origin.FOUNDER),
+            retired("back_lanterna", "Verso da Lanterna", "Lantern Back", "EPIC", 0, 0, Origin.SUPPORTER),
+            retired("back_cinzas", "Verso de Cinzas", "Ash Back", "COMMON", 0, 0, Origin.PASS),
+            retired("back_coroa_cinzas", "Coroa de Cinzas (verso)", "Crown of Ashes (back)", "LEGENDARY", 0, 0, Origin.PASS)
     );
 
     private static final Map<String, CosmeticItem> BY_ID = new LinkedHashMap<>();
@@ -165,6 +163,11 @@ public class CosmeticCatalog {
                                      String descriptionPt, String descriptionEn, String rarity,
                                      int brl, int usd, Origin origin, Hero hero) {
         return new CosmeticItem(id, type, namePt, nameEn, descriptionPt, descriptionEn, rarity, brl, usd, true, origin, hero);
+    }
+
+    /** A card back that left the game: not sold, not listed, not worn. */
+    private static CosmeticItem retired(String id, String namePt, String nameEn, String rarity, int brl, int usd, Origin origin) {
+        return new CosmeticItem(id, CosmeticType.CARD_BACK, namePt, nameEn, "", "", rarity, brl, usd, false, origin, null);
     }
 
     public List<CosmeticItem> all() {

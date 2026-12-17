@@ -61,7 +61,9 @@ class CosmeticsTest {
     void theCatalogHasWhatTheShopPromisesAndNoBuyingWhileTheFlagIsOff() throws Exception {
         Map<CosmeticType, Long> count = new EnumMap<>(CosmeticType.class);
         for (CosmeticItem item : catalog.all()) count.merge(item.type(), 1L, Long::sum);
-        assertThat(count.get(CosmeticType.CARD_BACK)).isGreaterThanOrEqualTo(3);
+        assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.CARD_BACK))
+                .as("card backs left the game: never sold, listed or worn")
+                .allMatch(i -> !i.active() && !i.soldAlone() && !i.wearable());
         assertThat(count.get(CosmeticType.CARD_FRAME)).isGreaterThanOrEqualTo(2);
         assertThat(count.get(CosmeticType.BOARD)).isGreaterThanOrEqualTo(2);
         assertThat(count.get(CosmeticType.TITLE)).isGreaterThanOrEqualTo(2);
@@ -79,7 +81,8 @@ class CosmeticsTest {
         http.perform(get("/api/cosmetics/catalog"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.purchasesEnabled").value(false))
-                .andExpect(jsonPath("$.items.length()").value(catalog.all().size()))
+                .andExpect(jsonPath("$.items.length()").value((int) catalog.all().stream().filter(CosmeticItem::active).count()))
+                .andExpect(jsonPath("$.items[?(@.type == 'CARD_BACK')]").isEmpty())
                 .andExpect(jsonPath("$.items[0].name.pt").isNotEmpty())
                 .andExpect(jsonPath("$.items[0].name.en").isNotEmpty());
     }
@@ -87,17 +90,17 @@ class CosmeticsTest {
     @Test
     void withTheShopFlagOffNothingCanBeBoughtAndEverythingElseWorks() throws Exception {
         String player = register("closed");
-        grant(player, "back_musgo", "test");
+        grant(player, "frame_bronze", "test");
 
         http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"back_brasa\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
+                        .content("{\"productId\":\"title_sem_sorte\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Shop closed"));
         http.perform(get("/api/shop/products")).andExpect(status().isOk()).andExpect(jsonPath("$.purchasesEnabled").value(false));
 
         // What was owned stays owned and wearable
-        equip(player, "back_musgo").andExpect(status().isOk());
-        mine(player).andExpect(jsonPath("$.equipped.CARD_BACK").value("back_musgo"));
+        equip(player, "frame_bronze").andExpect(status().isOk());
+        mine(player).andExpect(jsonPath("$.equipped.CARD_FRAME").value("frame_bronze"));
     }
 
     // ── owning ──────────────────────────────────────────────────────────────
@@ -107,9 +110,9 @@ class CosmeticsTest {
         String player = register("owner");
         Long id = users.findByUsername(player).getId();
 
-        grant(player, "back_brasa", "community event").andExpect(jsonPath("$.granted").value(true));
-        grant(player, "back_brasa", "clicked twice").andExpect(jsonPath("$.granted").value(false));
-        assertThat(cosmetics.grant(id, "back_brasa", CosmeticService.Cause.admin(null, "a webhook delivered twice"))).isFalse();
+        grant(player, "frame_bronze", "community event").andExpect(jsonPath("$.granted").value(true));
+        grant(player, "frame_bronze", "clicked twice").andExpect(jsonPath("$.granted").value(false));
+        assertThat(cosmetics.grant(id, "frame_bronze", CosmeticService.Cause.admin(null, "a webhook delivered twice"))).isFalse();
 
         assertThat(owned.findAll().stream().filter(o -> o.getUserId().equals(id))).hasSize(1);
         assertThat(audit.findByUserIdOrderByCreatedAtDesc(id)).as("only the real grant is on record").hasSize(1);
@@ -153,14 +156,22 @@ class CosmeticsTest {
     @Test
     void oneItemPerSlotAndUnequipGoesBackToTheCommonLook() throws Exception {
         String player = register("slots");
-        grant(player, "back_brasa", "test");
-        grant(player, "back_musgo", "test");
-        equip(player, "back_brasa").andExpect(jsonPath("$.CARD_BACK").value("back_brasa"));
-        equip(player, "back_musgo").andExpect(jsonPath("$.CARD_BACK").value("back_musgo"));
+        grant(player, "frame_bronze", "test");
+        grant(player, "frame_obsidiana", "test");
+        equip(player, "frame_bronze").andExpect(jsonPath("$.CARD_FRAME").value("frame_bronze"));
+        equip(player, "frame_obsidiana").andExpect(jsonPath("$.CARD_FRAME").value("frame_obsidiana"));
 
-        http.perform(delete("/api/cosmetics/equip/CARD_BACK").header("Authorization", bearer(player)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.CARD_BACK").doesNotExist());
+        http.perform(delete("/api/cosmetics/equip/CARD_FRAME").header("Authorization", bearer(player)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.CARD_FRAME").doesNotExist());
         mine(player).andExpect(jsonPath("$.owned.length()").value(2));
+    }
+
+    @Test
+    void aCardBackOwnedFromBeforeIsNeverWorn() throws Exception {
+        String player = register("oldback");
+        grant(player, "back_brasa", "bought before the backs left");
+        equip(player, "back_brasa").andExpect(status().isBadRequest());
+        mine(player).andExpect(jsonPath("$.equipped.CARD_BACK").doesNotExist());
     }
 
     @Test
@@ -210,12 +221,12 @@ class CosmeticsTest {
     @Test
     void theOtherPlayerSeesWhatIWear() throws Exception {
         String me = register("seen"), them = register("seer");
-        grant(me, "back_real", "test");
-        equip(me, "back_real");
+        grant(me, "frame_obsidiana", "test");
+        equip(me, "frame_obsidiana");
 
         http.perform(get("/api/cosmetics/equipped").param("users", me + "," + them).header("Authorization", bearer(them)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$." + me + ".CARD_BACK").value("back_real"))
+                .andExpect(jsonPath("$." + me + ".CARD_FRAME").value("frame_obsidiana"))
                 .andExpect(jsonPath("$." + them).isEmpty());
     }
 

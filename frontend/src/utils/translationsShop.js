@@ -17,7 +17,6 @@ export const SHOP_TEXTS = {
       unequip: "Desequipar",
       buy: "Comprar · {{price}}",
       type: {
-        CARD_BACK: "Versos de carta",
         CARD_FRAME: "Molduras",
         HERO_SKIN: "Visuais de herói",
         BOARD: "Tabuleiros",
@@ -147,7 +146,6 @@ export const SHOP_TEXTS = {
       unequip: "Unequip",
       buy: "Buy · {{price}}",
       type: {
-        CARD_BACK: "Card backs",
         CARD_FRAME: "Frames",
         HERO_SKIN: "Hero looks",
         BOARD: "Boards",

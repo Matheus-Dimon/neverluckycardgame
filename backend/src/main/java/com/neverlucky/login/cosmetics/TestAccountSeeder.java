@@ -84,7 +84,7 @@ public class TestAccountSeeder implements ApplicationRunner {
     private void grantAll(User account) {
         int given = 0;
         for (CosmeticItem item : catalog.all())
-            if (cosmetics.grant(account.getId(), item.id(), CosmeticService.Cause.admin(account.getId(), REASON)))
+            if (item.active() && cosmetics.grant(account.getId(), item.id(), CosmeticService.Cause.admin(account.getId(), REASON)))
                 given++;
         log.info("Test account '{}' ready: {} new item(s), {} in the catalog", username, given, catalog.all().size());
     }

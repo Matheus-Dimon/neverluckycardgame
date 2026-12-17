@@ -60,12 +60,12 @@ export default function Hero({
           )}
           {handCount != null && (
             <div className="stat-pile stat-hand" title={labels.hand}>
-              <CardBack id={look.back} className="card-back--tiny card-back--fan" /> <strong>{handCount}</strong>
+              <CardBack className="card-back--tiny card-back--fan" /> <strong>{handCount}</strong>
             </div>
           )}
           {deckCount != null && (
             <div className="stat-pile stat-deck" title={labels.deck}>
-              <CardBack id={look.back} className="card-back--tiny" /> <strong>{deckCount}</strong>
+              <CardBack className="card-back--tiny" /> <strong>{deckCount}</strong>
             </div>
           )}
         </div>

@@ -59,7 +59,7 @@ se você confirmar que a Play permite no seu caso.
 
 ### Como o Google Play Billing entra (arquitetura pronta, nada ativado)
 
-1. Os produtos da Play têm os mesmos ids do `ProductCatalog` (`back_brasa`, `pack_fundador`…).
+1. Os produtos da Play têm os mesmos ids do `ProductCatalog` (`frame_bronze`, `pack_fundador`…).
 2. O app compra com a Billing Library (plugin nativo) e envia ao servidor só o `purchaseToken`.
 3. Um `GooglePlayProvider` no backend verifica o token na Google Play Developer API
    (`purchases.products.get`, com uma conta de serviço em variável de ambiente), cria/atualiza um

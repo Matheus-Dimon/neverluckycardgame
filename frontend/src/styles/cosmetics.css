@@ -3,15 +3,17 @@
 
    Cada item é um id do catálogo do servidor (CosmeticCatalog.java) e aparece pelo atributo
    do lugar onde é usado:
-     data-back    verso das cartas      pilhas do baralho e mão do oponente
      data-frame   moldura das cartas    metade do tabuleiro e mão de quem usa
      data-board   tabuleiro             metade do tabuleiro de quem usa
      data-skin    skin do herói         retrato
      data-badge   selo                  ao lado do nome do herói
    O título é texto, embaixo do nome. Nada disto muda uma regra da partida.
+
+   Não há verso de carta à venda: o jogo nunca mostra uma carta virada. O verso de pedra
+   abaixo é só o ícone das pilhas (mão e baralho) ao lado do herói, igual para todos.
    ============================================================ */
 
-/* ── Verso das cartas ────────────────────────────────────── */
+/* ── Ícone das pilhas: o verso de pedra de todos ─────────── */
 .card-back {
   --back-ink: var(--gold);
   --back-tint: var(--stone-3);
@@ -35,24 +37,6 @@
   font-size: 24px;
 }
 .card-back .icon { filter: drop-shadow(0 1px 1px #000); }
-
-.card-back[data-back="back_brasa"] {
-  --back-tint: #3a120b;
-  --back-rim: #8f3a14;
-  --back-ink: #f0a04b;
-  background:
-    radial-gradient(70% 40% at 50% 100%, rgba(217, 118, 43, 0.65), transparent 75%),
-    var(--rock) 0 0 / 120px,
-    var(--back-tint);
-}
-.card-back[data-back="back_musgo"] { --back-tint: #26331f; --back-rim: #4d6436; --back-ink: #b5c98a; }
-.card-back[data-back="back_real"] { --back-tint: #2b1838; --back-rim: var(--gold); --back-ink: var(--gold-light); }
-.card-back[data-back="back_fundador"] {
-  --back-tint: #4a3714;
-  --back-rim: var(--gold-light);
-  --back-ink: #fff1c4;
-  box-shadow: inset 0 0 0 3px var(--back-rim), inset 0 0 0 4px #000, inset 0 0 14px rgba(255, 220, 140, 0.45), 0 3px 6px rgba(0, 0, 0, 0.7);
-}
 
 /* Nas pilhas ao lado do herói */
 .card-back--tiny { width: 13px; border-radius: 2px; font-size: 7px; box-shadow: inset 0 0 0 1px var(--back-rim), 0 1px 2px rgba(0, 0, 0, 0.8); }
@@ -174,28 +158,8 @@
   90%, 100% { background-position: 300% 0, 0 0, 0 0; }
 }
 
-/* Verso Astral: safira e estrelas que piscam */
-.card-back[data-back="back_astral"] {
-  --back-tint: #0a1430;
-  --back-rim: #6aa2ea;
-  --back-ink: #e8f4ff;
-  background:
-    radial-gradient(1.4px 1.4px at 20% 22%, #fff 60%, transparent),
-    radial-gradient(1.2px 1.2px at 74% 16%, #cfe8ff 60%, transparent),
-    radial-gradient(1.6px 1.6px at 62% 70%, #fff 60%, transparent),
-    radial-gradient(1.2px 1.2px at 30% 80%, #bfe0ff 60%, transparent),
-    radial-gradient(1.2px 1.2px at 86% 52%, #fff 60%, transparent),
-    radial-gradient(60% 45% at 50% 45%, rgba(106, 162, 234, 0.45), transparent 75%),
-    linear-gradient(170deg, #1f4590, #0a1430 70%);
-  box-shadow: inset 0 0 0 3px var(--back-rim), inset 0 0 0 4px #000, inset 0 0 14px rgba(150, 200, 255, 0.45), 0 3px 6px rgba(0, 0, 0, 0.7);
-  animation: back-twinkle 3.2s ease-in-out infinite;
-}
-@keyframes back-twinkle {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.25) saturate(1.15); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hero-img, .hero::after, .nlc-frame, .card-back { animation: none !important; }
+  .hero-img, .hero::after, .nlc-frame { animation: none !important; }
 }
 
 /* ── Título e selo ───────────────────────────────────────── */
@@ -232,8 +196,6 @@
 
 /* Prévias: o item como fica na partida */
 .shop-preview { display: grid; place-items: center; height: 150px; border: 1px solid #000; background: var(--wall) 0 0 / 220px, #2a2521; background-blend-mode: overlay, normal; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85); overflow: hidden; }
-.preview-backs { display: flex; gap: 10px; }
-.preview-backs .card-back:last-child { transform: rotate(6deg) translateY(4px); }
 .preview-frame { container-type: size; width: 100px; height: 140px; display: grid; place-items: center; }
 .preview-frame .card.card-hand { --card-h: 136px; --u: calc(136px / 176); }
 .preview-skin .portrait { width: 104px; border: 2px solid #000; outline: 2px solid var(--gold-dark); background: #1a1210; image-rendering: pixelated; }
@@ -365,27 +327,6 @@
    Mesma pedra e mesma paleta; só aparência, nada disto entra na regra da partida.
    ============================================================ */
 
-/* ── Itens novos: versos ─────────────────────────────────── */
-.card-back[data-back="back_lanterna"] {
-  --back-tint: #2a1a10;
-  --back-rim: #8a5a24;
-  --back-ink: #f3c470;
-  background:
-    radial-gradient(45% 35% at 50% 48%, rgba(243, 176, 80, 0.45), transparent 75%),
-    var(--rock) 0 0 / 120px,
-    var(--back-tint);
-}
-.card-back[data-back="back_cinzas"] { --back-tint: #2b2826; --back-rim: #6f6860; --back-ink: #c9c1b4; }
-.card-back[data-back="back_coroa_cinzas"] {
-  --back-tint: #262220;
-  --back-rim: var(--gold);
-  --back-ink: var(--gold-light);
-  background:
-    radial-gradient(60% 40% at 50% 100%, rgba(160, 150, 140, 0.35), transparent 75%),
-    var(--rock) 0 0 / 120px,
-    var(--back-tint);
-}
-
 /* ── Itens novos: molduras ───────────────────────────────── */
 [data-frame="frame_lanterna"] .nlc-frame {
   border-color: #2a1606;
@@ -402,6 +343,23 @@
     linear-gradient(150deg, transparent 35%, rgba(230, 220, 205, 0.18) 48%, transparent 60%),
     linear-gradient(170deg, #8b847a, #4a4540 50%, #1f1c1a),
     #4a4540;
+}
+/* Coroa de Cinzas (nível 20 do passe): ouro velho sobre pedra de cinza, e a brasa que corre pela borda */
+[data-frame="frame_coroa_cinzas"] .nlc-frame {
+  border-color: #140e08;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(120deg, transparent 38%, rgba(255, 176, 92, 0.75) 50%, transparent 62%) -200% 0 / 50% 100% no-repeat,
+    radial-gradient(90% 26% at 50% 100%, rgba(217, 118, 43, 0.55), transparent 75%),
+    linear-gradient(170deg, #9a938a, #4a4540 46%, #1c1916),
+    #4a4540;
+  box-shadow:
+    0 0 0 calc(var(--u) * 2.4) var(--state),
+    inset 0 0 0 calc(var(--u) * 1.6) var(--gold),
+    inset 0 0 0 calc(var(--u) * 2.6) #140e08,
+    0 0 calc(var(--u) * 10) rgba(217, 118, 43, 0.4),
+    0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+  animation: frame-gleam 4.5s ease-in-out infinite;
 }
 [data-frame="frame_ferro_velho"] .nlc-frame {
   border-color: #000;

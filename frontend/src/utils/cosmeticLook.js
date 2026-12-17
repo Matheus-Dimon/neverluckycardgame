@@ -1,6 +1,7 @@
 /* What a player wears and what an item costs: no React, no server, so node --test reads it. */
 
-export const TYPE_ORDER = ['CARD_BACK', 'CARD_FRAME', 'HERO_SKIN', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION', 'EMOTE']
+// No CARD_BACK: card backs left the game (no card is ever seen face down)
+export const TYPE_ORDER = ['CARD_FRAME', 'HERO_SKIN', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION', 'EMOTE']
 
 export const itemOf = (catalog, id) => catalog.find(item => item.id === id)
 
@@ -18,7 +19,6 @@ export const skinPortrait = (skin, portrait) => (portrait && SKIN_PORTRAIT[skin]
 
 /** What a player wears, by place, for the hero they play with. */
 export const lookOf = (equipped = {}, heroId) => ({
-  back: equipped.CARD_BACK || null,
   frame: equipped.CARD_FRAME || null,
   board: equipped.BOARD || null,
   skin: (heroId && equipped[`HERO_SKIN:${heroId}`]) || null,

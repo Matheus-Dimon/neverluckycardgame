@@ -73,22 +73,23 @@ class PaymentsTest {
         String player = register("dup");
         String key = UUID.randomUUID().toString();
 
-        JsonNode first = order(player, "back_brasa", key).andExpect(status().isCreated()).andReturn().asJson();
-        JsonNode retry = order(player, "back_brasa", key).andExpect(status().isCreated()).andReturn().asJson();
+        JsonNode first = order(player, "title_sem_sorte", key).andExpect(status().isCreated()).andReturn().asJson();
+        JsonNode retry = order(player, "title_sem_sorte", key).andExpect(status().isCreated()).andReturn().asJson();
 
         assertThat(retry.get("id")).isEqualTo(first.get("id"));
         assertThat(retry.get("pixCode")).isEqualTo(first.get("pixCode"));
         assertThat(orders.findByUserIdOrderByCreatedAtDesc(idOf(player))).hasSize(1);
 
         // Another click with a new key while the first Pix is still valid: still the same order
-        JsonNode again = order(player, "back_brasa", UUID.randomUUID().toString()).andReturn().asJson();
+        JsonNode again = order(player, "title_sem_sorte", UUID.randomUUID().toString()).andReturn().asJson();
         assertThat(again.get("id")).isEqualTo(first.get("id"));
     }
 
     @Test
     void whatIsNotForSaleCannotBeOrdered() throws Exception {
         String player = register("inactive");
-        order(player, "back_fundador", UUID.randomUUID().toString()).andExpect(status().isBadRequest()); // only in the pack
+        order(player, "frame_fundador", UUID.randomUUID().toString()).andExpect(status().isBadRequest()); // only in the pack
+        order(player, "back_brasa", UUID.randomUUID().toString()).andExpect(status().isBadRequest()); // card backs left the shop
         order(player, "badge_apoiador", UUID.randomUUID().toString()).andExpect(status().isBadRequest());
         order(player, "no_such_thing", UUID.randomUUID().toString()).andExpect(status().isBadRequest());
         assertThat(orders.findByUserIdOrderByCreatedAtDesc(idOf(player))).isEmpty();
@@ -119,7 +120,7 @@ class PaymentsTest {
         String player = register("usd");
         http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"back_musgo\",\"currency\":\"USD\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
+                        .content("{\"productId\":\"title_implacavel\",\"currency\":\"USD\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -128,7 +129,7 @@ class PaymentsTest {
     @Test
     void paidGivesTheItemExactlyOnceHoweverManyNoticesArrive() throws Exception {
         String player = register("paid");
-        ShopOrder order = pending(player, "back_real");
+        ShopOrder order = pending(player, "frame_obsidiana");
 
         bank.settle(order.getProviderRef(), PixProvider.Status.PAID);
         Map.Entry<String, String> notice = bank.notice("evt-" + UUID.randomUUID(), order.getProviderRef());
@@ -138,7 +139,7 @@ class PaymentsTest {
         webhook(other.getKey(), other.getValue()).andExpect(status().isOk()); // another event, same payment
 
         assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(ShopOrder.Status.PAID);
-        assertThat(cosmetics.owns(idOf(player), "back_real")).isTrue();
+        assertThat(cosmetics.owns(idOf(player), "frame_obsidiana")).isTrue();
         assertThat(audit.findByUserIdOrderByCreatedAtDesc(idOf(player))).as("granted once").hasSize(1);
         verify(email, times(1)).sendLater(eq("paid@mail.com"), anyString(), anyString());
     }
@@ -146,7 +147,7 @@ class PaymentsTest {
     @Test
     void aNoticeWithABadSignatureChangesNothing() throws Exception {
         String player = register("forged");
-        ShopOrder order = pending(player, "back_real");
+        ShopOrder order = pending(player, "frame_obsidiana");
         bank.settle(order.getProviderRef(), PixProvider.Status.PAID);
         Map.Entry<String, String> notice = bank.notice("evt-" + UUID.randomUUID(), order.getProviderRef());
 
@@ -154,7 +155,7 @@ class PaymentsTest {
         webhook(notice.getKey(), null).andExpect(status().isUnauthorized());
 
         assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(ShopOrder.Status.PENDING);
-        assertThat(cosmetics.owns(idOf(player), "back_real")).isFalse();
+        assertThat(cosmetics.owns(idOf(player), "frame_obsidiana")).isFalse();
     }
 
     @Test
@@ -227,7 +228,7 @@ class PaymentsTest {
     @Test
     void theClientCannotDeclareAnOrderPaid() throws Exception {
         String player = register("liar");
-        ShopOrder order = pending(player, "back_musgo");
+        ShopOrder order = pending(player, "frame_bronze");
         // Asking about the order asks the provider; the provider still says pending
         http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
@@ -235,7 +236,7 @@ class PaymentsTest {
         http.perform(post("/api/admin/orders/" + order.getId() + "/simulate").header("Authorization", bearer(player))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PAID\"}"))
                 .andExpect(status().isForbidden());
-        assertThat(cosmetics.owns(idOf(player), "back_musgo")).isFalse();
+        assertThat(cosmetics.owns(idOf(player), "frame_bronze")).isFalse();
     }
 
     // ── end to end ──────────────────────────────────────────────────────────
@@ -252,13 +253,12 @@ class PaymentsTest {
 
         http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp()))
                 .andExpect(jsonPath("$.status").value("PAID"))
-                .andExpect(jsonPath("$.items.length()").value(3));
+                .andExpect(jsonPath("$.items.length()").value(ProductCatalog.FOUNDER_ITEMS.size()));
         for (String item : ProductCatalog.FOUNDER_ITEMS) {
             http.perform(put("/api/cosmetics/equip").header("Authorization", bearer(player))
                     .contentType(MediaType.APPLICATION_JSON).content("{\"itemId\":\"" + item + "\"}")).andExpect(status().isOk());
         }
         http.perform(get("/api/cosmetics/equipped").param("users", player).header("Authorization", bearer(rival)))
-                .andExpect(jsonPath("$." + player + ".CARD_BACK").value("back_fundador"))
                 .andExpect(jsonPath("$." + player + ".CARD_FRAME").value("frame_fundador"))
                 .andExpect(jsonPath("$." + player + ".BADGE").value("badge_fundador"));
         http.perform(get("/api/shop/founders")).andExpect(status().isOk())

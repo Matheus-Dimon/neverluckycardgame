@@ -18,7 +18,7 @@ import java.util.Optional;
  * What the shop sells: every cosmetic sold alone (the product has the id of the item) and the
  * founder pack. Prices come from here and only from here.
  *
- * The founder pack: its exclusive back, frame and seal, and the name in the credits. Its price is
+ * The founder pack: its exclusive frame and seal, and the name in the credits. Its price is
  * a proposal for the owner to set; the sale window (FOUNDER_SALE_START, FOUNDER_SALE_END) and an
  * optional limit (FOUNDER_LIMIT) come from the environment. With no limit, the shop shows how many
  * founders there are, never a made-up "few left".
@@ -27,7 +27,7 @@ import java.util.Optional;
 public class ProductCatalog {
 
     public static final String FOUNDER_PACK = "pack_fundador";
-    public static final List<String> FOUNDER_ITEMS = List.of("back_fundador", "frame_fundador", "badge_fundador");
+    public static final List<String> FOUNDER_ITEMS = List.of("frame_fundador", "badge_fundador");
     private static final ZoneId BRAZIL = ZoneId.of("America/Sao_Paulo");
 
     private final CosmeticCatalog cosmetics;

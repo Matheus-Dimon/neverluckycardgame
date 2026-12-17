@@ -28,4 +28,9 @@ public record CosmeticItem(
     public boolean soldAlone() {
         return active && origin == Origin.SHOP && priceBrlCents > 0;
     }
+
+    /** Card backs left the game (no card is ever seen face down): one may be owned, never worn. */
+    public boolean wearable() {
+        return type != CosmeticType.CARD_BACK;
+    }
 }

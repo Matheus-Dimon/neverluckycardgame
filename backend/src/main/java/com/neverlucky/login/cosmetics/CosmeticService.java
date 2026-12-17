@@ -120,7 +120,8 @@ public class CosmeticService {
     /** Wears an item the account owns, in place of the one in the same slot. */
     @Transactional
     public Map<String, String> equip(Long userId, String itemId) {
-        CosmeticItem item = catalog.find(itemId).orElseThrow(() -> new IllegalArgumentException("Unknown item"));
+        CosmeticItem item = catalog.find(itemId).filter(CosmeticItem::wearable)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown item"));
         if (!canWear(userId, item.id())) throw new SecurityException("Item not owned");
         equipped.save(new EquippedCosmetic(userId, item.slot(), item.id()));
         return equippedOf(userId);
@@ -144,7 +145,7 @@ public class CosmeticService {
         Set<String> trying = new HashSet<>();
         for (CosmeticTrial t : trials.activeOf(userIds, clock.instant())) trying.add(t.getUserId() + ":" + t.getItemId());
         for (EquippedCosmetic e : equipped.findByUserIdIn(userIds)) {
-            if (catalog.find(e.getItemId()).isEmpty()) continue;
+            if (catalog.find(e.getItemId()).filter(CosmeticItem::wearable).isEmpty()) continue;
             if (!trying.contains(e.getUserId() + ":" + e.getItemId()) && !owns(e.getUserId(), e.getItemId())) continue;
             result.computeIfAbsent(e.getUserId(), k -> new TreeMap<>()).put(e.getSlot(), e.getItemId());
         }

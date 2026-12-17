@@ -49,7 +49,7 @@ test('the skin trial: supporters need no ad; others need an ads provider; never 
   assert.deepEqual(trialOffer({ me: { rewarded: { ...rewarded, needsAd: false } }, itemId: 'skin_mago_sombra', owned: false, provider: null }),
     { needsAd: false, left: 2, cap: 3 })
   assert.equal(trialOffer({ me: { rewarded }, itemId: 'skin_mago_sombra', owned: true, provider }), null)
-  assert.equal(trialOffer({ me: { rewarded }, itemId: 'back_fundador', owned: false, provider }), null)
+  assert.equal(trialOffer({ me: { rewarded }, itemId: 'frame_fundador', owned: false, provider }), null)
   assert.equal(trialOffer({ me: { rewarded: { ...rewarded, enabled: false } }, itemId: 'skin_mago_sombra', owned: false, provider }), null)
 })
 

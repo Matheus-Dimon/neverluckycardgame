@@ -1,7 +1,7 @@
 import React from 'react'
 import Card from './Card'
 import { Portrait } from './PixelArt'
-import { CardBack, HeroBadge } from './CosmeticBits'
+import { HeroBadge } from './CosmeticBits'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
 import { skinPortrait } from '../utils/cosmeticLook.js'
@@ -15,8 +15,6 @@ export default function CosmeticPreview({ item }) {
   const { tr, language } = useLanguage()
 
   switch (item.type) {
-    case 'CARD_BACK':
-      return <div className="preview-backs"><CardBack id={item.id} /><CardBack id={item.id} /></div>
     case 'CARD_FRAME':
       return (
         <div className="preview-frame" data-frame={item.id}>

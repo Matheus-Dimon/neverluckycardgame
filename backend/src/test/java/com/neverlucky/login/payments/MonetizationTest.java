@@ -168,10 +168,12 @@ class MonetizationTest {
     void claimsAtTheSameTimeGiveEachRewardOnce() throws Exception {
         String player = register("race");
         Long id = idOf(player);
-        clock.advance(Duration.ofDays(-1));
+        clock.advance(Duration.ofDays(-2));
         season.addXp(id, 300);
         clock.advance(Duration.ofDays(1));
-        season.addXp(id, 300); // level 6: two free rewards
+        season.addXp(id, 300);
+        clock.advance(Duration.ofDays(1));
+        season.addXp(id, 100); // level 7: two free rewards
         claims.deleteAll(claims.findByUserIdAndSeasonId(id, "s1")); // as if they were never given
 
         ExecutorService pool = Executors.newFixedThreadPool(6);
@@ -187,7 +189,7 @@ class MonetizationTest {
 
         assertThat(claims.findByUserIdAndSeasonId(id, "s1")).hasSize(2);
         assertThat(cosmetics.owns(id, "title_cinzas")).isTrue();
-        assertThat(cosmetics.owns(id, "back_cinzas")).isTrue();
+        assertThat(cosmetics.owns(id, "title_aticador")).isTrue();
     }
 
     @Test
@@ -382,7 +384,7 @@ class MonetizationTest {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Daily limit"));
 
         // Founder items are never lent
-        trial(player, "start", "{\"itemId\":\"back_fundador\"}").andExpect(status().isBadRequest());
+        trial(player, "start", "{\"itemId\":\"frame_fundador\"}").andExpect(status().isBadRequest());
     }
 
     @Test

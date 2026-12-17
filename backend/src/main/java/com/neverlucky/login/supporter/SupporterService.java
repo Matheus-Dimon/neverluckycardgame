@@ -34,7 +34,7 @@ public class SupporterService {
 
     /** The item of each month: given with a purchase whose time starts in that month (Brasília). */
     static final Map<YearMonth, String> MONTHLY = Map.of(
-            YearMonth.of(2026, 12), "back_lanterna",
+            YearMonth.of(2026, 12), "title_lanterna",
             YearMonth.of(2027, 1), "frame_lanterna",
             YearMonth.of(2027, 2), "board_lanterna");
 
