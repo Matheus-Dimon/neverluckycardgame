@@ -1,0 +1,749 @@
+/* ============================================================
+   EFEITOS DO QUE SE VENDE — molduras, tabuleiros, visuais de herói e a própria loja
+
+   Pedido do dono (2026-12-16): os itens pagos têm de saltar aos olhos, com partículas, movimento e
+   brilho. Por isso aqui vale o que o resto do jogo evita (brilho que pulsa, luz forte): só nos
+   cosméticos, nunca na pedra comum.
+
+   Cada moldura tem textura própria (bronze martelado, ferro escovado, vidro vulcânico, latão
+   gravado, brasa rachada, raios de sol, filigrana) e uma luz que corre pela borda. As partículas
+   vêm de components/CosmeticFX.jsx; as cores, das variáveis --fx-a e --fx-b de cada item.
+   Só transform, opacity e o ângulo da luz se movem. Menos movimento: tudo parado, sem partículas.
+   ============================================================ */
+
+@property --fx-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --tw-a { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --tw-b { syntax: '<number>'; inherits: false; initial-value: 1; }
+
+@keyframes fx-spin { to { --fx-ang: 360deg; } }
+@keyframes fx-turn { to { transform: rotate(1turn); } }
+@keyframes fx-turn-back { to { transform: rotate(-1turn); } }
+@keyframes fx-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes fx-twinkle-pair { 0%, 100% { --tw-a: 0; --tw-b: 1; } 50% { --tw-a: 1; --tw-b: 0; } }
+@keyframes fx-flicker {
+  0%, 100% { opacity: 0.85; }
+  12% { opacity: 1; }
+  23% { opacity: 0.7; }
+  37% { opacity: 0.95; }
+  51% { opacity: 0.75; }
+  68% { opacity: 1; }
+  82% { opacity: 0.8; }
+}
+
+/* ── Partículas ──────────────────────────────────────────── */
+.fx-p { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+.fx-p > i {
+  --w: calc(var(--fx-size, 6px) * var(--s, 1));
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--w);
+  margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 16%, var(--h) 38%, transparent 70%);
+  opacity: 0;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+/* Brasas e motas que sobem */
+.fx-p--rise > i { top: 100%; animation-name: fx-rise; }
+@keyframes fx-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  12% { opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 18cqw), -105cqh) scale(0.25); }
+}
+
+/* Fagulhas: riscos rápidos */
+.fx-p--spark > i {
+  top: 100%;
+  width: calc(var(--w) * 0.32);
+  height: calc(var(--w) * 1.9);
+  border-radius: 1px;
+  background: linear-gradient(0deg, transparent, var(--h) 45%, #fff);
+  animation-name: fx-spark;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+}
+@keyframes fx-spark {
+  0% { opacity: 0; transform: translate(0, 0) rotate(calc(var(--dx) * 25deg)); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 30cqw), -80cqh) rotate(calc(var(--dx) * 25deg)); }
+}
+
+/* Neve que cai balançando */
+.fx-p--fall > i { top: -6%; animation-name: fx-fall; }
+@keyframes fx-fall {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: 0.95; }
+  50% { transform: translate(calc(var(--dx) * 12cqw), 55cqh); }
+  85% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(0, 112cqh); }
+}
+
+/* Cinza: lascas que giram ao cair */
+.fx-p--ash > i { top: -6%; border-radius: 1px; background: var(--h); animation-name: fx-ash; }
+@keyframes fx-ash {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  12% { opacity: 0.9; }
+  50% { transform: translate(calc(var(--dx) * 16cqw), 55cqh) rotate(200deg); }
+  88% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * -6cqw), 112cqh) rotate(400deg); }
+}
+
+/* Folhas */
+.fx-p--leaf > i {
+  top: -6%;
+  width: calc(var(--w) * 1.3);
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, var(--h), #1e5a2c);
+  animation-name: fx-leaf;
+  animation-timing-function: ease-in-out;
+}
+@keyframes fx-leaf {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  12% { opacity: 1; }
+  33% { transform: translate(calc(var(--dx) * 18cqw), 35cqh) rotate(140deg); }
+  66% { transform: translate(calc(var(--dx) * -10cqw), 72cqh) rotate(260deg); }
+  90% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 8cqw), 112cqh) rotate(380deg); }
+}
+
+/* Estrelinhas que acendem e apagam no lugar */
+.fx-p--twinkle > i {
+  width: calc(var(--w) * 2.2);
+  height: calc(var(--w) * 2.2);
+  margin: calc(var(--w) * -1.1) 0 0 calc(var(--w) * -1.1);
+  border-radius: 0;
+  background: radial-gradient(circle, #fff 0 14%, var(--h) 30%, transparent 62%);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  animation-name: fx-twinkle;
+  animation-timing-function: ease-in-out;
+}
+@keyframes fx-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0) rotate(0); }
+  50% { opacity: 1; transform: scale(1) rotate(90deg); }
+}
+
+/* Estrelas em órbita (o raio sai do tamanho da caixa) */
+.fx-p--orbit > i { left: 50%; top: 50%; animation-name: fx-orbit; }
+@keyframes fx-orbit {
+  0% { opacity: 1; transform: rotate(0turn) translateX(calc(40cqw + var(--dx) * 7cqw)) scale(1.1); }
+  50% { opacity: 0.35; transform: rotate(0.5turn) translateX(calc(40cqw + var(--dx) * 7cqw)) scale(0.6); }
+  100% { opacity: 1; transform: rotate(1turn) translateX(calc(40cqw + var(--dx) * 7cqw)) scale(1.1); }
+}
+
+/* Fumaça e fantasmas: bolhas largas que sobem e se desfazem */
+.fx-p--wisp > i {
+  top: calc(55% + var(--y) * 0.45);
+  width: calc(var(--w) * 4);
+  height: calc(var(--w) * 4);
+  margin: calc(var(--w) * -2) 0 0 calc(var(--w) * -2);
+  background: radial-gradient(circle, var(--h), transparent 66%);
+  animation-name: fx-wisp;
+  animation-timing-function: ease-out;
+}
+@keyframes fx-wisp {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  30% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 14cqw), -60cqh) scale(1.8); }
+}
+
+/* Vaga-lumes: vagam e piscam */
+.fx-p--firefly > i { animation-name: fx-firefly; animation-timing-function: ease-in-out; }
+@keyframes fx-firefly {
+  0% { opacity: 0; transform: translate(0, 0); }
+  18% { opacity: 1; }
+  35% { transform: translate(calc(var(--dx) * 10cqw), -8cqh); }
+  48% { opacity: 0.2; }
+  62% { opacity: 1; transform: translate(calc(var(--dx) * -7cqw), -14cqh); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 5cqw), -22cqh); }
+}
+
+/* ============================================================
+   VISUAIS DE HERÓI — luz atrás do retrato, partículas na frente
+   ============================================================ */
+[data-skin="skin_guerreiro_inverno"]   { --fx-a: #8fd8ff; --fx-b: #ffffff; }
+[data-skin="skin_mago_sombra"]         { --fx-a: #a35cff; --fx-b: #f0d0ff; }
+[data-skin="skin_arqueiro_ouro"]       { --fx-a: #ffd25a; --fx-b: #fff3c0; }
+[data-skin$="_cinzas"]                 { --fx-a: #ff8a2a; --fx-b: #ffd27a; }
+[data-skin="skin_guerreiro_solar"]     { --fx-a: #ffd25a; --fx-b: #fff6c8; --aura: #ffd25a; --aura-soft: rgba(255, 210, 90, 0.6); }
+[data-skin="skin_mago_astral"]         { --fx-a: #6ae0ff; --fx-b: #d2a8ff; --aura: #6ae0ff; --aura-soft: rgba(106, 224, 255, 0.55); }
+[data-skin="skin_arqueiro_esmeralda"]  { --fx-a: #6ade86; --fx-b: #f0ffb8; --aura: #6ade86; --aura-soft: rgba(106, 222, 134, 0.55); }
+
+/* As paletas: o mesmo retrato pintado de outro jeito (os lendários têm retrato próprio) */
+[data-skin] .pixel-art { transition: filter 0.3s ease; }
+[data-skin="skin_guerreiro_inverno"] .pixel-art { filter: hue-rotate(175deg) saturate(0.85) brightness(1.18) drop-shadow(0 0 3px rgba(143, 216, 255, 0.7)); }
+[data-skin="skin_mago_sombra"] .pixel-art { filter: grayscale(0.5) hue-rotate(235deg) brightness(0.9) contrast(1.25) drop-shadow(0 0 4px rgba(163, 92, 255, 0.8)); }
+[data-skin="skin_arqueiro_ouro"] .pixel-art { filter: sepia(0.85) saturate(2.1) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px rgba(255, 210, 90, 0.75)); }
+[data-skin="skin_guerreiro_cinzas"] .pixel-art { filter: grayscale(0.85) brightness(1.05) contrast(1.15) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+[data-skin="skin_mago_cinzas"] .pixel-art { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+[data-skin="skin_arqueiro_cinzas"] .pixel-art { filter: grayscale(0.75) hue-rotate(-10deg) brightness(1.08) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+
+/* Retrato na loja: um palco do tamanho do retrato, para a luz e as partículas */
+.preview-skin-stage { --hero-size: 104px; position: relative; width: var(--hero-size); height: var(--hero-size); }
+.preview-skin-stage .portrait { position: relative; display: block; }
+.preview-skin { --rim: var(--fx-a, var(--gold-dark)); --rim-dark: #000; --rim-glow: color-mix(in srgb, var(--fx-a, #000) 55%, transparent); }
+
+/* A borda do retrato brilha e respira (épicas e lendárias; nas raras, mais fraca) */
+.hero-frame[data-rarity="rare"]      { --rim-glow: rgba(90, 160, 232, 0.35); }
+.hero-frame[data-rarity="epic"]      { --rim-glow: rgba(166, 106, 224, 0.55); }
+.hero-frame[data-rarity="legendary"] { --rim-glow: var(--aura-soft, rgba(240, 188, 58, 0.6)); }
+.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .hero-img,
+.preview-skin[data-skin] .portrait {
+  outline-color: var(--rim);
+  animation: fx-rim-glow 2.6s ease-in-out infinite;
+}
+@keyframes fx-rim-glow {
+  0%, 100% { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim-dark), 0 0 8px 4px var(--rim-glow), 0 3px 8px #000; }
+  50% { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim), 0 0 22px 10px var(--rim-glow), 0 3px 8px #000; }
+}
+
+/* O nicho do herói lendário: luz da aura e um reflexo que corre */
+.hero:is([data-skin="skin_guerreiro_solar"], [data-skin="skin_mago_astral"], [data-skin="skin_arqueiro_esmeralda"]) {
+  box-shadow: inset 0 5px 12px #000, 0 1px 0 rgba(255, 238, 205, 0.2), 0 0 18px -2px var(--aura-soft), inset 0 0 24px -6px var(--aura-soft);
+}
+.hero:is([data-skin="skin_guerreiro_solar"], [data-skin="skin_mago_astral"], [data-skin="skin_arqueiro_esmeralda"])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, var(--aura-soft) 50%, transparent 65%) -150% 0 / 60% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  animation: fx-niche-sheen 4.5s ease-in-out infinite;
+}
+@keyframes fx-niche-sheen { 0%, 50% { background-position: -150% 0; } 85%, 100% { background-position: 250% 0; } }
+
+/* Atrás do retrato */
+.skin-fx-back { position: absolute; inset: -38%; pointer-events: none; }
+.skin-fx-back > i { position: absolute; border-radius: 50%; }
+.skin-fx-glow {
+  inset: 14%;
+  background: radial-gradient(closest-side, var(--fx-a), color-mix(in srgb, var(--fx-a) 35%, transparent) 55%, transparent);
+  animation: fx-breathe 2.6s ease-in-out infinite;
+}
+/* Um anel que gira; o desenho depende do visual */
+.skin-fx-ring {
+  inset: 17%;
+  -webkit-mask: radial-gradient(closest-side, transparent 76%, #000 79% 95%, transparent 98%);
+  mask: radial-gradient(closest-side, transparent 76%, #000 79% 95%, transparent 98%);
+  animation: fx-turn 12s linear infinite;
+}
+/* Raios dos lendários */
+.skin-fx-rays {
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--fx-b) 75%, transparent) 0 5deg, transparent 5deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 74%);
+  mask: radial-gradient(closest-side, #000 25%, transparent 74%);
+  opacity: 0.75;
+  animation: fx-turn 16s linear infinite;
+}
+.skin-fx-back[data-back="sun"]    .skin-fx-ring { background: repeating-conic-gradient(var(--fx-b) 0 7deg, var(--fx-a) 7deg 11deg, transparent 11deg 22deg); animation-duration: 9s; }
+.skin-fx-back[data-back="astral"] .skin-fx-ring { background: repeating-conic-gradient(#fff 0 2deg, transparent 2deg 9deg, var(--fx-b) 9deg 11deg, transparent 11deg 18deg); animation: fx-turn-back 14s linear infinite; }
+.skin-fx-back[data-back="astral"] .skin-fx-rays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--fx-a) 60%, transparent) 0 3deg, transparent 3deg 30deg, color-mix(in srgb, var(--fx-b) 60%, transparent) 30deg 33deg, transparent 33deg 45deg); }
+.skin-fx-back[data-back="leaf"]   .skin-fx-ring { background: repeating-conic-gradient(var(--fx-a) 0 9deg, transparent 9deg 15deg, var(--fx-b) 15deg 17deg, transparent 17deg 30deg); animation-duration: 16s; }
+.skin-fx-back[data-back="frost"]  .skin-fx-ring { background: repeating-conic-gradient(var(--fx-b) 0 2deg, var(--fx-a) 2deg 5deg, transparent 5deg 30deg); animation-duration: 20s; }
+.skin-fx-back[data-back="void"]   .skin-fx-ring { background: conic-gradient(var(--fx-a), transparent 28%, var(--fx-b) 50%, transparent 78%, var(--fx-a)); animation-duration: 3.5s; }
+.skin-fx-back[data-back="glint"]  .skin-fx-ring { background: conic-gradient(transparent 0 55%, var(--fx-a) 75%, #fff 80%, var(--fx-a) 85%, transparent); animation-duration: 2.8s; }
+.skin-fx-back[data-back="ember"]  .skin-fx-ring { background: conic-gradient(#ff5a1a, transparent 25%, var(--fx-b) 50%, transparent 75%, #ff5a1a); animation-duration: 4.5s; }
+.skin-fx-back[data-back="ember"]  .skin-fx-glow { animation: fx-flicker 1.6s steps(1, end) infinite; }
+.skin-fx-back[data-back="void"]   .skin-fx-glow { background: radial-gradient(closest-side, #1a0630, var(--fx-a) 45%, transparent); }
+
+/* Na frente do retrato */
+.skin-fx-front { --fx-size: calc(var(--hero-size, 64px) * 0.085); position: absolute; z-index: 4; inset: -32% -28% -12%; pointer-events: none; }
+.skin-fx-flare {
+  position: absolute;
+  top: 10%;
+  right: 12%;
+  width: 46%;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle, #fff 0 6%, var(--fx-b) 14%, transparent 34%),
+    linear-gradient(0deg, transparent 48%, #fff 50%, transparent 52%),
+    linear-gradient(90deg, transparent 48%, #fff 50%, transparent 52%);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  opacity: 0;
+  animation: fx-flare 4.6s ease-out infinite;
+}
+@keyframes fx-flare {
+  0%, 74% { opacity: 0; transform: scale(0) rotate(0); }
+  82% { opacity: 1; transform: scale(1) rotate(45deg); }
+  94%, 100% { opacity: 0; transform: scale(0.2) rotate(90deg); }
+}
+
+/* ============================================================
+   TABULEIROS — o chão, a névoa, as luzes e as partículas da metade de quem usa
+   ============================================================ */
+.board-section[data-board] { position: relative; }
+.board-fx { --fx-size: 7px; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.board-fx > .board-fx-base, .board-fx > .board-fx-mist { position: absolute; inset: 0; }
+.board-fx-mist { inset: 0 -50% !important; animation: fx-mist 22s ease-in-out infinite alternate; }
+@keyframes fx-mist { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+
+/* Cripta Azul: lajes frias, névoa e tochas de chama azul */
+[data-board-fx="board_cripta"] { --fx-a: #7fb8ff; --fx-b: #d8ecff; }
+[data-board-fx="board_cripta"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.08) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.07) 0 1px, transparent 1px 42px),
+    radial-gradient(40% 70% at 3% 50%, rgba(90, 150, 255, 0.35), transparent 70%),
+    radial-gradient(40% 70% at 97% 50%, rgba(90, 150, 255, 0.35), transparent 70%),
+    linear-gradient(180deg, rgba(20, 40, 90, 0.45), rgba(8, 14, 34, 0.5));
+  box-shadow: inset 0 0 34px rgba(60, 120, 230, 0.4);
+}
+[data-board-fx="board_cripta"] .board-fx-mist {
+  background:
+    radial-gradient(18% 40% at 10% 70%, rgba(140, 190, 255, 0.2), transparent 70%),
+    radial-gradient(22% 45% at 36% 40%, rgba(140, 190, 255, 0.14), transparent 70%),
+    radial-gradient(18% 40% at 62% 80%, rgba(140, 190, 255, 0.2), transparent 70%),
+    radial-gradient(22% 45% at 88% 35%, rgba(140, 190, 255, 0.14), transparent 70%);
+}
+/* Tochas: uma em cada ponta */
+.board-fx-light { position: absolute; pointer-events: none; }
+[data-board-fx="board_cripta"] .board-fx-light {
+  top: 0;
+  bottom: 0;
+  width: 90px;
+  background: radial-gradient(50% 36% at 50% 50%, rgba(90, 160, 255, 0.55), transparent 72%);
+  animation: fx-flicker 1.8s steps(1, end) infinite;
+}
+[data-board-fx="board_cripta"] .board-fx-light:nth-of-type(3) { left: -14px; }
+[data-board-fx="board_cripta"] .board-fx-light:nth-of-type(4) { right: -14px; animation-delay: -0.7s; }
+[data-board-fx="board_cripta"] .board-fx-light::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 26px;
+  margin: -18px 0 0 -8px;
+  border-radius: 50% 50% 45% 45% / 64% 64% 36% 36%;
+  background: radial-gradient(50% 60% at 50% 70%, #fff, #9fd4ff 40%, #2a6cff 75%, transparent);
+  transform-origin: 50% 100%;
+  animation: fx-flame 0.42s ease-in-out infinite alternate;
+}
+@keyframes fx-flame { from { transform: scale(0.9, 1) skewX(-4deg); } to { transform: scale(1.05, 1.22) skewX(5deg); } }
+
+/* Forja Acesa: ferro quente, rachaduras em brasa que pulsam, fagulhas */
+[data-board-fx="board_forja"] { --fx-a: #ff8a2a; --fx-b: #ffd27a; }
+[data-board-fx="board_forja"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 120px),
+    repeating-linear-gradient(0deg, rgba(255, 160, 80, 0.05) 0 1px, transparent 1px 6px),
+    radial-gradient(90% 70% at 50% 115%, rgba(217, 96, 30, 0.55), transparent 70%),
+    linear-gradient(180deg, rgba(60, 20, 8, 0.35), rgba(30, 10, 4, 0.5));
+  box-shadow: inset 0 -14px 34px rgba(255, 110, 30, 0.4);
+}
+[data-board-fx="board_forja"] .board-fx-mist {
+  inset: 0 !important;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 48l14-6 9 8 16-10 12 6 18-12 10 9 14-5 27 8M39 40l4-14 9-5M69 38l-3-12 8-9' stroke='%23ff6a1a' stroke-width='2.2'/%3E%3Cpath d='M0 48l14-6 9 8 16-10 12 6 18-12 10 9 14-5 27 8' stroke='%23ffe0a0' stroke-width='0.7'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 240px 70% repeat-x,
+    radial-gradient(70% 45% at 50% 100%, rgba(255, 120, 30, 0.45), transparent 75%);
+  animation: fx-heat 2.4s ease-in-out infinite;
+}
+@keyframes fx-heat { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+/* Corredor das Lanternas: quatro lanternas que balançam e tremeluzem */
+[data-board-fx="board_lanterna"] { --fx-a: #ffb85a; --fx-b: #ffe6a8; }
+[data-board-fx="board_lanterna"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 200, 120, 0.06) 0 1px, transparent 1px 70px),
+    radial-gradient(22% 50% at 8% 40%, rgba(243, 176, 80, 0.34), transparent 70%),
+    radial-gradient(22% 50% at 92% 40%, rgba(243, 176, 80, 0.34), transparent 70%),
+    linear-gradient(180deg, rgba(40, 24, 10, 0.35), rgba(20, 12, 6, 0.45));
+  box-shadow: inset 0 0 28px rgba(243, 160, 60, 0.3);
+}
+[data-board-fx="board_lanterna"] .board-fx-mist { display: none; }
+[data-board-fx="board_lanterna"] .board-fx-light {
+  top: 0;
+  width: 70px;
+  height: 62%;
+  margin-left: -35px;
+  transform-origin: 50% 0;
+  background: radial-gradient(50% 30% at 50% 78%, rgba(255, 184, 90, 0.5), transparent 72%);
+  animation: fx-swing 3.6s ease-in-out infinite alternate;
+}
+[data-board-fx="board_lanterna"] .board-fx-light:nth-of-type(3) { left: 14%; }
+[data-board-fx="board_lanterna"] .board-fx-light:nth-of-type(4) { left: 38%; animation-delay: -1.1s; }
+[data-board-fx="board_lanterna"] .board-fx-light:nth-of-type(5) { left: 62%; animation-delay: -2.3s; }
+[data-board-fx="board_lanterna"] .board-fx-light:nth-of-type(6) { left: 86%; animation-delay: -0.5s; }
+/* A corrente e a lanterna em si */
+[data-board-fx="board_lanterna"] .board-fx-light::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 66%;
+  margin-left: -1px;
+  background: repeating-linear-gradient(180deg, #2a1a0a 0 3px, #6b4a22 3px 5px);
+}
+[data-board-fx="board_lanterna"] .board-fx-light::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  width: 14px;
+  height: 19px;
+  margin-left: -7px;
+  border: 2px solid #2a1a0a;
+  border-radius: 3px 3px 5px 5px;
+  background: radial-gradient(circle at 50% 60%, #fff6d8, #ffc060 40%, #c06a1a);
+  box-shadow: 0 0 10px 4px rgba(255, 180, 80, 0.7), 0 0 26px 10px rgba(255, 150, 50, 0.35);
+  animation: fx-flicker 1.3s steps(1, end) infinite;
+}
+@keyframes fx-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
+/* Salão das Cinzas: pedra quente, fumaça, cinza caindo e brasas */
+[data-board-fx="board_salao_cinzas"] { --fx-a: #d8d0c4; --fx-b: #ff9a40; }
+[data-board-fx="board_salao_cinzas"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 80px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 46px),
+    radial-gradient(80% 55% at 50% 110%, rgba(255, 120, 40, 0.38), transparent 70%),
+    linear-gradient(180deg, rgba(60, 56, 52, 0.4), rgba(20, 18, 16, 0.5));
+  box-shadow: inset 0 0 30px rgba(200, 190, 175, 0.2), inset 0 -10px 26px rgba(255, 120, 40, 0.3);
+}
+[data-board-fx="board_salao_cinzas"] .board-fx-mist {
+  background:
+    radial-gradient(20% 50% at 15% 60%, rgba(200, 190, 175, 0.16), transparent 70%),
+    radial-gradient(24% 50% at 45% 30%, rgba(200, 190, 175, 0.12), transparent 70%),
+    radial-gradient(20% 50% at 75% 70%, rgba(200, 190, 175, 0.16), transparent 70%);
+  animation-duration: 30s;
+}
+
+/* A amostra do tabuleiro na loja: o mesmo desenho atrás das duas fileiras */
+.preview-board { position: relative; isolation: isolate; }
+.preview-board .board-fx { --fx-size: 5px; }
+.preview-board[data-board] .preview-lane { position: relative; background: rgba(0, 0, 0, 0.18); }
+
+/* ============================================================
+   MOLDURAS DAS CARTAS — textura própria e luz correndo pela borda
+   ::before  a luz que gira em volta (anel recortado pela máscara)
+   ::after   brilhos ou brasas só na borda, por cima da arte
+   ============================================================ */
+[data-frame^="frame_"] .nlc-frame::before,
+[data-frame^="frame_"] .nlc-frame::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+}
+[data-frame^="frame_"] .nlc-frame::before {
+  inset: calc(var(--u) * -1.6);
+  padding: calc(var(--u) * 2.8);
+  background: conic-gradient(from var(--fx-ang), transparent 0 48%, var(--rim-a) 66%, var(--rim-b) 75%, var(--rim-a) 84%, transparent 100%);
+  animation: fx-spin var(--rim-speed, 4s) linear infinite;
+}
+/* Lendárias: duas luzes, uma de cada lado */
+:is([data-frame="frame_solar"], [data-frame="frame_fundador"], [data-frame="frame_coroa_cinzas"]) .nlc-frame::before {
+  background: conic-gradient(from var(--fx-ang), transparent 0 18%, var(--rim-a) 32%, var(--rim-b) 38%, var(--rim-a) 44%, transparent 56% 68%, var(--rim-a) 82%, var(--rim-b) 88%, var(--rim-a) 94%, transparent);
+}
+[data-frame^="frame_"] .nlc-frame::after { z-index: 2; inset: 0; padding: inherit; }
+
+/* O brilho de fora que respira (épicas e lendárias) */
+@keyframes fx-frame-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.6) var(--rim-in, transparent),
+      0 0 calc(var(--u) * 6) var(--glow), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+  }
+  50% {
+    box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.6) var(--rim-in, transparent),
+      0 0 calc(var(--u) * 18) calc(var(--u) * 3) var(--glow), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+  }
+}
+/* Brilhos que acendem em pares nos cantos */
+@keyframes fx-frame-sweep { 0%, 45% { background-position: -160% 0; } 85%, 100% { background-position: 260% 0; } }
+
+/* Bronze (comum): martelado, com rebites e um reflexo quente que passa */
+[data-frame="frame_bronze"] .nlc-frame {
+  --rim-a: #ffc27a; --rim-b: #fff0d0; --rim-speed: 6s;
+  border-color: #2a1606;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(circle at 7px 7px, #f4c88a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #f4c88a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at 7px calc(100% - 7px), #f4c88a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #f4c88a 0 1.5px, #3a2210 2px, transparent 2.6px),
+    radial-gradient(circle, rgba(255, 214, 160, 0.26) 0 1px, transparent 1.7px) 0 0 / calc(var(--u) * 7) calc(var(--u) * 7),
+    radial-gradient(circle, rgba(40, 20, 5, 0.4) 0 1.3px, transparent 2px) calc(var(--u) * 3.5) calc(var(--u) * 3.5) / calc(var(--u) * 7) calc(var(--u) * 7),
+    linear-gradient(160deg, #d39a5a, #8a5428 40%, #4a2a12 75%, #2e180a);
+}
+[data-frame="frame_bronze"] .nlc-frame::after {
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 226, 170, 0.8) 50%, transparent 60%) -160% 0 / 45% 100% no-repeat;
+  animation: fx-frame-sweep 4.8s ease-in-out infinite;
+}
+
+/* Ferro Velho (rara): ferro escovado, ferrugem, rebites e uma luz fria correndo */
+[data-frame="frame_ferro_velho"] .nlc-frame {
+  --rim-a: #9cc4ff; --rim-b: #ffffff; --rim-speed: 4.5s; --glow: rgba(140, 190, 255, 0.4);
+  border-color: #000;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(circle at 7px 7px, #d8d2c6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #d8d2c6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at 7px calc(100% - 7px), #d8d2c6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #d8d2c6 0 1.5px, #222 2px, transparent 2.6px),
+    radial-gradient(30% 16% at 82% 22%, rgba(160, 72, 28, 0.5), transparent 70%),
+    radial-gradient(24% 12% at 14% 86%, rgba(140, 62, 24, 0.45), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 5px),
+    linear-gradient(165deg, #9a958b, #4f4a43 55%, #1f1d1a);
+  animation: fx-frame-glow 3.2s ease-in-out infinite;
+}
+[data-frame="frame_ferro_velho"] .nlc-frame::after {
+  background: linear-gradient(115deg, transparent 42%, rgba(210, 230, 255, 0.85) 50%, transparent 58%) -160% 0 / 40% 100% no-repeat;
+  animation: fx-frame-sweep 3.8s ease-in-out infinite;
+}
+
+/* Obsidiana (épica): vidro vulcânico facetado, veios roxos, estrelas na borda */
+[data-frame="frame_obsidiana"] .nlc-frame {
+  --rim-a: #b26cff; --rim-b: #ffe0ff; --rim-speed: 3s; --glow: rgba(170, 100, 255, 0.6);
+  border-color: #000;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(115deg, transparent 0 30%, rgba(210, 160, 255, 0.35) 30% 31%, transparent 31%),
+    linear-gradient(35deg, transparent 0 62%, rgba(210, 160, 255, 0.3) 62% 63%, transparent 63%),
+    linear-gradient(150deg, transparent 0 74%, rgba(210, 160, 255, 0.28) 74% 75%, transparent 75%),
+    linear-gradient(160deg, transparent 0 40%, rgba(255, 255, 255, 0.1) 40% 68%, transparent 68%),
+    conic-gradient(from 30deg at 30% 70%, #1a1024, #4a3266, #120a1a, #33204a, #1a1024),
+    #120c18;
+  animation: fx-frame-glow 2.6s ease-in-out infinite;
+}
+
+/* Brilhos em pares: Obsidiana, Solar, Fundador */
+:is([data-frame="frame_obsidiana"], [data-frame="frame_solar"], [data-frame="frame_fundador"]) .nlc-frame::after {
+  --sa: calc(var(--u) * 16 * var(--tw-a));
+  --sb: calc(var(--u) * 16 * var(--tw-b));
+  background:
+    radial-gradient(circle, #fff 0 10%, var(--rim-a) 28%, transparent 62%) 8% 3% / var(--sa) var(--sa) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-a) 28%, transparent 62%) 96% 44% / var(--sa) var(--sa) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-a) 28%, transparent 62%) 3% 80% / var(--sa) var(--sa) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-b) 28%, transparent 62%) 90% 1% / var(--sb) var(--sb) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-b) 28%, transparent 62%) 2% 34% / var(--sb) var(--sb) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-b) 28%, transparent 62%) 94% 97% / var(--sb) var(--sb) no-repeat,
+    radial-gradient(circle, #fff 0 10%, var(--rim-b) 28%, transparent 62%) 50% 99% / var(--sb) var(--sb) no-repeat;
+  animation: fx-twinkle-pair 2.2s ease-in-out infinite;
+}
+
+/* Lanterna (épica): latão gravado, chamas nos cantos tremendo */
+[data-frame="frame_lanterna"] .nlc-frame {
+  --rim-a: #ffb85a; --rim-b: #fff0c0; --rim-speed: 5s; --glow: rgba(255, 170, 70, 0.5);
+  border-color: #2a1606;
+  background-blend-mode: normal;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 220, 150, 0.14) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgba(60, 30, 5, 0.28) 0 1px, transparent 1px 6px),
+    radial-gradient(70% 30% at 50% 0%, rgba(243, 176, 80, 0.45), transparent 75%),
+    linear-gradient(170deg, #c89a50, #7a5422 50%, #3a2410);
+  animation: fx-frame-glow 3s ease-in-out infinite;
+}
+[data-frame="frame_lanterna"] .nlc-frame::after {
+  background:
+    radial-gradient(calc(var(--u) * 9) calc(var(--u) * 13) at 0 0, #fff4d0, #ffb04a 35%, rgba(255, 120, 30, 0.4) 60%, transparent),
+    radial-gradient(calc(var(--u) * 9) calc(var(--u) * 13) at 100% 0, #fff4d0, #ffb04a 35%, rgba(255, 120, 30, 0.4) 60%, transparent),
+    radial-gradient(calc(var(--u) * 9) calc(var(--u) * 13) at 0 100%, #fff4d0, #ffb04a 35%, rgba(255, 120, 30, 0.4) 60%, transparent),
+    radial-gradient(calc(var(--u) * 9) calc(var(--u) * 13) at 100% 100%, #fff4d0, #ffb04a 35%, rgba(255, 120, 30, 0.4) 60%, transparent);
+  animation: fx-flicker 1.4s steps(1, end) infinite;
+}
+
+/* Brasa: veios de lava na pedra de cinza (Incandescente e Coroa de Cinzas) */
+[data-frame="frame_cinzas"] .nlc-frame,
+[data-frame="frame_coroa_cinzas"] .nlc-frame {
+  --veins: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 8l9 4 5-6 8 8 8-4 10 6M6 40l4-10 8-3 4-7M28 40l3-9 9-3' stroke='%23ff6a1a' stroke-width='1.6'/%3E%3Cpath d='M0 8l9 4 5-6 8 8 8-4 10 6' stroke='%23ffe0a0' stroke-width='0.5'/%3E%3C/g%3E%3C/svg%3E");
+  border-color: #111;
+  background-blend-mode: normal;
+}
+[data-frame="frame_cinzas"] .nlc-frame {
+  --rim-a: #ff6a1a; --rim-b: #ffd27a; --rim-speed: 3.5s; --glow: rgba(255, 110, 30, 0.55);
+  background:
+    var(--veins) 0 0 / calc(var(--u) * 40) calc(var(--u) * 40),
+    radial-gradient(90% 26% at 50% 100%, rgba(255, 110, 30, 0.5), transparent 75%),
+    linear-gradient(170deg, #6a645c, #2e2a26 50%, #141210);
+  animation: fx-frame-glow 2.4s ease-in-out infinite;
+}
+/* Brasas subindo pela borda: três camadas, cada uma com o seu passo */
+:is([data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"]) .nlc-frame::after {
+  background:
+    radial-gradient(circle at 12% 30%, #fff0c0 0 calc(var(--u) * 0.8), #ff8a2a calc(var(--u) * 1.4), transparent calc(var(--u) * 2.2)) 0 0 / 100% calc(var(--u) * 48),
+    radial-gradient(circle at 88% 60%, #fff0c0 0 calc(var(--u) * 0.8), #ff6a1a calc(var(--u) * 1.4), transparent calc(var(--u) * 2.2)) 0 0 / 100% calc(var(--u) * 62),
+    radial-gradient(circle at 50% 20%, #ffd27a 0 calc(var(--u) * 0.7), #ff6a1a calc(var(--u) * 1.2), transparent calc(var(--u) * 2)) 0 0 / 100% calc(var(--u) * 37),
+    radial-gradient(circle at 30% 80%, #ffd27a 0 calc(var(--u) * 0.7), #ff6a1a calc(var(--u) * 1.2), transparent calc(var(--u) * 2)) 0 0 / 100% calc(var(--u) * 54);
+  animation: fx-embers 3.2s linear infinite;
+}
+@keyframes fx-embers {
+  to { background-position: 0 calc(var(--u) * -96), 0 calc(var(--u) * -62), 0 calc(var(--u) * -111), 0 calc(var(--u) * -54); }
+}
+
+/* Coroa de Cinzas (lendária): ouro velho cravado na pedra de cinza, duas brasas correndo */
+[data-frame="frame_coroa_cinzas"] .nlc-frame {
+  --rim-a: #ff8a2a; --rim-b: #fff0b0; --rim-speed: 2.6s; --glow: rgba(255, 140, 40, 0.7); --rim-in: var(--gold);
+  border-color: #140e08;
+  background:
+    linear-gradient(90deg, transparent calc(var(--u) * 2), rgba(240, 188, 58, 0.7) calc(var(--u) * 2) calc(var(--u) * 3), transparent calc(var(--u) * 3) calc(100% - var(--u) * 3), rgba(240, 188, 58, 0.7) calc(100% - var(--u) * 3) calc(100% - var(--u) * 2), transparent calc(100% - var(--u) * 2)),
+    var(--veins) 0 0 / calc(var(--u) * 34) calc(var(--u) * 34),
+    radial-gradient(90% 26% at 50% 100%, rgba(255, 130, 40, 0.6), transparent 75%),
+    radial-gradient(60% 18% at 50% 0%, rgba(240, 188, 58, 0.45), transparent 75%),
+    linear-gradient(170deg, #a59e94, #4a4540 46%, #1c1916);
+  animation: fx-frame-glow 2.2s ease-in-out infinite;
+}
+
+/* Solar (lendária): ouro com raios de sol gravados, duas luzes brancas correndo */
+[data-frame="frame_solar"] .nlc-frame {
+  --rim-a: #ffd25a; --rim-b: #ffffff; --rim-speed: 2.4s; --glow: rgba(255, 200, 80, 0.75); --rim-in: rgba(255, 246, 200, 0.6);
+  border-color: #3a2604;
+  background-blend-mode: normal;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 230, 0.3) 0 3deg, transparent 3deg 12deg),
+    radial-gradient(circle at 50% 50%, rgba(255, 244, 192, 0.6), transparent 70%),
+    linear-gradient(165deg, #fff0b0, #f0bc3a 35%, #c88a22 65%, #6b4d16);
+  animation: fx-frame-glow 2s ease-in-out infinite;
+}
+
+/* Fundador (lendária): ouro velho em filigrana */
+[data-frame="frame_fundador"] .nlc-frame {
+  --rim-a: #ffcf5a; --rim-b: #fff8e0; --rim-speed: 3s; --glow: rgba(240, 190, 70, 0.65); --rim-in: rgba(255, 240, 200, 0.45);
+  border-color: #2b1d05;
+  background-blend-mode: normal;
+  background:
+    repeating-linear-gradient(45deg, rgba(90, 60, 10, 0.4) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgba(255, 245, 200, 0.3) 0 1px, transparent 1px 5px),
+    radial-gradient(circle at 50% 0, rgba(255, 250, 220, 0.5), transparent 40%),
+    linear-gradient(165deg, #f1d68f, #c9a23e 40%, #6b4d16 80%);
+  animation: fx-frame-glow 2.4s ease-in-out infinite;
+}
+
+/* ============================================================
+   A LOJA — cada item numa moldura que brilha conforme a raridade
+   ============================================================ */
+.shop-item, .founder-pack { position: relative; }
+.shop-item { --ring-a: #a8987c; --ring-b: #f4ecd8; --ring-speed: 7s; --tex: none; transition: transform 0.18s ease-out; }
+.shop-item.rarity-rare, .skin-peek.rarity-rare { --ring-a: #5aa0e8; --ring-b: #e0f2ff; --ring-speed: 5s; --ring-glow: rgba(90, 160, 232, 0.35); }
+.shop-item.rarity-epic, .skin-peek.rarity-epic { --ring-a: #a66ae0; --ring-b: #ffe0ff; --ring-speed: 4s; --ring-glow: rgba(166, 106, 224, 0.5); }
+.shop-item.rarity-legendary, .skin-peek.rarity-legendary, .founder-pack { --ring-a: #f0bc3a; --ring-b: #ffffff; --ring-speed: 3s; --ring-glow: rgba(240, 188, 58, 0.55); }
+.supporter-pack { --ring-a: #e2513d; --ring-b: #ffd2b8; --ring-speed: 4s; --ring-glow: rgba(226, 81, 61, 0.45); }
+
+/* A luz que corre pela moldura de pedra */
+:is(.shop-item, .founder-pack, .skin-peek)::before,
+:is(.shop-item, .founder-pack, .skin-peek)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: 4px;
+  -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+}
+:is(.shop-item, .founder-pack, .skin-peek)::before {
+  inset: -11px -12px -13px -11px;
+  padding: 4px;
+  background: conic-gradient(from var(--fx-ang), transparent 0 50%, var(--ring-a) 68%, var(--ring-b) 75%, var(--ring-a) 82%, transparent 100%);
+  animation: fx-spin var(--ring-speed) linear infinite;
+}
+:is(.shop-item.rarity-legendary, .founder-pack, .skin-peek.rarity-legendary)::before {
+  padding: 5px;
+  background: conic-gradient(from var(--fx-ang), transparent 0 16%, var(--ring-a) 30%, var(--ring-b) 36%, var(--ring-a) 42%, transparent 54% 66%, var(--ring-a) 80%, var(--ring-b) 86%, var(--ring-a) 92%, transparent);
+}
+/* A textura da raridade na pedra da moldura, e um reflexo que passa por ela */
+:is(.shop-item, .founder-pack, .skin-peek)::after {
+  inset: -8px -9px -10px -8px;
+  padding: 8px 9px 10px 8px;
+  background:
+    linear-gradient(115deg, transparent 42%, color-mix(in srgb, var(--ring-b) 80%, transparent) 50%, transparent 58%) -160% 0 / 40% 100% no-repeat,
+    var(--tex);
+  animation: fx-frame-sweep 5s ease-in-out infinite;
+}
+.shop-item.rarity-rare, .skin-peek.rarity-rare {
+  --tex: repeating-linear-gradient(60deg, rgba(160, 210, 255, 0.2) 0 1px, transparent 1px 7px), repeating-linear-gradient(-60deg, rgba(160, 210, 255, 0.2) 0 1px, transparent 1px 7px);
+}
+.shop-item.rarity-epic, .skin-peek.rarity-epic {
+  --tex: repeating-linear-gradient(90deg, rgba(200, 140, 255, 0.38) 0 2px, transparent 2px 6px, rgba(200, 140, 255, 0.18) 6px 7px, transparent 7px 13px), linear-gradient(rgba(120, 60, 200, 0.25), rgba(120, 60, 200, 0.25));
+}
+:is(.shop-item.rarity-legendary, .founder-pack, .skin-peek.rarity-legendary) {
+  --tex: repeating-linear-gradient(45deg, rgba(255, 220, 120, 0.4) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 220, 120, 0.4) 0 1px, transparent 1px 5px), linear-gradient(rgba(200, 150, 40, 0.35), rgba(200, 150, 40, 0.35));
+}
+.supporter-pack { --tex: repeating-linear-gradient(0deg, rgba(255, 120, 80, 0.22) 0 1px, transparent 1px 5px), linear-gradient(rgba(140, 30, 20, 0.3), rgba(140, 30, 20, 0.3)); }
+
+/* Brilho de fora, que respira nas épicas e lendárias */
+:is(.shop-item, .skin-peek):is(.rarity-rare, .rarity-epic, .rarity-legendary), .founder-pack {
+  animation: fx-panel-glow 3s ease-in-out infinite;
+}
+@keyframes fx-panel-glow {
+  0%, 100% { box-shadow: inset 0 0 0 1px #000, inset 0 7px 16px rgba(0, 0, 0, 0.9), 0 0 0 1px #000, 0 0 10px 1px var(--ring-glow), 0 14px 34px rgba(0, 0, 0, 0.75); }
+  50% { box-shadow: inset 0 0 0 1px #000, inset 0 7px 16px rgba(0, 0, 0, 0.9), 0 0 0 1px #000, 0 0 26px 6px var(--ring-glow), 0 14px 34px rgba(0, 0, 0, 0.75); }
+}
+.skin-peek.panel { animation: skin-peek-in 0.16s steps(3, end), fx-panel-glow 3s ease-in-out infinite; }
+
+/* Ao passar o mouse: o item sobe e a luz acende */
+.shop-item:hover { transform: translateY(-4px); }
+.shop-item:hover::before { filter: brightness(1.5) saturate(1.3); }
+.shop-item:hover .rarity-fx { opacity: 1; }
+
+/* O nome e a raridade na cor do item; nas lendárias, o nome em ouro que corre */
+.shop-item.rarity-rare .shop-rarity { color: #8cc4ff; text-shadow: 0 0 8px rgba(90, 160, 232, 0.7); }
+.shop-item.rarity-epic .shop-rarity { color: #d4a4ff; text-shadow: 0 0 8px rgba(166, 106, 224, 0.8); }
+.shop-item.rarity-legendary .shop-rarity { color: #ffd25a; text-shadow: 0 0 10px rgba(240, 188, 58, 0.9); }
+.shop-item.rarity-legendary .shop-item-text h4,
+.founder-text h3 {
+  background: linear-gradient(100deg, #c9932a 0 35%, #fff6d0 45%, #ffd25a 52%, #c9932a 65%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(240, 188, 58, 0.45));
+  animation: fx-gold-text 3.2s linear infinite;
+}
+.shop-item.rarity-epic .shop-item-text h4 { color: #ecd4ff; text-shadow: 0 0 10px rgba(166, 106, 224, 0.6); }
+@keyframes fx-gold-text { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* A vitrine: luz de palco, raios nas lendárias e partículas da raridade */
+.shop-preview { position: relative; isolation: isolate; }
+.rarity-fx { --fx-size: 6px; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0.85; transition: opacity 0.2s; }
+.rarity-fx[data-rarity-fx="COMMON"]    { --fx-a: #cfc6b8; --fx-b: #8b847a; opacity: 0.6; }
+.rarity-fx[data-rarity-fx="RARE"]      { --fx-a: #6ab8ff; --fx-b: #e0f2ff; }
+.rarity-fx[data-rarity-fx="EPIC"]      { --fx-a: #c48af6; --fx-b: #ffd8ff; }
+.rarity-fx[data-rarity-fx="LEGENDARY"] { --fx-a: #ffd25a; --fx-b: #fff3c0; }
+.rarity-fx > .rarity-fx-glow, .rarity-fx > .rarity-fx-rays { position: absolute; }
+.rarity-fx-glow {
+  inset: -10% 5%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-a) 45%, transparent), transparent);
+  animation: fx-breathe 3s ease-in-out infinite;
+}
+.rarity-fx-rays {
+  left: 50%;
+  top: 50%;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0.22) 0 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+  mask: radial-gradient(closest-side, #000 15%, transparent 70%);
+  animation: fx-turn 22s linear infinite;
+}
+
+/* ── Menos movimento: tudo parado, sem partículas ───────── */
+@media (prefers-reduced-motion: reduce) {
+  .fx-p, .skin-fx-flare { display: none; }
+  .skin-fx-back > i, .board-fx > i, .board-fx-light::before, .board-fx-light::after, .rarity-fx > i,
+  [data-frame^="frame_"] .nlc-frame, [data-frame^="frame_"] .nlc-frame::before, [data-frame^="frame_"] .nlc-frame::after,
+  .shop-item, .shop-item::before, .shop-item::after, .founder-pack, .founder-pack::before, .founder-pack::after,
+  .skin-peek, .skin-peek::before, .skin-peek::after, .shop-item-text h4, .founder-text h3,
+  .hero .hero-img, .preview-skin .portrait, .hero::after {
+    animation: none !important;
+  }
+  .shop-item:hover { transform: none; }
+}

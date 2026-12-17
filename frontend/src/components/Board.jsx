@@ -1,5 +1,6 @@
 import React, { useContext } from 'react'
 import Hero from './Hero'
+import { BoardFX } from './CosmeticFX'
 import BattlefieldLane from './BattlefieldLane'
 import Hand from './Hand'
 import { GameContext } from '../context/GameContext.jsx'
@@ -451,6 +452,7 @@ export default function Board({ onLogout }) {
       <AmbientFX />
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
         data-board={looks.theirs.board || undefined} data-frame={looks.theirs.frame || undefined}>
+        <BoardFX board={looks.theirs.board} />
         <div className="hero-area">
           <Hero
             heroKey="player2"
@@ -509,6 +511,7 @@ export default function Board({ onLogout }) {
       </div>
 
       <div className="board-section board-bottom" data-board={looks.mine.board || undefined} data-frame={looks.mine.frame || undefined}>
+        <BoardFX board={looks.mine.board} />
         <div className="lanes-vertical">
           <BattlefieldLane
             cards={player1.field.melee}

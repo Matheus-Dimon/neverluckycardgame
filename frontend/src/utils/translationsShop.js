@@ -37,8 +37,9 @@ export const SHOP_TEXTS = {
           EPIC: "borda e gemas roxas",
           LEGENDARY: "gemas de ouro e borda na cor da aura"
         },
-        sheen: "Um brilho atravessa o retrato e as gemas dos cantos piscam",
-        aura: "Aura que pulsa em volta do retrato e um reflexo que corre pelo nicho do herói",
+        sheen: "Um brilho atravessa o retrato, a borda respira em luz e as gemas dos cantos piscam",
+        particles: "Luz própria girando atrás do retrato e partículas em volta dele",
+        aura: "Raios de luz atrás do retrato, um clarão em estrela na moldura e um reflexo que corre pelo nicho do herói",
         entrance: "No começo da partida o retrato entra girando, com um clarão",
         gesture: "O gesto do poder ({{power}}) com o novo visual",
         looksOnly: "Só aparência: o poder e o dano continuam os mesmos."
@@ -166,8 +167,9 @@ export const SHOP_TEXTS = {
           EPIC: "purple rim and gems",
           LEGENDARY: "gold gems and a rim in the aura's colour"
         },
-        sheen: "A gleam crosses the portrait and the corner gems glint",
-        aura: "An aura pulses around the portrait and a shine runs across the hero's niche",
+        sheen: "A gleam crosses the portrait, the rim breathes light and the corner gems glint",
+        particles: "Its own light turning behind the portrait and particles around it",
+        aura: "Rays of light behind the portrait, a star flash on the frame and a shine running across the hero's niche",
         entrance: "When the match starts the portrait turns in, with a flash",
         gesture: "The power's gesture ({{power}}) in the new look",
         looksOnly: "Looks only: the power and its damage stay the same."

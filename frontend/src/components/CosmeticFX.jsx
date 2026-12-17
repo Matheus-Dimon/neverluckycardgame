@@ -1,0 +1,125 @@
+import React, { useMemo } from 'react'
+import '../styles/cosmetic-fx.css'
+
+/*
+ * The light and particles of what is sold: hero looks, boards and the shop's own frames.
+ * Only spans moved by CSS (transform and opacity), no canvas: every item can be drawn many times
+ * on the same screen (the shop grid, the board, the preview beside the item). The colours come
+ * from the item's rule in styles/cosmetic-fx.css (--fx-a, --fx-b); here only what moves and how many.
+ * With less motion asked for, the CSS hides the particles and stops the rest.
+ */
+
+// The same scatter on every visit: a fixed pseudo-random number per particle and per use
+const rnd = (i, k) => {
+  const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
+// How long one particle of each kind lives, in seconds (each one varies around it)
+const LIFE = { rise: 3.4, spark: 1.3, fall: 5.2, ash: 6.5, twinkle: 2.2, orbit: 6, wisp: 5.5, firefly: 6.5, leaf: 6 }
+
+/** A cloud of one kind of particle over the box it is put in. */
+export function Particles({ kind, count, pace = 1 }) {
+  const dots = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const life = (LIFE[kind] || 4) * pace * (0.7 + rnd(i, 4) * 0.6)
+    // Orbits spread evenly round the circle; the rest start anywhere in their life
+    const start = kind === 'orbit' ? (i / count) * life : rnd(i, 3) * life
+    return {
+      '--x': `${(((i + rnd(i, 1)) / count) * 100).toFixed(1)}%`,
+      '--y': `${(rnd(i, 2) * 100).toFixed(1)}%`,
+      '--s': (0.55 + rnd(i, 5) * 0.9).toFixed(2),
+      '--dx': ((rnd(i, 6) - 0.5) * 2).toFixed(2),
+      '--h': rnd(i, 7) < 0.55 ? 'var(--fx-a)' : 'var(--fx-b)',
+      animationDuration: `${life.toFixed(2)}s`,
+      animationDelay: `${(-start).toFixed(2)}s`,
+    }
+  }), [kind, count, pace])
+  return (
+    <span className={`fx-p fx-p--${kind}`} aria-hidden="true">
+      {dots.map((style, i) => <i key={i} style={style} />)}
+    </span>
+  )
+}
+
+/*
+ * Hero looks. back: the light behind the portrait (rays, rings, glow); sparks: the particles around
+ * it; flare: the star that flashes on the frame now and then (legendary only).
+ */
+const SKIN_FX = {
+  skin_guerreiro_inverno: { back: 'frost', sparks: [['fall', 12], ['twinkle', 6]] },
+  skin_mago_sombra: { back: 'void', sparks: [['wisp', 9], ['twinkle', 6]] },
+  skin_arqueiro_ouro: { back: 'glint', sparks: [['twinkle', 12], ['rise', 6]] },
+  skin_guerreiro_cinzas: { back: 'ember', sparks: [['rise', 14], ['ash', 6]] },
+  skin_mago_cinzas: { back: 'ember', sparks: [['rise', 12], ['wisp', 5]] },
+  skin_arqueiro_cinzas: { back: 'ember', sparks: [['rise', 12], ['spark', 6]] },
+  skin_guerreiro_solar: { back: 'sun', sparks: [['rise', 16], ['twinkle', 10], ['spark', 6]], flare: true },
+  skin_mago_astral: { back: 'astral', sparks: [['orbit', 14], ['twinkle', 12]], flare: true },
+  skin_arqueiro_esmeralda: { back: 'leaf', sparks: [['firefly', 12], ['leaf', 7], ['twinkle', 6]], flare: true },
+}
+
+/** The light behind a hero's portrait, for the look worn. */
+export function SkinAura({ skin }) {
+  const fx = SKIN_FX[skin]
+  if (!fx) return null
+  return (
+    <span className="skin-fx-back" data-back={fx.back} aria-hidden="true">
+      <i className="skin-fx-glow" />
+      <i className="skin-fx-ring" />
+      {fx.flare && <i className="skin-fx-rays" />}
+    </span>
+  )
+}
+
+/** The particles in front of a hero's portrait, for the look worn. */
+export function SkinSparks({ skin }) {
+  const fx = SKIN_FX[skin]
+  if (!fx) return null
+  return (
+    <span className="skin-fx-front" aria-hidden="true">
+      {fx.sparks.map(([kind, count]) => <Particles key={kind} kind={kind} count={count} />)}
+      {fx.flare && <i className="skin-fx-flare" />}
+    </span>
+  )
+}
+
+/* Boards: lights (torches, lanterns, the forge's cracks) and what floats over the stone */
+const BOARD_FX = {
+  board_cripta: { lights: 2, sparks: [['wisp', 10], ['rise', 14], ['twinkle', 8]] },
+  board_forja: { lights: 0, sparks: [['rise', 30], ['spark', 12], ['twinkle', 6]] },
+  board_lanterna: { lights: 4, sparks: [['firefly', 16], ['twinkle', 6]] },
+  board_salao_cinzas: { lights: 0, sparks: [['ash', 26], ['rise', 12], ['wisp', 5]] },
+}
+
+/** Everything a board skin draws, behind the lanes of the half of whoever wears it. */
+export function BoardFX({ board }) {
+  const fx = BOARD_FX[board]
+  if (!fx) return null
+  return (
+    <span className="board-fx" data-board-fx={board} aria-hidden="true">
+      <i className="board-fx-base" />
+      <i className="board-fx-mist" />
+      {Array.from({ length: fx.lights }, (_, i) => <i key={i} className="board-fx-light" />)}
+      {fx.sparks.map(([kind, count]) => <Particles key={kind} kind={kind} count={count} />)}
+    </span>
+  )
+}
+
+/* The shop: light behind each item, by rarity */
+const RARITY_FX = {
+  COMMON: [['fall', 5]],
+  RARE: [['twinkle', 9], ['rise', 5]],
+  EPIC: [['twinkle', 10], ['rise', 10], ['wisp', 4]],
+  LEGENDARY: [['rise', 18], ['twinkle', 12], ['spark', 6]],
+}
+
+/** Behind the picture of an item in the shop: a spotlight, rays for legendaries, particles. */
+export function RarityFX({ rarity }) {
+  const sparks = RARITY_FX[rarity] || RARITY_FX.COMMON
+  return (
+    <span className="rarity-fx" data-rarity-fx={rarity} aria-hidden="true">
+      <i className="rarity-fx-glow" />
+      {rarity === 'LEGENDARY' && <i className="rarity-fx-rays" />}
+      {sparks.map(([kind, count]) => <Particles key={kind} kind={kind} count={count} />)}
+    </span>
+  )
+}

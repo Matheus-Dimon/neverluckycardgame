@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
+import { RarityFX } from '../components/CosmeticFX'
 import SkinPeek from '../components/SkinPeek'
 import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
@@ -216,6 +217,7 @@ export default function ShopPage() {
                   onMouseLeave={peeks ? closePeek : undefined}>
                   <div className="shop-preview"
                     onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
+                    <RarityFX rarity={item.rarity} />
                     <CosmeticPreview item={item} />
                   </div>
                   <div className="shop-item-text">

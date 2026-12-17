@@ -1,6 +1,7 @@
 import React from 'react'
 import Icon from './icons'
 import '../styles/cosmetics.css'
+import '../styles/cosmetic-fx.css'
 
 /* The small pieces of the cosmetics, drawn by styles/cosmetics.css over the stone of the game. */
 

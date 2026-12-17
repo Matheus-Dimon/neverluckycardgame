@@ -1,6 +1,7 @@
 import React from 'react'
 import Icon from './icons'
 import { CardBack, HeroBadge } from './CosmeticBits'
+import { SkinAura, SkinSparks } from './CosmeticFX'
 import '../styles/hero-frames.css'
 
 const GEMS = ['tl', 'tr', 'bl', 'br']
@@ -33,13 +34,16 @@ export default function Hero({
       onClick={onClick}
     >
       {/* The frame: border and gems of the skin's rarity, a gleam that crosses it, the portrait
-          floating at rest; a new skin comes in turning (the key restarts it) */}
+          floating at rest; a new skin comes in turning (the key restarts it). The skin's own light
+          sits behind the portrait and its particles in front (CosmeticFX) */}
       <div className="hero-frame" data-rarity={rarity ? rarity.toLowerCase() : 'base'}>
+        <SkinAura skin={look.skin} />
         <div className="hero-frame-float" key={look.skin || 'base'}>
           {portrait || <img src={image} alt={name} className="hero-img" />}
           <span className="hero-frame-sheen" aria-hidden="true" />
           {GEMS.map(corner => <i key={corner} className={`hero-gem hero-gem--${corner}`} aria-hidden="true" />)}
         </div>
+        <SkinSparks skin={look.skin} />
       </div>
 
       <div className="hero-info">

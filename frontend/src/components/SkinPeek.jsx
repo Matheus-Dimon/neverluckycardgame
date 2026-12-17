@@ -105,6 +105,7 @@ export default function SkinPeek({ item, anchor }) {
     t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
     t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
     rarity !== 'COMMON' && t('shop.peek.sheen'),
+    t('shop.peek.particles'),
     rarity === 'LEGENDARY' && t('shop.peek.aura'),
     t('shop.peek.entrance'),
     t('shop.peek.gesture', { power: tr(hero.power.name) }),
