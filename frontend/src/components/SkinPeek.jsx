@@ -4,6 +4,8 @@ import { gsap } from 'gsap'
 import Hero from './Hero'
 import Card from './Card'
 import { Portrait } from './PixelArt'
+import { combatFX } from './CombatFX'
+import { spellFX } from './SpellFX.js'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
 import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
@@ -51,14 +53,23 @@ export default function SkinPeek({ item, anchor }) {
     setPlace({ left, top })
   }, [anchor])
 
-  // The power, again and again: the hero's gesture, then the unit shakes where the blow lands
+  // The power, again and again: the hero's gesture, then the unit shakes where the blow lands,
+  // with the light of the look as it is in a match (drawn on the board's canvas, raised over this)
   useEffect(() => {
     if (!hero || reducedMotion()) return
+    spellFX.setLook(KEY, item.id, item.rarity)
+    combatFX.raise(true)
     const timers = []
+    const centre = (el) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }
     const play = () => {
       const unit = target.current
       if (!unit) return
       const rect = unit.getBoundingClientRect()
+      const me = heroFrame(KEY)
+      if (me) { const { x, y } = centre(me); spellFX.cast(KEY, x, y) }
       if (hero.id === 'WARRIOR') headbutt(KEY, rect)
       else if (hero.id === 'ARCHER') drawBow(KEY, rect)
       else sneeze(KEY, -1) // the enemy is above, as on the board
@@ -88,6 +99,8 @@ export default function SkinPeek({ item, anchor }) {
       unit.classList.remove('is-hit')
       void unit.offsetWidth // restart the flash
       unit.classList.add('is-hit')
+      const { x, y } = centre(unit)
+      spellFX.impact(KEY, x, y)
     }
     timers.push(setTimeout(play, FIRST_GESTURE))
     const loop = setInterval(play, EVERY)
@@ -95,8 +108,10 @@ export default function SkinPeek({ item, anchor }) {
       clearInterval(loop)
       timers.forEach(clearTimeout)
       if (target.current) gsap.killTweensOf(target.current)
+      spellFX.setLook(KEY, null)
+      combatFX.raise(false)
     }
-  }, [hero])
+  }, [hero, item.id, item.rarity])
 
   if (!hero) return null
 
@@ -109,6 +124,7 @@ export default function SkinPeek({ item, anchor }) {
     rarity === 'LEGENDARY' && t('shop.peek.aura'),
     t('shop.peek.entrance'),
     t('shop.peek.gesture', { power: tr(hero.power.name) }),
+    t('shop.peek.spell'),
   ].filter(Boolean)
 
   return createPortal(

@@ -13,6 +13,7 @@ import PassiveList from './PassiveList.jsx'
 import SurrenderButton from './SurrenderButton.jsx'
 import { Portrait } from './PixelArt.jsx'
 import { skinPortrait } from '../utils/cosmeticLook.js'
+import { spellFX } from './SpellFX.js'
 import LuckOverlay from './LuckOverlay.jsx'
 import ClaimVictory from './ClaimVictory.jsx'
 import { SoundToggle } from './BackgroundMusic.jsx'
@@ -53,6 +54,13 @@ export default function Board({ onLogout }) {
 
   // What each side wears: only looks, read once per match, never by the rules
   const looks = useMatchLooks(state, language)
+  // The light of each side's look on its powers (in the Story, John wears none)
+  const mySkin = challenge?.story ? null : looks.mine.skin
+  React.useEffect(() => {
+    spellFX.setLook('player1', mySkin, looks.myRarity)
+    spellFX.setLook('player2', looks.theirs.skin, looks.theirRarity)
+    return () => { spellFX.setLook('player1', null); spellFX.setLook('player2', null) }
+  }, [mySkin, looks.myRarity, looks.theirs.skin, looks.theirRarity])
   const pileLabels = { deck: t('cosmetics.deckPile'), hand: t('cosmetics.handPile') }
 
   // Why a move is not allowed

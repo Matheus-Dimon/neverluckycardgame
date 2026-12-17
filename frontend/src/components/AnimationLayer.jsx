@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { combatFX } from './CombatFX.jsx'
+import { spellFX } from './SpellFX.js'
 import { strikeSounds } from '../hooks/useMatchSounds.js'
 import { tremble } from '../utils/heroMotion.js'
 
@@ -35,9 +36,13 @@ export default function AnimationLayer({ animation, onComplete }) {
 
     strikeSounds.launch(animation)
 
+    // A power of a hero wearing a look from the shop: its light gathers, flies and bursts
+    const caster = animation.heroPowerEffect && spellFX.has(animation.caster) ? animation.caster : null
+    if (caster) spellFX.cast(caster, sx, sy)
+
     // The projectile leaves at once (or once the bow is drawn) and arrives on impact
     const launch = Math.min(animation.launchDelay || 0, duration - 150)
-    const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration - launch) }
+    const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration - launch, caster) }
     const launched = proj && launch > 0 ? setTimeout(fly, launch) : null
     if (proj && !launched) fly()
 
@@ -53,6 +58,7 @@ export default function AnimationLayer({ animation, onComplete }) {
       for (const { x, y, key } of ends) {
         if (animation.heroPowerEffect === 'destroy') combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
+        if (caster) spellFX.impact(caster, x, y, { heal: isHeal, scale: ends.length > 1 ? 0.8 : 1 })
         if (!isHeal) tremble(key, isFire || !proj ? 6 : 4)
       }
       if (!isHeal) combatFX.shake(isFire ? 11 : proj ? 5 : 9)

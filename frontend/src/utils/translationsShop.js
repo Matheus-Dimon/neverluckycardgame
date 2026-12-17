@@ -42,6 +42,7 @@ export const SHOP_TEXTS = {
         aura: "Raios de luz atrás do retrato, um clarão em estrela na moldura e um reflexo que corre pelo nicho do herói",
         entrance: "No começo da partida o retrato entra girando, com um clarão",
         gesture: "O gesto do poder ({{power}}) com o novo visual",
+        spell: "Poderes com efeito próprio: a luz se junta no herói, o disparo deixa um rastro de partículas e explode no alvo com anéis de choque",
         looksOnly: "Só aparência: o poder e o dano continuam os mesmos."
       },
       origin: {
@@ -172,6 +173,7 @@ export const SHOP_TEXTS = {
         aura: "Rays of light behind the portrait, a star flash on the frame and a shine running across the hero's niche",
         entrance: "When the match starts the portrait turns in, with a flash",
         gesture: "The power's gesture ({{power}}) in the new look",
+        spell: "Powers with their own effect: light gathers on the hero, the shot leaves a trail of particles and bursts on the target in shock rings",
         looksOnly: "Looks only: the power and its damage stay the same."
       },
       origin: {

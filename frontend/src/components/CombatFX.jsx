@@ -3,6 +3,7 @@ import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Te
 import { gsap } from 'gsap'
 import { films, numbers } from '../images/fx/fx.json'
 import { reducedMotion } from '../utils/heroMotion.js'
+import { spellFX } from './SpellFX.js'
 
 /**
  * CombatFX — the board's animations, in pixel art (PixiJS v8).
@@ -60,11 +61,13 @@ class CombatFXEngine {
       const film = films[name]
       return [name, film ? cut(image, film.w, film.h, film.n) : cut(image, numbers.w, numbers.h, numbers.glyphs.length)]
     }))
+    spellFX.attach(app) // the light of the looks sold in the shop, on the same canvas
     this.ready = true
   }
 
   detach() {
     this.ready = false
+    spellFX.detach()
     this.app = null
     for (const [first] of Object.values(this.textures)) first.source.destroy()
     this.textures = {}
@@ -190,7 +193,8 @@ class CombatFXEngine {
   }
 
   /* ── what flies, with its trail ────────────────────────────── */
-  projectile(from, to, kind = 'spark', duration = 800) {
+  /** caster: the hero whose look lights the trail (see SpellFX), if it is a power. */
+  projectile(from, to, kind = 'spark', duration = 800, caster = null) {
     if (!this.ready) return
     const textures = this.textures[kind] || this.textures.spark
     const [trail, every] = TRAIL[kind] || TRAIL.spark
@@ -213,6 +217,7 @@ class CombatFXEngine {
     const place = () => {
       if (head.destroyed) return
       head.position.set(this.snap(from.x + (to.x - from.x) * way.t), this.snap(from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high))
+      if (caster) spellFX.trailAt(caster, head.x, head.y)
       const now = performance.now()
       if (now - last < every) return
       last = now
@@ -249,6 +254,14 @@ class CombatFXEngine {
     gsap.to(g, { alpha: 0, duration, ease: 'steps(4)', onComplete: () => this._kill(g) })
   }
 
+  /**
+   * While a window drawn over the canvas shows a power (the shop's preview), the canvas goes
+   * over it; false puts it back under the screens.
+   */
+  raise(on) {
+    if (this.host) this.host.style.zIndex = on ? 950 : 300
+  }
+
   /* ── board screen-shake ────────────────────────────────────── */
   shake(intensity = 8) {
     const el = document.querySelector('.board-root')
@@ -279,6 +292,7 @@ export default function CombatFXCanvas() {
   React.useEffect(() => {
     const host = hostRef.current
     if (!host) return
+    combatFX.host = host
     let app = null
     let destroyed = false
 

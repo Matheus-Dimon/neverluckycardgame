@@ -87,6 +87,7 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
     projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
     heroPowerEffect: power.effect,
+    caster: playerKey, // whose look lights it (SpellFX)
     faction: playerKey === 'player1' ? 'luz' : 'trevas',
   }
 }
