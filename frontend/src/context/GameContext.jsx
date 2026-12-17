@@ -1,6 +1,6 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, uid } from '../utils/helpers.js'
-import { CARD_OPTIONS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN } from '../utils/constants.js'
+import { CARD_OPTIONS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
@@ -460,6 +460,12 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     case 'mana_boost': {
       const boost = power.amount || 2
       player.mana = player.mana + boost
+      return {...state, [playerKey]: player}
+    }
+
+    // Armazenamento: the mana spent now comes back as more mana every turn
+    case 'max_mana': {
+      player.maxMana = Math.min(MAX_MANA, (player.maxMana || 0) + (power.amount || 2))
       return {...state, [playerKey]: player}
     }
 
@@ -1844,6 +1850,10 @@ export function GameProvider({children}){
               if (aiHp < 20) score += 6
               else if (aiHp < 30) score += 4
               else score += 2
+              break
+            case 'max_mana':
+              if ((aiField.maxMana || 0) < MAX_MANA) score += turnCount < 6 ? 6 : 2 // Worth more early
+              else score -= 10
               break
             case 'mana_boost':
               if (turnCount > 7) score += power.amount * 2 // More valuable late game

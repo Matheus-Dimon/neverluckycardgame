@@ -98,6 +98,16 @@ export const HERO_POWER_OPTIONS = {
       icon: 'tomb',
       description: "Retorna a unidade mais antiga do cemitério para sua mão"
     },
+    {
+      id: "p1_storage",
+      name: "Armazenamento",
+      cost: 2,
+      requiresTarget: false,
+      effect: "max_mana",
+      amount: 2,
+      icon: 'chest',
+      description: "Ganha 2 de mana máxima (até 10)"
+    },
   ],
 
   P2: [
@@ -180,6 +190,16 @@ export const HERO_POWER_OPTIONS = {
       amount: 1,
       icon: 'tomb',
       description: "Retorna a unidade mais antiga do cemitério para sua mão"
+    },
+    {
+      id: "p2_storage",
+      name: "Armazenamento",
+      cost: 2,
+      requiresTarget: false,
+      effect: "max_mana",
+      amount: 2,
+      icon: 'chest',
+      description: "Ganha 2 de mana máxima (até 10)"
     },
   ]
 }

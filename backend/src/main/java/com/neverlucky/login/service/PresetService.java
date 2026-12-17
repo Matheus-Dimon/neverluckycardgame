@@ -33,7 +33,7 @@ public class PresetService {
             "passive_charge_melee", "passive_ranged_damage", "passive_hero_power_cheap");
     private static final Set<String> POWER_IDS = Set.of(
             "p1_fireblast", "p1_divine_healing", "p1_armor", "p1_draw",
-            "p1_charge", "p1_damage_all", "p1_mana_boost", "p1_resurrect");
+            "p1_charge", "p1_damage_all", "p1_mana_boost", "p1_resurrect", "p1_storage");
 
     private final PresetRepository presets;
     private final CardCatalogService catalog;

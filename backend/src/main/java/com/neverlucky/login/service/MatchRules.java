@@ -203,6 +203,8 @@ final class MatchRules {
             case "hero_warrior"   -> strikeUnit(ps, opp, game, targetId, targetIsHero, amount);
             case "hero_archer"    -> shootTwo(ps, opp, game, targetId, secondTargetId, targetIsHero, amount);
             case "mana_boost"     -> ps.setMana(ps.getMana() + amount);
+            // Armazenamento: the mana spent now comes back as more mana every turn, up to 10
+            case "storage"        -> ps.setMaxMana(Math.min(10, ps.getMaxMana() + amount));
             case "resurrect" -> {
                 // No luck involved: always the unit that has been in the graveyard the longest
                 if (!ps.getGraveyard().isEmpty()) {

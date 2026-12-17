@@ -17,6 +17,7 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
             Map.entry("damage_all",     new HeroPower(1, 1, false)),
             Map.entry("mana_boost",     new HeroPower(0, 1, false)),
             Map.entry("resurrect",      new HeroPower(1, 1, false)),
+            Map.entry("storage",        new HeroPower(2, 2, false)),
             // Each one belongs to a hero (see Hero.powerId) and cannot be chosen
             Map.entry("hero_warrior",   new HeroPower(2, 6, true)),
             Map.entry("hero_mage",      new HeroPower(3, 3, false)),

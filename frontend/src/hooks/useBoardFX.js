@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { combatFX } from '../components/CombatFX.jsx'
+import { spellFX } from '../components/SpellFX.js'
 import { heroOf } from '../utils/constants.js'
 import { SNEEZE_AT, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { unitsOf } from '../utils/rules.js'
@@ -17,6 +18,8 @@ const SNEEZE_POWER = heroOf('MAGE').power.id
 const SNEEZE_LANDS = SNEEZE_AT / 1000 + 0.28
 /** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
 const CRUMBLE_AT = 0.55
+/** The powers drawn here, not by AnimationLayer. */
+const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana']
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
@@ -83,8 +86,11 @@ function compare(state, before, now) {
     const powers = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id)?.effect)
     if (is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
     for (const effect of powers) {
+      // The light of the hero's look, for the powers that have no target (the others: AnimationLayer)
+      if (hero && UNTARGETED.includes(effect)) spellFX.aura(key, hero.x, hero.y)
       if (effect === 'draw' && hero) combatFX.play('draw', hero.x, hero.y)
-      if (effect === 'mana_boost' && hero) combatFX.play('mana', hero.x, hero.y)
+      if ((effect === 'mana_boost' || effect === 'max_mana') && hero) combatFX.play('mana', hero.x, hero.y)
+      if (effect === 'max_mana' && hero) combatFX.play('buff', hero.x, hero.y, { delay: 0.25 })
       if (effect === 'draw_from_graveyard' && hero) combatFX.play('revive', hero.x, hero.y, { at: 0.75 })
       if (effect === 'drain' && hero) combatFX.play('drain', hero.x, hero.y)
       if (effect === 'charge_melee') {
@@ -101,6 +107,7 @@ function compare(state, before, now) {
           if (!place) return
           if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => combatFX.projectile(hero, place, 'spark', 450))
           combatFX.play('storm', place.x, place.y + place.h * 0.35, { at: 0.86, delay: start + i * 0.07 })
+          spellFX.impact(key, place.x, place.y, { scale: 0.6, delay: start + i * 0.07 })
         })
       }
     }

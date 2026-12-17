@@ -27,6 +27,7 @@ const POWER = {
   charge_melee: 'powerCharge',
   damage_all_enemies: 'powerStorm',
   mana_boost: 'powerMana',
+  max_mana: 'powerMana',
   draw_from_graveyard: 'powerRevive',
   buff_all: 'cryBuff',
   drain: 'lifesteal',

@@ -40,6 +40,8 @@ const ENGLISH = {
   'Cristal Arcano': 'Arcane Crystal',
   'Ganha # de mana temporária neste turno': 'Gains # temporary mana this turn',
   'Ressurreição': 'Resurrection',
+  'Armazenamento': 'Storage',
+  'Ganha # de mana máxima (até 10)': 'Gains # max mana (up to 10)',
   'Retorna a unidade mais antiga do cemitério para sua mão': 'Returns the oldest unit in the graveyard to your hand',
 
   /* ── Passives ──────────────────────────────────────────── */

@@ -213,6 +213,7 @@ final class BotBrain {
                     if (me.getMeleeField().stream().anyMatch(c -> !Boolean.TRUE.equals(c.getCanAttack())))
                         moves.add(new Power(power, null, null, null));
                 }
+                case "storage" -> { if (me.getMaxMana() < 10) moves.add(new Power(power, null, null, null)); }
                 case "damage_all", "hero_mage" -> { if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null)); }
                 default -> moves.add(new Power(power, null, null, null)); // armor, mana_boost
             }
