@@ -56,6 +56,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // PNGs (art of the cards and of the effects) stay as files: inlined as base64 they were
+    // 428 kB of the first download, for pictures that only the board and the deck show
+    assetsInlineLimit: (file) => (file.endsWith('.png') ? false : undefined),
     rollupOptions: {
       input: './index.html'
     }

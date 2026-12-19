@@ -72,6 +72,12 @@ export default function Board({ onLogout }) {
       theirs: { skin: looks.theirs.skin || null, frame: looks.theirs.frame || null },
     })
   }, [mySkin, looks.mine.frame, looks.theirs.skin, looks.theirs.frame])
+  // The units in the hand get their holograms ready while nothing happens
+  const handKey = player1.hand.map(c => c.id).join(',')
+  React.useEffect(() => {
+    const timer = setTimeout(() => holograms.prefetch(handKey.split(',').filter(Boolean)), 1500)
+    return () => clearTimeout(timer)
+  }, [handKey])
   const pileLabels = { deck: t('cosmetics.deckPile'), hand: t('cosmetics.handPile') }
 
   // Why a move is not allowed

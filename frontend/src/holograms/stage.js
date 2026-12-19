@@ -3,6 +3,7 @@ import { buildLegs, buildRelief, cardById, disposeShapes, loadArt, plan, standIn
 import { themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /*
  * The stage of the holograms: one canvas over the page, one WebGL context, one orthographic camera
@@ -26,6 +27,8 @@ const SCAN_MS = 300
 const IDLE_FRAME = 1000 / 30
 const DISPOSE_AFTER = 30000
 const IDLE_FRAME_LIGHT = 1000 / 20
+const MEASURE_MS = 100 // how often the cards' places are read
+const COVER_MS = 1000 // how often it is asked whether a panel covers a card
 const KEEP_RELIEFS = 12 // pictures in relief kept for the next unit of the same card (least recently used go first)
 const BIG_PREVIEW = 150 // px of height from which a preview gets the finer relief
 const TILT = 0.38 // the board is seen from a little above
@@ -339,6 +342,30 @@ function drawTile(theme) {
   return texture
 }
 
+/** The still pieces of a frame's ornament, baked into one geometry (one draw per figure). */
+function bakeOrnament(kind) {
+  const d = new THREE.Object3D()
+  const parts = []
+  const add = (geo, size, pos, turn = 0) => {
+    d.position.set(pos[0], pos[1], pos[2])
+    d.rotation.set(0, turn, 0)
+    d.scale.set(size[0], size[1], size[2])
+    d.updateMatrix()
+    parts.push(geo.clone().applyMatrix4(d.matrix))
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1), cone = new THREE.ConeGeometry(0.5, 1, 4), octa = new THREE.OctahedronGeometry(0.5, 0)
+  if (kind === 'octa') parts.push(octa.clone())
+  else if (kind === 'rivets') for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) add(box, [0.07, 0.05, 0.07], [x, 0.03, z])
+  else if (kind === 'sun') for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(box, [0.24, 0.01, 0.035], [Math.cos(a) * 0.6, 0.01, Math.sin(a) * 0.6], -a) }
+  else if (kind === 'crown') {
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(cone, [0.05, 0.11, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12]) }
+    add(box, [0.26, 0.04, 0.26], [0, 0, 0])
+  } else if (kind === 'halo') for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(octa, [0.045, 0.07, 0.045], [Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16]) }
+  const merged = mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)))
+  ;[box, cone, octa, ...parts].forEach(p => p.dispose())
+  return merged
+}
+
 const SHOTS_IN_FLIGHT = 8
 const BURSTS = 8
 
@@ -471,12 +498,13 @@ export class HologramStage {
     for (const burst of this.bursts) { burst.geo.dispose(); burst.mat.dispose() }
     this.shatters.forEach(s => this.endShatter(s))
     this.shots = []
+    this.warmed = false // a new renderer compiles them again
     this.bursts = []
     for (const { relief, texture } of this.reliefs.values()) { relief.geometry.dispose(); texture.dispose() }
     this.reliefs.clear()
     for (const texture of this.tiles.values()) texture.dispose()
     this.tiles.clear()
-    for (const key of ['tileGeo', 'lineGeo', 'ornamentGeo', 'arrowGeo']) {
+    for (const key of ['tileGeo', 'lineGeo', 'ornamentGeo', 'bakedOrnaments', 'arrowGeo']) {
       const geo = this[key]
       if (geo?.dispose) geo.dispose()
       else if (geo) Object.values(geo).forEach(g => g.dispose())
@@ -542,7 +570,7 @@ export class HologramStage {
       level: this.level, off: this.off, offReason: this.offReason, down: this.down,
       changes: this.watchdog.reasons, losses: this.losses.times.length,
       figures: this.entries.size, reliefs: this.reliefs.size,
-      calls: this.renderer?.info.render.calls ?? null, triangles: this.renderer?.info.render.triangles ?? null,
+      programs: this.renderer?.info.programs?.length ?? null, calls: this.renderer?.info.render.calls ?? null, triangles: this.renderer?.info.render.triangles ?? null,
     }
   }
 
@@ -572,6 +600,9 @@ export class HologramStage {
     if (!this.awake || document.hidden || this.off || this.down) return
     const looks = this.looks || {}
     const seen = new Set()
+    const now0 = performance.now()
+    const coverCheck = now0 - (this.coverAt || 0) >= COVER_MS
+    if (coverCheck) this.coverAt = now0
     let topZ = BASE_Z
     const nodes = document.querySelectorAll('.card.card-field[data-card-id], .holo-spot[data-holo-card]')
     for (const el of nodes) {
@@ -609,8 +640,11 @@ export class HologramStage {
         if (!this.ensureRenderer()) return
         entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: this.rebuilt })
       }
+      if (entry.el !== el) entry.rect = null
       entry.el = el
-      entry.covered = !spot && this.covered(el)
+      // Asking the page what is on top costs a hit test per card: once a second is enough
+      if (spot) entry.covered = false
+      else if (coverCheck || entry.coveredAt === undefined) { entry.covered = this.covered(el); entry.coveredAt = now0 }
       if (spot) topZ = Math.max(topZ, Number(el.dataset.holoZ) || SPOT_Z)
     }
     const now = performance.now()
@@ -750,82 +784,103 @@ export class HologramStage {
       const top = (hip + relief.height) * scale
       entry.rig = { body, bust, legs, robe, hip: hip * scale, top, floats: p.legs === 'none' }
       if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
-      entry.ready = true
-      this.dirty = true
-      this.kick()
+      const show = () => {
+        if (this.entries.get(entry.key) !== entry || !entry.group) return
+        entry.ready = true
+        this.dirty = true
+        this.kick()
+        this.warmEffects()
+      }
+      if (entry.ready || !this.renderer?.compileAsync) { show(); return }
+      // Its shaders are compiled before it is shown, off the main thread where the browser can
+      // (KHR_parallel_shader_compile): compiled on the first draw, they froze the page for seconds on
+      // Windows (6.5 s of 8 in the measurement of docs/perf-animacoes.md). Shared by every figure.
+      const shown = entry.group.visible
+      entry.group.visible = true
+      let job = null
+      try { job = this.renderer.compileAsync(entry.group, this.camera, this.scene) } catch { job = null }
+      entry.group.visible = shown
+      ;(job || Promise.resolve()).then(show, show)
     }
     const cached = this.reliefs.get(id)
     if (cached) { done(cached); return }
     loadArt(p.art, p.fallbackArt).then(art => {
       if (!art || !this.renderer) { if (!art) this.note(`no picture for ${entry.card.id}`); return }
-      let shared = this.reliefs.get(id)
-      if (!shared) {
-        const relief = buildRelief(art, step)
-        const canvas = document.createElement('canvas')
-        canvas.width = art.w; canvas.height = art.h
-        canvas.getContext('2d').putImageData(art.color, 0, 0)
-        const texture = new THREE.CanvasTexture(canvas)
-        texture.magFilter = THREE.NearestFilter
-        texture.minFilter = THREE.NearestFilter
-        texture.generateMipmaps = false
-        shared = { relief, texture, refs: 0 }
-        this.reliefs.set(id, shared)
-      }
-      done(shared)
+      done(this.relief(id, art, step))
     })
   }
 
+  /** The picture `art` in relief at `step`, made once and shared by every unit of that card. */
+  relief(id, art, step) {
+    let shared = this.reliefs.get(id)
+    if (shared) return shared
+    const relief = buildRelief(art, step)
+    const canvas = document.createElement('canvas')
+    canvas.width = art.w; canvas.height = art.h
+    canvas.getContext('2d').putImageData(art.color, 0, 0)
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.magFilter = THREE.NearestFilter
+    texture.minFilter = THREE.NearestFilter
+    texture.generateMipmaps = false
+    shared = { relief, texture, refs: 0, used: performance.now() }
+    this.reliefs.set(id, shared)
+    return shared
+  }
+
+  /**
+   * The cards that may come to the field soon (the hand): their pictures are fetched and their
+   * reliefs built while the browser has nothing else to do, one at a time, so that a unit played
+   * does not wait for it in the middle of its entrance. Only as many as the cache keeps.
+   */
+  prefetch(cardIds) {
+    const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 60))
+    const plans = [...new Set(cardIds)].map(cardById).filter(c => c && c.kind !== 'spell').map(plan)
+    const next = () => {
+      const p = plans.shift()
+      if (!p || !this.awake || this.off) return
+      loadArt(p.art, p.fallbackArt).then(art => {
+        const id = `${p.art}|2`
+        if (art && this.awake && !this.reliefs.has(id) && this.reliefs.size < KEEP_RELIEFS) idle(() => { if (this.awake) this.relief(id, art, 2); next() })
+        else idle(next)
+      })
+    }
+    idle(next)
+  }
+
+  /**
+   * What the frame adds. Each one is a single draw: the still pieces are baked into one geometry
+   * (bakeOrnament), the ones that orbit on their own are instances of one mesh.
+   */
   ornament(entry, kind, ring, glow, basic) {
     if (!kind) return null
     const g = new THREE.Group()
     entry.tilt.add(g)
-    const geo = (name) => (this.ornamentGeo ||= {
-      box: new THREE.BoxGeometry(1, 1, 1),
-      octa: new THREE.OctahedronGeometry(0.5, 0),
-      cone: new THREE.ConeGeometry(0.5, 1, 4),
-    })[name]
-    const mesh = (name, mat, size, pos, parent = g) => {
-      const m = new THREE.Mesh(geo(name), mat)
-      m.scale.set(size[0], size[1], size[2])
-      m.position.set(pos[0], pos[1], pos[2])
-      parent.add(m)
-      return m
-    }
+    const baked = (name) => ((this.bakedOrnaments ||= {})[name] ||= bakeOrnament(name))
     const items = []
-    if (kind === 'rivets') {
-      const mat = basic(ring, 0.95)
-      for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) items.push(mesh('box', mat, [0.07, 0.05, 0.07], [x, 0.03, z]))
+    if (kind === 'rivets' || kind === 'sun') {
+      g.add(new THREE.Mesh(baked(kind), basic(ring, kind === 'sun' ? 0.55 : 0.95)))
     } else if (kind === 'scan') {
-      items.push(mesh('box', basic(ring, 0.7), [0.9, 0.012, 0.5], [0, 0, 0]))
-    } else if (kind === 'shards') {
-      const mat = basic(ring, 0.8)
-      for (let i = 0; i < 4; i++) items.push(mesh('octa', mat, [0.08, 0.16, 0.08], [0, 0, 0]))
-    } else if (kind === 'wisps') {
-      const mat = basic(ring, 0.9)
-      for (let i = 0; i < 3; i++) items.push(mesh('octa', mat, [0.06, 0.09, 0.06], [0, 0, 0]))
-    } else if (kind === 'ember') {
-      // The tile's edge flickers like coals (see decorate)
+      this.ornamentGeo ||= { box: new THREE.BoxGeometry(1, 1, 1) }
+      const bar = new THREE.Mesh(this.ornamentGeo.box, basic(ring, 0.7))
+      bar.scale.set(0.9, 0.012, 0.5)
+      g.add(bar)
+      items.push(bar)
+    } else if (kind === 'shards' || kind === 'wisps') {
+      const n = kind === 'shards' ? 4 : 3
+      const inst = new THREE.InstancedMesh(baked('octa'), basic(ring, kind === 'shards' ? 0.8 : 0.9), n)
+      inst.frustumCulled = false
+      inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+      g.add(inst)
+      return { kind, group: g, items, inst, n, size: kind === 'shards' ? [0.08, 0.16, 0.08] : [0.06, 0.09, 0.06] }
     } else if (kind === 'crown' || kind === 'halo') {
+      // A crown of spikes, or a circlet of floating gems: nothing round
       const holder = new THREE.Group()
       entry.root.add(holder)
-      const mat = basic(kind === 'crown' ? ring : glow, 0.9)
-      // A crown of spikes, or a circlet of floating gems: nothing round
-      for (let i = 0; i < (kind === 'crown' ? 5 : 6); i++) {
-        const a = (i / (kind === 'crown' ? 5 : 6)) * Math.PI * 2
-        if (kind === 'crown') mesh('cone', mat, [0.05, 0.11, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12], holder)
-        else mesh('octa', mat, [0.045, 0.07, 0.045], [Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16], holder)
-      }
-      if (kind === 'crown') mesh('box', mat, [0.26, 0.04, 0.26], [0, 0, 0], holder)
+      holder.add(new THREE.Mesh(baked(kind), basic(kind === 'crown' ? ring : glow, 0.9)))
       items.push(holder)
       entry.ornamentHolder = holder
-    } else if (kind === 'sun') {
-      const mat = basic(ring, 0.55)
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2
-        const ray = mesh('box', mat, [0.24, 0.01, 0.035], [Math.cos(a) * 0.6, 0.01, Math.sin(a) * 0.6])
-        ray.rotation.y = -a
-      }
     }
+    // 'ember': the tile's edge flickers like coals (see decorate)
     return { kind, group: g, items }
   }
 
@@ -998,11 +1053,16 @@ export class HologramStage {
     this.time.value = now / 1000
     const t = now / 1000
     const idle = !this.reduced && this.level < 2
+    // Where the cards are: read for all of them at once, ten times a second (or after a scroll or a
+    // resize), not once per figure per frame — each read made the browser lay out the page again
+    const measure = this.dirty || now - (this.measuredAt || 0) >= MEASURE_MS
+    if (measure) this.measuredAt = now
     for (const entry of [...this.entries.values()]) {
       const el = entry.el
       let shown = !!el && el.isConnected && !entry.covered
+      if (shown && (measure || !entry.rect)) entry.rect = el.getBoundingClientRect()
       if (shown) {
-        const r = el.getBoundingClientRect()
+        const r = entry.rect
         if (r.width < 4 || r.bottom < -200 || r.top > window.innerHeight + 200) shown = false
         else if (entry.spot) {
           entry.homeX = r.left + r.width / 2
@@ -1203,8 +1263,17 @@ export class HologramStage {
     if (o) {
       const k = o.kind
       if (k === 'scan') { const c = (tt * 0.6) % 1; o.items[0].position.y = c * entry.rig.top; o.items[0].material.opacity = 0.7 * Math.sin(c * Math.PI) * entry.u.uAlpha.value }
-      else if (k === 'shards') o.items.forEach((m, i) => { const a = tt * 1.1 + i * 1.571; m.position.set(Math.cos(a) * 0.55, 0.45 + Math.sin(tt * 2 + i) * 0.12, Math.sin(a) * 0.55); m.rotation.y = tt * 3 + i })
-      else if (k === 'wisps') o.items.forEach((m, i) => { const a = -tt * 1.4 + i * 2.094; m.position.set(Math.cos(a) * 0.45, 0.3 + Math.sin(tt * 2.5 + i * 2) * 0.22, Math.sin(a) * 0.45); m.rotation.y = tt * 4 })
+      else if (k === 'shards' || k === 'wisps') {
+        const d = (this.dummy ||= new THREE.Object3D())
+        for (let i = 0; i < o.n; i++) {
+          if (k === 'shards') { const a = tt * 1.1 + i * 1.571; d.position.set(Math.cos(a) * 0.55, 0.45 + Math.sin(tt * 2 + i) * 0.12, Math.sin(a) * 0.55); d.rotation.set(0, tt * 3 + i, 0) }
+          else { const a = -tt * 1.4 + i * 2.094; d.position.set(Math.cos(a) * 0.45, 0.3 + Math.sin(tt * 2.5 + i * 2) * 0.22, Math.sin(a) * 0.45); d.rotation.set(0, tt * 4, 0) }
+          d.scale.set(o.size[0], o.size[1], o.size[2])
+          d.updateMatrix()
+          o.inst.setMatrixAt(i, d.matrix)
+        }
+        o.inst.instanceMatrix.needsUpdate = true
+      }
       else if (k === 'ember') entry.tileMat.opacity = 0.9 * entry.u.uAlpha.value * (0.7 + 0.3 * Math.sin(tt * 9) * Math.sin(tt * 5.3))
       else if (k === 'sun') o.group.rotation.y = -tt * 0.5
       else if ((k === 'crown' || k === 'halo') && entry.ornamentHolder) { entry.ornamentHolder.rotation.y = tt * (k === 'halo' ? 0.8 : 0.3) }
@@ -1212,15 +1281,42 @@ export class HologramStage {
     const pt = entry.particles
     if (pt && pt.points.visible) {
       const { spec, pos, alpha, seed, n, tmp } = pt
-      for (let i = 0; i < n; i++) {
+      // Only those drawn (the lighter levels draw half): the rest are neither moved nor sent
+      const drawn = Math.min(n, pt.geo.drawRange.count)
+      for (let i = 0; i < drawn; i++) {
         const al = spec.at(i, seed[i], idle ? t : seed[i] * 4, tmp, n)
         pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y * Math.max(0.6, entry.rig.top); pos[i * 3 + 2] = tmp.z
         alpha[i] = clamp(al, 0, 1)
       }
+      pt.geo.attributes.position.clearUpdateRanges()
+      pt.geo.attributes.position.addUpdateRange(0, drawn * 3)
       pt.geo.attributes.position.needsUpdate = true
+      pt.geo.attributes.aAlpha.clearUpdateRanges()
+      pt.geo.attributes.aAlpha.addUpdateRange(0, drawn)
       pt.geo.attributes.aAlpha.needsUpdate = true
       pt.mat.uniforms.uSize.value = spec.size * entry.H / 100
     }
+  }
+
+  /**
+   * The arrows, bolts and sparks of a blow draw with shaders no figure uses: compiled on the first
+   * blow, they froze it for 1.4 s on Windows (docs/perf-animacoes.md). They are compiled once, in the
+   * browser's spare time, as soon as the first figure stands; the shots made for it stay in the pool.
+   */
+  warmEffects() {
+    if (this.warmed || !this.renderer?.compileAsync) return
+    this.warmed = true
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200))
+    idle(() => {
+      if (!this.renderer || !this.scene) { this.warmed = false; return }
+      const white = new THREE.Color(1, 1, 1)
+      const parts = ['arrow', 'bolt'].map(type => this.shot(type, 'spark', white, white)).filter(Boolean)
+        .flatMap(s => [s.group, s.trail.points])
+      const was = parts.map(o => o.visible)
+      parts.forEach(o => { o.visible = true })
+      try { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}) } catch {}
+      parts.forEach((o, i) => { o.visible = was[i] })
+    }, { timeout: 2000 })
   }
 
   /* ── What flies: arrows and bolts of the look's own shape ── */

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { afterFx } from '../utils/gpuTurn.js'
 
 /*
  * The 3D holograms over the units, seen from the rest of the game. This file has no three.js in
@@ -95,7 +96,8 @@ let lastIssue = null
 
 function loadStage() {
   if (stage) return Promise.resolve(stage)
-  loading ||= import('./stage.js').then(({ HologramStage }) => {
+  // After the effects canvas has started (see utils/gpuTurn.js), loading in the meantime
+  loading ||= Promise.all([import('./stage.js'), afterFx()]).then(([{ HologramStage }]) => {
     stage = new HologramStage({ onGiveUp: (reason) => hologramSettings.giveUp(reason), onStatus: notify, start: capable() ? 0 : 2 })
     loading = null
     return stage
@@ -141,6 +143,8 @@ export const holograms = {
   act: (move) => (holograms.active() ? stage.act(move) : false),
   /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */
   diagnostics: () => ({ mode: readMode(), on: hologramSettings.on, autoOff: hologramSettings.autoOff, lastIssue, stage: stage?.diagnostics() ?? null }),
+  /** Cards that may come to the field soon: their reliefs are made ahead, when the browser is idle. */
+  prefetch: (cardIds) => { if (holograms.active()) stage.prefetch(cardIds) },
   /** What each side wears: { mine: { skin, frame }, theirs: { skin, frame } }. */
   setLooks: (looks) => { pendingLooks = looks; stage?.setLooks(looks) },
 }

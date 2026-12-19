@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react'
+import React, { Suspense, lazy, useContext, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -10,23 +10,30 @@ import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
 import { MusicProvider, SoundToggle } from '../components/BackgroundMusic'
-import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import ChallengePage from './ChallengePage'
 import RoguePage from './RoguePage'
 import FriendsPage from './FriendsPage'
-import StoryPage from './StoryPage'
 import RankedPage from './RankedPage'
 import RankingPage from './RankingPage'
 import AccountPage from './AccountPage'
-import ShopPage from './ShopPage'
 import SeasonPage from './SeasonPage'
 import AdminOrdersPage from './AdminOrdersPage'
 import LoadoutChoice from './LoadoutChoice'
 import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
-import TurnResult from './TurnResult'
-import Board from '../components/Board'
+
+/*
+ * Loaded when first opened: the board (with PixiJS and the combat effects), the shop, the Story and
+ * the turn's result. The menus, the login and the setup screens no longer pay for them.
+ */
+const Board = lazy(() => import('../components/Board'))
+const ShopPage = lazy(() => import('./ShopPage'))
+const StoryPage = lazy(() => import('./StoryPage'))
+const TurnResult = lazy(() => import('./TurnResult'))
+const CombatFXCanvas = lazy(() => import('../components/CombatFX'))
+// The screens that draw combat effects or the looks' light; elsewhere there is no canvas (nor WebGL context) for them
+const FX_SCREENS = new Set(['BOARD', 'TURN_CHOICE', 'TURN_RESULT', 'SHOP'])
 import { useSurrender } from '../components/SurrenderButton'
 import { useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
@@ -193,9 +200,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease: 'easeInOut' }}
         >
-          {screen}
+          <Suspense fallback={null}>{screen}</Suspense>
         </motion.div>
       </AnimatePresence>
+      {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas /></Suspense>}
       {/* The board has its own, among its other buttons */}
       {key !== 'BOARD' && <SoundToggle className="corner-sound" />}
     </MusicProvider>
@@ -206,7 +214,6 @@ export default function AppScreen({ tutorialMode, currentUser, onLogout }) {
   return (
     <ErrorBoundary>
       <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} />
-      <CombatFXCanvas />
       <GlobalErrorCatcher />
     </ErrorBoundary>
   )
