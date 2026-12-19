@@ -1,0 +1,14 @@
+/* ── Calabouço (modo roguelike) ──────────────────────────── */
+.rogue-run, .rogue-rewards, .rogue-summary { margin: 14px 0; padding: 14px 16px; }
+.rogue-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 16px; }
+.rogue-stats span { display: inline-flex; align-items: center; gap: 6px; }
+.rogue-build { margin: 10px 0; color: var(--parchment-dim); font-size: 15px; }
+.rogue-rewards h3, .rogue-summary h3 { margin: 0 0 10px; color: var(--gold-light); font: 700 15px var(--carved-font); text-transform: uppercase; letter-spacing: 0.06em; }
+.rogue-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.rogue-offer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px; padding: 10px; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.rogue-offer:hover, .rogue-offer:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.rogue-offer > svg { font-size: 34px; }
+.rogue-offer small { color: var(--parchment-dim); font-size: 13px; }
+.rogue-offer-card { display: block; width: 100px; }
+.rogue-offer-card .card.card-hand { --card-h: 140px; --u: calc(140px / 176); }
+.rogue-rules { text-align: left; }

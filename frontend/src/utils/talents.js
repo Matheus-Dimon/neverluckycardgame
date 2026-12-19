@@ -110,8 +110,19 @@ export const spent = (heroId, build, beforeTier = Infinity) =>
 /** Whether the row is open with this build. */
 export const tierOpen = (heroId, build, tier) => spent(heroId, build, tier) >= (tier - 1) * TIER_GATE
 
-/** Whether the build follows every rule of the tree. */
-export function validBuild(heroId, build) {
+/**
+ * Every point the tree can take: each talent at its most, and one talent of the last row.
+ * The Dungeon (rogue.js) gives points floor after floor until the whole tree can be filled.
+ */
+export function fullTreePoints(heroId) {
+  const tree = treeOf(heroId)
+  if (!tree) return 0
+  const plain = tree.nodes.filter(n => !n.choice).reduce((sum, n) => sum + n.max, 0)
+  return plain + Math.max(0, ...tree.nodes.filter(n => n.choice).map(n => n.max))
+}
+
+/** Whether the build follows every rule of the tree. points: how many may be spent. */
+export function validBuild(heroId, build, points = TALENT_POINTS) {
   if (!treeOf(heroId)) return Object.keys(build || {}).length === 0
   let total = 0, choices = 0
   for (const [id, rank] of Object.entries(build || {})) {
@@ -121,11 +132,11 @@ export function validBuild(heroId, build) {
     if (t.choice) choices++
     total += rank
   }
-  return total <= TALENT_POINTS && choices <= 1
+  return total <= points && choices <= 1
 }
 
 /** The build with one more (step 1) or one less (step -1) rank of the talent; null if not allowed. */
-export function changeRank(heroId, build, id, step) {
+export function changeRank(heroId, build, id, step, points = TALENT_POINTS) {
   const t = talentOf(heroId, id)
   if (!t) return null
   const rank = (build[id] || 0) + step
@@ -134,13 +145,13 @@ export function changeRank(heroId, build, id, step) {
   else next[id] = rank
   // A choice of the last row replaces the other one
   if (step > 0 && t.choice) for (const other of treeOf(heroId).nodes) if (other.choice && other.id !== id) delete next[other.id]
-  return validBuild(heroId, next) ? next : null
+  return validBuild(heroId, next, points) ? next : null
 }
 
 /** What a build adds up to, by kind (see TREES). Nothing for an unknown hero or a broken build. */
-export function talentStats(heroId, build) {
+export function talentStats(heroId, build, points = TALENT_POINTS) {
   const stats = { heroHp: 0, armor: 0, unitHp: 0, unitAtk: 0, meleeHp: 0, meleeAtk: 0, rangedAtk: 0, healBonus: 0, powerDamage: 0, spellDamage: 0, altPower: false }
-  if (!validBuild(heroId, build)) return stats
+  if (!validBuild(heroId, build, points)) return stats
   for (const [id, rank] of Object.entries(build || {})) {
     const t = talentOf(heroId, id)
     if (t.kind === 'altPower') stats.altPower = true
@@ -150,10 +161,10 @@ export function talentStats(heroId, build) {
 }
 
 /** The power the hero brings with this build: its own, or the other one from the last row. */
-export function signaturePower(heroId, build) {
+export function signaturePower(heroId, build, points = TALENT_POINTS) {
   const hero = heroOf(heroId)
   if (!hero) return null
-  return talentStats(heroId, build).altPower ? hero.altPower : hero.power
+  return talentStats(heroId, build, points).altPower ? hero.altPower : hero.power
 }
 
 /** How the server gets a build: ["w_hide:3", ...]. */

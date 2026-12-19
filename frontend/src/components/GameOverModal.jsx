@@ -46,6 +46,19 @@ function ChallengeScore({ result }) {
   )
 }
 
+/** What a floor of the Dungeon added to the run. */
+function RogueScore({ result }) {
+  const { t } = useLanguage()
+  if (!result) return <p className="go-points">{t('challenge.saving')}</p>
+  return (
+    <p className="go-points">
+      {result.gained > 0 && <strong>{t('challenge.gained', { points: result.gained })}</strong>}{' '}
+      {t('rogue.runScore', { points: result.score })}
+      {result.offline && ` · ${t('rogue.offline')}`}
+    </p>
+  )
+}
+
 /** What a ranked match did to the rank. */
 function RankedResult({ change }) {
   const { t } = useLanguage()
@@ -89,7 +102,7 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
     return victoryPose(stage.current?.querySelector('.victory-art > .portrait'))
   }, [isVictory, hero])
   const rival = challenge && rivalIn(challenge)
-  const nextRival = challenge && !challenge.story && rivalOf(challenge.level + 1)
+  const nextRival = challenge && !challenge.story && (challenge.rogue ? rivalIn({ ...challenge, level: challenge.level + 1 }) : rivalOf(challenge.level + 1))
 
   // Outside the board, whose blur would keep even a fixed element within its edges
   return createPortal(
@@ -133,7 +146,17 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
           {challenge && (
             <div className="go-detail">
               <p>{t(isVictory ? 'challenge.won' : 'challenge.lost', { name: tr(rival.name) })}</p>
-              {!challenge.story && (
+              {challenge.rogue && (
+                <>
+                  <p>
+                    {isVictory
+                      ? t('rogue.floorWon', { floor: challenge.level, name: tr(nextRival.name) })
+                      : t('rogue.runOver', { floors: challenge.level - 1 })}
+                  </p>
+                  <RogueScore result={challengeResult} />
+                </>
+              )}
+              {!challenge.story && !challenge.rogue && (
                 <>
                   <p>
                     {isVictory
@@ -151,7 +174,7 @@ export default function GameOverModal({ winner, challenge, challengeResult, rank
             {challenge ? (
               <>
                 <button className="btn btn-primary" onClick={onChallenge}>
-                  {t(challenge.story ? 'story.continue' : isVictory ? 'challenge.nextButton' : 'challenge.tryAgain')}
+                  {t(challenge.story ? 'story.continue' : challenge.rogue ? (isVictory ? 'rogue.toCamp' : 'rogue.seeRun') : isVictory ? 'challenge.nextButton' : 'challenge.tryAgain')}
                 </button>
                 <button className="link-button" onClick={onRestart}>{t('challenge.menu')}</button>
               </>

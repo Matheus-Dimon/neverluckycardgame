@@ -252,6 +252,23 @@ export const progressAPI = {
   },
 };
 
+// The Dungeon (roguelike mode): the run going on, the best run and the ranking
+export const rogueAPI = {
+  async mine() {
+    return apiRequest('/api/rogue', { headers: authHeader() });
+  },
+  async start(hero) {
+    return apiRequest('/api/rogue/start', { method: 'POST', headers: authHeader(), body: JSON.stringify({ hero }) });
+  },
+  // result: { runId, floor, won, life, rounds }
+  async result(result) {
+    return apiRequest('/api/rogue/result', { method: 'POST', headers: authHeader(), body: JSON.stringify(result) });
+  },
+  async abandon() {
+    return apiRequest('/api/rogue/abandon', { method: 'POST', headers: authHeader() });
+  },
+};
+
 // Up to 3 saved setups per account: { slot, name, hero, passiveSkills, deckCards, heroPowers }
 export const presetsAPI = {
   async list() {

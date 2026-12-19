@@ -2,7 +2,8 @@ import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, spellPower, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
 import { TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
-import { boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
+import { TALENT_POINTS, boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
+import { finishFloor, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
@@ -770,6 +771,29 @@ export function reducer(state=initialState, action){
       return { ...initialState, gamePhase: 'STORY' };
     }
 
+    case 'GO_TO_ROGUE': {
+      return { ...initialState, gamePhase: 'ROGUE' };
+    }
+
+    // The Dungeon: a new run goes through the whole setup; a run going on starts its next floor at once
+    case 'START_ROGUE': {
+      const run = action.payload?.run
+      if (!run) {
+        return { ...state, ...NO_SELECTION, challenge: { level: 1, rogue: true, run: null }, storyScene: null, gamePhase: 'PASSIVE_SKILLS' }
+      }
+      const next = {
+        ...state,
+        challenge: { level: run.floor, rogue: true, run },
+        storyScene: null,
+        selectedHero: run.hero,
+        heroChosen: true,
+        selectedPassiveSkills: run.passives,
+        selectedDeckCards: run.deck,
+        selectedHeroPowers: run.powers,
+      }
+      return reducer(next, { type: 'START_GAME' })
+    }
+
     case 'GO_TO_RANKING': {
       return { ...initialState, gamePhase: 'RANKING' };
     }
@@ -796,6 +820,7 @@ export function reducer(state=initialState, action){
 
     // Entre as partidas do Desafio ou da História, o jogador continua com a mesma configuração
     case 'GO_TO_CHALLENGE': {
+      if (state.challenge?.rogue) return { ...initialState, gamePhase: 'ROGUE' };
       const { selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
       const next = { ...initialState, selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
       if (!state.challenge?.story) return { ...next, gamePhase: 'CHALLENGE' };
@@ -974,9 +999,12 @@ export function reducer(state=initialState, action){
 
       const hero = heroOf(state.selectedHero) || HEROES[0]
       const rivalHero = state.challenge ? null : selectAIHero(hero)
-      // The talents: the player's own build of this hero; the rival of the solo duel has the usual one
-      const build = loadBuild(hero.id)
-      const talents = talentStats(hero.id, build)
+      // The talents: the player's own build of this hero (in the Dungeon, the run's, with the points
+      // of its floor); the rival of the solo duel has the usual one
+      const rogue = state.challenge?.rogue ? state.challenge : null
+      const points = rogue?.run ? talentPoints(hero.id, rogue.level) : TALENT_POINTS
+      const build = rogue?.run ? rogue.run.build : loadBuild(hero.id)
+      const talents = talentStats(hero.id, build, points)
       const rivalBuild = rivalHero ? defaultBuild(rivalHero.id) : {}
       const rivalTalents = talentStats(rivalHero?.id, rivalBuild)
       const rival = state.challenge ? rivalIn(state.challenge) : {
@@ -992,7 +1020,7 @@ export function reducer(state=initialState, action){
         hero: hero.id,
         talents,
         build,
-        heroPowers: [signaturePower(hero.id, build), ...state.selectedHeroPowers.map(id => HERO_POWER_OPTIONS.P1.find(p => p.id === id))]
+        heroPowers: [signaturePower(hero.id, build, points), ...state.selectedHeroPowers.map(id => HERO_POWER_OPTIONS.P1.find(p => p.id === id))]
           .filter(Boolean).map(power => boostPower(power, talents)),
         deck: makeOrderedDeck(CARD_OPTIONS.P1, state.selectedDeckCards),
         passiveSkills: state.selectedPassiveSkills
@@ -1012,9 +1040,23 @@ export function reducer(state=initialState, action){
         passiveSkills: rivalPassives
       }, rivalPassives), strictRules(state))
 
+      // No Calabouço, a vida perdida nos andares anteriores continua perdida; o vigor soma ao máximo
+      let challenge = state.challenge
+      let me = p1
+      if (rogue) {
+        const run = rogue.run || newRun({
+          hero: hero.id, powers: state.selectedHeroPowers, passives: state.selectedPassiveSkills,
+          deck: state.selectedDeckCards, build,
+        })
+        const fullHp = p1.hp + run.bonusHp
+        me = { ...p1, hp: Math.max(1, fullHp - run.wounds) }
+        challenge = { ...rogue, run, fullHp }
+      }
+
       return {
         ...state,
-        player1: p1,
+        challenge,
+        player1: me,
         // No Desafio, o rival tem a própria vida e começa com mais mana
         player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : p2,
         gamePhase: 'TURN_CHOICE',
@@ -2227,17 +2269,30 @@ export function GameProvider({children}){
     wasOver.current = state.gameOver
     if (!ended || state.tutorialMode) return
     const mode = state.isMultiplayer ? (state.ranked ? 'ranked' : 'friends')
-      : state.challenge ? (state.challenge.story ? 'story' : 'challenge') : 'solo'
+      : state.challenge ? (state.challenge.story ? 'story' : state.challenge.rogue ? 'rogue' : 'challenge') : 'solo'
     const me = state.isMultiplayer ? state.currentPlayerKey : 'player1'
     analytics.matchCompleted(mode, state.winner === me)
     // Online matches give season xp on the server; a match on this device is reported
     if (!state.isMultiplayer) monetization.reportLocalMatch(mode, state.winner === me)
   }, [state.gameOver])
 
+  // The Dungeon: a fight that began is a defeat until it ends (leaving halfway does not save the run)
+  useEffect(() => {
+    if (!state.challenge?.rogue || state.gamePhase !== 'TURN_CHOICE' || !state.challenge.run) return
+    saveRun({ ...state.challenge.run, floor: state.challenge.level, fighting: true })
+  }, [state.challenge, state.gamePhase])
+
   useEffect(() => {
     if (!state.challenge || !state.gameOver) return
-    const { level, story } = state.challenge
+    const { level, story, rogue, fullHp } = state.challenge
     const won = state.winner === 'player1'
+    if (rogue) {
+      const run = loadRun() || state.challenge.run
+      if (!run || run.floor !== level || !run.fighting) return
+      finishFloor(run, { won, life: Math.max(0, state.player1.hp), rounds: Math.ceil(state.turnCount / 2), fullHp })
+        .then(({ run: after, gained }) => dispatch({ type: 'CHALLENGE_RECORDED', payload: { rogue: true, gained, score: after.score, floor: level, over: after.over, offline: after.offline } }))
+      return
+    }
     if (story) {
       if (won) finishChapter(level)
       return

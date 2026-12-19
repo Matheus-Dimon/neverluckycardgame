@@ -33,6 +33,7 @@ public class AccountService {
     private final PresetRepository presets;
     private final PlayerProgressRepository progress;
     private final ChallengeScoreRepository challengeScores;
+    private final com.neverlucky.login.repository.RogueRunRepository rogueRuns;
     private final RankedStatsRepository rankedStats;
     private final FriendshipRepository friendships;
     private final FriendRequestRepository friendRequests;
@@ -57,11 +58,13 @@ public class AccountService {
                           GameRepository games, GameService gameService, MatchmakingService matchmaking,
                           CosmeticService cosmetics, ShopOrderRepository orders,
                           SeasonProgressRepository seasonProgress, SeasonClaimRepository seasonClaims,
-                          CosmeticTrialRepository trials, Clock clock) {
+                          CosmeticTrialRepository trials, com.neverlucky.login.repository.RogueRunRepository rogueRuns,
+                          Clock clock) {
         this.users = users;
         this.presets = presets;
         this.progress = progress;
         this.challengeScores = challengeScores;
+        this.rogueRuns = rogueRuns;
         this.rankedStats = rankedStats;
         this.friendships = friendships;
         this.friendRequests = friendRequests;
@@ -121,6 +124,7 @@ public class AccountService {
         presets.deleteAll(presets.findByUserIdOrderBySlot(id));
         progress.deleteById(id);
         challengeScores.deleteAllOf(id);
+        rogueRuns.deleteAllOf(id);
         rankedStats.deleteById(id);
         resetTokens.deleteByUserId(id);
         cosmetics.forget(id);

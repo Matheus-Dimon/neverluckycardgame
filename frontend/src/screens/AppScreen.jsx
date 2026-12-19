@@ -13,6 +13,7 @@ import { MusicProvider, SoundToggle } from '../components/BackgroundMusic'
 import CombatFXCanvas from '../components/CombatFX'
 import StartMenu from './StartMenu'
 import ChallengePage from './ChallengePage'
+import RoguePage from './RoguePage'
 import FriendsPage from './FriendsPage'
 import StoryPage from './StoryPage'
 import RankedPage from './RankedPage'
@@ -76,6 +77,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
     case 'CHALLENGE':
       screen = <ChallengePage />
       key = 'CHALLENGE'
+      break
+    case 'ROGUE':
+      screen = <RoguePage />
+      key = 'ROGUE'
       break
     case 'STORY':
       screen = <StoryPage />

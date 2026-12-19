@@ -24,6 +24,7 @@ const rise = {
 const MODES = [
   { action: 'GO_TO_STORY', icon: 'book', label: 'story.title' },
   { action: 'GO_TO_CHALLENGE', icon: 'skull', label: 'challenge.title' },
+  { action: 'GO_TO_ROGUE', icon: 'gate', label: 'rogue.title' },
   { action: 'GO_TO_RANKED', icon: 'medal', label: 'ranked.title' },
   { action: 'GO_TO_FRIENDS', icon: 'chain', label: 'menu.friends' },
   { action: 'GO_TO_PRESETS', icon: 'chest', label: 'menu.decks' },

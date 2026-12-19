@@ -13,15 +13,15 @@ import '../styles/talents.css'
  * takes it back. A row opens once the rows above it hold TIER_GATE points per row; the last row
  * is a choice of one. The build is the caller's (HeroSetup saves it on this device).
  */
-export default function TalentTree({ heroId, build, onChange, onClose }) {
+export default function TalentTree({ heroId, build, onChange, onClose, points = TALENT_POINTS }) {
   const { t, tr } = useLanguage()
   const tree = TREES[heroId]
   if (!tree) return null
   const used = spent(heroId, build)
-  const power = signaturePower(heroId, build)
+  const power = signaturePower(heroId, build, points)
 
   const change = (id, step) => {
-    const next = changeRank(heroId, build, id, step)
+    const next = changeRank(heroId, build, id, step, points)
     if (!next) return
     sfx.play(step > 0 ? 'select' : 'deselect')
     onChange(next)
@@ -33,7 +33,7 @@ export default function TalentTree({ heroId, build, onChange, onClose }) {
       <div className="talent-panel panel" role="dialog" aria-label={t('talents.title')} onClick={e => e.stopPropagation()}>
         <header className="talent-head">
           <h2>{t('talents.title')} · {tr(tree.name)}</h2>
-          <span className="talent-points">{t('talents.points', { spent: used, total: TALENT_POINTS })}</span>
+          <span className="talent-points">{t('talents.points', { spent: used, total: points })}</span>
         </header>
         <p className="talent-note">{t('talents.note')}</p>
 
@@ -51,7 +51,7 @@ export default function TalentTree({ heroId, build, onChange, onClose }) {
               <div className="talent-nodes">
                 {nodes.map(node => {
                   const rank = build[node.id] || 0
-                  const canAdd = open && !!changeRank(heroId, build, node.id, 1)
+                  const canAdd = open && !!changeRank(heroId, build, node.id, 1, points)
                   return (
                     <button
                       type="button"
