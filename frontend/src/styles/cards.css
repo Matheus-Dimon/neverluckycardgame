@@ -231,6 +231,11 @@
 
 /* A frase de cada carta, na descrição */
 .floating-info-flavor { margin-top: 4px; font-style: italic; opacity: 0.82; }
+.floating-info-aim { margin: 2px 0 3px; font-weight: 600; }
+.floating-info-bonus { margin-left: 20px; font-size: 12px; opacity: 0.86; }
+.floating-info-was { margin-left: 3px; opacity: 0.6; }
+/* Who the last words of the unit described would hit now (CardTooltip) */
+.card.card-field.lastwords-target { outline: 3px dashed var(--blood, #a33); outline-offset: 3px; }
 
 .card.selected { --state: #fff1cd; }
 .card.selected .nlc-frame { transform: translateY(calc(var(--u) * -6)); }

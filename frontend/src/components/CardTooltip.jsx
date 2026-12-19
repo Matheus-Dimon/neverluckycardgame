@@ -1,25 +1,71 @@
-import React from 'react'
+import React, { useContext, useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import { GameContext } from '../context/GameContext.jsx'
+import { isSpell, spellTarget } from '../utils/cards.js'
+import { spellPower } from '../utils/helpers.js'
+import { unitsOf } from '../utils/rules.js'
 import FloatingInfo from './FloatingInfo'
 import Icon, { EffectIcon } from './icons'
 
+// The spell effects that grow with spell power (as castSpell in GameContext and MatchRules.castSpell)
+const POWERED = new Set(['SPELL_DAMAGE', 'SPELL_STRIKE', 'SPELL_DAMAGE_ALL', 'SPELL_FACE', 'SPELL_DRAIN', 'SPELL_FREEZE'])
+
+/** Whose card it is in the match on screen, if it is in one: 'player1', 'player2' or null. */
+function ownerOf(state, card) {
+  if (!state?.player1 || !card?.id) return null
+  return ['player1', 'player2'].find(key => {
+    const player = state[key]
+    return (player.hand || []).some(c => c.id === card.id) || unitsOf(player).some(c => c.id === card.id)
+  }) || null
+}
+
+/** Who a unit's last words would hit if it died now: the enemy unit with the least life, or the hero. */
+function lastWordsTarget(state, owner) {
+  const enemies = unitsOf(state[owner === 'player1' ? 'player2' : 'player1'])
+  return enemies.length ? enemies.reduce((min, c) => c.defense < min.defense ? c : min, enemies[0]) : null
+}
+
 export default function CardTooltip({ card, anchor }) {
   const { t, tr } = useLanguage()
+  const state = useContext(GameContext)?.state
+  const spell = isSpell(card)
+  const owner = ownerOf(state, card)
+  const bonus = spell && owner ? spellPower(state[owner]) : 0
+  const aim = spell ? spellTarget(card) || 'none' : null
+
+  // A unit with last words on the field: who they would hit, marked on the board as well
+  const onField = owner && !spell && unitsOf(state[owner]).some(c => c.id === card.id)
+  const speaks = onField && card.effects?.some(e => e?.type === 'DEATHRATTLE')
+  const victim = speaks ? lastWordsTarget(state, owner) : null
+  useEffect(() => {
+    if (!victim) return
+    const el = document.querySelector(`.card-field[data-card-id="${victim.id}"]`)
+    el?.classList.add('lastwords-target')
+    return () => el?.classList.remove('lastwords-target')
+  }, [victim?.id])
 
   return (
     <FloatingInfo anchor={anchor}>
       <strong>{tr(card.name)}</strong>
       <div className="floating-info-stats">
         <Icon name="mana" />{card.mana}
-        {card.kind !== 'spell' && <>
+        {card.printedMana != null && card.printedMana !== card.mana && <s className="floating-info-was">{card.printedMana}</s>}
+        {!spell && <>
           <Icon name={card.healValue ? 'cross' : 'sword'} />{card.healValue || card.attack}
           <Icon name="shield" />{card.defense}
         </>}
       </div>
-      <div>{card.kind === 'spell' ? tr(card.type.name) : `${tr(card.type.name)} · ${t(`lanes.${card.type.lane}`).toLowerCase()}`}</div>
-      {card.effects?.map((effect, index) => (
-        <div key={index}><EffectIcon effect={effect.effect} /> {tr(effect.description)}</div>
+      <div>{spell ? tr(card.type.name) : `${tr(card.type.name)} · ${t(`lanes.${card.type.lane}`).toLowerCase()}`}</div>
+      {aim && <div className="floating-info-aim">{t(`gameUI.aim.${aim}`)}</div>}
+      {card.effects?.filter(Boolean).map((effect, index) => (
+        <div key={index}>
+          <EffectIcon effect={effect.effect} /> {tr(effect.description)}
+          {bonus > 0 && POWERED.has(effect.effect) && (
+            <div className="floating-info-bonus">{t('gameUI.spellBonus', { base: effect.value, bonus, total: effect.value + bonus })}</div>
+          )}
+        </div>
       ))}
+      {speaks && <em>{victim ? t('gameUI.lastWordsNow', { name: tr(victim.name), life: victim.defense }) : t('gameUI.lastWordsHero')}</em>}
       {card.flavor && <div className="floating-info-flavor">{tr(card.flavor)}</div>}
     </FloatingInfo>
   )

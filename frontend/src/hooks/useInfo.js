@@ -52,7 +52,9 @@ export default function useInfo({ inert = false } = {}) {
         held.current = false
         e.stopPropagation()
       } else if (!inert) {
-        hide()
+        // With the mouse it stays while the pointer is there (a spell being aimed keeps its text);
+        // a touch that plays the card takes it away
+        if (touched.current) hide()
       } else if (touched.current) {
         setAnchor(e.currentTarget)
         timer.current = setTimeout(hide, TAP_MS)

@@ -283,6 +283,19 @@ const translations = {
       hologramsOff: "Desligados: mais leve para o aparelho",
       needsTarget: "Escolha um alvo",
       powerUsed: "Usado"
+,
+      spellBonus: "{{base}} + {{bonus}} do poder de magia = {{total}}",
+      lastWordsNow: "Se morrer agora, acerta: {{name}} ({{life}} de vida)",
+      lastWordsHero: "Se morrer agora, acerta o herói inimigo",
+      aim: {
+        enemy: "Alvo: um inimigo (unidade ou herói)",
+        enemyUnit: "Alvo: uma unidade inimiga",
+        ally: "Alvo: um aliado (unidade ou herói)",
+        allyUnit: "Alvo: uma unidade aliada",
+        allyFighter: "Alvo: uma unidade aliada que ataca (não clérigo)",
+        allyMelee: "Alvo: uma unidade aliada corpo a corpo",
+        none: "Sem alvo: o efeito acontece ao jogar"
+      }
     },
 
     // Who plays first
@@ -810,6 +823,19 @@ const translations = {
       hologramsOff: "Off: lighter on the device",
       needsTarget: "Choose a target",
       powerUsed: "Used"
+,
+      spellBonus: "{{base}} + {{bonus}} from spell power = {{total}}",
+      lastWordsNow: "If it dies now, it hits: {{name}} ({{life}} life)",
+      lastWordsHero: "If it dies now, it hits the enemy hero",
+      aim: {
+        enemy: "Target: an enemy (unit or hero)",
+        enemyUnit: "Target: an enemy unit",
+        ally: "Target: an ally (unit or hero)",
+        allyUnit: "Target: an allied unit",
+        allyFighter: "Target: an allied unit that attacks (not a cleric)",
+        allyMelee: "Target: an allied melee unit",
+        none: "No target: the effect happens when played"
+      }
     },
 
     // Who plays first

@@ -279,7 +279,7 @@
   z-index: 10002; /* acima do campo, dos painéis e das animações */
   box-sizing: border-box;
   width: max-content;
-  max-width: 190px;
+  max-width: 230px;
   padding: 8px 11px;
   background: var(--rock) 0 0 / 200px, linear-gradient(170deg, #d8c79c, #a8946a);
   background-blend-mode: soft-light, normal;
