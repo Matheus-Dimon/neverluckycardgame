@@ -1,5 +1,6 @@
 import { cardCost, heroPowerCost } from './helpers.js'
-import { MAX_LANE_SIZE, attackObstacle, unitsOf } from './rules.js'
+import { MAX_LANE_SIZE, attackObstacle, isImmune, spellTargets, unitsOf } from './rules.js'
+import { isSpell, spellTarget } from './cards.js'
 
 /*
  * The brain of the rivals of the Challenge and of the Story. It tries whole turns on a copy of the game, with the game's
@@ -19,8 +20,8 @@ const SKILLS = {
 }
 const FORESEEN_LINES = 24
 
-const HARMFUL = ['damage', 'destroy', 'strike', 'double_shot']
-const UNITS_ONLY = ['destroy', 'strike']
+const HARMFUL = ['damage', 'destroy', 'strike', 'double_shot', 'frost', 'pierce']
+const UNITS_ONLY = ['destroy', 'strike', 'frost', 'pierce', 'empower']
 
 /** Every move `key` can make now, as reducer actions. */
 export function possibleMoves(state, key, { cards = true } = {}) {
@@ -31,7 +32,17 @@ export function possibleMoves(state, key, { cards = true } = {}) {
 
   if (cards) {
     for (const card of player.hand) {
-      if (cardCost(player, card) > player.mana || player.field[card.type.lane].length >= MAX_LANE_SIZE) continue
+      if (cardCost(player, card) > player.mana) continue
+      if (isSpell(card)) {
+        // A spell: once for each one it can be aimed at
+        const targets = spellTargets(state, key, spellTarget(card))
+        if (!targets) moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key } })
+        else for (const target of targets) {
+          moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key, targetCardId: target.cardId ?? null, targetIsHero: !!target.hero } })
+        }
+        continue
+      }
+      if (player.field[card.type.lane].length >= MAX_LANE_SIZE) continue
       moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key } })
     }
   }
@@ -48,7 +59,7 @@ export function possibleMoves(state, key, { cards = true } = {}) {
       continue
     }
     const harms = HARMFUL.includes(power.effect)
-    const targets = harms ? unitsOf(enemy).filter(c => !c.immuneFirstTurn) : own
+    const targets = harms ? unitsOf(enemy).filter(c => !isImmune(c, state)) : own
     if (power.effect === 'double_shot') {
       // The weakest are the ones that matter: every pair of a full board would take too long
       const weakest = [...targets].sort((a, b) => a.defense - b.defense).slice(0, 4)

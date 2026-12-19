@@ -44,15 +44,21 @@ public class Card {
     @Column(nullable = false)
     private Integer zoneOrder = 0;
 
-    public enum UnitType { WARRIOR, ARCHER, CLERIC }
+    /** SPELL: a card that does what it says and is gone, never on the field. */
+    public enum UnitType { WARRIOR, ARCHER, CLERIC, SPELL }
     public enum Lane     { MELEE, RANGED }
 
     public Lane getLane() {
         return switch (unitType) {
             case WARRIOR -> Lane.MELEE;
             case ARCHER, CLERIC -> Lane.RANGED;
+            case SPELL -> null;
         };
     }
+
+    public boolean isSpell()      { return unitType == UnitType.SPELL; }
+    /** Iced by a spell or a power: it does not act in its owner's next turn (MatchRules.endTurn). */
+    public boolean isFrozen()     { return effects != null && effects.contains("FROZEN"); }
 
     public boolean hasTaunt()     { return effects != null && effects.contains("TAUNT"); }
     public boolean hasCharge()    { return effects != null && effects.contains("CHARGE"); }

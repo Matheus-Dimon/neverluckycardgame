@@ -108,7 +108,7 @@ const translations = {
     // The steps of the setup
     setup: {
       heroTitle: "Escolha seu Herói",
-      heroSubtitle: "Cada um traz um poder só dele, além dos 2 que você vai escolher",
+      heroSubtitle: "Cada um traz um poder só dele, além dos 3 que você vai escolher",
       heroPower: "Poder do herói",
       heroPerTurn: "uma vez por rodada",
       heroPassive: "Passiva do herói · sempre ativa",
@@ -141,7 +141,8 @@ const translations = {
       deckFull: "Você não pode selecionar mais de 20 cartas!",
       deckSelected: "Cartas Selecionadas ({{count}}/20)",
       deckEmpty: "Nenhuma carta selecionada ainda.",
-      deckTab: { ALL: "Todas", WARRIOR: "Corpo a corpo", ARCHER: "Arqueiros", CLERIC: "Clérigos" },
+      deckTab: { ALL: "Todas", WARRIOR: "Corpo a corpo", ARCHER: "Arqueiros", CLERIC: "Clérigos", SPELL: "Magias" },
+      deckDiscount: "Eficiência Tática: custa 1 a menos",
       deckManaLabel: "Mana",
       deckManaAll: "Todas",
       deckManaUp: "Mana: menor primeiro",
@@ -150,7 +151,7 @@ const translations = {
       deckSort: "Ordenar por mana",
       deckSortHint: "As cartas são compradas na ordem da lista: isto coloca as mais baratas primeiro.",
       powersTitle: "Escolha seus Poderes de Herói",
-      powersSubtitle: "Escolha exatamente 2 poderes • {{count}}/2 selecionados",
+      powersSubtitle: "Escolha exatamente 3 poderes • {{count}}/3 selecionados",
       powersReady: "O oponente já confirmou os poderes de herói",
       powersChoosing: "O oponente ainda está escolhendo os poderes de herói",
       powersMissing: "Faltam poderes: {{count}}",
@@ -166,6 +167,7 @@ const translations = {
 
     // Saved setups
     presets: {
+      addPower: "Escolher o 3º poder",
       title: "Decks Salvos",
       subtitle: "Guarde até 3 configurações de herói, passivas, deck e poderes na sua conta",
       slot: "Espaço {{slot}}",
@@ -197,7 +199,7 @@ const translations = {
       confirmReplace: "Substituir \"{{name}}\"? A configuração antiga será perdida.",
       saved: "\"{{name}}\" salvo no espaço {{slot}}.",
       saveError: "Não foi possível salvar. Tente novamente.",
-      incomplete: "Escolha os 2 poderes para poder salvar."
+      incomplete: "Escolha os 3 poderes para poder salvar."
     },
 
     // Friends
@@ -412,7 +414,9 @@ const translations = {
       immune: "Essa unidade está imune nesta rodada",
       meleeFirst: "Ataque primeiro as unidades corpo a corpo",
       laneFull: "Essa fileira já está cheia",
-      unitsOnly: "Esse poder só atinge unidades"
+      unitsOnly: "Esse poder só atinge unidades",
+      noTarget: "Não há alvo para essa magia agora",
+      badTarget: "Essa magia não pode mirar aí"
     },
 
     // Targeting
@@ -424,10 +428,27 @@ const translations = {
       cancel: "Cancelar"
     },
 
+    // The talent tree of each hero (see talents.js)
+    talents: {
+      title: "Árvore de Talentos",
+      open: "Talentos",
+      points: "Pontos: {{spent}}/{{total}}",
+      row: "Fileira {{tier}}",
+      locked: "Abre com {{points}} pontos nas fileiras de cima",
+      choice: "Escolha um",
+      rank: "{{rank}}/{{max}}",
+      reset: "Recomeçar",
+      close: "Pronto",
+      note: "Os pontos valem em todas as partidas com este herói, salvos neste aparelho. A última fileira troca o poder do herói ou o reforça.",
+      newPower: "Novo poder do herói",
+      summary: "{{spent}} de {{total}} pontos",
+    },
+
     // Gameboard Lanes
     lanes: {
       melee: "CORPO A CORPO",
-      ranged: "LONGA DISTÂNCIA"
+      ranged: "LONGA DISTÂNCIA",
+      null: "MAGIA"
     },
 
     // Instructions Panel
@@ -575,7 +596,7 @@ const translations = {
     // The steps of the setup
     setup: {
       heroTitle: "Choose your Hero",
-      heroSubtitle: "Each one brings a power of their own, besides the 2 you are about to choose",
+      heroSubtitle: "Each one brings a power of their own, besides the 3 you are about to choose",
       heroPower: "Hero's own power",
       heroPerTurn: "once per turn",
       heroPassive: "Hero passive · always on",
@@ -608,7 +629,8 @@ const translations = {
       deckFull: "You cannot select more than 20 cards!",
       deckSelected: "Selected Cards ({{count}}/20)",
       deckEmpty: "No cards selected yet.",
-      deckTab: { ALL: "All", WARRIOR: "Melee", ARCHER: "Archers", CLERIC: "Clerics" },
+      deckTab: { ALL: "All", WARRIOR: "Melee", ARCHER: "Archers", CLERIC: "Clerics", SPELL: "Spells" },
+      deckDiscount: "Tactical Efficiency: costs 1 less",
       deckManaLabel: "Mana",
       deckManaAll: "All",
       deckManaUp: "Mana: lowest first",
@@ -617,7 +639,7 @@ const translations = {
       deckSort: "Sort by mana",
       deckSortHint: "Cards are drawn in the order of the list: this puts the cheapest first.",
       powersTitle: "Choose your Hero Powers",
-      powersSubtitle: "Choose exactly 2 powers • {{count}}/2 selected",
+      powersSubtitle: "Choose exactly 3 powers • {{count}}/3 selected",
       powersReady: "Your opponent has confirmed the hero powers",
       powersChoosing: "Your opponent is still choosing hero powers",
       powersMissing: "Powers to choose: {{count}}",
@@ -633,6 +655,7 @@ const translations = {
 
     // Saved setups
     presets: {
+      addPower: "Choose the 3rd power",
       title: "Saved Decks",
       subtitle: "Keep up to 3 setups of hero, passives, deck and powers in your account",
       slot: "Slot {{slot}}",
@@ -664,7 +687,7 @@ const translations = {
       confirmReplace: "Replace \"{{name}}\"? The old setup will be lost.",
       saved: "\"{{name}}\" saved in slot {{slot}}.",
       saveError: "It could not be saved. Try again.",
-      incomplete: "Choose the 2 powers to be able to save."
+      incomplete: "Choose the 3 powers to be able to save."
     },
 
     // Friends
@@ -879,7 +902,9 @@ const translations = {
       immune: "That unit is immune this round",
       meleeFirst: "Attack the melee units first",
       laneFull: "That lane is already full",
-      unitsOnly: "That power only hits units"
+      unitsOnly: "That power only hits units",
+      noTarget: "There is nothing to aim that spell at now",
+      badTarget: "That spell cannot aim there"
     },
 
     // Targeting
@@ -891,10 +916,27 @@ const translations = {
       cancel: "Cancel"
     },
 
+    // The talent tree of each hero (see talents.js)
+    talents: {
+      title: "Talent Tree",
+      open: "Talents",
+      points: "Points: {{spent}}/{{total}}",
+      row: "Row {{tier}}",
+      locked: "Opens with {{points}} points in the rows above",
+      choice: "Choose one",
+      rank: "{{rank}}/{{max}}",
+      reset: "Start over",
+      close: "Done",
+      note: "The points count in every match with this hero and are saved on this device. The last row swaps the hero's power or strengthens it.",
+      newPower: "New hero power",
+      summary: "{{spent}} of {{total}} points",
+    },
+
     // Gameboard Lanes
     lanes: {
       melee: "MELEE",
-      ranged: "RANGED"
+      ranged: "RANGED",
+      null: "SPELL"
     },
 
     // Instructions Panel

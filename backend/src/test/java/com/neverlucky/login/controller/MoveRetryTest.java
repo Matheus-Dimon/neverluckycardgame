@@ -47,7 +47,7 @@ class MoveRetryTest {
         for (String p : List.of("player1", "player2")) {
             games.selectPassiveSkills(game, p, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana.getId());
             games.selectDeck(game, p, Collections.nCopies(15, "p1_001"), ana.getId());
-            games.selectHeroPowers(game, p, List.of("p1_armor", "p1_draw"), ana.getId());
+            games.selectHeroPowers(game, p, List.of("p1_armor", "p1_draw", "p1_call"), ana.getId());
         }
         games.chooseTurn(game, "player2", false, bia.getId());
         games.chooseTurn(game, "player1", true, ana.getId()); // Ana starts

@@ -108,11 +108,12 @@ export const gameAPI = {
   },
 
   // Setup phases — playerKey is derived server-side from JWT, never sent by client
-  async selectHero(gameId, hero) {
+  // talents: the hero's talent tree, as ["w_hide:3", ...] (talents.js encodeBuild)
+  async selectHero(gameId, hero, talents = []) {
     return apiRequest(`/api/game/${gameId}/hero`, {
       method: 'POST',
       headers: authHeader(),
-      body: JSON.stringify({ hero }),
+      body: JSON.stringify({ hero, talents }),
     });
   },
 
@@ -141,8 +142,13 @@ export const gameAPI = {
   },
 
   // Confirms hero, passives, deck and hero powers at once, from a preset saved in the account
-  async usePreset(gameId, slot) {
-    return apiRequest(`/api/game/${gameId}/preset/${slot}`, { method: 'POST', headers: authHeader() });
+  // talents: those of the preset's hero, kept on this device (the preset itself does not hold them)
+  async usePreset(gameId, slot, talents = []) {
+    return apiRequest(`/api/game/${gameId}/preset/${slot}`, {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ talents }),
+    });
   },
 
   // Last step of the setup: to play first or second

@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
+import { CHOSEN_POWERS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from '../components/icons'
@@ -18,7 +19,7 @@ export default function ChallengePage() {
   const [account, setAccount] = useState(null)
   const [failed, setFailed] = useState(false)
   const { level, best } = account || localChallenge()
-  const hasLoadout = state.selectedHeroPowers.length === 2
+  const hasLoadout = state.selectedHeroPowers.length === CHOSEN_POWERS
 
   const show = (request) => {
     let current = true

@@ -241,3 +241,46 @@
 @media (orientation: portrait) and (max-width: 600px) {
   .card.card-hand { --card-h: min(11dvh, (100cqw - 4 * var(--gap)) / 5 * 176 / 122); }
 }
+
+/* ── Magias (18 de dezembro de 2026) ─────────────────────────
+   Sem corpo: nada de ataque nem defesa. A moldura é de runa, a arte ocupa a carta inteira e um
+   selo de runa gira devagar atrás do nome. Gelo: a unidade congelada fica azul e não age. */
+.card.card-spell { --faction: #7f6ad6; }
+.card.card-spell.faction-trevas { --faction: #5fb4c9; }
+.card.card-spell .nlc-frame {
+  border-radius: calc(var(--u) * 14);
+  box-shadow: inset 0 0 calc(var(--u) * 10) color-mix(in srgb, var(--faction) 55%, transparent), 0 0 0 1px #000;
+}
+.card.card-spell .nlc-art { border-radius: calc(var(--u) * 10); }
+.card.card-spell .nlc-art::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 14% 18% auto;
+  aspect-ratio: 1;
+  border: calc(var(--u) * 1.5) dashed color-mix(in srgb, var(--faction) 70%, transparent);
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: nlc-rune-turn 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes nlc-rune-turn { to { transform: rotate(360deg); } }
+
+/* The cost of a card that Eficiência Tática made cheaper */
+.nlc-mana--cheaper { --gem: #2f8f5a; }
+.nlc-mana--cheaper span { color: #eafff0; }
+
+.card.unit-frozen .nlc-frame { filter: saturate(0.4) hue-rotate(160deg) brightness(1.08); }
+.card.unit-frozen .nlc-tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(160deg, rgba(190, 235, 255, 0.35), rgba(90, 160, 220, 0.15) 45%, rgba(220, 245, 255, 0.3));
+  box-shadow: inset 0 0 calc(var(--u) * 10) rgba(180, 230, 255, 0.8);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.card-spell .nlc-art::before { animation: none; }
+}

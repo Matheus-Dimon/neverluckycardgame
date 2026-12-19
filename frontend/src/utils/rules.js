@@ -30,3 +30,34 @@ export function attackObstacle(attacker, target, enemy, cardRules) {
   const blocked = attacker.type.lane === 'melee' && enemy.field.melee.length > 0
   return blocked && target?.type.lane !== 'melee' ? 'meleeFirst' : null
 }
+
+// The Challenge, the Story and the online matches follow the server's rules; the solo duel is looser
+export const strictRules = (state) => state.isMultiplayer || !!state.challenge
+
+/** Immunity lasts until its owner's next turn; in the solo duel, only the turn the card was played. */
+export const isImmune = (card, state) => !!card.immuneFirstTurn && (strictRules(state) || card.turnPlayed === state.turnCount)
+
+export const isFrozen = (card) => !!card.effects?.some(e => e?.effect === 'FROZEN')
+
+/** The catalog id of a card in play: "p1_012" for "p1_012_1734..._7". */
+export const baseId = (card) => card.cardId || String(card.id).slice(0, 6)
+
+/**
+ * Who a spell of `key` can be aimed at now: [{ cardId } | { hero: 'player1' | 'player2' }].
+ * Empty when there is nobody; null when the spell is aimed at nobody (see spellTarget in cards.js).
+ */
+export function spellTargets(state, key, target) {
+  if (!target) return null
+  const enemyKey = key === 'player1' ? 'player2' : 'player1'
+  const own = unitsOf(state[key]), theirs = unitsOf(state[enemyKey])
+  const units = (list) => list.map(c => ({ cardId: c.id }))
+  switch (target) {
+    case 'enemy': return [...units(theirs.filter(c => !isImmune(c, state))), { hero: enemyKey }]
+    case 'enemyUnit': return units(theirs.filter(c => !isImmune(c, state)))
+    case 'ally': return [...units(own), { hero: key }]
+    case 'allyUnit': return units(own)
+    case 'allyFighter': return units(own.filter(c => !c.healValue))
+    case 'allyMelee': return units(state[key].field.melee)
+    default: return []
+  }
+}

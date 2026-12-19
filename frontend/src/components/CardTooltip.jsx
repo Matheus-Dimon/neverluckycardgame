@@ -11,10 +11,12 @@ export default function CardTooltip({ card, anchor }) {
       <strong>{tr(card.name)}</strong>
       <div className="floating-info-stats">
         <Icon name="mana" />{card.mana}
-        <Icon name={card.healValue ? 'cross' : 'sword'} />{card.healValue || card.attack}
-        <Icon name="shield" />{card.defense}
+        {card.kind !== 'spell' && <>
+          <Icon name={card.healValue ? 'cross' : 'sword'} />{card.healValue || card.attack}
+          <Icon name="shield" />{card.defense}
+        </>}
       </div>
-      <div>{tr(card.type.name)} · {t(`lanes.${card.type.lane}`).toLowerCase()}</div>
+      <div>{card.kind === 'spell' ? tr(card.type.name) : `${tr(card.type.name)} · ${t(`lanes.${card.type.lane}`).toLowerCase()}`}</div>
       {card.effects?.map((effect, index) => (
         <div key={index}><EffectIcon effect={effect.effect} /> {tr(effect.description)}</div>
       ))}

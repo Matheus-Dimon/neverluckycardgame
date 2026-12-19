@@ -14,7 +14,9 @@ const NOT_PREDICTED = ['SURRENDER', 'CLAIM_VICTORY']
 // Moves the server decides online. They are the same actions the reducer applies in the solo mode.
 // moveId: one per move, the same on every retry of it (see MoveLedger on the server).
 const REQUESTS = {
-  PLAY_CARD: (gameId, { cardId }, moveId) => gameAPI.playCard(gameId, cardId, null, null, moveId),
+  // A spell says its target; a unit is played without one (healers go through APPLY_HEAL_WITH_TARGET)
+  PLAY_CARD: (gameId, { cardId, targetCardId = null, targetIsHero = null }, moveId) =>
+    gameAPI.playCard(gameId, cardId, targetCardId, targetIsHero, moveId),
   APPLY_ATTACK_DAMAGE: (gameId, { attackerId, targetId, targetIsHero }, moveId) =>
     gameAPI.attack(gameId, attackerId, targetId, targetIsHero, moveId),
   // A card that heals when played is only played once its target is known

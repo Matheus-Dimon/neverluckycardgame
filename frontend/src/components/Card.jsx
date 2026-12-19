@@ -5,6 +5,8 @@ import CardTooltip from './CardTooltip'
 import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import { showClassArt } from '../utils/helpers.js'
+import { isSpell } from '../utils/cards.js'
+import { isFrozen } from '../utils/rules.js'
 import { UnitSigil, EffectIcon, effectKind } from './icons.jsx'
 import '../styles/cards.css'
 
@@ -29,6 +31,8 @@ export default function Card({
   const defense = card.defense || 0
   const heal = card.healValue || card.currentHeal || 0
 
+  const spell = isSpell(card)
+  const discounted = card.printedMana != null && card.mana < card.printedMana
   const sizeClass = isField ? 'card-field' : 'card-hand'
   const factionClass = card.id?.startsWith('p1_') ? 'faction-luz' : 'faction-trevas'
   const rarityClass = `rarity-${(card.rarity || 'common').toLowerCase()}`
@@ -83,6 +87,8 @@ export default function Card({
     combatState === 'summoned' ? 'unit-summoned' : '',
     combatState === 'attacked' ? 'unit-attacked' : '',
     isField ? '' : playable ? 'playable' : 'not-playable',
+    spell ? 'card-spell' : '',
+    isField && isFrozen(card) ? 'unit-frozen' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -106,6 +112,8 @@ export default function Card({
 
       <div className="nlc-tilt" ref={tiltRef}>
         <div className="nlc-frame">
+          {/* The 3D particles of some paid frames (styles/cosmetic-fx.css); empty and hidden otherwise */}
+          <i className="nlc-frame-fx" aria-hidden="true" />
           <div className="nlc-art">
             <img
               src={card.image}
@@ -117,7 +125,7 @@ export default function Card({
           </div>
 
           {!isField && (
-            <div className="nlc-mana">
+            <div className={`nlc-mana${discounted ? ' nlc-mana--cheaper' : ''}`}>
               <span>{card.mana}</span>
             </div>
           )}
@@ -143,7 +151,8 @@ export default function Card({
             </div>
           )}
 
-          {heal > 0 ? (
+          {/* A spell has no body: what it does is in its chips and in its description */}
+          {spell ? null : heal > 0 ? (
             <div className="nlc-stat nlc-stat--heal">
               <span>{heal}</span>
             </div>
@@ -152,9 +161,11 @@ export default function Card({
               <span>{attack}</span>
             </div>
           )}
-          <div className="nlc-stat nlc-stat--def">
-            <span>{defense}</span>
-          </div>
+          {!spell && (
+            <div className="nlc-stat nlc-stat--def">
+              <span>{defense}</span>
+            </div>
+          )}
 
           <div className="nlc-rarity-gem" />
         </div>

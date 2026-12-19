@@ -28,6 +28,11 @@ public class PlayerState {
     @Column(nullable = false)
     private List<String> usedHeroPowers = new ArrayList<>();
 
+    // The hero's talent tree (TalentTree), as ["w_hide:3", ...]; empty when no point was spent.
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> talents = new ArrayList<>();
+
     // Whether the player wants to make the first move; null until they say it.
     private Boolean wantsFirst;
 

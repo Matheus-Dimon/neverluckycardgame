@@ -40,7 +40,7 @@ class TestAccountUnlockTest {
         seeder.run(null);
 
         Long id = account.getId();
-        assertThat(catalog.all()).extracting(CosmeticItem::id).allMatch(item -> cosmetics.owns(id, item));
+        assertThat(catalog.all().stream().filter(CosmeticItem::active)).extracting(CosmeticItem::id).allMatch(item -> cosmetics.owns(id, item));
         User after = users.findByUsername(NAME);
         assertThat(after.getPassword()).isEqualTo("hash-de-quem-registrou");
         assertThat(admins.isAdmin(after)).isFalse();

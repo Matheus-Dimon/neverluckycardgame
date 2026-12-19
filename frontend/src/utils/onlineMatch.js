@@ -1,9 +1,10 @@
 import { CARD_EFFECTS, CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
 import { opponentAnimation } from './combatAnimation.js'
 import { unitsOf } from './rules.js'
+import { boostPower, decodeBuild, signaturePower, talentStats } from './talents.js'
 
 const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
-const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2, ...HEROES.map(hero => hero.power)]
+const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2, ...HEROES.flatMap(hero => [hero.power, hero.altPower])]
 const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE']
 
 const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
@@ -12,20 +13,27 @@ const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)
 // type and the details of each effect come from the local catalog.
 const convertCard = (card) => {
   const local = ALL_CARDS.find(c => c.id === card.cardId)
+  // A spell's effect (what it does and to whom) is in the catalog; the server sends only its name
+  const spell = local?.kind === 'spell'
   return {
     ...card,
+    kind: local?.kind,
     id: card.uniqueId,
     name: local?.name ?? card.name,
     flavor: local?.flavor,
     voice: local?.voice,
     image: local?.image,
     type: UNIT_TYPES[card.unitType],
-    effects: (card.effects || []).map(id => CARD_EFFECTS[id]).filter(Boolean)
+    effects: spell ? local.effects : (card.effects || []).map(id => CARD_EFFECTS[id]).filter(Boolean)
   }
 }
 
 function convertPlayerState(backendState) {
   const hero = heroOf(backendState.hero) // none in a match from before there were heroes
+  // The talents arrive as the server keeps them (["w_hide:3", ...]); they decide the hero's own power
+  const build = decodeBuild(backendState.talents)
+  const talents = talentStats(hero?.id, build)
+  const signature = hero ? signaturePower(hero.id, build) : null
   return {
     hero: hero?.id ?? null,
     hp: backendState.hp,
@@ -41,7 +49,8 @@ function convertPlayerState(backendState) {
       melee: (backendState.meleeField || []).map(convertCard),
       ranged: (backendState.rangedField || []).map(convertCard)
     },
-    heroPowers: [hero?.power, ...(backendState.heroPowers || []).map(findPower)].filter(Boolean),
+    heroPowers: [signature, ...(backendState.heroPowers || []).map(findPower)].filter(Boolean).map(power => boostPower(power, talents)),
+    talents,
     usedHeroPowers: backendState.usedHeroPowers || [],
     passiveSkills: backendState.passiveSkills || []
   }
@@ -128,12 +137,13 @@ export function ownMove({ type, payload }, playerKey) {
 export function describeMove(move, before, after) {
   if (!move) return null
   const player = move.player === before.currentPlayerKey ? 'player1' : 'player2'
-  const units = [before.player1, before.player2, after.player1, after.player2].flatMap(unitsOf)
+  // A spell is never on the field: it is found in the hand it left, or by its catalog id
+  const units = [before.player1, before.player2, after.player1, after.player2].flatMap(p => [...unitsOf(p), ...(p.hand || [])])
   const find = (id) => units.find(c => c.id === id)
 
   switch (move.type) {
     case 'PLAY_CARD':
-      return { type: 'card_played', player, card: find(move.cardId), turn: after.turnCount }
+      return { type: 'card_played', player, card: find(move.cardId) || ALL_CARDS.find(c => c.id === String(move.cardId).slice(0, 6)), turn: after.turnCount }
     case 'ATTACK':
       return {
         type: 'attack', player, card: find(move.cardId), damage: move.amount,

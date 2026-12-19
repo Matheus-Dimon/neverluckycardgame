@@ -16,19 +16,26 @@ const rnd = (i, k) => {
 }
 
 // How long one particle of each kind lives, in seconds (each one varies around it)
-const LIFE = { rise: 3.4, spark: 1.3, fall: 5.2, ash: 6.5, twinkle: 2.2, orbit: 6, wisp: 5.5, firefly: 6.5, leaf: 6 }
+const LIFE = {
+  rise: 3.4, spark: 1.3, fall: 5.2, ash: 6.5, twinkle: 2.2, orbit: 6, wisp: 5.5, firefly: 6.5, leaf: 6,
+  // In 3D (18 December 2026): they move in depth too, in a box with perspective
+  helix: 3.6, coin: 4.8, halo: 4.2, comet: 1.6, shard: 5, swirl: 7,
+}
+// The kinds that spread evenly along their path, as the orbit does
+const EVEN = ['orbit', 'helix', 'swirl']
 
 /** A cloud of one kind of particle over the box it is put in. */
 export function Particles({ kind, count, pace = 1 }) {
   const dots = useMemo(() => Array.from({ length: count }, (_, i) => {
     const life = (LIFE[kind] || 4) * pace * (0.7 + rnd(i, 4) * 0.6)
     // Orbits spread evenly round the circle; the rest start anywhere in their life
-    const start = kind === 'orbit' ? (i / count) * life : rnd(i, 3) * life
+    const start = EVEN.includes(kind) ? (i / count) * life : rnd(i, 3) * life
     return {
       '--x': `${(((i + rnd(i, 1)) / count) * 100).toFixed(1)}%`,
       '--y': `${(rnd(i, 2) * 100).toFixed(1)}%`,
       '--s': (0.55 + rnd(i, 5) * 0.9).toFixed(2),
       '--dx': ((rnd(i, 6) - 0.5) * 2).toFixed(2),
+      '--turn': `${(rnd(i, 8) * 360).toFixed(0)}deg`,
       '--h': rnd(i, 7) < 0.55 ? 'var(--fx-a)' : 'var(--fx-b)',
       animationDuration: `${life.toFixed(2)}s`,
       animationDelay: `${(-start).toFixed(2)}s`,
@@ -45,13 +52,17 @@ export function Particles({ kind, count, pace = 1 }) {
  * Hero looks. back: the light behind the portrait (rays, rings, glow); sparks: the particles around
  * it; flare: the star that flashes on the frame now and then (legendary only).
  */
+/*
+ * Since 18 December 2026 the looks that were alike (the three of ash, the two of gold) each move in
+ * their own way, in 3D: a whirlwind of embers, rings of smoke, burning arrows coming from afar, coins.
+ */
 const SKIN_FX = {
-  skin_guerreiro_inverno: { back: 'frost', sparks: [['fall', 12], ['twinkle', 6]] },
-  skin_mago_sombra: { back: 'void', sparks: [['wisp', 9], ['twinkle', 6]] },
-  skin_arqueiro_ouro: { back: 'glint', sparks: [['twinkle', 12], ['rise', 6]] },
-  skin_guerreiro_cinzas: { back: 'ember', sparks: [['rise', 14], ['ash', 6]] },
-  skin_mago_cinzas: { back: 'ember', sparks: [['rise', 12], ['wisp', 5]] },
-  skin_arqueiro_cinzas: { back: 'ember', sparks: [['rise', 12], ['spark', 6]] },
+  skin_guerreiro_inverno: { back: 'frost', sparks: [['fall', 12], ['shard', 7], ['twinkle', 6]] },
+  skin_mago_sombra: { back: 'void', sparks: [['wisp', 9], ['swirl', 10], ['twinkle', 6]] },
+  skin_arqueiro_ouro: { back: 'glint', sparks: [['coin', 9], ['twinkle', 10]] },
+  skin_guerreiro_cinzas: { back: 'ember', sparks: [['helix', 16], ['ash', 6]] },
+  skin_mago_cinzas: { back: 'smoke', sparks: [['halo', 5], ['wisp', 6], ['twinkle', 5]] },
+  skin_arqueiro_cinzas: { back: 'ember', sparks: [['comet', 9], ['spark', 6]] },
   skin_guerreiro_solar: { back: 'sun', sparks: [['rise', 16], ['twinkle', 10], ['spark', 6]], flare: true },
   skin_mago_astral: { back: 'astral', sparks: [['orbit', 14], ['twinkle', 12]], flare: true },
   skin_arqueiro_esmeralda: { back: 'leaf', sparks: [['firefly', 12], ['leaf', 7], ['twinkle', 6]], flare: true },
@@ -87,7 +98,8 @@ const BOARD_FX = {
   board_cripta: { lights: 2, sparks: [['wisp', 10], ['rise', 14], ['twinkle', 8]] },
   board_forja: { lights: 0, sparks: [['rise', 30], ['spark', 12], ['twinkle', 6]] },
   board_lanterna: { lights: 4, sparks: [['firefly', 16], ['twinkle', 6]] },
-  board_salao_cinzas: { lights: 0, sparks: [['ash', 26], ['rise', 12], ['wisp', 5]] },
+  // The forge's sparks spray; the hall's ash whirls slowly in depth
+  board_salao_cinzas: { lights: 0, sparks: [['ash', 20], ['swirl', 14], ['wisp', 5]] },
 }
 
 /** Everything a board skin draws, behind the lanes of the half of whoever wears it. */

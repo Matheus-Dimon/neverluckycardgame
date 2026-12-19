@@ -42,7 +42,7 @@ class DeckOrderTest {
         Long game = games.createQueueGame(ana, bia).getId();
         List<String> chosen = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", 16 - i)).toList();
         List<String> passives = List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero");
-        List<String> powers = List.of("p1_armor", "p1_draw");
+        List<String> powers = List.of("p1_armor", "p1_draw", "p1_call");
         for (String player : List.of("player1", "player2")) games.selectPassiveSkills(game, player, passives, ana);
         for (String player : List.of("player1", "player2")) games.selectDeck(game, player, chosen, ana);
         for (String player : List.of("player1", "player2")) games.selectHeroPowers(game, player, powers, ana);

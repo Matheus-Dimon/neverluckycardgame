@@ -9,6 +9,9 @@ import java.util.*;
  * Single source of truth for all card definitions — mirrors CARD_OPTIONS in frontend/src/utils/cards.js.
  * An effect that ends in _N does N (BATTLECRY_DAMAGE_ALL_2: 2 damage); see GameService.sizeOf.
  * Never hardcode card stats elsewhere; always call this service.
+ *
+ * SPELL cards have no attack nor defense: their effects start with SPELL_ (MatchRules.castSpell).
+ * The tokens (p1_t01, p2_t01) are brought by spells and powers and go in no deck.
  */
 @Service
 public class CardCatalogService {
@@ -17,87 +20,120 @@ public class CardCatalogService {
 
     static {
         // ── Player 1 cards ──
-        add("p1_001", "Velho Broquel",           "WARRIOR",  1,  2,  4,  0, "Common",    "TAUNT");
-        add("p1_002", "Fundeiro da Vila",        "ARCHER",   1,  2,  2,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
-        add("p1_003", "Irmão Esmoler",           "CLERIC",   1,  0,  3,  3, "Common",    "BATTLECRY_HEAL_TARGET_2");
-        add("p1_004", "Escudeiro Afoito",        "WARRIOR",  2,  4,  3,  0, "Common",    "CHARGE");
-        add("p1_005", "Besteira da Torre",       "ARCHER",   2,  3,  4,  0, "Common",    "LIFESTEAL");
-        add("p1_006", "Ferreira da Muralha",     "WARRIOR",  3,  4,  6,  0, "Common",    "TAUNT");
-        add("p1_007", "Irmã Muralha",            "CLERIC",   2,  0,  5,  3, "Common",    "TAUNT");
-        add("p1_008", "Sargento Saraivada",      "ARCHER",   3,  4,  4,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
-        add("p1_009", "Madre Confessora",        "CLERIC",   3,  0,  5,  4, "Common",    "BATTLECRY_DRAW_1");
-        add("p1_010", "Cavaleiro Polido",        "WARRIOR",  4,  6,  6,  0, "Common",    "SHIELD_FIRST_TURN");
-        add("p1_011", "Barbeiro Sangrador",      "ARCHER",   4,  5,  5,  0, "Common",    "LIFESTEAL");
-        add("p1_012", "Padre Unguento",          "CLERIC",   4,  0,  6,  5, "Common",    "BATTLECRY_HEAL_TARGET_4");
-        add("p1_013", "Capitã do Clarim",        "WARRIOR",  5,  5,  6,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
-        add("p1_014", "Mestre da Pólvora",       "ARCHER",   5,  7,  5,  0, "Rare",      "DEATHRATTLE_DAMAGE_3");
-        add("p1_015", "Bispo Baluarte",          "CLERIC",   5,  0,  9,  5, "Rare",      "TAUNT");
-        add("p1_016", "Duque Desenfreado",       "WARRIOR",  6,  7,  7,  0, "Rare",      "CHARGE");
-        add("p1_017", "Vigia Invisível",         "ARCHER",   6,  7,  6,  0, "Rare",      "SHIELD_FIRST_TURN");
-        add("p1_018", "Abade Arquivista",        "CLERIC",   6,  0,  7,  6, "Rare",      "BATTLECRY_DRAW_2");
-        add("p1_019", "Marechala de Ferro",      "WARRIOR",  7,  6,  7,  0, "Epic",      "TAUNT", "BATTLECRY_BUFF_ALLIES_1");
-        add("p1_020", "Senhora das Tormentas",   "ARCHER",   7,  7,  6,  0, "Epic",      "BATTLECRY_DAMAGE_ALL_2");
-        add("p1_021", "Santa Paciência",         "CLERIC",   7,  0,  8,  7, "Epic",      "SHIELD_FIRST_TURN", "BATTLECRY_HEAL_TARGET_4");
-        add("p1_022", "Barão de Sangue",         "WARRIOR",  8,  7,  9,  0, "Epic",      "CHARGE", "LIFESTEAL");
-        add("p1_023", "Dragão Usurário",         "ARCHER",   8,  8,  7,  0, "Epic",      "BATTLECRY_DRAW_2");
-        add("p1_024", "Colosso de Bronze",       "WARRIOR",  9,  9, 10,  0, "Legendary", "TAUNT", "SHIELD_FIRST_TURN");
-        add("p1_025", "Fênix Rancorosa",         "ARCHER",   9,  8,  6,  0, "Legendary", "DEATHRATTLE_DAMAGE_5", "LIFESTEAL");
-        add("p1_026", "Anjo da Vigília",         "CLERIC",   9,  0, 10,  8, "Legendary", "TAUNT", "BATTLECRY_HEAL_TARGET_6");
-        add("p1_027", "Rei por Acaso",           "WARRIOR", 10,  8,  8,  0, "Legendary", "TAUNT", "BATTLECRY_BUFF_ALLIES_2");
-        add("p1_028", "Robina das Mil Setas",    "ARCHER",  10,  9,  6,  0, "Legendary", "CHARGE", "BATTLECRY_DAMAGE_ALL_2");
-        add("p1_029", "Oráculo Implacável",      "CLERIC",   8,  0,  9,  7, "Epic",      "BATTLECRY_HEAL_TARGET_6", "BATTLECRY_DRAW_1");
-        add("p1_030", "Alta Sacerdotisa",        "CLERIC",  10,  0,  8,  9, "Legendary", "BATTLECRY_HEAL_TARGET_8", "BATTLECRY_DRAW_2");
-        add("p1_031", "Batedora da Névoa",       "ARCHER",   1,  2,  3,  0, "Common",    "SHIELD_FIRST_TURN");
-        add("p1_032", "Lâmina de Aluguel",       "WARRIOR",  2,  4,  4,  0, "Common",    "LIFESTEAL");
-        add("p1_033", "Corista da Capela",       "CLERIC",   3,  0,  4,  3, "Common",    "BATTLECRY_BUFF_ALLIES_1");
-        add("p1_034", "Batedor Real",            "ARCHER",   4,  5,  5,  0, "Common",    "BATTLECRY_DRAW_1");
-        add("p1_035", "Sentinela do Portão",     "WARRIOR",  5,  6,  6,  0, "Rare",      "TAUNT", "DEATHRATTLE_DAMAGE_2");
-        add("p1_036", "Abadessa de Aço",         "CLERIC",   6,  0,  8,  6, "Rare",      "TAUNT", "BATTLECRY_HEAL_TARGET_4");
-        add("p1_037", "Cavaleiro da Alvorada",   "WARRIOR",  7,  7,  6,  0, "Epic",      "CHARGE", "SHIELD_FIRST_TURN");
-        add("p1_038", "Caçadora Carmesim",       "ARCHER",   8,  8,  6,  0, "Epic",      "LIFESTEAL", "DEATHRATTLE_DAMAGE_3");
-        add("p1_039", "Inquisidor Solar",        "CLERIC",   9,  0, 10,  8, "Legendary", "BATTLECRY_DAMAGE_ALL_1", "BATTLECRY_HEAL_TARGET_5");
-        add("p1_040", "Grão-Mestre da Ordem",    "WARRIOR", 10,  9,  7,  0, "Legendary", "TAUNT", "LIFESTEAL", "BATTLECRY_BUFF_ALLIES_1");
+        add("p1_001", "Velho Broquel",           "WARRIOR",   1,  2,  4,  0, "Common",    "TAUNT");
+        add("p1_002", "Fundeiro da Vila",        "ARCHER",    1,  2,  2,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
+        add("p1_003", "Irmão Esmoler",           "CLERIC",    1,  0,  3,  3, "Common",    "BATTLECRY_HEAL_TARGET_2");
+        add("p1_004", "Escudeiro Afoito",        "WARRIOR",   2,  4,  3,  0, "Common",    "CHARGE");
+        add("p1_005", "Besteira da Torre",       "ARCHER",    2,  3,  4,  0, "Common",    "LIFESTEAL");
+        add("p1_006", "Ferreira da Muralha",     "WARRIOR",   3,  4,  6,  0, "Common",    "TAUNT");
+        add("p1_007", "Irmã Muralha",            "CLERIC",    2,  0,  5,  3, "Common",    "BATTLECRY_HEAL_TARGET_2");
+        add("p1_008", "Sargento Saraivada",      "ARCHER",    3,  4,  4,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
+        add("p1_009", "Madre Confessora",        "CLERIC",    3,  0,  5,  4, "Common",    "BATTLECRY_DRAW_1");
+        add("p1_010", "Cavaleiro Polido",        "WARRIOR",   4,  6,  6,  0, "Common",    "SHIELD_FIRST_TURN");
+        add("p1_011", "Barbeiro Sangrador",      "ARCHER",    4,  5,  5,  0, "Common",    "LIFESTEAL");
+        add("p1_012", "Padre Unguento",          "CLERIC",    4,  0,  6,  5, "Common",    "BATTLECRY_HEAL_TARGET_4");
+        add("p1_013", "Capitã do Clarim",        "WARRIOR",   5,  5,  6,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
+        add("p1_014", "Mestre da Pólvora",       "ARCHER",    5,  7,  5,  0, "Rare",      "DEATHRATTLE_DAMAGE_3");
+        add("p1_015", "Bispo Baluarte",          "CLERIC",    5,  0,  9,  5, "Rare",      "SHIELD_FIRST_TURN");
+        add("p1_016", "Duque Desenfreado",       "WARRIOR",   6,  7,  7,  0, "Rare",      "CHARGE");
+        add("p1_017", "Vigia Invisível",         "ARCHER",    6,  7,  6,  0, "Rare",      "SHIELD_FIRST_TURN");
+        add("p1_018", "Abade Arquivista",        "CLERIC",    6,  0,  7,  6, "Rare",      "BATTLECRY_DRAW_2");
+        add("p1_019", "Marechala de Ferro",      "WARRIOR",   7,  6,  7,  0, "Epic",      "TAUNT", "BATTLECRY_BUFF_ALLIES_1");
+        add("p1_020", "Senhora das Tormentas",   "ARCHER",    7,  7,  6,  0, "Epic",      "BATTLECRY_DAMAGE_ALL_2");
+        add("p1_021", "Santa Paciência",         "CLERIC",    7,  0,  8,  7, "Epic",      "SHIELD_FIRST_TURN", "BATTLECRY_HEAL_TARGET_4");
+        add("p1_022", "Barão de Sangue",         "WARRIOR",   8,  7,  9,  0, "Epic",      "CHARGE", "LIFESTEAL");
+        add("p1_023", "Dragão Usurário",         "ARCHER",    8,  8,  8,  0, "Epic",      "BATTLECRY_DRAW_2");
+        add("p1_024", "Colosso de Bronze",       "WARRIOR",   9, 10, 10,  0, "Legendary", "TAUNT", "SHIELD_FIRST_TURN");
+        add("p1_025", "Fênix Rancorosa",         "ARCHER",    9,  8,  8,  0, "Legendary", "DEATHRATTLE_DAMAGE_5", "LIFESTEAL");
+        add("p1_026", "Anjo da Vigília",         "CLERIC",    9,  0, 10,  9, "Legendary", "SHIELD_FIRST_TURN", "BATTLECRY_HEAL_TARGET_6");
+        add("p1_027", "Rei por Acaso",           "WARRIOR",  10,  8,  9,  0, "Legendary", "TAUNT", "BATTLECRY_BUFF_ALLIES_2");
+        add("p1_028", "Robina das Mil Setas",    "ARCHER",   10,  9,  6,  0, "Legendary", "CHARGE", "BATTLECRY_DAMAGE_ALL_2");
+        add("p1_029", "Oráculo Implacável",      "CLERIC",    8,  0,  9,  8, "Epic",      "BATTLECRY_HEAL_TARGET_6", "BATTLECRY_DRAW_1");
+        add("p1_030", "Alta Sacerdotisa",        "CLERIC",   10,  0,  9,  9, "Legendary", "BATTLECRY_HEAL_TARGET_8", "BATTLECRY_DRAW_2");
+        add("p1_031", "Batedora da Névoa",       "ARCHER",    1,  2,  3,  0, "Common",    "SHIELD_FIRST_TURN");
+        add("p1_032", "Lâmina de Aluguel",       "WARRIOR",   2,  4,  4,  0, "Common",    "LIFESTEAL");
+        add("p1_033", "Corista da Capela",       "CLERIC",    3,  0,  4,  3, "Common",    "BATTLECRY_BUFF_ALLIES_1");
+        add("p1_034", "Batedor Real",            "ARCHER",    4,  5,  5,  0, "Common",    "BATTLECRY_DRAW_1");
+        add("p1_035", "Sentinela do Portão",     "WARRIOR",   5,  6,  6,  0, "Rare",      "TAUNT", "DEATHRATTLE_DAMAGE_2");
+        add("p1_036", "Abadessa de Aço",         "CLERIC",    6,  0,  7,  6, "Rare",      "SHIELD_FIRST_TURN", "BATTLECRY_HEAL_TARGET_4");
+        add("p1_037", "Cavaleiro da Alvorada",   "WARRIOR",   7,  7,  6,  0, "Epic",      "CHARGE", "SHIELD_FIRST_TURN");
+        add("p1_038", "Caçadora Carmesim",       "ARCHER",    8,  8,  7,  0, "Epic",      "LIFESTEAL", "DEATHRATTLE_DAMAGE_3");
+        add("p1_039", "Inquisidor Solar",        "CLERIC",    9,  0, 10,  9, "Legendary", "BATTLECRY_DAMAGE_ALL_1", "BATTLECRY_HEAL_TARGET_5");
+        add("p1_040", "Grão-Mestre da Ordem",    "WARRIOR",  10,  9,  8,  0, "Legendary", "TAUNT", "LIFESTEAL", "BATTLECRY_BUFF_ALLIES_1");
+        add("p1_041", "Leitura Matinal",         "SPELL",     1,  0,  0,  0, "Common",    "SPELL_DRAW_1", "SPELL_ARMOR_2");
+        add("p1_042", "Seta Abençoada",          "SPELL",     1,  0,  0,  0, "Common",    "SPELL_STRIKE_4");
+        add("p1_043", "Bênção do Ferreiro",      "SPELL",     2,  0,  0,  0, "Common",    "SPELL_BUFF_3", "SPELL_ARMOR_1");
+        add("p1_044", "Juramento do Escudo",     "SPELL",     2,  0,  0,  0, "Common",    "SPELL_GUARD_6");
+        add("p1_045", "Julgamento",              "SPELL",     3,  0,  0,  0, "Common",    "SPELL_DAMAGE_6");
+        add("p1_046", "Consagração",             "SPELL",     4,  0,  0,  0, "Common",    "SPELL_DAMAGE_ALL_3", "SPELL_FACE_3");
+        add("p1_047", "Reforços da Milícia",     "SPELL",     5,  0,  0,  0, "Rare",      "SPELL_SUMMON_3");
+        add("p1_048", "Ira Divina",              "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_DESTROY");
+        add("p1_049", "Noviço Copista",          "CLERIC",    1,  0,  3,  2, "Common",    "BATTLECRY_DRAW_1");
+        add("p1_050", "Arqueira da Ameia",       "ARCHER",    2,  3,  4,  0, "Common",    "SHIELD_FIRST_TURN");
+        add("p1_051", "Guarda do Portão",        "WARRIOR",   3,  2,  7,  0, "Common",    "TAUNT");
+        add("p1_052", "Lanceiro Veterano",       "WARRIOR",   4,  5,  5,  0, "Common",    "CHARGE");
+        add("p1_053", "Irmã da Misericórdia",    "CLERIC",    5,  0,  8,  5, "Rare",      "BATTLECRY_HEAL_TARGET_4");
+        add("p1_054", "Mestre Balestreiro",      "ARCHER",    6,  6,  7,  0, "Rare",      "BATTLECRY_DAMAGE_ALL_1");
+        add("p1_055", "Paladino Juramentado",    "WARRIOR",   8,  8,  9,  0, "Epic",      "TAUNT", "LIFESTEAL");
         // ── Player 2 cards ──
-        add("p2_001", "Esqueleto Errante",       "WARRIOR",  1,  3,  3,  0, "Common",    "DEATHRATTLE_DAMAGE_1");
-        add("p2_002", "Goblin da Zarabatana",    "ARCHER",   1,  3,  2,  0, "Common",    "LIFESTEAL");
-        add("p2_003", "Acólito Morto-Vivo",      "CLERIC",   1,  0,  3,  3, "Common",    "TAUNT");
-        add("p2_004", "Zumbi Arrastado",         "WARRIOR",  2,  3,  5,  0, "Common",    "TAUNT");
-        add("p2_005", "Aranha Tecelã",           "ARCHER",   2,  3,  3,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
-        add("p2_006", "Orc Berserker",           "WARRIOR",  3,  5,  4,  0, "Common",    "CHARGE");
-        add("p2_007", "Corvo Escrivão",          "CLERIC",   2,  0,  4,  3, "Common",    "BATTLECRY_DRAW_1");
-        add("p2_008", "Vampira da Corte",        "ARCHER",   3,  4,  5,  0, "Common",    "LIFESTEAL");
-        add("p2_009", "Necromante Insone",       "CLERIC",   3,  0,  5,  4, "Common",    "BATTLECRY_HEAL_TARGET_4");
-        add("p2_010", "Cavaleiro do Breu",       "WARRIOR",  4,  5,  7,  0, "Common",    "TAUNT");
-        add("p2_011", "Bruxa do Caldeirão",      "ARCHER",   4,  6,  4,  0, "Common",    "DEATHRATTLE_DAMAGE_3");
-        add("p2_012", "Médico da Peste",         "CLERIC",   4,  0,  6,  5, "Common",    "BATTLECRY_DRAW_1");
-        add("p2_013", "Chefe Quebra-Ossos",      "WARRIOR",  5,  6,  5,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
-        add("p2_014", "Devorador Faminto",       "ARCHER",   5,  7,  4,  0, "Rare",      "CHARGE");
-        add("p2_015", "Druida do Fungo",         "CLERIC",   5,  0,  8,  6, "Rare",      "TAUNT");
-        add("p2_016", "Abominação Costurada",    "WARRIOR",  6,  7,  7,  0, "Rare",      "DEATHRATTLE_DAMAGE_4");
-        add("p2_017", "Diabrete Aprendiz",       "ARCHER",   6,  8,  5,  0, "Rare",      "BATTLECRY_DAMAGE_ALL_1");
-        add("p2_018", "Lich Febril",             "CLERIC",   6,  0,  7,  7, "Rare",      "BATTLECRY_HEAL_TARGET_6");
-        add("p2_019", "General da Lápide",       "WARRIOR",  7,  6,  8,  0, "Epic",      "TAUNT", "CHARGE");
-        add("p2_020", "Olho Vigilante",          "ARCHER",   7,  6,  7,  0, "Epic",      "BATTLECRY_DRAW_2");
-        add("p2_021", "Gárgula Devota",          "CLERIC",   7,  0, 10,  7, "Epic",      "SHIELD_FIRST_TURN");
-        add("p2_022", "Conde Carmesim",          "WARRIOR",  8,  8,  8,  0, "Epic",      "LIFESTEAL", "TAUNT");
-        add("p2_023", "Dragão da Brasa",         "ARCHER",   8,  7,  6,  0, "Epic",      "BATTLECRY_DAMAGE_ALL_3");
-        add("p2_024", "Titã em Ruínas",          "WARRIOR",  9,  8,  9,  0, "Legendary", "TAUNT", "DEATHRATTLE_DAMAGE_5");
-        add("p2_025", "Hidra Indecisa",          "ARCHER",   9,  9,  7,  0, "Legendary", "LIFESTEAL", "SHIELD_FIRST_TURN");
-        add("p2_026", "Anjo Caído",              "CLERIC",   9,  0,  8,  8, "Legendary", "BATTLECRY_BUFF_ALLIES_2");
-        add("p2_027", "Rei Esqueleto",           "WARRIOR", 10,  9,  8,  0, "Legendary", "CHARGE", "BATTLECRY_BUFF_ALLIES_1");
-        add("p2_028", "Ceifadora Pontual",       "ARCHER",  10,  8,  6,  0, "Legendary", "BATTLECRY_DAMAGE_ALL_3", "DEATHRATTLE_DAMAGE_4");
-        add("p2_029", "Vidente Agourenta",       "CLERIC",   8,  0,  8,  7, "Epic",      "BATTLECRY_DRAW_1", "BATTLECRY_BUFF_ALLIES_1");
-        add("p2_030", "Matriarca das Trevas",    "CLERIC",  10,  0,  9, 10, "Legendary", "TAUNT", "BATTLECRY_HEAL_TARGET_8");
-        add("p2_031", "Saqueador Goblin",        "WARRIOR",  1,  3,  2,  0, "Common",    "CHARGE");
-        add("p2_032", "Coveiro Devoto",          "CLERIC",   2,  0,  5,  3, "Common",    "DEATHRATTLE_DAMAGE_1");
-        add("p2_033", "Mariposa Sombria",        "ARCHER",   3,  5,  4,  0, "Common",    "SHIELD_FIRST_TURN");
-        add("p2_034", "Lobisomem Uivante",       "WARRIOR",  4,  5,  6,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
-        add("p2_035", "Sacerdotisa Velada",      "CLERIC",   5,  0,  7,  5, "Rare",      "BATTLECRY_DRAW_1", "SHIELD_FIRST_TURN");
-        add("p2_036", "Arauto Orc",              "ARCHER",   6,  6,  5,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
-        add("p2_037", "Cavaleiro da Peste",      "WARRIOR",  7,  7,  7,  0, "Epic",      "LIFESTEAL", "DEATHRATTLE_DAMAGE_3");
-        add("p2_038", "Sumo-Sacerdote Infernal", "CLERIC",   8,  0,  9,  6, "Epic",      "TAUNT", "BATTLECRY_DAMAGE_ALL_2");
-        add("p2_039", "Serpe de Guerra",         "WARRIOR",  9,  8,  9,  0, "Legendary", "CHARGE", "SHIELD_FIRST_TURN");
-        add("p2_040", "Arquimaga do Vazio",      "ARCHER",  10,  9,  8,  0, "Legendary", "BATTLECRY_DRAW_3");
+        add("p2_001", "Esqueleto Errante",       "WARRIOR",   1,  3,  3,  0, "Common",    "DEATHRATTLE_DAMAGE_1");
+        add("p2_002", "Goblin da Zarabatana",    "ARCHER",    1,  3,  2,  0, "Common",    "LIFESTEAL");
+        add("p2_003", "Acólito Morto-Vivo",      "CLERIC",    1,  0,  3,  3, "Common",    "DEATHRATTLE_DAMAGE_1");
+        add("p2_004", "Zumbi Arrastado",         "WARRIOR",   2,  3,  5,  0, "Common",    "TAUNT");
+        add("p2_005", "Aranha Tecelã",           "ARCHER",    2,  3,  3,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
+        add("p2_006", "Orc Berserker",           "WARRIOR",   3,  5,  4,  0, "Common",    "CHARGE");
+        add("p2_007", "Corvo Escrivão",          "CLERIC",    2,  0,  4,  3, "Common",    "BATTLECRY_DRAW_1");
+        add("p2_008", "Vampira da Corte",        "ARCHER",    3,  4,  5,  0, "Common",    "LIFESTEAL");
+        add("p2_009", "Necromante Insone",       "CLERIC",    3,  0,  5,  4, "Common",    "BATTLECRY_HEAL_TARGET_4");
+        add("p2_010", "Cavaleiro do Breu",       "WARRIOR",   4,  5,  6,  0, "Common",    "TAUNT");
+        add("p2_011", "Bruxa do Caldeirão",      "ARCHER",    4,  6,  4,  0, "Common",    "DEATHRATTLE_DAMAGE_3");
+        add("p2_012", "Médico da Peste",         "CLERIC",    4,  0,  6,  5, "Common",    "BATTLECRY_DRAW_1");
+        add("p2_013", "Chefe Quebra-Ossos",      "WARRIOR",   5,  6,  5,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
+        add("p2_014", "Devorador Faminto",       "WARRIOR",   5,  7,  4,  0, "Rare",      "CHARGE");
+        add("p2_015", "Druida do Fungo",         "CLERIC",    5,  0,  7,  6, "Rare",      "BATTLECRY_HEAL_TARGET_4");
+        add("p2_016", "Abominação Costurada",    "WARRIOR",   6,  7,  7,  0, "Rare",      "DEATHRATTLE_DAMAGE_4");
+        add("p2_017", "Diabrete Aprendiz",       "ARCHER",    6,  7,  6,  0, "Rare",      "BATTLECRY_DAMAGE_ALL_1");
+        add("p2_018", "Lich Febril",             "CLERIC",    6,  0,  7,  7, "Rare",      "BATTLECRY_HEAL_TARGET_6");
+        add("p2_019", "General da Lápide",       "WARRIOR",   7,  6,  8,  0, "Epic",      "TAUNT", "CHARGE");
+        add("p2_020", "Olho Vigilante",          "ARCHER",    7,  6,  7,  0, "Epic",      "BATTLECRY_DRAW_2");
+        add("p2_021", "Gárgula Devota",          "CLERIC",    7,  0, 10,  7, "Epic",      "SHIELD_FIRST_TURN");
+        add("p2_022", "Conde Carmesim",          "WARRIOR",   8,  8,  9,  0, "Epic",      "LIFESTEAL", "TAUNT");
+        add("p2_023", "Dragão da Brasa",         "ARCHER",    8,  7,  7,  0, "Epic",      "BATTLECRY_DAMAGE_ALL_3");
+        add("p2_024", "Titã em Ruínas",          "WARRIOR",   9,  9,  9,  0, "Legendary", "TAUNT", "DEATHRATTLE_DAMAGE_5");
+        add("p2_025", "Hidra Indecisa",          "ARCHER",    9,  9,  8,  0, "Legendary", "LIFESTEAL", "SHIELD_FIRST_TURN");
+        add("p2_026", "Anjo Caído",              "CLERIC",    9,  0,  9,  8, "Legendary", "BATTLECRY_BUFF_ALLIES_2");
+        add("p2_027", "Rei Esqueleto",           "WARRIOR",  10,  9,  8,  0, "Legendary", "CHARGE", "BATTLECRY_BUFF_ALLIES_1");
+        add("p2_028", "Ceifadora Pontual",       "ARCHER",   10,  8,  7,  0, "Legendary", "BATTLECRY_DAMAGE_ALL_3", "DEATHRATTLE_DAMAGE_4");
+        add("p2_029", "Vidente Agourenta",       "CLERIC",    8,  0,  9,  7, "Epic",      "BATTLECRY_DRAW_1", "BATTLECRY_BUFF_ALLIES_1");
+        add("p2_030", "Matriarca das Trevas",    "CLERIC",   10,  0, 10, 10, "Legendary", "SHIELD_FIRST_TURN", "BATTLECRY_HEAL_TARGET_8");
+        add("p2_031", "Saqueador Goblin",        "WARRIOR",   1,  3,  2,  0, "Common",    "CHARGE");
+        add("p2_032", "Coveiro Devoto",          "CLERIC",    2,  0,  5,  3, "Common",    "DEATHRATTLE_DAMAGE_1");
+        add("p2_033", "Mariposa Sombria",        "ARCHER",    3,  5,  4,  0, "Common",    "SHIELD_FIRST_TURN");
+        add("p2_034", "Lobisomem Uivante",       "WARRIOR",   4,  5,  6,  0, "Common",    "BATTLECRY_DAMAGE_ALL_1");
+        add("p2_035", "Sacerdotisa Velada",      "CLERIC",    5,  0,  7,  5, "Rare",      "BATTLECRY_DRAW_1", "SHIELD_FIRST_TURN");
+        add("p2_036", "Arauto Orc",              "ARCHER",    6,  6,  5,  0, "Rare",      "BATTLECRY_BUFF_ALLIES_1");
+        add("p2_037", "Cavaleiro da Peste",      "WARRIOR",   7,  7,  7,  0, "Epic",      "LIFESTEAL", "DEATHRATTLE_DAMAGE_3");
+        add("p2_038", "Sumo-Sacerdote Infernal", "CLERIC",    8,  0,  9,  7, "Epic",      "SHIELD_FIRST_TURN", "BATTLECRY_DAMAGE_ALL_2");
+        add("p2_039", "Serpe de Guerra",         "WARRIOR",   9,  9,  9,  0, "Legendary", "CHARGE", "SHIELD_FIRST_TURN");
+        add("p2_040", "Arquimaga do Vazio",      "ARCHER",   10,  9,  9,  0, "Legendary", "BATTLECRY_DRAW_3");
+        add("p2_041", "Pacto Sombrio",           "SPELL",     1,  0,  0,  0, "Common",    "SPELL_DRAW_2", "SPELL_SELF_2");
+        add("p2_042", "Toque Gélido",            "SPELL",     1,  0,  0,  0, "Common",    "SPELL_FREEZE_2");
+        add("p2_043", "Drenar Vida",             "SPELL",     2,  0,  0,  0, "Common",    "SPELL_DRAIN_5");
+        add("p2_044", "Sussurro do Abismo",      "SPELL",     2,  0,  0,  0, "Common",    "SPELL_BOUNCE");
+        add("p2_045", "Vínculo Profano",         "SPELL",     3,  0,  0,  0, "Common",    "SPELL_LIFESTEAL", "SPELL_BUFF_3");
+        add("p2_046", "Nevasca da Cripta",       "SPELL",     4,  0,  0,  0, "Common",    "SPELL_DAMAGE_ALL_2", "SPELL_FREEZE_ALL");
+        add("p2_047", "Erguer os Mortos",        "SPELL",     5,  0,  0,  0, "Rare",      "SPELL_SUMMON_3");
+        add("p2_048", "Toque da Morte",          "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_DESTROY");
+        add("p2_049", "Escriba Necrótico",       "CLERIC",    1,  0,  3,  2, "Common",    "BATTLECRY_DRAW_1");
+        add("p2_050", "Aranha Espreitadora",     "ARCHER",    2,  3,  4,  0, "Common",    "SHIELD_FIRST_TURN");
+        add("p2_051", "Carcereiro Ósseo",        "WARRIOR",   3,  2,  7,  0, "Common",    "TAUNT");
+        add("p2_052", "Lobo Sombrio",            "WARRIOR",   4,  5,  5,  0, "Common",    "CHARGE");
+        add("p2_053", "Sacerdote do Lamento",    "CLERIC",    5,  0,  8,  5, "Rare",      "BATTLECRY_HEAL_TARGET_4");
+        add("p2_054", "Atiradora Espectral",     "ARCHER",    6,  6,  7,  0, "Rare",      "DEATHRATTLE_DAMAGE_3");
+        add("p2_055", "Cavaleiro Vampírico",     "WARRIOR",   8,  8,  9,  0, "Epic",      "TAUNT", "LIFESTEAL");
+        // ── Tokens: brought by spells and powers, in no deck ──
+        add("p1_t01", "Recruta da Milícia",      "WARRIOR",   1,  2,  2,  0, "Common");
+        add("p2_t01", "Carniçal Erguido",        "WARRIOR",   1,  2,  2,  0, "Common");
     }
 
     private static void add(String id, String name, String type,
@@ -113,6 +149,11 @@ public class CardCatalogService {
 
     /** Build a fresh Card entity instance for use in a game. */
     public Card buildCard(String cardId, int turnCount) {
+        return fresh(cardId, turnCount);
+    }
+
+    /** The same, for the rules, which bring cards into play (tokens) or back to a hand (bounce). */
+    static Card fresh(String cardId, int turnCount) {
         CardDef def = CATALOG.get(cardId);
         if (def == null) throw new IllegalArgumentException("Unknown card id: " + cardId);
 
@@ -138,6 +179,11 @@ public class CardCatalogService {
     /** Every card, in the order of their ids. */
     public List<CardDef> all() {
         return CATALOG.values().stream().sorted(Comparator.comparing(CardDef::id)).toList();
+    }
+
+    /** A token: brought into play by a spell or a power, never chosen for a deck. */
+    public static boolean isToken(String cardId) {
+        return cardId != null && cardId.matches("p[12]_t\\d+");
     }
 
     /** All known card IDs — used for validation. */

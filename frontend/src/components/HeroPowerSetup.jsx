@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react'
-import { HERO_POWER_OPTIONS } from '../utils/constants.js'
+import { CHOSEN_POWERS, HERO_POWER_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI, presetsAPI } from '../utils/api.js'
@@ -71,7 +71,7 @@ export default function HeroPowerSetup() {
             key={power.id}
             className="hero-power-card"
             selected={selected.includes(power.id)}
-            disabled={selected.length >= 2 && !selected.includes(power.id)}
+            disabled={selected.length >= CHOSEN_POWERS && !selected.includes(power.id)}
             onClick={() => toggle(power.id)}
           >
             <div className="power-icon"><Icon name={power.icon} /></div>
@@ -110,8 +110,8 @@ export default function HeroPowerSetup() {
 
       <SetupFooter
         step={{ ...step, sending: step.sending || savingPreset }}
-        ready={selected.length === 2}
-        missingLabel={t('setup.powersMissing', { count: 2 - selected.length })}
+        ready={selected.length === CHOSEN_POWERS}
+        missingLabel={t('setup.powersMissing', { count: CHOSEN_POWERS - selected.length })}
         confirmLabel={t(presetEdit ? 'presets.saveButton' : step.online ? 'setup.powersConfirm' : 'setup.powersStart')}
         confirmIcon={presetEdit ? 'chest' : step.online ? 'check' : 'swords'}
         onConfirm={handleStart}

@@ -140,6 +140,8 @@
 .deck-stats, .selected-card-stats { display: flex; justify-content: center; gap: 10px; font: 700 14px var(--carved-font); }
 .deck-stats span, .selected-card-stats span { display: inline-flex; align-items: center; gap: 3px; }
 .mana-cost { color: #f0a45c; }
+.mana-cost--cheaper { color: #7fd99a; }
+.mana-cost--cheaper s { color: #8a7d6a; margin-right: 0.25em; font-size: 0.85em; }
 .attack { color: #e07a69; }
 .defense { color: #c3bdb2; }
 .healing { color: #efe0b4; }

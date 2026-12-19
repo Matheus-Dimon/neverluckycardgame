@@ -47,7 +47,7 @@ class MatchRulesTest {
         ana = user();
         bia = user();
         game = start(List.of("passive_card_draw", "passive_armor_start", "passive_mana_regen"),
-                List.of("p1_fireblast", "p1_resurrect"));
+                List.of("p1_fireblast", "p1_resurrect", "p1_call"));
         arrange((me, enemy) -> { me.setArmor(0); enemy.setArmor(0); me.setMana(5); });
     }
 
@@ -100,9 +100,10 @@ class MatchRulesTest {
         assertRefused(() -> attackHero(warrior), "melee unit first");
         assertThat(attackHero(archer).getPlayer2State().getHp()).isEqualTo(26);
 
-        String taunt = onEnemyField("p1_015"); // a cleric with taunt, in the ranged lane
+        // No cleric has Taunt since 18 December 2026: the taunt is a 2/7 melee guard
+        String taunt = onEnemyField("p1_051");
         assertRefused(() -> attack(warrior, melee), "taunted unit first");
-        assertThat(unit(attack(warrior, taunt).getPlayer2State(), taunt).getDefense()).isEqualTo(5);
+        assertThat(unit(attack(warrior, taunt).getPlayer2State(), taunt).getDefense()).isEqualTo(7 - 4);
         assertRefused(() -> attack(warrior, taunt), "cannot attack");
     }
 
@@ -163,7 +164,7 @@ class MatchRulesTest {
     @Test
     void cheaperHeroPowersPassiveIsApplied() {
         game = start(List.of("passive_hero_power_cheap", "passive_hp_boost", "passive_atk_boost"),
-                List.of("p1_fireblast", "p1_draw"));
+                List.of("p1_fireblast", "p1_draw", "p1_call"));
         arrange((me, enemy) -> me.setMana(2));
 
         assertThat(fireblastHero().getPlayer1State().getMana()).isEqualTo(1);

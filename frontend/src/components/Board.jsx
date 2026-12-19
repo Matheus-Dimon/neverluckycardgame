@@ -25,8 +25,9 @@ import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
 import { POWERS_WITH_DAMAGE, attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
-import { cardCost, heroPowerCost, opponentName } from '../utils/helpers.js'
-import { MAX_LANE_SIZE, attackObstacle, unitsOf } from '../utils/rules.js'
+import { cardCost, heroPowerCost, opponentName, spellPower } from '../utils/helpers.js'
+import { MAX_LANE_SIZE, attackObstacle, spellTargets, unitsOf } from '../utils/rules.js'
+import { isSpell, spellTarget } from '../utils/cards.js'
 import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
@@ -143,6 +144,10 @@ export default function Board({ onLogout }) {
       sfx.play('error')
       return
     }
+    if (isSpell(card)) {
+      castSpell(card)
+      return
+    }
     if (cardRules && player1.field[card.type.lane].length >= MAX_LANE_SIZE) {
       refuse('laneFull')
       return
@@ -158,6 +163,35 @@ export default function Board({ onLogout }) {
       return
     }
     play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
+  }
+
+  /**
+   * A spell from the hand: at once if it is aimed at nobody, otherwise the board waits for its target
+   * as it does for a hero power (`power.spellCardId` tells them apart).
+   */
+  const castSpell = (card) => {
+    const aim = spellTarget(card)
+    if (!aim) {
+      play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
+      return
+    }
+    if (!spellTargets(state, 'player1', aim).length) {
+      refuse('noTarget')
+      return
+    }
+    const damage = card.effects.find(e => ['SPELL_DAMAGE', 'SPELL_STRIKE', 'SPELL_FREEZE'].includes(e.effect))
+    const healing = card.effects.find(e => e.effect === 'SPELL_HEAL')
+    dispatch({
+      type: 'AIM_SPELL',
+      payload: {
+        id: card.id, spellCardId: card.id, name: card.name, aim,
+        side: aim.startsWith('ally') ? 'ally' : 'enemy',
+        unitsOnly: aim !== 'ally' && aim !== 'enemy',
+        // How it looks on its way (see heroPowerAnimation)
+        effect: healing ? 'heal_target' : damage ? 'damage' : aim.startsWith('ally') ? 'spell_bless' : 'spell_curse',
+        amount: damage ? damage.value + spellPower(player1) : healing?.value,
+      }
+    })
   }
 
   const endTurn = () => {
@@ -304,6 +338,28 @@ export default function Board({ onLogout }) {
   const handleHeroPowerTarget = (target, isHero, targetHeroKey) => {
     const { power, playerUsing } = targeting
 
+    // A spell: only who its target allows (an immune unit, a cleric for a weapon...)
+    if (power.spellCardId) {
+      const allowed = spellTargets(state, playerUsing, power.aim)
+        .some(option => isHero ? option.hero === targetHeroKey : option.cardId === target?.id)
+      if (!allowed) {
+        refuse(target?.immuneFirstTurn ? 'immune' : 'badTarget')
+        return
+      }
+      processHeroPower(power, playerUsing, [isHero ? { isHero, heroKey: targetHeroKey } : { cardId: target.id }])
+      return
+    }
+
+    // A power that helps: Cura Divina, Bênção de Batalha
+    if (power.side === 'ally') {
+      if (isHero ? targetHeroKey !== playerUsing || power.unitsOnly : !isCardOwner(target.id, playerUsing)) {
+        dispatch({ type: 'CANCEL_TARGETING' })
+        return
+      }
+      processHeroPower(power, playerUsing, [isHero ? { isHero, heroKey: targetHeroKey } : { cardId: target.id }])
+      return
+    }
+
     // For non-healing powers, don't allow targeting the own hero
     if (power.effect !== 'heal_target' && isHero && targetHeroKey === playerUsing) {
       dispatch({ type: 'CANCEL_TARGETING' })
@@ -363,13 +419,17 @@ export default function Board({ onLogout }) {
   const processHeroPower = (power, playerUsing, targets) => {
     const [firstEl, secondEl] = targets.map(({ isHero, heroKey, cardId }) => isHero ? heroElement(heroKey) : cardElement(cardId))
     const [first, second] = targets.filter(target => !target.isHero)
-    const usePower = {
+    const targetIsHero = targets.some(target => target.isHero)
+    const usePower = power.spellCardId ? {
+      type: 'PLAY_CARD',
+      payload: { cardId: power.spellCardId, playerKey: playerUsing, targetCardId: first?.cardId ?? null, targetIsHero }
+    } : {
       type: 'APPLY_HERO_POWER_WITH_TARGET',
       payload: {
         playerKey: playerUsing,
         power,
         targetCardId: first?.cardId ?? null,
-        targetIsHero: targets.some(target => target.isHero),
+        targetIsHero,
         secondTargetId: second?.cardId ?? null
       }
     }
@@ -399,7 +459,7 @@ export default function Board({ onLogout }) {
 
   const isPlayer2HeroTargetable = () => {
     if (targeting.active && targeting.playerUsing === 'player1') {
-      return !targeting.power.unitsOnly && targeting.power.effect !== 'heal_target'
+      return !targeting.power.unitsOnly && targeting.power.effect !== 'heal_target' && targeting.power.side !== 'ally'
     }
     if (state.selectedCardId && selectedOwner === 'player1') {
       const attacker = unitsOf(player1).find(c => c.id === state.selectedCardId)
@@ -573,7 +633,12 @@ export default function Board({ onLogout }) {
 
       <div className="hand-row" data-frame={looks.mine.frame || undefined}>
         <div className={`hand-slot ${getTutorialHighlightClass('hand')}`}>
-          <Hand cards={player1.hand.map(c => ({ ...c, mana: cardCost(player1, c) }))} onPlayCard={playCard} playerMana={player1.mana} />
+          <Hand
+            cards={player1.hand.map(c => ({ ...c, printedMana: c.printedMana ?? c.mana, mana: cardCost(player1, c) }))}
+            onPlayCard={playCard}
+            playerMana={player1.mana}
+            aimingId={targeting.power?.spellCardId}
+          />
         </div>
 
         <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>

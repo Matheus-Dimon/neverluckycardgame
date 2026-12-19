@@ -7,6 +7,8 @@ import SurrenderButton from '../components/SurrenderButton'
 import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
+import { CHOSEN_POWERS } from '../utils/constants'
+import { encodeBuild, loadBuild } from '../utils/talents'
 import '../styles/presets.css'
 
 /** Entering a game: play with a saved setup or assemble a new one. */
@@ -17,8 +19,12 @@ export default function LoadoutChoice() {
   const { online, sending, confirm } = useSetupStep('PassiveSkills')
 
   const play = (preset) => {
-    if (online) {
-      confirm(() => gameAPI.usePreset(state.gameId, preset.slot), t('presets.sendError'))
+    // Saved when each hero brought 2 powers: the setup opens with everything chosen, to add the third
+    if ((preset.heroPowers?.length || 0) < CHOSEN_POWERS) {
+      dispatch({ type: 'APPLY_PRESET', payload: preset })
+      dispatch({ type: 'CREATE_NEW_LOADOUT' })
+    } else if (online) {
+      confirm(() => gameAPI.usePreset(state.gameId, preset.slot, encodeBuild(loadBuild(preset.hero))), t('presets.sendError'))
     } else {
       dispatch({ type: 'APPLY_PRESET', payload: preset })
       dispatch({ type: 'START_GAME' })
@@ -52,7 +58,7 @@ export default function LoadoutChoice() {
               <PresetCard key={slot} slot={slot} preset={preset}>
                 {preset && (
                   <button className="btn btn-small" disabled={sending} onClick={() => play(preset)}>
-                    {t(sending ? 'common.sending' : 'presets.playThis')}
+                    {t(sending ? 'common.sending' : (preset.heroPowers?.length || 0) < CHOSEN_POWERS ? 'presets.addPower' : 'presets.playThis')}
                   </button>
                 )}
               </PresetCard>

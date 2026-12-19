@@ -108,6 +108,40 @@ export const HERO_POWER_OPTIONS = {
       icon: 'chest',
       description: "Ganha 2 de mana máxima (até 10)"
     },
+    // 18 December 2026: no luck in any of them, like every power a player can choose
+    {
+      id: "p1_call",
+      name: "Chamado às Armas",
+      cost: 2,
+      requiresTarget: false,
+      effect: "summon",
+      unit: "p1_t01",
+      amount: 1,
+      icon: 'helm',
+      description: "Invoca um Recruta da Milícia 2/2"
+    },
+    {
+      id: "p1_siphon",
+      name: "Sifão de Alma",
+      cost: 2,
+      requiresTarget: false,
+      effect: "drain",
+      amount: 2,
+      icon: 'drop',
+      description: "Causa 2 de dano ao herói inimigo e cura 2 do seu"
+    },
+    {
+      id: "p1_empower",
+      name: "Bênção de Batalha",
+      cost: 2,
+      requiresTarget: true,
+      side: 'ally',
+      unitsOnly: true,
+      effect: "empower",
+      amount: 2,
+      icon: 'chevrons',
+      description: "Uma unidade aliada ganha +2/+2 (um clérigo cura 2 a mais)"
+    },
   ],
 
   P2: [
@@ -201,12 +235,46 @@ export const HERO_POWER_OPTIONS = {
       icon: 'chest',
       description: "Ganha 2 de mana máxima (até 10)"
     },
+    // 18 December 2026: no luck in any of them, like every power a player can choose
+    {
+      id: "p2_call",
+      name: "Chamado às Armas",
+      cost: 2,
+      requiresTarget: false,
+      effect: "summon",
+      unit: "p2_t01",
+      amount: 1,
+      icon: 'helm',
+      description: "Invoca um Carniçal Erguido 2/2"
+    },
+    {
+      id: "p2_siphon",
+      name: "Sifão de Alma",
+      cost: 2,
+      requiresTarget: false,
+      effect: "drain",
+      amount: 2,
+      icon: 'drop',
+      description: "Causa 2 de dano ao herói inimigo e cura 2 do seu"
+    },
+    {
+      id: "p2_empower",
+      name: "Bênção de Batalha",
+      cost: 2,
+      requiresTarget: true,
+      side: 'ally',
+      unitsOnly: true,
+      effect: "empower",
+      amount: 2,
+      icon: 'chevrons',
+      description: "Uma unidade aliada ganha +2/+2 (um clérigo cura 2 a mais)"
+    },
   ]
 }
 
 /*
- * Os heróis. O poder de cada um se soma aos 2 escolhidos na montagem e não pode ser trocado; as
- * mesmas regras estão no GameService do backend. portrait: o desenho em scripts/pixel-art/heroes.mjs.
+ * Os heróis. O poder de cada um se soma aos 3 escolhidos na montagem; a última fileira da árvore de
+ * talentos (talents.js) o troca por altPower. As mesmas regras estão no GameService do backend. portrait: o desenho em scripts/pixel-art/heroes.mjs.
  *
  * strike: só em unidades; a corpo a corpo revida no herói. double_shot: dois alvos diferentes.
  */
@@ -224,6 +292,11 @@ export const HEROES = [
       id: 'hero_warrior', name: 'Cabeçada Diplomática', cost: 2, requiresTarget: true, unitsOnly: true,
       effect: 'strike', amount: 6, icon: 'fist',
       description: 'Causa 6 de dano a uma unidade. Se ela for corpo a corpo, revida: você perde vida igual ao ataque dela'
+    },
+    altPower: {
+      id: 'hero_warrior_cry', name: 'Brado de Guerra', cost: 3, requiresTarget: false,
+      effect: 'buff_all', amount: 1, icon: 'horn',
+      description: 'Suas unidades ganham +1/+1'
     }
   },
   {
@@ -239,6 +312,11 @@ export const HEROES = [
       id: 'hero_mage', name: 'Espirro Arcano', cost: 3, requiresTarget: false,
       effect: 'damage_all_enemies', amount: 3, icon: 'burst',
       description: 'Causa 3 de dano a todas as unidades inimigas'
+    },
+    altPower: {
+      id: 'hero_mage_frost', name: 'Lança de Gelo', cost: 2, requiresTarget: true, unitsOnly: true,
+      effect: 'frost', amount: 3, icon: 'snow',
+      description: 'Causa 3 de dano a uma unidade inimiga e a congela: ela não age no próximo turno'
     }
   },
   {
@@ -254,11 +332,19 @@ export const HEROES = [
       id: 'hero_archer', name: 'Duas Pelo Preço de Uma', cost: 2, requiresTarget: true, targets: 2,
       effect: 'double_shot', amount: 3, icon: 'bow',
       description: 'Causa 3 de dano a dois alvos diferentes, o herói inimigo incluído'
+    },
+    altPower: {
+      id: 'hero_archer_pierce', name: 'Disparo Perfurante', cost: 2, requiresTarget: true, unitsOnly: true,
+      effect: 'pierce', amount: 4, icon: 'target',
+      description: 'Causa 4 de dano a uma unidade inimiga; o que passar da vida dela atinge o herói inimigo'
     }
   },
 ]
 
 export const heroOf = (id) => HEROES.find(hero => hero.id === id)
+
+/** How many powers a player chooses in the setup, besides the hero's own. */
+export const CHOSEN_POWERS = 3
 
 /*
  * What each hero's passive adds to the units of its side as they enter the field.
@@ -279,7 +365,7 @@ export function heroBonus(heroId, card) {
  * How much each passive gives. The same numbers are in the backend's GameService: online, it is the
  * server that applies them. cheaperFrom: the units that cost at least this much cost 1 less.
  */
-export const PASSIVE = { vigor: 1, fury: 1, precision: 2, cards: 2, armor: 10, life: 12, cheaperFrom: 4 }
+export const PASSIVE = { vigor: 1, fury: 1, precision: 2, cards: 2, armor: 10, life: 12, cheaperFrom: 4, spellPower: 1, guard: 2, chargeFury: 1 }
 
 // Habilidades Passivas do Herói
 export const HERO_PASSIVE_OPTIONS = {
@@ -354,6 +440,28 @@ export const HERO_PASSIVE_OPTIONS = {
       description: "Seus poderes custam -1 (mín. 0)",
       effect: { stat: 'heroPowerCost', value: -1 }
     },
+    // 18 December 2026
+    {
+      id: "passive_spell_power",
+      name: "Erudição Arcana",
+      icon: 'flame',
+      description: "Suas magias causam +1 de dano",
+      effect: { stat: 'spellPower', value: PASSIVE.spellPower }
+    },
+    {
+      id: "passive_taunt_guard",
+      name: "Muralha Viva",
+      icon: 'shield',
+      description: "Suas unidades com Taunt têm +2 de vida",
+      effect: { stat: 'tauntDefense', value: PASSIVE.guard }
+    },
+    {
+      id: "passive_charge_fury",
+      name: "Vanguarda Feroz",
+      icon: 'lance',
+      description: "Suas unidades com Charge têm +1 de ataque",
+      effect: { stat: 'chargeAttack', value: PASSIVE.chargeFury }
+    },
   ],
   P2: [
     {
@@ -425,6 +533,28 @@ export const HERO_PASSIVE_OPTIONS = {
       icon: 'star',
       description: "Seus poderes custam -1 (mín. 0)",
       effect: { stat: 'heroPowerCost', value: -1 }
+    },
+    // 18 December 2026
+    {
+      id: "passive_spell_power_p2",
+      name: "Grimório Proibido",
+      icon: 'flame',
+      description: "Suas magias causam +1 de dano",
+      effect: { stat: 'spellPower', value: PASSIVE.spellPower }
+    },
+    {
+      id: "passive_taunt_guard_p2",
+      name: "Carne Pútrida",
+      icon: 'shield',
+      description: "Suas unidades com Taunt têm +2 de vida",
+      effect: { stat: 'tauntDefense', value: PASSIVE.guard }
+    },
+    {
+      id: "passive_charge_fury_p2",
+      name: "Horda Sedenta",
+      icon: 'lance',
+      description: "Suas unidades com Charge têm +1 de ataque",
+      effect: { stat: 'chargeAttack', value: PASSIVE.chargeFury }
     },
   ]
 }

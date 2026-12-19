@@ -19,6 +19,8 @@ public class PlayerStateDTO {
     private List<CardDTO> rangedField;
     private List<String> heroPowers;
     private List<String> passiveSkills;
+    // The hero's talent tree, as ["w_hide:3", ...]: the client works out the hero's power and bonuses
+    private List<String> talents;
     private Integer diceRoll;     // only when a die decided who plays first
 
     // Own view: full hand; opponent view: empty list

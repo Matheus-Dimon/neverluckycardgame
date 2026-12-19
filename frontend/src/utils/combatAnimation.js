@@ -65,8 +65,12 @@ export function healAnimation(amount, healerEl, targetEl) {
 }
 
 // What flies from the hero to the target; nothing when the hero goes there in person
-const POWER_PROJECTILE = { damage: 'fireball', heal_target: 'healglow', double_shot: 'arrow', strike: null }
-export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike']
+// spell_bless / spell_curse: a spell from the hand that helps an ally or harms an enemy without damage
+const POWER_PROJECTILE = {
+  damage: 'fireball', heal_target: 'healglow', double_shot: 'arrow', strike: null, pierce: 'arrow', frost: 'spark',
+  empower: 'healglow', spell_bless: 'healglow', spell_curse: 'spark',
+}
+export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'frost', 'pierce']
 
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {

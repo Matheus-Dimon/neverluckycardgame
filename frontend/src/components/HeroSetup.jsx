@@ -1,13 +1,15 @@
-import React, { useContext } from 'react'
+import React, { useContext, useState } from 'react'
 import { HEROES } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
+import { TALENT_POINTS, encodeBuild, loadBuilds, saveBuild, signaturePower, spent } from '../utils/talents.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { Portrait } from './PixelArt.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
+import TalentTree from './TalentTree.jsx'
 import Tile from './Tile.jsx'
 import '../styles/heroes.css'
 
@@ -17,9 +19,16 @@ export default function HeroSetup() {
   const { t, tr } = useLanguage()
   const step = useSetupStep('Hero')
   const { selectedHero, challenge } = state
+  // The talents of each hero, kept on this device; the tree opens over the chosen hero
+  const [builds, setBuilds] = useState(loadBuilds)
+  const [treeOf, setTreeOf] = useState(null)
+  const changeBuild = (heroId, build) => {
+    saveBuild(heroId, build)
+    setBuilds(all => ({ ...all, [heroId]: build }))
+  }
 
   const handleNext = () => {
-    if (step.online) step.confirm(() => gameAPI.selectHero(state.gameId, selectedHero), t('setup.heroError'))
+    if (step.online) step.confirm(() => gameAPI.selectHero(state.gameId, selectedHero, encodeBuild(builds[selectedHero])), t('setup.heroError'))
     else dispatch({ type: 'CONFIRM_HERO' })
   }
 
@@ -32,6 +41,8 @@ export default function HeroSetup() {
       <div className="hero-grid">
         {HEROES.map(hero => {
           const selected = hero.id === selectedHero
+          const build = builds[hero.id] || {}
+          const power = signaturePower(hero.id, build) || hero.power
           return (
             <Tile
               key={hero.id}
@@ -49,19 +60,37 @@ export default function HeroSetup() {
               </div>
               <div className="hero-card-power panel-flat">
                 <small>{t('setup.heroPower')} · {t('setup.heroPerTurn')}</small>
-                <strong><Icon name={hero.power.icon} /> {tr(hero.power.name)} <em>{hero.power.cost}<Icon name="mana" /></em></strong>
-                <p>{tr(hero.power.description)}</p>
+                <strong><Icon name={power.icon} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
+                <p>{tr(power.description)}</p>
               </div>
               <div className="hero-card-power hero-card-passive panel-flat">
                 <small>{t('setup.heroPassive')}</small>
                 <strong><Icon name="shield" /> {tr(hero.passive.name)}</strong>
                 <p>{tr(hero.passive.description)}</p>
               </div>
+              <button
+                type="button"
+                className="btn btn-small hero-card-talents"
+                disabled={step.confirmed || step.sending}
+                onKeyDown={e => e.stopPropagation()}
+                onClick={e => { e.stopPropagation(); dispatch({ type: 'SET_SELECTED_HERO', payload: hero.id }); setTreeOf(hero.id) }}
+              >
+                <Icon name="star" /> {t('talents.open')} · {t('talents.summary', { spent: spent(hero.id, build), total: TALENT_POINTS })}
+              </button>
               {selected && <div className="selected-badge"><Icon name="check" /></div>}
             </Tile>
           )
         })}
       </div>
+
+      {treeOf && (
+        <TalentTree
+          heroId={treeOf}
+          build={builds[treeOf] || {}}
+          onChange={build => changeBuild(treeOf, build)}
+          onClose={() => setTreeOf(null)}
+        />
+      )}
 
       <SetupFooter
         step={step}

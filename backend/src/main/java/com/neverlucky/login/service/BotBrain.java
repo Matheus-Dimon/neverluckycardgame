@@ -31,7 +31,8 @@ final class BotBrain {
     record Power(String powerId, String targetId, Boolean targetIsHero, String secondTargetId) implements Move {}
     record End() implements Move {}
 
-    record Setup(Hero hero, List<String> passives, List<String> deck, List<String> powers, boolean wantsFirst) {}
+    record Setup(Hero hero, List<String> passives, List<String> deck, List<String> powers, boolean wantsFirst,
+                 List<String> talents) {}
 
     /** Turns kept at each step of the search, how deep it goes, and the time it may take. */
     static final int BEAM = 24;
@@ -58,13 +59,14 @@ final class BotBrain {
         List<String> passives = hero == Hero.ARCHER
                 ? List.of("passive_ranged_damage", "passive_atk_boost", "passive_mana_regen")
                 : List.of("passive_atk_boost", "passive_hp_boost", "passive_mana_regen");
-        List<String> powers = List.of("p1_fireblast", "p1_draw");
-        return new Setup(hero, passives, deck(hero, passives, catalog), powers, true);
+        List<String> powers = List.of("p1_fireblast", "p1_draw", "p1_call");
+        return new Setup(hero, passives, deck(hero, passives, catalog), powers, true, TalentTree.defaultBuild(hero));
     }
 
-    /** The best cards for that hero and passives, the cards a player can choose (p1_). */
+    /** The best units for that hero and passives, of the cards a player can choose (p1_, no tokens, no spells). */
     static List<String> deck(Hero hero, List<String> passives, List<CardDef> catalog) {
-        List<CardDef> pool = catalog.stream().filter(c -> c.id().startsWith("p1_"))
+        List<CardDef> pool = catalog.stream()
+                .filter(c -> c.id().startsWith("p1_") && !CardCatalogService.isToken(c.id()) && !c.unitType().equals("SPELL"))
                 .sorted(Comparator.comparingDouble((CardDef c) -> -surplus(c, hero, passives)).thenComparing(CardDef::id))
                 .toList();
         List<String> deck = new ArrayList<>();
@@ -157,6 +159,10 @@ final class BotBrain {
         Set<String> tried = new HashSet<>(); // two copies of a card are the same move
         for (Card card : me.getHand()) {
             if (costOf(card, me) > me.getMana() || !tried.add(card.getCardId())) continue;
+            if (card.isSpell()) {
+                spellMoves(card, me, mine, theirs, moves);
+                continue;
+            }
             List<Card> lane = card.getLane() == Card.Lane.MELEE ? me.getMeleeField() : me.getRangedField();
             if (lane.size() >= MAX_LANE_SIZE) continue;
             boolean healsOnPlay = card.getEffects() != null
@@ -182,7 +188,7 @@ final class BotBrain {
         }
 
         List<String> powers = new ArrayList<>(me.getHeroPowers());
-        if (me.getHero() != null) powers.add(me.getHero().powerId());
+        if (me.getHero() != null) powers.add(TalentTree.signaturePower(me.getHero(), me.getTalents()));
         List<Card> hittable = theirs.stream().filter(c -> !Boolean.TRUE.equals(c.getImmuneFirstTurn())).toList();
         for (String power : powers) {
             if (!hasPower(me, power) || powerCost(power, me) > me.getMana()) continue;
@@ -195,7 +201,7 @@ final class BotBrain {
                     moves.add(new Power(power, null, true, null));
                     for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null));
                 }
-                case "hero_warrior" -> {
+                case "hero_warrior", "hero_mage_frost", "hero_archer_pierce" -> {
                     for (Card target : hittable) moves.add(new Power(power, target.getUniqueId(), false, null));
                 }
                 case "hero_archer" -> {
@@ -215,10 +221,25 @@ final class BotBrain {
                 }
                 case "storage" -> { if (me.getMaxMana() < 10) moves.add(new Power(power, null, null, null)); }
                 case "damage_all", "hero_mage" -> { if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "empower" -> { for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null)); }
+                case "hero_warrior_cry" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "call" -> { if (me.getMeleeField().size() < MAX_LANE_SIZE) moves.add(new Power(power, null, null, null)); }
                 default -> moves.add(new Power(power, null, null, null)); // armor, mana_boost
             }
         }
         return moves;
+    }
+
+    /** A spell, once for each one it may be aimed at; the rules refuse the few that do not fit. */
+    private static void spellMoves(Card card, PlayerState me, List<Card> mine, List<Card> theirs, List<Move> moves) {
+        String aim = spellAim(card);
+        String id = card.getUniqueId();
+        if (aim == null) {
+            moves.add(new Play(id, null, null));
+            return;
+        }
+        if (aim.equals("enemy") || aim.equals("ally")) moves.add(new Play(id, null, true));
+        for (Card unit : aim.startsWith("enemy") ? theirs : mine) moves.add(new Play(id, unit.getUniqueId(), false));
     }
 
     private static boolean reaches(Card attacker, Card target, PlayerState enemy) {
@@ -307,11 +328,11 @@ final class BotBrain {
         }
         int mana = Math.min(10, attacker.getMaxMana() + 1);
         List<String> powers = new ArrayList<>(attacker.getHeroPowers());
-        if (attacker.getHero() != null) powers.add(attacker.getHero().powerId());
+        if (attacker.getHero() != null) powers.add(TalentTree.signaturePower(attacker.getHero(), attacker.getTalents()));
         for (String power : powers) {
             String name = HeroPower.nameOf(power);
             if ((name.equals("fireblast") || name.equals("hero_archer")) && powerCost(power, attacker) <= mana) {
-                damage += HeroPower.of(power).amount();
+                damage += HeroPower.of(power).amount() + powerDamage(attacker);
                 mana -= powerCost(power, attacker);
             }
         }
@@ -396,6 +417,7 @@ final class BotBrain {
         copy.setGraveyard(copy(ps.getGraveyard()));
         copy.setHeroPowers(new ArrayList<>(ps.getHeroPowers()));
         copy.setPassiveSkills(new ArrayList<>(ps.getPassiveSkills()));
+        copy.setTalents(new ArrayList<>(ps.getTalents()));
         return copy;
     }
 

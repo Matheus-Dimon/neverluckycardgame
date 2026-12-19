@@ -23,17 +23,19 @@ public class PresetService {
     static final int DECK_MAX        = 20;
     static final int MAX_CARD_COPIES = 3;
     static final int PASSIVES        = 3;
-    static final int POWERS          = 2;
+    static final int POWERS          = 3;
 
     // Mirror the P1 options in frontend/src/utils/constants.js: whoever is looking at the
     // screen always picks from the P1 side.
     private static final Set<String> PASSIVE_IDS = Set.of(
             "passive_hp_boost", "passive_atk_boost", "passive_mana_regen", "passive_card_draw",
             "passive_armor_start", "passive_hp_hero", "passive_cheaper_minions",
-            "passive_charge_melee", "passive_ranged_damage", "passive_hero_power_cheap");
+            "passive_charge_melee", "passive_ranged_damage", "passive_hero_power_cheap",
+            "passive_spell_power", "passive_taunt_guard", "passive_charge_fury");
     private static final Set<String> POWER_IDS = Set.of(
             "p1_fireblast", "p1_divine_healing", "p1_armor", "p1_draw",
-            "p1_charge", "p1_damage_all", "p1_mana_boost", "p1_resurrect", "p1_storage");
+            "p1_charge", "p1_damage_all", "p1_mana_boost", "p1_resurrect", "p1_storage",
+            "p1_call", "p1_siphon", "p1_empower");
 
     private final PresetRepository presets;
     private final CardCatalogService catalog;
@@ -98,7 +100,7 @@ public class PresetService {
         if (cards.size() < DECK_MIN || cards.size() > DECK_MAX)
             throw new IllegalArgumentException("Deck must have from " + DECK_MIN + " to " + DECK_MAX + " cards");
         for (String card : cards) {
-            if (card == null || !card.startsWith("p1_") || !catalog.exists(card))
+            if (card == null || !card.startsWith("p1_") || CardCatalogService.isToken(card) || !catalog.exists(card))
                 throw new IllegalArgumentException("Unknown card: " + card);
             if (Collections.frequency(cards, card) > MAX_CARD_COPIES)
                 throw new IllegalArgumentException("At most " + MAX_CARD_COPIES + " copies of each card");

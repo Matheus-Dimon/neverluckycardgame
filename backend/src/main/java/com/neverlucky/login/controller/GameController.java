@@ -212,18 +212,19 @@ public class GameController {
         GameSeats game = gameService.getSeats(gameId);
         String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
-        return ResponseEntity.ok(gameService.selectHero(gameId, playerKey, req.hero(), user.getId()));
+        return ResponseEntity.ok(gameService.selectHero(gameId, playerKey, req.hero(), req.talents(), user.getId()));
     }
 
     /** Confirm hero, passives, deck and hero powers at once, from a preset saved in the account. */
     @PostMapping("/{gameId}/preset/{slot}")
     public ResponseEntity<?> usePreset(@PathVariable Long gameId, @PathVariable int slot,
+                                        @Valid @RequestBody(required = false) TalentsRequest req,
                                         Authentication auth) {
         User user = currentUser(auth);
         GameSeats game = gameService.getSeats(gameId);
         String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
-        return ResponseEntity.ok(gameService.usePreset(gameId, playerKey, slot, user.getId()));
+        return ResponseEntity.ok(gameService.usePreset(gameId, playerKey, slot, req == null ? null : req.talents(), user.getId()));
     }
 
     /** Last step before the match: ask to play first or second. */

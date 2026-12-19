@@ -37,7 +37,8 @@ class TestAccountSeederTest {
         assertThat(account).isNotNull();
         assertThat(users.authenticate(NAME, PASSWORD)).isTrue();
         assertThat(admins.isAdmin(account)).isTrue();
-        assertThat(catalog.all()).extracting(CosmeticItem::id).allMatch(id -> cosmetics.owns(account.getId(), id));
+        // Every item still in the game; the card backs were retired and are given to nobody
+        assertThat(catalog.all().stream().filter(CosmeticItem::active)).extracting(CosmeticItem::id).allMatch(id -> cosmetics.owns(account.getId(), id));
     }
 
     @Test

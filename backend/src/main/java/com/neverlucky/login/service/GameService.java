@@ -48,6 +48,9 @@ public class GameService {
     static final int PASSIVE_ARMOR      = 10;
     static final int PASSIVE_LIFE       = 12;
     static final int PASSIVE_CHEAPER_FROM = 4; // units of this cost or more cost 1 less
+    static final int PASSIVE_SPELL_POWER = 1;  // damage of each spell that deals damage
+    static final int PASSIVE_GUARD       = 2;  // defense of each unit with Taunt
+    static final int PASSIVE_CHARGE_FURY = 1;  // attack of each unit with Charge that attacks
     /** In a ranked match, how long somebody can take before the other may claim the victory. */
     static final Duration MAX_INACTIVITY = Duration.ofMinutes(2);
     /** Each turn of an online match; the screens get it in GameDTO.turnSeconds. */
@@ -211,9 +214,12 @@ public class GameService {
     // SETUP PHASES
     // ─────────────────────────────────────────────────────────────────────────
 
-    public GameDTO selectHero(Long gameId, String playerKey, Hero hero, Long viewerId) {
+    /** The hero, and the talent tree the player built for them (refused if it breaks the tree's rules). */
+    public GameDTO selectHero(Long gameId, String playerKey, Hero hero, List<String> talents, Long viewerId) {
         Game game = findGameInSetup(gameId);
-        resolveState(game, playerKey).setHero(hero);
+        PlayerState ps = resolveState(game, playerKey);
+        ps.setHero(hero);
+        ps.setTalents(requireValidTalents(hero, talents));
 
         return finishSetupStep(game, viewerId);
     }
@@ -253,27 +259,36 @@ public class GameService {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
-        if (powers == null || powers.size() < 2)
-            throw new IllegalArgumentException("Select at least 2 hero powers");
+        if (powers == null || powers.size() < PresetService.POWERS)
+            throw new IllegalArgumentException("Select " + PresetService.POWERS + " hero powers");
         powers.forEach(HeroPower::requireChoosable);
 
-        ps.setHeroPowers(new ArrayList<>(powers.subList(0, Math.min(2, powers.size()))));
+        ps.setHeroPowers(new ArrayList<>(powers.subList(0, PresetService.POWERS)));
 
         return finishSetupStep(game, viewerId);
     }
 
     /** Confirms the whole setup at once with one of the player's saved presets. */
-    public GameDTO usePreset(Long gameId, String playerKey, int slot, Long userId) {
+    public GameDTO usePreset(Long gameId, String playerKey, int slot, List<String> talents, Long userId) {
         PresetDTO preset = presets.get(userId, slot);
+        // Saved when each hero brought 2 powers: the client opens the setup to choose the third
+        presets.requireValidPowers(preset.heroPowers());
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
         ps.setHero(preset.hero());
+        ps.setTalents(requireValidTalents(preset.hero(), talents));
         ps.setPassiveSkills(new ArrayList<>(preset.passiveSkills()));
         buildDeck(ps, preset.deckCards(), game.getTurnCount());
         ps.setHeroPowers(new ArrayList<>(preset.heroPowers()));
 
         return finishSetupStep(game, userId);
+    }
+
+    private static List<String> requireValidTalents(Hero hero, List<String> talents) {
+        List<String> build = talents == null ? List.of() : talents;
+        if (!TalentTree.valid(hero, build)) throw new IllegalArgumentException("Invalid talent tree");
+        return new ArrayList<>(build);
     }
 
     public GameDTO chooseTurn(Long gameId, String playerKey, boolean first, Long viewerId) {
@@ -486,6 +501,7 @@ public class GameService {
             case PASSIVE_SKILLS -> {
                 presets.requireValidPassives(setup.passives());
                 bot.setHero(setup.hero());
+                bot.setTalents(new ArrayList<>(setup.talents()));
                 bot.setPassiveSkills(new ArrayList<>(setup.passives()));
             }
             case SETUP -> {
@@ -608,7 +624,7 @@ public class GameService {
 
     private boolean skillsDone(PlayerState ps) { return ps != null && ps.getPassiveSkills() != null && ps.getPassiveSkills().size() >= 3; }
     private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= PresetService.DECK_MIN; }
-    private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= 2; }
+    private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= PresetService.POWERS; }
 
     /** Both get what they want; if they want the same, the one with the higher die does. */
     private void decideWhoStarts(Game game) {
@@ -637,6 +653,7 @@ public class GameService {
 
     private void drawInitialHand(PlayerState ps, boolean playsFirst, Game game) {
         applyStartingPassives(ps);
+        applyStartingTalents(ps);
         int cards = INITIAL_HAND;
         if (hasPassive(ps, "passive_card_draw", "passive_card_draw_p2")) cards += PASSIVE_CARDS;
         if (!playsFirst) cards++; // compensation for going second
@@ -734,6 +751,7 @@ public class GameService {
         ps.setGraveyard(new ArrayList<>());
         ps.setHeroPowers(new ArrayList<>());
         ps.setPassiveSkills(new ArrayList<>());
+        ps.setTalents(new ArrayList<>());
         return ps;
     }
 
@@ -804,6 +822,7 @@ public class GameService {
         dto.setHeroPowers(ps.getHeroPowers());
         dto.setHero(ps.getHero());
         dto.setPassiveSkills(ps.getPassiveSkills());
+        dto.setTalents(ps.getTalents());
         dto.setDiceRoll(ps.getDiceRoll());
         dto.setMeleeField(toCardDTOs(ps.getMeleeField()));
         dto.setRangedField(toCardDTOs(ps.getRangedField()));

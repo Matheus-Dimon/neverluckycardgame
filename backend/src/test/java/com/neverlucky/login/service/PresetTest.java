@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PresetTest {
 
     private static final List<String> PASSIVES = List.of("passive_hp_hero", "passive_atk_boost", "passive_hp_boost");
-    private static final List<String> POWERS   = List.of("p1_draw", "p1_armor");
+    private static final List<String> POWERS   = List.of("p1_draw", "p1_armor", "p1_call");
     /** Highest id first: an order the database would never produce by accident. */
     private static final List<String> DECK     =
             IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", 31 - i)).toList();
@@ -92,8 +92,8 @@ class PresetTest {
         refused(PASSIVES, replaced(DECK, null), POWERS);
         refused(PASSIVES.subList(0, 2), DECK, POWERS);
         refused(List.of("passive_hp_hero", "passive_hp_hero", "passive_hp_boost"), DECK, POWERS);
-        refused(PASSIVES, DECK, List.of("p1_draw", "p1_draw"));
-        refused(PASSIVES, DECK, List.of("p1_draw", "unknown"));
+        refused(PASSIVES, DECK, List.of("p1_draw", "p1_draw", "p1_armor"));
+        refused(PASSIVES, DECK, List.of("p1_draw", "p1_armor", "unknown"));
         // From 15 to 20 cards: 21 is one too many
         List<String> big = IntStream.rangeClosed(1, 21).mapToObj(i -> String.format("p1_%03d", 41 - i)).toList();
         refused(PASSIVES, big, POWERS);
@@ -115,11 +115,11 @@ class PresetTest {
         presets.save(ana, 1, request("A", DECK));
         presets.save(bia, 3, request("B", DECK));
 
-        GameDTO waiting = games.usePreset(game, "player1", 1, ana);
+        GameDTO waiting = games.usePreset(game, "player1", 1, null, ana);
         assertThat(waiting.getGamePhase()).isEqualTo(GamePhase.PASSIVE_SKILLS);
         assertThat(waiting.getPlayer1HeroPowersComplete()).isTrue();
 
-        assertThat(games.usePreset(game, "player2", 3, bia).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
+        assertThat(games.usePreset(game, "player2", 3, null, bia).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
         assertThat(games.chooseTurn(game, "player2", false, bia).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
         GameDTO view = games.chooseTurn(game, "player1", true, ana);
         assertThat(view.getGamePhase()).isEqualTo(GamePhase.PLAYING);
@@ -134,7 +134,7 @@ class PresetTest {
         presets.save(bia, 1, request("B", DECK));
 
         games.selectPassiveSkills(game, "player1", PASSIVES, ana);
-        assertThat(games.usePreset(game, "player2", 1, bia).getGamePhase()).isEqualTo(GamePhase.SETUP);
+        assertThat(games.usePreset(game, "player2", 1, null, bia).getGamePhase()).isEqualTo(GamePhase.SETUP);
         assertThat(games.selectDeck(game, "player1", DECK, ana).getGamePhase()).isEqualTo(GamePhase.HERO_POWER_OPTIONS);
         assertThat(games.selectHeroPowers(game, "player1", POWERS, ana).getGamePhase()).isEqualTo(GamePhase.TURN_CHOICE);
     }
@@ -146,7 +146,7 @@ class PresetTest {
         int hand = games.getGameForPlayer(game, ana).getPlayer1State().getHand().size();
 
         assertThatThrownBy(() -> games.selectHeroPowers(game, "player1", POWERS, ana)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> games.usePreset(game, "player1", 1, ana)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> games.usePreset(game, "player1", 1, null, ana)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> games.chooseTurn(game, "player1", false, ana)).isInstanceOf(IllegalStateException.class);
         assertThat(games.getGameForPlayer(game, ana).getPlayer1State().getHand()).hasSize(hand);
     }

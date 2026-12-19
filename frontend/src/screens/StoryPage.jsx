@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
+import { CHOSEN_POWERS } from '../utils/constants.js'
 import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -93,7 +94,7 @@ export default function StoryPage() {
   const { scenes } = storyIn(language)
   const [finished, setFinished] = useState(localStory)
   const [scene, setScene] = useState(state.storyScene)
-  const hasLoadout = state.selectedHeroPowers.length === 2
+  const hasLoadout = state.selectedHeroPowers.length === CHOSEN_POWERS
 
   useEffect(() => {
     let current = true

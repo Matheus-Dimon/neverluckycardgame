@@ -32,14 +32,23 @@ export const makeStartingHeropower = (pool) => {
   return pool.map(p => ({ ...p }))
 }
 
-export const HERO_POWERS_PER_HERO = 2
 
 /** Passives have the same name in both factions, with a suffix in the dark one. */
 export const hasPassive = (player, name) => !!player.passiveSkills?.some(id => id.includes(name))
 
-/** What a card in the player's hand really costs, with the passives applied. */
-export const cardCost = (player, card) =>
-  hasPassive(player, 'cheaper_minions') && card.mana >= PASSIVE.cheaperFrom ? card.mana - 1 : card.mana
+/**
+ * What a card in the player's hand really costs, with the passives applied: Eficiência Tática takes
+ * 1 from the units of cost 4 or more (not from spells). Always from the card's printed cost, so a card
+ * that already shows the discount (see Board) is never discounted twice.
+ */
+export const cardCost = (player, card) => {
+  const printed = card.printedMana ?? card.mana
+  return hasPassive(player, 'cheaper_minions') && card.kind !== 'spell' && printed >= PASSIVE.cheaperFrom ? printed - 1 : printed
+}
+
+/** How much more damage the player's spells deal: the passive and the talents. */
+export const spellPower = (player) =>
+  (hasPassive(player, 'spell_power') ? PASSIVE.spellPower : 0) + (player.talents?.spellDamage || 0)
 
 /** What a hero power really costs, with the passives applied. */
 export const heroPowerCost = (player, power) =>

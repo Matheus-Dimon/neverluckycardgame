@@ -3,27 +3,33 @@ import { CARD_OPTIONS, DECK_MAX, DECK_MIN, UNIT_TYPES } from '../utils/constants
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
-import { showClassArt } from '../utils/helpers.js'
+import { cardCost, showClassArt } from '../utils/helpers.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
 import Tile from './Tile.jsx'
 
-function CardStats({ card }) {
+/**
+ * The cost shown is the real one, with the passives chosen before the deck: a card that
+ * Eficiência Tática makes cheaper shows its printed cost struck through. A spell has no attack or defense.
+ */
+function CardStats({ card, cost = card.mana }) {
   return (
     <>
-      <span className="mana-cost"><Icon name="mana" />{card.mana}</span>
-      {card.healValue
+      <span className={`mana-cost${cost < card.mana ? ' mana-cost--cheaper' : ''}`}>
+        <Icon name="mana" />{cost < card.mana && <s>{card.mana}</s>}{cost}
+      </span>
+      {card.kind === 'spell' ? null : card.healValue
         ? <span className="healing"><Icon name="cross" />{card.healValue}</span>
         : <span className="attack"><Icon name="sword" />{card.attack || 0}</span>}
-      <span className="defense"><Icon name="shield" />{card.defense}</span>
+      {card.kind !== 'spell' && <span className="defense"><Icon name="shield" />{card.defense}</span>}
     </>
   )
 }
 
 // The tabs above the cards: all of them, or one class at a time
-const TABS = ['ALL', 'WARRIOR', 'ARCHER', 'CLERIC']
+const TABS = ['ALL', 'WARRIOR', 'ARCHER', 'CLERIC', 'SPELL']
 // The mana filter: every cost, or one of them
 const MANA_FILTERS = ['ALL', ...new Set(CARD_OPTIONS.P1.map(c => c.mana))].sort((a, b) => a === 'ALL' ? -1 : b === 'ALL' ? 1 : a - b)
 
@@ -42,6 +48,7 @@ export default function DeckSetup() {
     .filter(c => mana === 'ALL' || c.mana === mana)
     .sort(byMana(ascending ? 1 : -1))
   const selected = state.selectedDeckCards || []
+  const costOf = (card) => cardCost({ passiveSkills: state.selectedPassiveSkills }, card)
   const step = useSetupStep('Deck')
   const locked = step.confirmed || step.sending
   const maxAllowed = 3 // Max 3 copies per card
@@ -142,7 +149,7 @@ export default function DeckSetup() {
                 <div className="deck-card-info">
                   <div className="deck-name">{tr(c.name)}</div>
                   <div className="deck-stats">
-                    <CardStats card={c} />
+                    <CardStats card={c} cost={costOf(c)} />
                   </div>
                   {c.effects?.length > 0 && (
                     <div className="deck-effects">
@@ -185,7 +192,7 @@ export default function DeckSetup() {
                     <div className="selected-card-info">
                       <div className="selected-card-name">{tr(card?.name) || cardId}</div>
                       <div className="selected-card-stats">
-                        {card && <CardStats card={card} />}
+                        {card && <CardStats card={card} cost={costOf(card)} />}
                       </div>
                     </div>
                   </div>

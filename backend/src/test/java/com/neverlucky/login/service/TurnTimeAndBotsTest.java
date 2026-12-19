@@ -169,7 +169,7 @@ class TurnTimeAndBotsTest {
     private void setUp(Long game, String player, Long user, boolean first) {
         games.selectPassiveSkills(game, player, List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), user);
         games.selectDeck(game, player, Collections.nCopies(15, TAUNT), user);
-        games.selectHeroPowers(game, player, List.of("p1_fireblast", "p1_resurrect"), user);
+        games.selectHeroPowers(game, player, List.of("p1_fireblast", "p1_resurrect", "p1_call"), user);
         games.chooseTurn(game, player, first, user);
     }
 

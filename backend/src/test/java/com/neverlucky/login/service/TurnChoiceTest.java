@@ -109,7 +109,7 @@ class TurnChoiceTest {
         for (String p : List.of("player1", "player2")) {
             games.selectPassiveSkills(id, p, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana);
             games.selectDeck(id, p, Collections.nCopies(15, "p1_001"), ana);
-            games.selectHeroPowers(id, p, List.of("p1_armor", "p1_draw"), ana);
+            games.selectHeroPowers(id, p, List.of("p1_armor", "p1_draw", "p1_call"), ana);
         }
         return id;
     }

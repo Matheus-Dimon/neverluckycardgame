@@ -56,7 +56,7 @@ export default function AnimationLayer({ animation, onComplete }) {
         combatFX.slash(ex, ey, angle)
       }
       for (const { x, y, key } of ends) {
-        if (animation.heroPowerEffect === 'destroy') combatFX.play('curse', x, y, { scale: 1 })
+        if (['destroy', 'spell_curse'].includes(animation.heroPowerEffect)) combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
         if (caster) spellFX.impact(caster, x, y, { heal: isHeal, scale: ends.length > 1 ? 0.8 : 1 })
         if (!isHeal) tremble(key, isFire || !proj ? 6 : 4)

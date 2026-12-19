@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Card from './Card'
 import { GameContext } from '../context/GameContext.jsx'
 
-export default function Hand({ cards = [], onPlayCard, playerMana }) {
+export default function Hand({ cards = [], onPlayCard, playerMana, aimingId = null }) {
   const { state } = useContext(GameContext)
   const { tutorialMode, tutorialStep } = state
 
@@ -84,6 +84,7 @@ export default function Hand({ cards = [], onPlayCard, playerMana }) {
           >
             <Card
               card={c}
+              selected={c.id === aimingId}
               onClick={() => handleCardClick(c, index)}
               playable={playerMana >= c.mana && isCardEnabled(index)}
               inert={state.turn !== 1 || playerMana < c.mana}

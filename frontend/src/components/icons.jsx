@@ -20,6 +20,8 @@ const GLYPHS = {
   fist: 'M6 11V7.500h3V11M9 10V6h3v4M12 10V6h3v4M15 10V7.500h3V14c0 2.500-1.500 4-3 4.500V21H9v-3l-3-3v-4l5 2',
   target: 'M12 4.500a7.500 7.500 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4',
   chevrons: 'M5 12.500l7-6.500 7 6.500M5 18.500l7-6.500 7 6.500',
+  snow: 'M12 2.500v19M3.800 7.250l16.400 9.500M3.800 16.750l16.400-9.500M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3.300 10.500l3.300-.9-.9-3.300M20.700 13.500l-3.300.9.9 3.300M5.700 17.700l.9-3.300-3.300-.9M18.300 6.300l-.9 3.300 3.300.9',
+  rune: 'M12 2.500 20.500 12 12 21.500 3.500 12zM12 6.500v11M8.500 9.500 12 12l3.500-2.500M8.500 14.500 12 12l3.500 2.500',
 
   /* Resources */
   heart: 'M12 20.500C6.500 16.500 3.500 13 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 4-3 7.500-8.500 11.500zM12 7l-1.500 4 3 2-1.500 4',
@@ -81,7 +83,7 @@ export default function Icon({ name, className = '' }) {
   )
 }
 
-const CLASS_ICON = { Arqueiro: 'bow', 'Clérigo': 'chalice' }
+const CLASS_ICON = { Arqueiro: 'bow', 'Clérigo': 'chalice', Magia: 'rune' }
 
 /** The class of a card. */
 export const UnitSigil = ({ type }) => <Icon name={CLASS_ICON[type?.name || type] || 'sword'} />
@@ -99,6 +101,26 @@ const EFFECTS = {
   BUFF_ALL_ALLIES: ['chevrons', 'defense'],
   DAMAGE_RANDOM_ENEMY: ['target', 'offense'],
   DAMAGE_TARGET_ENEMY: ['skull', 'offense'],
+  FROZEN: ['snow', 'utility'],
+  // Spells
+  SPELL_DAMAGE: ['flame', 'offense'],
+  SPELL_STRIKE: ['target', 'offense'],
+  SPELL_DAMAGE_ALL: ['burst', 'offense'],
+  SPELL_FACE: ['flame', 'offense'],
+  SPELL_DRAIN: ['drop', 'offense'],
+  SPELL_HEAL: ['cross', 'holy'],
+  SPELL_ARMOR: ['shield', 'defense'],
+  SPELL_DRAW: ['cards', 'utility'],
+  SPELL_SELF: ['heart', 'offense'],
+  SPELL_BUFF: ['chevrons', 'defense'],
+  SPELL_RALLY: ['chevrons', 'defense'],
+  SPELL_GUARD: ['shield', 'defense'],
+  SPELL_LIFESTEAL: ['drop', 'holy'],
+  SPELL_FREEZE: ['snow', 'utility'],
+  SPELL_FREEZE_ALL: ['snow', 'utility'],
+  SPELL_DESTROY: ['skull', 'offense'],
+  SPELL_BOUNCE: ['back', 'utility'],
+  SPELL_SUMMON: ['helm', 'defense'],
 }
 
 export const EffectIcon = ({ effect }) => <Icon name={EFFECTS[effect]?.[0]} />

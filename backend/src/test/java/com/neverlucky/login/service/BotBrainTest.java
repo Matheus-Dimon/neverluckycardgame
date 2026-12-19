@@ -71,7 +71,7 @@ class BotBrainTest {
             assertThat(setup.deck()).hasSize(PresetService.DECK_MAX).allMatch(id -> id.startsWith("p1_") && catalog.exists(id));
             assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
             assertThat(setup.passives()).hasSize(3);
-            assertThat(setup.powers()).hasSize(2).allSatisfy(HeroPower::requireChoosable);
+            assertThat(setup.powers()).hasSize(3).allSatisfy(HeroPower::requireChoosable);
         }
     }
 
