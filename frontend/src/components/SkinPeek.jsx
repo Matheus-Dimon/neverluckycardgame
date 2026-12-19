@@ -11,6 +11,7 @@ import { heroOf } from '../utils/constants.js'
 import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
 import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { useLanguage } from '../context/LanguageContext'
+import { HoloSpot, hologramSettings } from '../holograms/index.js'
 import '../styles/board.css'
 import '../styles/cosmetics.css'
 
@@ -21,6 +22,9 @@ const EVERY = 2800
 
 // An enemy unit for the power to hit, from the dark side's cards
 const TARGET = CARD_OPTIONS.P2.find(card => card.rarity === 'COMMON') || CARD_OPTIONS.P2[0]
+
+/** A unit of each hero's kind, shown as a hologram in the look being chosen. */
+const HOLO_UNIT = { WARRIOR: 'p1_019', ARCHER: 'p1_028', MAGE: 'p1_020' }
 
 /** When the blow of each hero's power lands, from the start of the gesture (ms). */
 const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
@@ -125,6 +129,7 @@ export default function SkinPeek({ item, anchor }) {
     t('shop.peek.entrance'),
     t('shop.peek.gesture', { power: tr(hero.power.name) }),
     t('shop.peek.spell'),
+    hologramSettings.on && t('shop.peek.hologram'),
   ].filter(Boolean)
 
   return createPortal(
@@ -146,6 +151,7 @@ export default function SkinPeek({ item, anchor }) {
           portrait={<Portrait who={skinPortrait(item.id, hero.portrait)} face className="hero-img" />}
         />
       </div>
+      <HoloSpot cardId={HOLO_UNIT[hero.id] || 'p1_019'} skin={item.id} side="mine" />
       <ul className="skin-peek-effects">
         {effects.map(text => <li key={text}>{text}</li>)}
       </ul>

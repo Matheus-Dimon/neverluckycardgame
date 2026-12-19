@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLanguage } from '../context/LanguageContext'
 import { sfx } from '../utils/sfx'
 import Icon from './icons'
+import { hologramSettings } from '../holograms/index.js'
 import music from '../SoundEffects/background.mp3'
 
 const MusicContext = createContext(null)
@@ -109,6 +110,7 @@ export function SoundToggle({ className = '' }) {
   const panel = useRef(null)
 
   useEffect(() => sfx.subscribe(() => redraw(n => n + 1)), [])
+  useEffect(() => hologramSettings.subscribe(() => redraw(n => n + 1)), [])
 
   useEffect(() => {
     if (!open) return
@@ -148,6 +150,16 @@ export function SoundToggle({ className = '' }) {
             icon="sound" name={t('gameUI.effects')} on={!muted} toggle={() => sfx.set({ muted: !muted })}
             volume={volume} onVolume={value => sfx.set({ volume: value })} onRelease={() => sfx.play('meleeHit')}
           />
+          <div className="holo-setting">
+            <button
+              type="button" className="btn btn-tool" aria-pressed={hologramSettings.on}
+              aria-label={t('gameUI.holograms')} onClick={() => hologramSettings.set(!hologramSettings.on)}
+            >
+              <Icon name={hologramSettings.on ? 'eye' : 'mute'} />
+            </button>
+            <strong>{t('gameUI.holograms')}</strong>
+            <small>{t(hologramSettings.on ? 'gameUI.hologramsOn' : 'gameUI.hologramsOff')}</small>
+          </div>
         </div>,
         document.body
       )}

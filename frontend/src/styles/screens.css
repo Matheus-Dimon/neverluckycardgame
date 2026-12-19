@@ -42,6 +42,13 @@
 .sound-panel strong { font: 700 13px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
 .sound-panel .btn { grid-row: 1 / span 2; font-size: 18px; }
 .sound-panel .btn[aria-pressed="false"] { --letters: #857a66; --slab: var(--stone-2); }
+.sound-panel .holo-setting small { font-size: 12px; opacity: 0.75; }
+
+/* ── Hologramas 3D (o canvas é criado pelo palco; os pontos marcam onde fica uma figura de prévia) ── */
+.holo-spot { display: block; pointer-events: none; }
+.skin-peek .holo-spot { position: absolute; right: 18px; top: 40px; width: 80px; height: 104px; }
+.shop-preview > * { grid-area: 1 / 1; }
+.shop-preview .holo-spot { align-self: end; justify-self: center; width: 70px; height: 96px; margin-bottom: 6px; }
 
 /* ── Menu inicial ────────────────────────────────────────── */
 .start-menu-container {

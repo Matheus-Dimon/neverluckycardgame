@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { unitsOf } from './rules.js'
 import { BOW_DRAW, drawBow, headbutt, reducedMotion, targetKey } from './heroMotion.js'
+import { holograms } from '../holograms/index.js'
 
 /*
  * What a move looks like, whoever makes it. Each function returns the payload of
@@ -15,6 +16,15 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
   const damage = attacker.attack || 1
 
   const targets = [targetKey(targetEl)]
+  // When the unit has a hologram, the hologram goes and strikes (or shoots) in its place
+  const holo = holograms.has(attacker.id)
+    ? { kind: attacker.type.lane === 'melee' ? 'melee' : 'ranged', attackerId: attacker.id, targetId: targetEl.dataset?.cardId || null }
+    : null
+
+  if (attacker.type.lane === 'melee' && holo) {
+    // The hologram walks to the target, raises the sword and strikes: the card stays where it is
+    return { startRect, endRect, duration: 720, damage, targets, holo }
+  }
 
   if (attacker.type.lane === 'melee') {
     // Viewport-space delta between card centres (drives the lunge direction).
@@ -50,11 +60,13 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
       onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
     }
   )
-  return { startRect, endRect, duration: 800, damage, projectile, targets }
+  return { startRect, endRect, duration: 800, damage, projectile, targets, holo }
 }
 
 export function healAnimation(amount, healerEl, targetEl) {
+  const healerId = healerEl.dataset?.cardId
   return {
+    holo: healerId && holograms.has(healerId) ? { kind: 'heal', attackerId: healerId, targetId: targetEl.dataset?.cardId || null } : null,
     startRect: healerEl.getBoundingClientRect(),
     endRect: targetEl.getBoundingClientRect(),
     duration: 1000,

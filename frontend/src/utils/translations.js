@@ -278,6 +278,9 @@ const translations = {
       sound: "Som",
       music: "Música",
       effects: "Efeitos",
+      holograms: "Hologramas 3D",
+      hologramsOn: "Ligados: as unidades lutam em 3D",
+      hologramsOff: "Desligados: mais leve para o aparelho",
       needsTarget: "Escolha um alvo",
       powerUsed: "Usado"
     },
@@ -766,6 +769,9 @@ const translations = {
       sound: "Sound",
       music: "Music",
       effects: "Effects",
+      holograms: "3D holograms",
+      hologramsOn: "On: the units fight in 3D",
+      hologramsOff: "Off: lighter on the device",
       needsTarget: "Choose a target",
       powerUsed: "Used"
     },

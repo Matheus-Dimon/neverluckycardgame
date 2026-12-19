@@ -19,6 +19,7 @@ import { trialOffer } from '../ads/adRules'
 import { analytics } from '../utils/analytics'
 import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
+import { HoloSpot } from '../holograms/index.js'
 import '../styles/presets.css'
 import '../styles/account.css'
 import '../styles/cosmetics.css'
@@ -45,6 +46,7 @@ export default function ShopPage() {
   const [paidCount, setPaidCount] = useState(0)
   // The hero look shown as it is in a match, beside the item the pointer is over
   const [peek, setPeek] = useState(null)
+  const [holoFrame, setHoloFrame] = useState(null) // the frame under the pointer: one hologram at a time
   const peekTimer = useRef(null)
 
   useEffect(() => {
@@ -211,14 +213,16 @@ export default function ShopPage() {
               const offer = !has && tab === 'shop' && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
               const hero = item.hero && heroOf(item.hero)
               const peeks = item.type === 'HERO_SKIN' && !!hero
+              const frame = item.type === 'CARD_FRAME'
               return (
                 <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
-                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : undefined}
-                  onMouseLeave={peeks ? closePeek : undefined}>
+                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : frame ? () => setHoloFrame(item.id) : undefined}
+                  onMouseLeave={peeks ? closePeek : frame ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
                   <div className="shop-preview"
                     onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
                     <RarityFX rarity={item.rarity} />
                     <CosmeticPreview item={item} />
+                    {frame && holoFrame === item.id && <HoloSpot cardId="p1_010" frame={item.id} z={120} />}
                   </div>
                   <div className="shop-item-text">
                     <h4>{item.name[language] || item.name.pt}</h4>

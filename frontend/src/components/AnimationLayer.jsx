@@ -3,6 +3,7 @@ import { combatFX } from './CombatFX.jsx'
 import { spellFX } from './SpellFX.js'
 import { strikeSounds } from '../hooks/useMatchSounds.js'
 import { tremble } from '../utils/heroMotion.js'
+import { holograms } from '../holograms/index.js'
 
 /**
  * AnimationLayer — timing/orchestration only.
@@ -30,9 +31,9 @@ export default function AnimationLayer({ animation, onComplete }) {
     // targets: what each end is, as the board names it ('card:<id>', 'hero:<key>'), when known
     const ends = [e, second].filter(Boolean).map((r, i) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, key: animation.targets?.[i] || null }))
     const duration = animation.duration || 800
-    const proj = animation.projectile && animation.projectile !== 'default' ? animation.projectile : null
-    const isHeal = (animation.damage || 0) < 0 || proj === 'healglow'
-    const isFire = proj === 'fireball' || animation.heroPowerEffect === 'damage'
+    const projectile = animation.projectile && animation.projectile !== 'default' ? animation.projectile : null
+    const isHeal = (animation.damage || 0) < 0 || projectile === 'healglow'
+    const isFire = projectile === 'fireball' || animation.heroPowerEffect === 'damage'
 
     strikeSounds.launch(animation)
 
@@ -41,17 +42,22 @@ export default function AnimationLayer({ animation, onComplete }) {
     if (caster) spellFX.cast(caster, sx, sy)
 
     // The projectile leaves at once (or once the bow is drawn) and arrives on impact
+    // A unit with a hologram: the hologram walks, shoots or casts, and lands its blow on time
+    const shown = animation.holo && holograms.act({
+      ...animation.holo, from: { x: sx, y: sy }, to: { x: ex, y: ey }, duration,
+    })
+    const proj = shown ? null : projectile
     const launch = Math.min(animation.launchDelay || 0, duration - 150)
     const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration - launch, caster) }
     const launched = proj && launch > 0 ? setTimeout(fly, launch) : null
     if (proj && !launched) fly()
 
-    const impactKind = isHeal ? 'heal' : isFire ? 'fire' : proj === 'spark' ? 'magic' : 'strike'
+    const impactKind = isHeal ? 'heal' : isFire ? 'fire' : projectile === 'spark' ? 'magic' : 'strike'
 
     const hit = setTimeout(() => {
       strikeSounds.impact(animation)
       // Melee has no projectile → crescent slash on contact.
-      if (!proj) {
+      if (!projectile && !shown) {
         const angle = Math.atan2(ey - sy, ex - sx)
         combatFX.slash(ex, ey, angle)
       }
@@ -59,9 +65,9 @@ export default function AnimationLayer({ animation, onComplete }) {
         if (['destroy', 'spell_curse'].includes(animation.heroPowerEffect)) combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
         if (caster) spellFX.impact(caster, x, y, { heal: isHeal, scale: ends.length > 1 ? 0.8 : 1 })
-        if (!isHeal) tremble(key, isFire || !proj ? 6 : 4)
+        if (!isHeal) tremble(key, isFire || !projectile ? 6 : 4)
       }
-      if (!isHeal) combatFX.shake(isFire ? 11 : proj ? 5 : 9)
+      if (!isHeal) combatFX.shake(isFire ? 11 : projectile ? 5 : 9)
       if (animation.damage !== undefined && animation.damage !== null) {
         // With the target's name: the board's own count of this wound or cure (useBoardFX) is
         // then skipped however late the state comes, so a lag never shows it twice

@@ -32,6 +32,7 @@ import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
+import { holograms, useHolograms } from '../holograms/index.js'
 import TurnTimer from './TurnTimer.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
@@ -62,6 +63,14 @@ export default function Board({ onLogout }) {
     spellFX.setLook('player2', looks.theirs.skin, looks.theirRarity)
     return () => { spellFX.setLook('player1', null); spellFX.setLook('player2', null) }
   }, [mySkin, looks.myRarity, looks.theirs.skin, looks.theirRarity])
+  // The 3D holograms over the units: what each side wears gives them their light and their effects
+  useHolograms(true)
+  React.useEffect(() => {
+    holograms.setLooks({
+      mine: { skin: mySkin, frame: looks.mine.frame || null },
+      theirs: { skin: looks.theirs.skin || null, frame: looks.theirs.frame || null },
+    })
+  }, [mySkin, looks.mine.frame, looks.theirs.skin, looks.theirs.frame])
   const pileLabels = { deck: t('cosmetics.deckPile'), hand: t('cosmetics.handPile') }
 
   // Why a move is not allowed

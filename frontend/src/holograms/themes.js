@@ -1,0 +1,57 @@
+/*
+ * How a hologram looks, by what its owner wears. Two layers, each with its own exclusive effect:
+ * - the hero look (skin_*) gives the light of the figure and the particles around it;
+ * - the card frame (frame_*) gives the projector under the figure and an ornament.
+ * Without either, the player's own units are cyan and the enemy's crimson, so the sides read at a glance.
+ * No luck in any of it, and no picture to download: everything is drawn from these numbers.
+ */
+
+export const SIDE_TINT = { mine: '#6fe3ff', theirs: '#ff5a78' }
+
+/*
+ * tint: the colour the figure takes on. particles: what floats around it —
+ * snow (falls), void (wisps that orbit), coins (spin and fall), embers (rise), smoke (rings that rise),
+ * flames (fast red streaks), rays (sunbeams turning behind), stars (orbit), leaves (fall and turn).
+ */
+export const SKIN_THEME = {
+  skin_guerreiro_inverno: { tint: '#9fe4ff', glow: '#ffffff', particles: 'snow' },
+  skin_mago_sombra: { tint: '#b07aff', glow: '#f0d0ff', particles: 'void' },
+  skin_arqueiro_ouro: { tint: '#ffd25a', glow: '#fff3c0', particles: 'coins' },
+  skin_guerreiro_cinzas: { tint: '#ff8a2a', glow: '#ffd27a', particles: 'embers' },
+  skin_mago_cinzas: { tint: '#b07aff', glow: '#ffb066', particles: 'smoke' },
+  skin_arqueiro_cinzas: { tint: '#ff4a2a', glow: '#ffe08a', particles: 'flames' },
+  skin_guerreiro_solar: { tint: '#ffd25a', glow: '#fff6c8', particles: 'rays' },
+  skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars' },
+  skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves' },
+}
+
+/*
+ * ring: the colour of the projector's ring. ornament: what the frame adds —
+ * rivets (copper studs on the ring), scan (dense scan lines), shards (obsidian orbiting),
+ * wisps (green will-o'-wisps), ember (a ring of embers), crown (a ruby crown over the head),
+ * sun (a disc of rays under the feet), halo (a sapphire halo and sparkles).
+ */
+export const FRAME_THEME = {
+  frame_bronze: { ring: '#e09a5a', ornament: 'rivets' },
+  frame_ferro_velho: { ring: '#9cc4ff', ornament: 'scan' },
+  frame_obsidiana: { ring: '#b26cff', ornament: 'shards' },
+  frame_lanterna: { ring: '#6affc8', ornament: 'wisps' },
+  frame_cinzas: { ring: '#ff6a1a', ornament: 'ember' },
+  frame_coroa_cinzas: { ring: '#ff2a4a', ornament: 'crown' },
+  frame_solar: { ring: '#ffd25a', ornament: 'sun' },
+  frame_fundador: { ring: '#5aa8ff', ornament: 'halo' },
+}
+
+/** The look of one hologram: its side's colour, then the hero look, then the frame. */
+export function themeOf({ side = 'mine', skin = null, frame = null } = {}) {
+  const look = SKIN_THEME[skin] || null
+  const base = FRAME_THEME[frame] || null
+  const tint = look?.tint || SIDE_TINT[side] || SIDE_TINT.mine
+  return {
+    tint,
+    glow: look?.glow || '#ffffff',
+    particles: look?.particles || null,
+    ring: base?.ring || tint,
+    ornament: base?.ornament || null,
+  }
+}
