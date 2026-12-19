@@ -278,15 +278,8 @@ function applyCardEffects(state, card, playerKey) {
   card.effects.forEach(effect => {
     if (effect.type === 'BATTLECRY' && effect.trigger === 'ON_PLAY') {
       if (effect.effect === 'DAMAGE_ALL_ENEMIES') {
-        const opponent = {...newState[opponentKey]}
-        opponent.field = safeLaneCopy(opponent.field)
-        ;['melee', 'ranged'].forEach(lane => {
-          opponent.field[lane] = opponent.field[lane].map(c => ({
-            ...c,
-            defense: c.defense - effect.value
-          })).filter(c => c.defense > 0)
-        })
-        newState[opponentKey] = opponent
+        // As MatchRules.damageAll: the dead go to the graveyard, without last words
+        newState = hurtAll(newState, opponentKey, effect.value)
       } else if (effect.effect === 'HEAL_HERO') {
         const player = {...newState[playerKey]}
         player.hp = player.hp + effect.value // SEM limite!
@@ -709,9 +702,11 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     }
 
     case 'destroy': {
-      if (!targetCardId) return state
-      const field = applyDamageToField(opponent.field, targetCardId, Infinity, state)
-      return {...state, [playerKey]: player, [opponentKey]: {...opponent, field}}
+      const victim = targetCardId && unitsOf(opponent).find(c => c.id === targetCardId)
+      if (!victim) return state
+      if (isImmune(victim, state)) return {...state, [playerKey]: player}
+      // Destroyed: it still says its last words (as SPELL_DESTROY)
+      return hurtUnit({...state, [playerKey]: player}, opponentKey, targetCardId, Infinity)
     }
 
     // The rivals' summons and Chamado às Armas
@@ -1188,7 +1183,9 @@ export function reducer(state=initialState, action){
       const {cardId, playerKey} = action.payload
       const player = {...state[playerKey]}
       const index = player.hand.findIndex(c => c.id === cardId)
-      if (index === -1) return state
+      // A spell already gone from the hand: whatever still aims it stops (it never casts twice)
+      const aimed = state.targeting.power?.spellCardId === cardId
+      if (index === -1) return aimed ? {...state, targeting: initialState.targeting} : state
 
       const cost = cardCost(player, player.hand[index])
       if (player.mana < cost) return state
@@ -1208,6 +1205,7 @@ export function reducer(state=initialState, action){
         if (!cast) return state
         return addGameLogEntry({
           ...cast,
+          targeting: aimed ? initialState.targeting : cast.targeting,
           // What the board shows and plays for it (see useBoardFX and useMatchSounds)
           lastSpell: { n: (state.lastSpell?.n || 0) + 1, player: playerKey, cardId: spell.id, voice: spell.voice, effects: spell.effects.map(e => e.effect), targetCardId, targetIsHero, aim: spellTarget(spell) }
         }, { type: 'card_played', player: playerKey, card: spell, turn: state.turnCount })
@@ -1288,6 +1286,9 @@ export function reducer(state=initialState, action){
     // A spell from the hand waits for its target; payload: how the board aims it (see Board.castSpell)
     case 'AIM_SPELL': {
       if (outOfTurn(state, 'player1')) return state
+      // Only a spell still in the hand, paid for, and nothing else on its way to the board
+      const spell = state.player1.hand.find(c => c.id === action.payload?.spellCardId)
+      if (!spell || state.player1.mana < cardCost(state.player1, spell) || state.animation.active) return state
       return {...state, selectedCardId: null, targeting: {...initialState.targeting, active: true, playerUsing: 'player1', power: action.payload}}
     }
 
@@ -1371,7 +1372,11 @@ export function reducer(state=initialState, action){
     }
 
     case 'INITIATE_ANIMATION': {
-      return {...state, animation: {...action.payload, active: true}}
+      // A spell on its way to its target no longer waits for one: a second click aims nothing
+      const move = action.payload?.callbackAction
+      const cast = move?.type === 'PLAY_CARD' ? move.payload?.cardId : move?.type === 'PREDICT_MOVE' && move.payload?.type === 'PLAY_CARD' ? move.payload.payload?.cardId : null
+      const targeting = cast && state.targeting.power?.spellCardId === cast ? initialState.targeting : state.targeting
+      return {...state, targeting, animation: {...action.payload, active: true}}
     }
 
     case 'END_ANIMATION': {
@@ -1467,18 +1472,16 @@ export function reducer(state=initialState, action){
           })
         }
       } else {
-        // Unidade normal ataca minion inimigo
+        // Unidade normal ataca minion inimigo (como MatchRules.resolveCardCombat): hurtUnit enterra quem
+        // morre e dispara o deathrattle, sempre no inimigo com menos vida, em cadeia
         const targetCard = [...state[opponentKey].field.melee, ...state[opponentKey].field.ranged]
           .find(c => c.id === targetId)
 
-        const preOppCards = [...opp.field.melee, ...opp.field.ranged]
-        opp.field = applyDamageToField(opp.field, targetId, damage, state)
-        const postOppCards = [...opp.field.melee, ...opp.field.ranged]
-        const deadOppCards = preOppCards.filter(c => !postOppCards.find(pc => pc.id === c.id))
-        opp.graveyard = [...(opp.graveyard || []), ...deadOppCards]
+        newState = {...newState, [opponentKey]: {...opp, field: safeLaneCopy(opp.field)}}
+        if (targetCard && !isImmune(targetCard, state)) newState = hurtUnit(newState, opponentKey, targetId, damage)
 
         // Add log entry for attack
-        newState = addGameLogEntry({...newState, [opponentKey]: opp}, {
+        newState = addGameLogEntry(newState, {
           type: 'attack',
           player: playerKey,
           card: attackerCard,
@@ -1486,53 +1489,11 @@ export function reducer(state=initialState, action){
           target: targetCard
         })
 
-        // Deathrattle de cards mortos do oponente
-        for (const dead of deadOppCards) {
-          const dr = dead.effects?.find(e => e.type === 'DEATHRATTLE' && e.effect === 'DAMAGE_TARGET_ENEMY')
-          if (dr) {
-            const attackerAllUnits = [...attacker.field.melee, ...attacker.field.ranged]
-            if (attackerAllUnits.length > 0) {
-              const dtTarget = attackerAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, attackerAllUnits[0])
-              const preDtCards = [...attacker.field.melee, ...attacker.field.ranged]
-              attacker.field = applyDamageToField(attacker.field, dtTarget.id, dr.value, state)
-              const deadFromDt = preDtCards.filter(c => !findCardInField(attacker.field, c.id))
-              attacker.graveyard = [...(attacker.graveyard || []), ...deadFromDt]
-            } else {
-              attacker = applyDamageToHero(attacker, dr.value)
-              if (attacker.hp <= 0) {
-                return {...newState, [playerKey]: attacker, [opponentKey]: opp, gameOver: true, winner: opponentKey}
-              }
-            }
-          }
-        }
-
-        // CONTRA-ATAQUE: Se MELEE atacou MELEE, o atacante recebe dano de volta
+        // CONTRA-ATAQUE: Se MELEE atacou MELEE, o atacante recebe dano de volta (se o deathrattle do
+        // alvo ainda não o matou)
         if (attackerCard?.type?.lane === 'melee' && targetCard?.type?.lane === 'melee') {
           const counterDamage = targetCard.attack || 0
-          const preAttCards = [...attacker.field.melee, ...attacker.field.ranged]
-          attacker.field = applyDamageToField(attacker.field, attackerId, counterDamage, state)
-          const deadAttCards = preAttCards.filter(c => !findCardInField(attacker.field, c.id))
-          attacker.graveyard = [...(attacker.graveyard || []), ...deadAttCards]
-
-          // Deathrattle de cards mortos do atacante por contra-ataque
-          for (const dead of deadAttCards) {
-            const dr = dead.effects?.find(e => e.type === 'DEATHRATTLE' && e.effect === 'DAMAGE_TARGET_ENEMY')
-            if (dr) {
-              const oppAllUnits = [...opp.field.melee, ...opp.field.ranged]
-              if (oppAllUnits.length > 0) {
-                const dtTarget = oppAllUnits.reduce((min, c) => c.defense < min.defense ? c : min, oppAllUnits[0])
-                const preDtOpp = [...opp.field.melee, ...opp.field.ranged]
-                opp.field = applyDamageToField(opp.field, dtTarget.id, dr.value, state)
-                const deadFromDt = preDtOpp.filter(c => !findCardInField(opp.field, c.id))
-                opp.graveyard = [...(opp.graveyard || []), ...deadFromDt]
-              } else {
-                opp = applyDamageToHero(opp, dr.value)
-                if (opp.hp <= 0) {
-                  return {...newState, [playerKey]: attacker, [opponentKey]: opp, gameOver: true, winner: playerKey}
-                }
-              }
-            }
-          }
+          if (findCardInField(newState[playerKey].field, attackerId)) newState = hurtUnit(newState, playerKey, attackerId, counterDamage)
 
           // Add log entry for counter attack
           newState = addGameLogEntry(newState, {
@@ -1546,10 +1507,8 @@ export function reducer(state=initialState, action){
 
         // Lifesteal
         if (attackerCard?.effects?.some(e => e.effect === 'LIFESTEAL')) {
-          attacker = gainLife(state, playerKey, attacker, damage)
+          newState = {...newState, [playerKey]: gainLife(state, playerKey, newState[playerKey], damage)}
         }
-
-        newState = {...newState, [playerKey]: attacker, [opponentKey]: opp}
       }
 
       // Tutorial advancement for attack sequence

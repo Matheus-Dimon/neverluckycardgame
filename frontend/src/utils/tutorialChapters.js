@@ -133,8 +133,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Deathrattle: Último Fôlego', en: 'Deathrattle: the Last Breath' },
         text: {
-          pt: 'Quando uma unidade com Deathrattle morre, ela causa dano a um inimigo. Até a morte de uma unidade pode virar o jogo.',
-          en: 'When a unit with Deathrattle dies, it deals damage to an enemy. Even the death of a unit can turn the game around.',
+          pt: 'Quando uma unidade com Deathrattle morre, ela causa dano à unidade inimiga com menos vida (ou ao herói, se não houver nenhuma). Até a morte de uma unidade pode virar o jogo.',
+          en: 'When a unit with Deathrattle dies, it deals damage to the enemy unit with the least life (or to the hero, if there is none). Even the death of a unit can turn the game around.',
         },
         highlights: [],
       },

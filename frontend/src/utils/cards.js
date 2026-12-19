@@ -50,7 +50,7 @@ const SIZED = {
   BATTLECRY_HEAL_TARGET: (value) => ({ ...onPlay, effect: 'HEAL_TARGET', value, icon: 'cross', requiresTarget: true, description: `Cura ${value} de vida a um aliado` }),
   BATTLECRY_DRAW: (value) => ({ ...onPlay, effect: 'DRAW_CARD', value, icon: 'cards', description: value === 1 ? 'Compra 1 carta' : `Compra ${value} cartas` }),
   BATTLECRY_BUFF_ALLIES: (value) => ({ ...onPlay, effect: 'BUFF_ALL_ALLIES', value, icon: 'chevrons', description: `+${value}/+${value} aos outros aliados` }),
-  DEATHRATTLE_DAMAGE: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DAMAGE_TARGET_ENEMY', value, icon: 'skull', requiresTarget: true, description: `Ao morrer, causa ${value} de dano a um inimigo` }),
+  DEATHRATTLE_DAMAGE: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DAMAGE_TARGET_ENEMY', value, icon: 'skull', description: `Ao morrer, causa ${value} de dano ao inimigo com menos vida` }),
 }
 
 /*

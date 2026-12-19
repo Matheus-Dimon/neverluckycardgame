@@ -20,7 +20,7 @@ const ENGLISH = {
   'Compra 1 carta': 'Draws 1 card',
   'Compra # cartas': 'Draws # cards',
   '+#/+# aos outros aliados': '+#/+# to the other allies',
-  'Ao morrer, causa # de dano a um inimigo': 'When it dies, deals # damage to an enemy',
+  'Ao morrer, causa # de dano ao inimigo com menos vida': 'When it dies, deals # damage to the enemy with the least life',
   'Imune na 1ª rodada': 'Immune in its first round',
   'Deve ser atacado primeiro': 'Must be attacked first',
   'Pode atacar imediatamente': 'Can attack right away',

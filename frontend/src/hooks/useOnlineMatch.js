@@ -30,6 +30,17 @@ const REQUESTS = {
 }
 
 /**
+ * What a move is "the same" as, for the double click: a card played is the same move whatever its
+ * target (one card is cast once), anything else is the same move only with the same payload.
+ */
+export function flightKey(action) {
+  const { cardId, healerId, fromHand } = action.payload || {}
+  if (action.type === 'PLAY_CARD') return `card:${cardId}`
+  if (action.type === 'APPLY_HEAL_WITH_TARGET' && fromHand) return `card:${healerId}`
+  return JSON.stringify([action.type, action.payload])
+}
+
+/**
  * Keeps an online match in step with the server, which owns the rules and the state.
  *
  * Moves leave for the server at once, and the board shows what they should lead to (PREDICT_MOVE)
@@ -106,8 +117,8 @@ export default function useOnlineMatch(state, dispatch) {
     if (!request) return dispatch(action)
 
     dispatch({ type: 'CANCEL_TARGETING' })
-    const key = JSON.stringify([action.type, action.payload])
-    if (waiting.current.has(key)) return // double click
+    const key = flightKey(action)
+    if (waiting.current.has(key)) return // double click (a card in flight, whatever its target)
     waiting.current.add(key)
     setSending(true)
     expected.current = Math.max(expected.current, stateRef.current.revision || 0) + 1

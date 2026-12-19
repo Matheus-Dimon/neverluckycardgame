@@ -147,6 +147,8 @@ export default function Board({ onLogout }) {
 
   const playCard = (card) => {
     if (turn !== 1) return
+    // A move still on its way (a spell resolving, an attack landing): the card waits for it
+    if (animation.active) return
     // A card already played can still be clicked while it fades out of the hand
     if (!player1.hand.some(c => c.id === card.id)) return
     if (player1.mana < cardCost(player1, card)) {
@@ -349,6 +351,11 @@ export default function Board({ onLogout }) {
 
     // A spell: only who its target allows (an immune unit, a cleric for a weapon...)
     if (power.spellCardId) {
+      // Already cast (or gone): nothing more to aim
+      if (!state[playerUsing].hand.some(c => c.id === power.spellCardId)) {
+        dispatch({ type: 'CANCEL_TARGETING' })
+        return
+      }
       const allowed = spellTargets(state, playerUsing, power.aim)
         .some(option => isHero ? option.hero === targetHeroKey : option.cardId === target?.id)
       if (!allowed) {
