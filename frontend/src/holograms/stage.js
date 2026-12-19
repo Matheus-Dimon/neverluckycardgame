@@ -1,117 +1,342 @@
 import * as THREE from 'three'
-import { buildBody, cardById, disposeShapes, paletteOf, plan } from './figures.js'
+import { buildLegs, buildRelief, cardById, disposeShapes, loadArt, plan } from './figures.js'
 import { themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 
 /*
  * The stage of the holograms: one canvas over the page, one WebGL context, one orthographic camera
  * in the page's own pixels (world x = px, world y = -py), so a figure stands exactly on its card.
- * See index.js for what it promises; the numbers that keep those promises are here.
+ *
+ * The figures are the cards' art in relief (figures.js). They move like puppets brought to life:
+ * the whole relief bends, twists, squashes and stretches in the vertex shader, following the
+ * principles of animation — anticipation before each blow, a short freeze when it lands (hit-stop),
+ * follow-through and a sway that lags behind (secondary motion), arcs when they leap.
+ * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
+ * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
+ * See index.js for what it promises about performance; the numbers that keep them are here.
  */
+
+// The art's colours go to the screen as they are, pixel for pixel: no colour management
+THREE.ColorManagement.enabled = false
 
 const BASE_Z = 290 // over the cards and the board, under the combat effects (300) and every panel
 const SPOT_Z = 950 // a preview (SkinPeek is 900)
-const SCAN_MS = 300 // how often the cards on the field are looked for
-const IDLE_FRAME = 1000 / 30 // the figures only breathe: 30 frames are plenty
-const DISPOSE_AFTER = 30000 // the GPU is freed this long after the last figure is gone
-const TILT = 0.42 // the board is seen from a little above
-const FADE_IN = 480, FADE_OUT = 520, HIT = 340
+const SCAN_MS = 300
+const IDLE_FRAME = 1000 / 30
+const DISPOSE_AFTER = 30000
+const TILT = 0.38 // the board is seen from a little above
+const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
+const out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3
 const lerp = (a, b, t) => a + (b - a) * t
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* ── Shaders ───────────────────────────────────────────────── */
-const HOLO_VERT = `
+const FIGURE_VERT = `
+uniform float uBend;
+uniform float uTwist;
+uniform float uSway;
+uniform float uBreath;
+uniform float uExtrude;
+uniform float uTop;
+varying vec2 vUv;
 varying vec3 vN;
+varying vec3 vLocal;
 varying float vY;
 void main() {
-  vN = normalize(normalMatrix * normal);
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  vec3 n = normal;
+#ifdef DEFORM
+  float h = clamp(p.y / uTop, 0.0, 1.0);
+  p.z *= uExtrude;
+  p.x *= 1.0 + uBreath * sin(h * 3.1416);
+  float a = uBend * h;
+  float ca = cos(a), sa = sin(a);
+  p = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca);
+  n = vec3(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca);
+  float t = uTwist * h;
+  float ct = cos(t), st = sin(t);
+  p = vec3(p.x * ct + p.z * st, p.y, -p.x * st + p.z * ct);
+  n = vec3(n.x * ct + n.z * st, n.y, -n.x * st + n.z * ct);
+  p.x += uSway * h * h;
+#endif
+  vUv = uv;
+  vLocal = position;
+  vN = normalize(normalMatrix * n);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vY = wp.y;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`
-const HOLO_FRAG = `
+const FIGURE_FRAG = `
+uniform sampler2D uMap;
 uniform vec3 uColor;
 uniform vec3 uTint;
-uniform float uBright;
 uniform float uAlpha;
 uniform float uFlash;
+uniform float uCharge;
 uniform float uTime;
-uniform float uScan;
 uniform float uReveal;
 uniform float uDissolve;
 uniform float uBase;
 uniform float uHeight;
+uniform float uMode;
+uniform float uScan;
+uniform float uTop;
+varying vec2 vUv;
 varying vec3 vN;
+varying vec3 vLocal;
 varying float vY;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main() {
+#ifdef USE_MAP
+  vec4 tex = texture2D(uMap, vUv);
+  if (tex.a < 0.5) discard;
+  vec3 base = tex.rgb;
+#else
+  vec3 base = uColor;
+#endif
   float h = (vY - uBase) / uHeight;
-  if (h > uReveal * 1.3 - 0.15) discard;
-  if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 2.0) + floor(uTime * 20.0)) < uDissolve) discard;
+  float cut = uReveal * 1.3 - 0.15;
+  if (h > cut) discard;
+  if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 24.0)) < uDissolve) discard;
   vec3 n = normalize(vN);
-  float light = 0.42 + 0.58 * max(dot(n, normalize(vec3(0.35, 0.75, 0.55))), 0.0);
-  float rim = pow(1.0 - abs(n.z), 2.0);
-  vec3 c = mix(uColor, uTint, 0.38) * light * uBright + uTint * rim * 0.85;
-  c *= 0.8 + 0.2 * sin(vY * 0.9 * uScan - uTime * 6.0);
-  float edge = 1.0 - smoothstep(0.0, 0.06, abs(h - (uReveal * 1.3 - 0.15)));
-  c += uTint * edge * step(uReveal, 0.999) * 1.5;
+  float light = 0.6 + 0.52 * max(dot(n, normalize(vec3(-0.35, 0.7, 0.6))), 0.0);
+  float rim = pow(1.0 - abs(n.z), 2.5);
+  float lum = dot(base, vec3(0.3, 0.59, 0.11));
+  vec3 c = base * light;
+  vec2 sp = gl_FragCoord.xy;
+  vec2 q = vLocal.xy;
+  int mode = int(uMode + 0.5);
+  if (mode == 1) {
+    // Frost: the colours go cold, ice glints come and go
+    c = mix(c, c * vec3(0.72, 0.95, 1.3) + 0.07, 0.55);
+    c += vec3(0.8, 0.95, 1.0) * step(0.986, hash(floor(sp / 2.0) + floor(uTime * 3.0))) * 0.9;
+    c += vec3(0.7, 0.9, 1.0) * rim * 0.5;
+  } else if (mode == 2) {
+    // Void: the outline is eaten away, violet light in the gaps
+    float e = noise(q * 42.0 + vec2(0.0, uTime * 1.6));
+    if (rim > 0.3 && e > 0.6) discard;
+    c = mix(c, c * vec3(0.75, 0.55, 1.2), 0.45) + vec3(0.7, 0.4, 1.0) * rim * (0.4 + e);
+  } else if (mode == 3) {
+    // Gold: a metallic shine runs across
+    float b = fract((q.x + q.y) * 1.3 - uTime * 0.3);
+    c = mix(c, c * vec3(1.25, 1.0, 0.55), 0.4) + vec3(1.0, 0.86, 0.45) * smoothstep(0.07, 0.0, abs(b - 0.5)) * (0.35 + lum) * 0.8;
+  } else if (mode == 4) {
+    // Embers: glowing cracks in the darker parts, breathing
+    float k = noise(q * 52.0);
+    float crack = smoothstep(0.05, 0.0, abs(k - 0.5));
+    c = c * 0.82 + vec3(1.0, 0.42, 0.08) * crack * (0.6 + 0.4 * sin(uTime * 3.0 + k * 9.0)) * (1.2 - lum) * 1.5;
+  } else if (mode == 5) {
+    // Smoke: the lower part frays into smoke that rises
+    float f = noise(vec2(q.x * 24.0, q.y * 24.0 - uTime * 1.3));
+    float low = 1.0 - clamp(q.y / (uTop * 0.45), 0.0, 1.0);
+    if (f < low * 0.8) discard;
+    c = mix(c, vec3(0.62, 0.55, 0.72), low * 0.6) + vec3(1.0, 0.55, 0.2) * rim * 0.35;
+  } else if (mode == 6) {
+    // Flames lick up the silhouette
+    float f = noise(vec2(q.x * 30.0, q.y * 16.0 - uTime * 3.2));
+    c += vec3(1.0, 0.35, 0.08) * rim * (0.6 + f) * 1.3 + vec3(1.0, 0.6, 0.2) * smoothstep(0.62, 1.0, f) * 0.3;
+  } else if (mode == 7) {
+    // Sun: radiance from the edges, warm bands rising
+    float b = fract(q.y * 1.4 - uTime * 0.25);
+    c = c * 1.08 + vec3(1.0, 0.85, 0.45) * (rim * 0.95 + smoothstep(0.1, 0.0, abs(b - 0.5)) * 0.28);
+  } else if (mode == 8) {
+    // Astral: a sky of stars inside the dark parts of the figure
+    vec2 cell = floor(sp / 2.0);
+    float s = step(0.991, hash(cell)) * (0.5 + 0.5 * sin(uTime * 4.0 + hash(cell + 3.0) * 20.0));
+    c = mix(c, c * vec3(0.7, 0.8, 1.35), 0.32) + vec3(0.92, 0.88, 1.0) * s * (1.1 - lum) * 2.2 + vec3(0.5, 0.6, 1.0) * rim * 0.4;
+  } else if (mode == 9) {
+    // Emerald: a green shimmer, like light through leaves
+    float b = sin(q.x * 30.0 + q.y * 24.0 - uTime * 2.0) * 0.5 + 0.5;
+    c = mix(c, c * vec3(0.85, 1.22, 0.85), 0.35) + vec3(0.5, 1.0, 0.6) * (b * rim * 0.6 + b * 0.06);
+  }
+  c += uTint * (rim * 0.5 + uCharge * 0.55);
+  c *= 0.93 + 0.07 * sin(vY * 0.8 * uScan - uTime * 5.0);
+  float edge = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
+  c += uTint * edge * step(uReveal, 0.999) * 1.6;
   c = mix(c, vec3(1.0), uFlash);
-  float flicker = 0.95 + 0.05 * sin(uTime * 37.0 + vY * 0.05);
-  gl_FragColor = vec4(c, uAlpha * (0.8 + 0.2 * rim) * flicker);
-}`
-const BEAM_VERT = `
-varying float vY;
-void main() { vY = position.y + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
-const BEAM_FRAG = `
-uniform vec3 uColor;
-uniform float uAlpha;
-uniform float uTime;
-varying float vY;
-void main() {
-  float a = pow(1.0 - vY, 2.0) * (0.65 + 0.35 * sin(vY * 40.0 - uTime * 5.0));
-  gl_FragColor = vec4(uColor, a * uAlpha);
+  gl_FragColor = vec4(c, uAlpha);
 }`
 const DOT_VERT = `
 attribute float aSeed;
 attribute float aAlpha;
+attribute float aScale;
+attribute vec3 aColor;
 uniform float uSize;
 uniform float uTime;
 uniform float uPR;
+uniform float uSpin;
 varying float vA;
+varying float vRot;
+varying vec3 vColor;
 void main() {
   vA = aAlpha;
+  vColor = aColor;
+  vRot = aSeed * 6.2832 + uTime * (aSeed - 0.5) * uSpin;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = uSize * uPR * (0.75 + 0.25 * sin(uTime * 4.0 + aSeed * 40.0));
+  gl_PointSize = uSize * aScale * uPR * (0.8 + 0.4 * aSeed);
 }`
 const DOT_FRAG = `
+uniform sampler2D uAtlas;
 uniform vec3 uColor;
 uniform vec3 uCore;
 uniform float uAlpha;
+uniform float uCell;
+uniform float uOwnColor;
 varying float vA;
+varying float vRot;
+varying vec3 vColor;
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  if (d > 0.5) discard;
-  gl_FragColor = vec4(mix(uColor, uCore, smoothstep(0.35, 0.0, d)), smoothstep(0.5, 0.1, d) * vA * uAlpha);
+  vec2 p = gl_PointCoord - 0.5;
+  float c = cos(vRot), s = sin(vRot);
+  p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
+  if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) discard;
+  vec2 uv = (vec2(mod(uCell, 4.0), floor(uCell / 4.0)) + p) / 4.0;
+  vec4 t = texture2D(uAtlas, uv);
+  if (t.a < 0.04) discard;
+  vec3 col = uOwnColor > 0.5 ? vColor : mix(uColor, uCore, t.r);
+  gl_FragColor = vec4(col, t.a * vA * uAlpha);
 }`
+const LINE_VERT = `
+varying float vY;
+void main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+const LINE_FRAG = `
+uniform vec3 uColor;
+uniform float uAlpha;
+uniform float uTime;
+varying float vY;
+void main() { gl_FragColor = vec4(uColor, (1.0 - vY) * uAlpha * (0.7 + 0.3 * sin(uTime * 6.0 + vY * 12.0))); }`
 
-/* The particles of each hero look: how many, how big (px for a figure 100 px tall), where each is at time t */
+/* ── Shapes of the particles: an atlas drawn once, 4 x 4 cells ── */
+const CELL = { spark: 0, snow: 1, void: 2, coin: 3, ember: 4, smoke: 5, flame: 6, ray: 7, star: 8, leaf: 9, shard: 10, pixel: 11 }
+function drawAtlas() {
+  const S = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = S * 4
+  const g = canvas.getContext('2d')
+  const cell = (n, draw) => {
+    g.save()
+    g.translate((n % 4) * S + S / 2, Math.floor(n / 4) * S + S / 2)
+    draw(g)
+    g.restore()
+  }
+  // Red is how much of the core colour (the bright middle), alpha the shape
+  const core = (r0, r1) => {
+    const grad = g.createRadialGradient(0, 0, r0, 0, 0, r1)
+    grad.addColorStop(0, 'rgba(255,255,255,1)')
+    grad.addColorStop(1, 'rgba(0,0,0,1)')
+    return grad
+  }
+  const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath() }
+  cell(CELL.spark, () => { g.fillStyle = core(0, 50); poly([[0, -58], [10, -10], [58, 0], [10, 10], [0, 58], [-10, 10], [-58, 0], [-10, -10]]); g.fill() })
+  cell(CELL.snow, () => {
+    g.strokeStyle = core(0, 56); g.lineWidth = 9; g.lineCap = 'round'
+    for (let k = 0; k < 6; k++) {
+      g.save(); g.rotate((k * Math.PI) / 3)
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -52); g.moveTo(0, -30); g.lineTo(-14, -42); g.moveTo(0, -30); g.lineTo(14, -42); g.stroke()
+      g.restore()
+    }
+  })
+  cell(CELL.void, () => {
+    g.fillStyle = core(0, 50)
+    g.beginPath(); g.arc(0, 0, 44, 0.3, Math.PI * 1.7); g.arc(14, -6, 30, Math.PI * 1.6, 0.5, true); g.closePath(); g.fill()
+  })
+  cell(CELL.coin, () => {
+    g.fillStyle = 'rgba(60,0,0,1)'; g.beginPath(); g.ellipse(0, 0, 36, 50, 0, 0, Math.PI * 2); g.fill()
+    g.fillStyle = core(0, 44); g.beginPath(); g.ellipse(0, 0, 27, 40, 0, 0, Math.PI * 2); g.fill()
+    g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(-6, -24, 12, 48)
+  })
+  cell(CELL.ember, () => { g.fillStyle = core(0, 40); poly([[0, -60], [14, 0], [0, 40], [-14, 0]]); g.fill() })
+  cell(CELL.smoke, () => {
+    g.fillStyle = 'rgba(40,0,0,0.75)'
+    for (const [x, y, r] of [[-18, 8, 30], [16, 10, 28], [0, -14, 32], [24, -14, 18], [-26, -10, 18]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill() }
+  })
+  cell(CELL.flame, () => {
+    g.fillStyle = core(4, 56)
+    g.beginPath(); g.moveTo(0, -60); g.bezierCurveTo(30, -20, 38, 10, 30, 30); g.bezierCurveTo(22, 52, -22, 52, -30, 30); g.bezierCurveTo(-38, 10, -10, -10, 0, -60); g.fill()
+  })
+  cell(CELL.ray, () => { g.fillStyle = core(0, 60); poly([[0, -62], [6, 0], [0, 62], [-6, 0]]); g.fill() })
+  cell(CELL.star, () => {
+    g.fillStyle = core(0, 52)
+    const pts = []
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 22 : 56, a = (k * Math.PI) / 5 - Math.PI / 2; pts.push([Math.cos(a) * r, Math.sin(a) * r]) }
+    poly(pts); g.fill()
+  })
+  cell(CELL.leaf, () => {
+    g.fillStyle = core(10, 56)
+    g.beginPath(); g.moveTo(0, -58); g.quadraticCurveTo(42, -10, 0, 58); g.quadraticCurveTo(-42, -10, 0, -58); g.fill()
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -50); g.lineTo(0, 50); g.stroke()
+  })
+  cell(CELL.shard, () => { g.fillStyle = core(0, 58); poly([[0, -60], [26, 10], [8, 54], [-22, 20]]); g.fill() })
+  cell(CELL.pixel, () => { g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(-44, -44, 88, 88) })
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false
+  texture.generateMipmaps = false
+  texture.minFilter = THREE.LinearFilter
+  return texture
+}
+
+/* The particles of each look: atlas shape, how many, size (px for a figure 100 px tall), spin, path */
 const PARTICLES = {
-  snow: { n: 16, size: 4, at(i, s, t, p) { const c = (t * 0.25 + s) % 1; p.set(Math.sin(s * 12) * 0.45 + Math.sin(t + s * 7) * 0.05, 1.3 - c * 1.3, Math.cos(s * 12) * 0.3); return Math.sin(c * Math.PI) } },
-  leaves: { n: 12, size: 5, at(i, s, t, p) { const c = (t * 0.2 + s) % 1, a = t * 1.5 + s * 9; p.set(Math.cos(a) * 0.35 * (0.5 + c * 0.5), 1.2 - c * 1.2, Math.sin(a) * 0.25); return Math.sin(c * Math.PI) } },
-  coins: { n: 12, size: 5, at(i, s, t, p) { const c = (t * 0.3 + s) % 1; p.set((s - 0.5) * 0.9, 1.25 - c * 1.25, Math.sin(s * 20) * 0.2); return Math.sin(c * Math.PI) * (0.5 + 0.5 * Math.abs(Math.sin(t * 8 + s * 30))) } },
-  embers: { n: 16, size: 3.5, at(i, s, t, p) { const c = (t * 0.35 + s) % 1; p.set(Math.sin(s * 17) * 0.35 + Math.sin(t * 3 + s * 10) * 0.04, c * 1.3, Math.cos(s * 17) * 0.25); return 1 - c } },
-  flames: { n: 18, size: 4, at(i, s, t, p) { const c = (t * 0.9 + s) % 1; p.set(Math.sin(s * 23) * 0.3 * (1 - c), c * 0.8, Math.cos(s * 23) * 0.2); return 1 - c } },
-  smoke: { n: 8, size: 10, at(i, s, t, p) { const c = (t * 0.12 + s) % 1; p.set(Math.sin(t * 0.5 + s * 9) * 0.3, 0.2 + c * 1.1, Math.cos(t * 0.5 + s * 9) * 0.2); return Math.sin(c * Math.PI) * 0.6 } },
-  void: { n: 12, size: 6, at(i, s, t, p) { const a = t * 0.9 + s * 6.283, r = 0.45 + 0.08 * Math.sin(t * 2 + s * 5); p.set(Math.cos(a) * r, 0.5 + 0.35 * Math.sin(t * 1.3 + s * 9), Math.sin(a) * r * 0.6); return 0.8 } },
-  stars: { n: 14, size: 4, at(i, s, t, p) { const ring = i % 2, a = t * (ring ? 0.7 : -0.5) + s * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + (ring ? 0.25 : -0.1) + Math.sin(a) * 0.15 * (ring ? 1 : -1), Math.sin(a) * 0.4); return 0.6 + 0.4 * Math.sin(t * 6 + s * 30) } },
-  rays: { n: 12, size: 7, at(i, s, t, p, n) { const a = t * 0.4 + (i / n) * 6.283; p.set(Math.cos(a) * 0.55, 0.55 + Math.sin(a) * 0.55, -0.25); return 0.7 } },
+  snow: { sprite: 'snow', n: 14, size: 9, spin: 1.5, at(i, s, t, p) { const c = (t * 0.22 + s) % 1; p.set(Math.sin(s * 12) * 0.45 + Math.sin(t + s * 7) * 0.06, 1.25 - c * 1.3, Math.cos(s * 12) * 0.3); return Math.sin(c * Math.PI) } },
+  leaves: { sprite: 'leaf', n: 10, size: 10, spin: 3, at(i, s, t, p) { const c = (t * 0.18 + s) % 1, a = t * 1.5 + s * 9; p.set(Math.cos(a) * 0.38 * (0.5 + c * 0.5), 1.2 - c * 1.2, Math.sin(a) * 0.25); return Math.sin(c * Math.PI) } },
+  coins: { sprite: 'coin', n: 10, size: 9, spin: 6, at(i, s, t, p) { const c = (t * 0.28 + s) % 1; p.set((s - 0.5) * 0.9, 1.2 - c * 1.25, Math.sin(s * 20) * 0.2); return Math.sin(c * Math.PI) } },
+  embers: { sprite: 'ember', n: 16, size: 7, spin: 0.5, at(i, s, t, p) { const c = (t * 0.35 + s) % 1; p.set(Math.sin(s * 17) * 0.36 + Math.sin(t * 3 + s * 10) * 0.05, c * 1.25, Math.cos(s * 17) * 0.25); return 1 - c } },
+  flames: { sprite: 'flame', n: 14, size: 9, spin: 0.3, at(i, s, t, p) { const c = (t * 0.9 + s) % 1; p.set(Math.sin(s * 23) * 0.32 * (1 - c), c * 0.75, Math.cos(s * 23) * 0.2); return 1 - c } },
+  smoke: { sprite: 'smoke', n: 8, size: 20, spin: 0.6, at(i, s, t, p) { const c = (t * 0.12 + s) % 1; p.set(Math.sin(t * 0.5 + s * 9) * 0.3, 0.15 + c * 1.1, Math.cos(t * 0.5 + s * 9) * 0.2); return Math.sin(c * Math.PI) * 0.55 } },
+  void: { sprite: 'void', n: 10, size: 12, spin: 2, at(i, s, t, p) { const a = t * 0.9 + s * 6.283, r = 0.46 + 0.08 * Math.sin(t * 2 + s * 5); p.set(Math.cos(a) * r, 0.5 + 0.35 * Math.sin(t * 1.3 + s * 9), Math.sin(a) * r * 0.6); return 0.85 } },
+  stars: { sprite: 'star', n: 12, size: 8, spin: 1, at(i, s, t, p) { const ring = i % 2, a = t * (ring ? 0.7 : -0.5) + s * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + (ring ? 0.25 : -0.1) + Math.sin(a) * 0.15 * (ring ? 1 : -1), Math.sin(a) * 0.4); return 0.6 + 0.4 * Math.sin(t * 6 + s * 30) } },
+  rays: { sprite: 'ray', n: 12, size: 16, spin: 0, at(i, s, t, p, n) { const a = t * 0.35 + (i / n) * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + Math.sin(a) * 0.5, -0.3); return 0.6 } },
+}
+// What each look does to the figure itself (FIGURE_FRAG's modes) and the shape of its shots
+const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
+const SKIN_SPRITE = { snow: 'snow', void: 'void', coins: 'coin', embers: 'ember', smoke: 'smoke', flames: 'flame', rays: 'ray', stars: 'star', leaves: 'leaf' }
+
+/* ── The tile under each figure: a square of the board, with the look's emblem ── */
+function drawTile(theme) {
+  const S = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = S
+  const g = canvas.getContext('2d')
+  g.fillStyle = 'rgba(0,0,0,0)'
+  g.clearRect(0, 0, S, S)
+  const ring = theme.ring, tint = theme.tint
+  // The square: a faint fill, a double border in the frame's colour, notches at the corners
+  g.fillStyle = tint + '22'; g.fillRect(8, 8, S - 16, S - 16)
+  g.strokeStyle = ring; g.lineWidth = 4; g.strokeRect(8, 8, S - 16, S - 16)
+  g.globalAlpha = 0.5; g.lineWidth = 2; g.strokeRect(18, 18, S - 36, S - 36); g.globalAlpha = 1
+  g.fillStyle = ring
+  for (const [x, y] of [[8, 8], [S - 8, 8], [8, S - 8], [S - 8, S - 8]]) { g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x, y - 9); g.lineTo(x + 9, y); g.lineTo(x, y + 9); g.fill() }
+  // The emblem of the look, in the middle
+  g.save(); g.translate(S / 2, S / 2); g.strokeStyle = tint; g.fillStyle = tint; g.lineWidth = 3; g.lineCap = 'round'
+  const kind = theme.particles
+  if (kind === 'snow') for (let k = 0; k < 6; k++) { g.save(); g.rotate((k * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -36); g.moveTo(0, -20); g.lineTo(-10, -30); g.moveTo(0, -20); g.lineTo(10, -30); g.stroke(); g.restore() }
+  else if (kind === 'void') { g.beginPath(); for (let a = 0; a < 14; a += 0.1) { const r = a * 2.8; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.stroke() }
+  else if (kind === 'coins') for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(-8 + k * 8, 10 - k * 10, 16, 7, 0, 0, Math.PI * 2); g.stroke() }
+  else if (kind === 'embers') for (let k = 0; k < 7; k++) { const a = k * 0.9; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a + 0.4) * 40, Math.sin(a + 0.4) * 40); g.stroke() }
+  else if (kind === 'smoke') for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(0, 0, 10 + k * 12, k, k + 4.2); g.stroke() }
+  else if (kind === 'flames') { for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(k * 16, 30); g.quadraticCurveTo(k * 16 + 16, 0, k * 16, -30 + Math.abs(k) * 10); g.quadraticCurveTo(k * 16 - 16, 0, k * 16, 30); g.stroke() } }
+  else if (kind === 'rays') for (let k = 0; k < 12; k++) { g.save(); g.rotate((k * Math.PI) / 6); g.beginPath(); g.moveTo(0, -12); g.lineTo(4, -40); g.lineTo(-4, -40); g.fill(); g.restore() }
+  else if (kind === 'stars') { const pts = [[-30, -18], [-8, -30], [12, -10], [32, -22], [20, 20], [-14, 26]]; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); pts.forEach(([x, y]) => g.fillRect(x - 3, y - 3, 6, 6)) }
+  else if (kind === 'leaves') for (let k = 0; k < 4; k++) { g.save(); g.rotate((k * Math.PI) / 2 + 0.4); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(16, -22, 0, -40); g.quadraticCurveTo(-16, -22, 0, -4); g.fill(); g.restore() }
+  else { g.globalAlpha = 0.6; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 16, -40); g.lineTo(k * 16, 40); g.moveTo(-40, k * 16); g.lineTo(40, k * 16); g.stroke() } }
+  g.restore()
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.generateMipmaps = false
+  texture.minFilter = THREE.LinearFilter
+  return texture
 }
 
 const SHOTS_IN_FLIGHT = 8
+const BURSTS = 8
 
 export class HologramStage {
   constructor({ onGiveUp } = {}) {
@@ -122,7 +347,7 @@ export class HologramStage {
     this.spotCount = 0
     this.looks = null
     this.renderer = null
-    this.level = 0 // 0 full · 1 lower resolution, fewer particles · 2 no idle motion, no particles · 3 off
+    this.level = 0 // 0 full · 1 lighter relief, fewer particles · 2 no idle motion, no particles · 3 off
     this.time = { value: 0 }
     this.pixelRatio = { value: 1 }
     this.lastRender = 0
@@ -131,9 +356,11 @@ export class HologramStage {
     this.lost = 0
     this.shots = []
     this.bursts = []
+    this.shatters = []
+    this.reliefs = new Map() // url|step → { relief, texture, refs }
+    this.tiles = new Map() // theme key → texture
     this.perf = { frames: 0, cpu: 0, gaps: 0, busyFrames: 0, since: 0, strikes: 0, last: 0 }
     this.reduced = reducedMotion()
-    // Devices that are slow to begin with start with less
     const memory = navigator.deviceMemory ?? 8
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
     if (memory <= 4 || coarse) this.level = 1
@@ -147,6 +374,7 @@ export class HologramStage {
     if (this.awake || this.level >= 3) return
     this.awake = true
     clearTimeout(this.disposeTimer)
+    this.disposeTimer = null
     this.looks = this.looks || looksForStage()
     window.addEventListener('resize', this.onResize)
     window.addEventListener('scroll', this.onScroll, { capture: true, passive: true })
@@ -166,7 +394,8 @@ export class HologramStage {
     this.raf = 0
     for (const entry of [...this.entries.values()]) this.dispose(entry)
     this.shots.forEach(s => { s.active = false; s.group.visible = false })
-    this.bursts.forEach(b => { b.active = false; b.mesh.visible = false })
+    this.bursts.forEach(b => { b.active = false; b.points.visible = false })
+    this.shatters.forEach(s => this.endShatter(s))
     if (this.canvas) this.canvas.style.display = 'none'
     clearTimeout(this.disposeTimer)
     this.disposeTimer = setTimeout(() => this.freeGPU(), DISPOSE_AFTER)
@@ -180,7 +409,7 @@ export class HologramStage {
   /** Whether the unit `id` has a hologram on screen now. */
   has(id) {
     const entry = this.entries.get(`c:${id}`)
-    return !!entry && entry.state !== 'out' && entry.visible
+    return !!entry && entry.ready && entry.state !== 'out' && entry.visible
   }
 
   /* ── The renderer, made when needed and freed when idle ── */
@@ -193,11 +422,13 @@ export class HologramStage {
       Object.assign(canvas.style, { position: 'fixed', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: String(BASE_Z) })
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power', premultipliedAlpha: true, stencil: false })
       renderer.setClearColor(0x000000, 0)
+      renderer.outputColorSpace = THREE.LinearSRGBColorSpace
       this.canvas = canvas
       this.renderer = renderer
       this.scene = new THREE.Scene()
       this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 4000)
       this.camera.position.z = 2000
+      this.atlas = drawAtlas()
       canvas.addEventListener('webglcontextlost', this.onLost = (e) => { e.preventDefault(); this.contextLost() })
       canvas.addEventListener('webglcontextrestored', this.onRestored = () => { this.contextBack() })
       document.body.appendChild(canvas)
@@ -225,18 +456,22 @@ export class HologramStage {
   freeGPU() {
     for (const entry of [...this.entries.values()]) this.dispose(entry)
     for (const shot of this.shots) shot.dispose()
-    for (const burst of this.bursts) burst.mesh.material.dispose()
+    for (const burst of this.bursts) { burst.geo.dispose(); burst.mat.dispose() }
+    this.shatters.forEach(s => this.endShatter(s))
     this.shots = []
     this.bursts = []
-    this.burstGeo?.dispose(); this.burstGeo = null
-    this.slashGeo?.dispose(); this.slashGeo = null
-    this.ringGeo?.dispose(); this.ringGeo = null
-    this.beamGeo?.dispose(); this.beamGeo = null
-    this.discGeo?.dispose(); this.discGeo = null
-    if (this.ornamentGeo) Object.values(this.ornamentGeo).forEach(g => g.dispose())
-    if (this.shotGeo) Object.values(this.shotGeo).forEach(g => g.dispose())
-    this.ornamentGeo = null
-    this.shotGeo = null
+    for (const { relief, texture } of this.reliefs.values()) { relief.geometry.dispose(); texture.dispose() }
+    this.reliefs.clear()
+    for (const texture of this.tiles.values()) texture.dispose()
+    this.tiles.clear()
+    for (const key of ['tileGeo', 'lineGeo', 'ornamentGeo', 'arrowGeo']) {
+      const geo = this[key]
+      if (geo?.dispose) geo.dispose()
+      else if (geo) Object.values(geo).forEach(g => g.dispose())
+      this[key] = null
+    }
+    this.atlas?.dispose()
+    this.atlas = null
     disposeShapes()
     if (this.renderer) {
       this.canvas.removeEventListener('webglcontextlost', this.onLost)
@@ -258,7 +493,6 @@ export class HologramStage {
   }
 
   contextBack() {
-    // Everything on the GPU is gone: start the figures over
     for (const entry of [...this.entries.values()]) this.dispose(entry)
     this.scan()
   }
@@ -317,13 +551,13 @@ export class HologramStage {
     }
     const now = performance.now()
     for (const entry of this.entries.values()) {
-      if (!seen.has(entry.key) && entry.state !== 'out') { entry.state = 'out'; entry.fadeAt = now; entry.action = null }
+      if (!seen.has(entry.key) && entry.state !== 'out') this.die(entry, now)
     }
     if (this.canvas) {
       this.canvas.style.zIndex = String(topZ)
-      this.canvas.style.display = this.entries.size ? '' : 'none'
+      this.canvas.style.display = this.entries.size || this.shatters.length ? '' : 'none'
     }
-    if (this.entries.size || this.shots.some(s => s.active)) {
+    if (this.entries.size || this.busyFx()) {
       clearTimeout(this.disposeTimer)
       this.disposeTimer = null
       this.dirty = true
@@ -347,27 +581,15 @@ export class HologramStage {
   make(key, card, { side, skin, frame, themeKey, spot, instant = false }) {
     const theme = themeOf({ side, skin, frame })
     const p = plan(card)
-    const palette = paletteOf(card.image)
     const tint = new THREE.Color(theme.tint)
     const glow = new THREE.Color(theme.glow)
+    const ringColor = new THREE.Color(theme.ring)
     const u = {
-      uTint: { value: tint }, uAlpha: { value: 0.9 }, uFlash: { value: 0 }, uTime: this.time,
-      uScan: { value: theme.ornament === 'scan' ? 2.4 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
-      uBase: { value: 0 }, uHeight: { value: 100 },
+      uTint: { value: tint }, uAlpha: { value: 0.96 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
+      uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
+      uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
+      uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
     }
-    const metal = new THREE.Color('#d8e4f0').lerp(tint, 0.3)
-    const holo = (color, bright = 1) => new THREE.ShaderMaterial({
-      uniforms: { ...u, uColor: { value: color }, uBright: { value: bright } },
-      vertexShader: HOLO_VERT, fragmentShader: HOLO_FRAG, transparent: true, depthWrite: true,
-    })
-    const mats = { main: holo(palette.main), second: holo(palette.second), accent: holo(palette.accent), metal: holo(metal, 1.15), glow: holo(glow, 1.7) }
-    const basics = []
-    const basic = (color, opacity) => {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-      basics.push({ mat, base: opacity })
-      return mat
-    }
-
     const group = new THREE.Group()
     const tilt = new THREE.Group()
     tilt.rotation.x = TILT
@@ -376,49 +598,108 @@ export class HologramStage {
     tilt.add(yaw)
     const root = new THREE.Group()
     yaw.add(root)
-    const rig = buildBody(root, mats, p)
-    if (rig.flyer) root.position.y = 0.12
 
-    // The projector: a ring, a faint disc and a cone of light, in the frame's colour
-    this.ringGeo ||= new THREE.RingGeometry(0.42, 0.48, 40)
-    this.discGeo ||= new THREE.CircleGeometry(0.42, 32)
-    this.beamGeo ||= new THREE.CylinderGeometry(0.4, 0.46, 1, 20, 1, true)
-    const ringColor = new THREE.Color(theme.ring)
-    const ring = new THREE.Mesh(this.ringGeo, basic(ringColor, 0.85))
-    ring.rotation.x = -Math.PI / 2
-    tilt.add(ring)
-    const disc = new THREE.Mesh(this.discGeo, basic(ringColor, 0.16))
-    disc.rotation.x = -Math.PI / 2
-    tilt.add(disc)
-    const beamMat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: ringColor }, uAlpha: { value: 0.16 }, uTime: this.time },
-      vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    const basics = []
+    const basic = (color, opacity) => {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      basics.push({ mat, base: opacity })
+      return mat
+    }
+
+    // The tile it stands on, and the projector's four lines rising from its corners
+    this.tileGeo ||= new THREE.PlaneGeometry(1, 1)
+    let tileTex = this.tiles.get(`${theme.ring}|${theme.tint}|${theme.particles}`)
+    if (!tileTex) { tileTex = drawTile(theme); this.tiles.set(`${theme.ring}|${theme.tint}|${theme.particles}`, tileTex) }
+    const tileMat = new THREE.MeshBasicMaterial({ map: tileTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    basics.push({ mat: tileMat, base: 0.9 })
+    const tile = new THREE.Mesh(this.tileGeo, tileMat)
+    tile.rotation.x = -Math.PI / 2
+    tile.scale.setScalar(0.82)
+    tilt.add(tile)
+    if (!this.lineGeo) {
+      const pts = []
+      for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) pts.push(x, 0, z, x * 0.7, 1, z * 0.7)
+      this.lineGeo = new THREE.BufferGeometry()
+      this.lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
+    }
+    const lineMat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: ringColor }, uAlpha: { value: 0.55 }, uTime: this.time },
+      vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     })
-    const beam = new THREE.Mesh(this.beamGeo, beamMat)
-    beam.position.y = 0.5
-    tilt.add(beam)
+    const lines = new THREE.LineSegments(this.lineGeo, lineMat)
+    tilt.add(lines)
 
     const entry = {
-      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, rig, u, mats: Object.values(mats), basics, beamMat, ring,
+      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, tile, tileMat, lineMat,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
-      x: null, y: null, H: 80, phase: hash(key.length + key.charCodeAt(key.length - 1)) * 10, el: null,
+      x: null, y: null, H: 80, phase: hash(key.length * 7 + key.charCodeAt(key.length - 1)) * 10, el: null,
+      ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant,
     }
     entry.ornament = this.ornament(entry, theme.ornament, ringColor, glow, basic)
     if (theme.particles && this.level < 2) entry.particles = this.particles(entry, theme.particles, tint, glow)
-    // The sword's light, shown only at the blow
-    if (p.style === 'melee') {
-      this.slashGeo ||= new THREE.RingGeometry(0.3, 0.56, 14, 1, -0.4, Math.PI * 0.85)
-      const slash = new THREE.Mesh(this.slashGeo, basic(glow, 0))
-      slash.rotation.y = Math.PI / 2
-      slash.position.set(rig.quad ? 0 : -0.18, rig.quad ? 0.55 : 0.62, 0.12)
-      slash.visible = false
-      yaw.add(slash)
-      entry.slash = slash
-    }
     group.visible = false
     this.scene.add(group)
     this.entries.set(key, entry)
+    this.dress(entry)
     return entry
+  }
+
+  /** Puts the card's art in relief on the figure, once its picture has come. */
+  dress(entry) {
+    const p = entry.plan
+    const step = this.level >= 1 ? 2 : 1
+    const id = `${p.art}|${step}`
+    const done = (shared) => {
+      if (!shared || !entry.group || !this.entries.has(entry.key) || this.entries.get(entry.key) !== entry) return
+      shared.refs++
+      entry.shared = shared
+      const { relief, texture } = shared
+      const u = entry.u
+      u.uTop.value = relief.height
+      const figure = (defines, color) => new THREE.ShaderMaterial({
+        uniforms: { ...u, uMap: { value: texture }, uColor: { value: color || new THREE.Color('#888888') } },
+        defines, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true,
+      })
+      const reliefMat = figure({ USE_MAP: '', DEFORM: '' })
+      const clothes = figure({}, relief.clothes.clone().multiplyScalar(0.9))
+      const boots = figure({}, relief.boots.clone().multiplyScalar(0.7))
+      entry.mats.push(reliefMat, clothes, boots)
+      const body = new THREE.Group()
+      entry.root.add(body)
+      let hip = 0, legs = [], robe = null
+      if (p.legs !== 'none') ({ legs, hip, robe } = buildLegs(body, { clothes, boots }, relief, p.legs))
+      const bust = new THREE.Mesh(relief.geometry, reliefMat)
+      bust.position.y = hip - (p.legs === 'none' ? 0 : relief.height * 0.04)
+      bust.frustumCulled = false
+      body.add(bust)
+      const scale = p.size * (p.legs === 'none' ? 1.15 : 1)
+      body.scale.setScalar(scale)
+      const top = (hip + relief.height) * scale
+      entry.rig = { body, bust, legs, robe, hip: hip * scale, top, floats: p.legs === 'none' }
+      if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
+      entry.ready = true
+      this.dirty = true
+      this.kick()
+    }
+    const cached = this.reliefs.get(id)
+    if (cached) { done(cached); return }
+    loadArt(p.art).then(art => {
+      if (!art || !this.renderer) return
+      let shared = this.reliefs.get(id)
+      if (!shared) {
+        const relief = buildRelief(art, step)
+        const canvas = document.createElement('canvas')
+        canvas.width = art.w; canvas.height = art.h
+        canvas.getContext('2d').putImageData(art.color, 0, 0)
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.magFilter = THREE.NearestFilter
+        texture.minFilter = THREE.NearestFilter
+        texture.generateMipmaps = false
+        shared = { relief, texture, refs: 0 }
+        this.reliefs.set(id, shared)
+      }
+      done(shared)
+    })
   }
 
   ornament(entry, kind, ring, glow, basic) {
@@ -428,9 +709,7 @@ export class HologramStage {
     const geo = (name) => (this.ornamentGeo ||= {
       box: new THREE.BoxGeometry(1, 1, 1),
       octa: new THREE.OctahedronGeometry(0.5, 0),
-      sphere: new THREE.SphereGeometry(0.5, 8, 6),
-      torus: new THREE.TorusGeometry(0.5, 0.05, 4, 24),
-      cone: new THREE.ConeGeometry(0.5, 1, 5),
+      cone: new THREE.ConeGeometry(0.5, 1, 4),
     })[name]
     const mesh = (name, mat, size, pos, parent = g) => {
       const m = new THREE.Mesh(geo(name), mat)
@@ -441,112 +720,156 @@ export class HologramStage {
     }
     const items = []
     if (kind === 'rivets') {
-      const mat = basic(ring, 0.9)
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; items.push(mesh('box', mat, [0.05, 0.04, 0.05], [Math.cos(a) * 0.45, 0.02, Math.sin(a) * 0.45])) }
+      const mat = basic(ring, 0.95)
+      for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) items.push(mesh('box', mat, [0.07, 0.05, 0.07], [x, 0.03, z]))
     } else if (kind === 'scan') {
-      items.push(mesh('torus', basic(ring, 0.6), [0.9, 0.9, 0.25], [0, 0, 0]))
-      items[0].rotation.x = Math.PI / 2
+      items.push(mesh('box', basic(ring, 0.7), [0.9, 0.012, 0.5], [0, 0, 0]))
     } else if (kind === 'shards') {
-      const mat = basic(ring, 0.75)
-      for (let i = 0; i < 4; i++) items.push(mesh('octa', mat, [0.08, 0.14, 0.08], [0, 0, 0]))
+      const mat = basic(ring, 0.8)
+      for (let i = 0; i < 4; i++) items.push(mesh('octa', mat, [0.08, 0.16, 0.08], [0, 0, 0]))
     } else if (kind === 'wisps') {
-      const mat = basic(ring, 0.85)
-      for (let i = 0; i < 3; i++) items.push(mesh('sphere', mat, [0.07, 0.07, 0.07], [0, 0, 0]))
+      const mat = basic(ring, 0.9)
+      for (let i = 0; i < 3; i++) items.push(mesh('octa', mat, [0.06, 0.09, 0.06], [0, 0, 0]))
     } else if (kind === 'ember') {
-      const t = mesh('torus', basic(ring, 0.7), [1.08, 1.08, 0.6], [0, 0.01, 0])
-      t.rotation.x = Math.PI / 2
-      items.push(t)
+      // The tile's edge flickers like coals (see decorate)
     } else if (kind === 'crown' || kind === 'halo') {
-      const head = entry.rig.head || entry.root
       const holder = new THREE.Group()
-      holder.position.set(0, kind === 'crown' ? 0.16 : 0.26, 0)
-      head.add(holder)
-      const torus = mesh('torus', basic(kind === 'crown' ? ring : glow, 0.9), [0.24, 0.24, 0.5], [0, 0, 0], holder)
-      torus.rotation.x = Math.PI / 2
-      if (kind === 'crown') {
-        const mat = basic(ring, 0.9)
-        for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; mesh('cone', mat, [0.05, 0.09, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12], holder) }
+      entry.root.add(holder)
+      const mat = basic(kind === 'crown' ? ring : glow, 0.9)
+      // A crown of spikes, or a circlet of floating gems: nothing round
+      for (let i = 0; i < (kind === 'crown' ? 5 : 6); i++) {
+        const a = (i / (kind === 'crown' ? 5 : 6)) * Math.PI * 2
+        if (kind === 'crown') mesh('cone', mat, [0.05, 0.11, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12], holder)
+        else mesh('octa', mat, [0.045, 0.07, 0.045], [Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16], holder)
       }
+      if (kind === 'crown') mesh('box', mat, [0.26, 0.04, 0.26], [0, 0, 0], holder)
       items.push(holder)
       entry.ornamentHolder = holder
     } else if (kind === 'sun') {
       const mat = basic(ring, 0.55)
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2
-        const ray = mesh('box', mat, [0.22, 0.01, 0.035], [Math.cos(a) * 0.62, 0.01, Math.sin(a) * 0.62])
+        const ray = mesh('box', mat, [0.24, 0.01, 0.035], [Math.cos(a) * 0.6, 0.01, Math.sin(a) * 0.6])
         ray.rotation.y = -a
       }
     }
     return { kind, group: g, items }
   }
 
-  particles(entry, kind, tint, glow) {
-    const spec = PARTICLES[kind]
-    if (!spec) return null
-    const n = spec.n
+  /** Points with the look's shape (atlas), moving along its path. */
+  pointsOf(n, sprite, color, core, size, spin = 1, own = false) {
     const geo = new THREE.BufferGeometry()
     const pos = new Float32Array(n * 3)
     const alpha = new Float32Array(n)
+    const scale = new Float32Array(n).fill(1)
     const seed = new Float32Array(n)
+    const colors = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) seed[i] = hash(i + 1)
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage))
+    geo.setAttribute('aScale', new THREE.BufferAttribute(scale, 1).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 2)
-    const colour = kind === 'coins' ? new THREE.Color('#ffd25a') : kind === 'leaves' ? new THREE.Color('#6ade86') : tint
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3))
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: colour }, uCore: { value: glow }, uAlpha: { value: 1 }, uSize: { value: spec.size }, uTime: this.time, uPR: this.pixelRatio },
+      uniforms: {
+        uAtlas: { value: this.atlas }, uColor: { value: color }, uCore: { value: core }, uAlpha: { value: 1 }, uSize: { value: size },
+        uTime: this.time, uPR: this.pixelRatio, uCell: { value: CELL[sprite] ?? 0 }, uSpin: { value: spin }, uOwnColor: { value: own ? 1 : 0 },
+      },
       vertexShader: DOT_VERT, fragmentShader: DOT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     })
     const points = new THREE.Points(geo, mat)
     points.frustumCulled = false
-    entry.tilt.add(points)
-    return { spec, points, geo, mat, pos, alpha, seed, n, tmp: new THREE.Vector3() }
+    return { points, geo, mat, pos, alpha, scale, seed, colors, n }
+  }
+
+  particles(entry, kind, tint, glow) {
+    const spec = PARTICLES[kind]
+    if (!spec) return null
+    const colour = kind === 'coins' ? new THREE.Color('#ffd25a') : kind === 'leaves' ? new THREE.Color('#6ade86') : tint
+    const pts = this.pointsOf(spec.n, spec.sprite, colour, glow, spec.size, spec.spin)
+    entry.tilt.add(pts.points)
+    if (this.level >= 1) pts.geo.setDrawRange(0, Math.ceil(spec.n / 2))
+    return { ...pts, spec, tmp: new THREE.Vector3() }
   }
 
   dispose(entry) {
-    this.entries.delete(entry.key)
+    if (this.entries.get(entry.key) === entry) this.entries.delete(entry.key)
     if (!entry.group) return
     entry.group.removeFromParent()
     entry.mats.forEach(m => m.dispose())
     entry.basics.forEach(b => b.mat.dispose())
-    entry.beamMat.dispose()
+    entry.lineMat.dispose()
     if (entry.particles) { entry.particles.geo.dispose(); entry.particles.mat.dispose() }
+    if (entry.shared) {
+      entry.shared.refs--
+      // Kept for the next unit of the same card, unless many are kept already
+      if (entry.shared.refs <= 0 && this.reliefs.size > 16) {
+        for (const [id, shared] of this.reliefs) if (shared === entry.shared) { shared.relief.geometry.dispose(); shared.texture.dispose(); this.reliefs.delete(id) }
+      }
+    }
     entry.group = null
   }
 
+  /** A unit is gone: its hologram breaks into the card's own pixels. */
+  die(entry, now) {
+    entry.state = 'out'
+    entry.fadeAt = now
+    entry.action = null
+    if (!entry.ready || !entry.visible || !entry.group || this.level >= 2 || this.reduced) return
+    const relief = entry.shared.relief
+    const n = Math.min(relief.shatter.length, this.level >= 1 ? 220 : 520)
+    if (!n) return
+    const pts = this.pointsOf(n, 'pixel', entry.tint, entry.tint, Math.max(2, entry.H / 34), 4, true)
+    entry.group.updateMatrixWorld(true)
+    const m = entry.rig.bust.matrixWorld
+    const v = new THREE.Vector3()
+    const vel = new Float32Array(n * 3)
+    const every = relief.shatter.length / n
+    for (let i = 0; i < n; i++) {
+      const [x, y, z, r, g, b] = relief.shatter[Math.floor(i * every)]
+      v.set(x, y, z).applyMatrix4(m)
+      pts.pos.set([v.x, v.y, 150], i * 3)
+      pts.colors.set([r * 0.75 + entry.tint.r * 0.25, g * 0.75 + entry.tint.g * 0.25, b * 0.75 + entry.tint.b * 0.25], i * 3)
+      pts.alpha[i] = 1
+      const a = hash(i * 3.1) * Math.PI * 2, sp = (0.25 + hash(i * 7.7) * 0.6) * entry.H / 300
+      vel.set([Math.cos(a) * sp, Math.abs(Math.sin(a)) * sp * 1.2 + 0.08 * entry.H / 300, 0], i * 3)
+    }
+    pts.geo.attributes.aColor.needsUpdate = true
+    pts.mat.blending = THREE.NormalBlending
+    this.scene.add(pts.points)
+    this.shatters.push({ ...pts, vel, start: now, H: entry.H })
+  }
+
+  endShatter(s) {
+    s.points.removeFromParent()
+    s.geo.dispose()
+    s.mat.dispose()
+    this.shatters = this.shatters.filter(x => x !== s)
+  }
+
   /* ── Acting ── */
-  /**
-   * A unit acts: { kind: 'melee' | 'arrow' | 'spell' | 'heal', from, to, duration, attackerId, targetId }.
-   * Returns whether its hologram shows it (then the board does not draw its own projectile).
-   */
   act(move) {
     if (!this.awake || this.level >= 3) return false
     const entry = this.entries.get(`c:${move.attackerId}`)
-    if (!entry || entry.state === 'out' || !entry.visible || entry.covered) return false
+    if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered) return false
     const now = performance.now()
     const target = move.targetId != null ? this.entries.get(`c:${move.targetId}`) : null
-    const D = Math.max(260, move.duration || 600)
+    const D = Math.max(300, move.duration || 600)
     const to = { x: move.to?.x ?? entry.x, y: -(move.to?.y ?? -entry.y) }
     let style = entry.plan.style
     if (move.kind === 'heal') style = 'cast'
-    else if (move.kind === 'melee' && style !== 'melee') style = entry.plan.weapon === 'bow' ? 'bow' : 'cast'
-    else if (move.kind !== 'melee' && style === 'melee') style = 'cast' // a warrior that throws (an effect, not its blow)
-    const shot = move.kind === 'heal' ? 'heal' : null
+    else if (move.kind === 'melee' && style !== 'melee') style = entry.plan.style
+    else if (move.kind !== 'melee' && style === 'melee') style = 'cast'
     const dist = Math.hypot(to.x - entry.x, to.y - entry.y)
-    const flight = clamp(dist * 0.9, 200, Math.min(420, D - 120))
+    const flight = clamp(dist * 0.85, 200, Math.min(420, D - 160))
+    const dx = entry.x - to.x, dy = entry.y - to.y
+    const len = Math.hypot(dx, dy) || 1
+    const back = target ? target.H * 0.55 : 40
     entry.action = {
-      style, start: now, D, to, flight, fired: false, shot,
-      // A warrior stops before the target, on the side it came from
-      stop: (() => {
-        const dx = entry.x - to.x, dy = entry.y - to.y
-        const len = Math.hypot(dx, dy) || 1
-        const back = (target ? target.H * 0.55 : 40)
-        return { x: to.x + (dx / len) * back, y: to.y + (dy / len) * back }
-      })(),
+      style, start: now, D, to, flight, fired: false, heal: move.kind === 'heal',
+      stop: { x: to.x + (dx / len) * back, y: to.y + (dy / len) * back },
     }
     if (target && target !== entry) target.hit = { at: now + D, heal: move.kind === 'heal' }
-    else entry.action.burstOnly = true
     this.kick()
     return true
   }
@@ -571,18 +894,20 @@ export class HologramStage {
       this.watch(now, performance.now() - t0, busy)
       this.lastRender = now
     }
-    if (this.entries.size && (busy || idle)) this.kick()
-    else if (this.shots.some(s => s.active) || this.bursts.some(b => b.active)) this.kick()
+    if ((this.entries.size && (busy || idle)) || this.busyFx()) this.kick()
+  }
+
+  busyFx() {
+    return this.shots.some(s => s.active) || this.bursts.some(b => b.active) || this.shatters.length > 0
   }
 
   isBusy(now) {
     for (const entry of this.entries.values()) {
       if (entry.action || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT)) return true
     }
-    return this.shots.some(s => s.active) || this.bursts.some(b => b.active)
+    return this.busyFx()
   }
 
-  /** Keeps the device from stuttering: lowers the work, and at last turns the holograms off. */
   watch(now, cpu, busy) {
     const perf = this.perf
     if (!perf.since) perf.since = now
@@ -601,10 +926,10 @@ export class HologramStage {
     this.level++
     if (this.level >= 3) { this.giveUp(); return }
     this.resize()
-    if (this.level >= 2) for (const entry of this.entries.values()) {
-      if (entry.particles) { entry.particles.points.visible = false }
-    } else for (const entry of this.entries.values()) {
-      if (entry.particles) entry.particles.geo.setDrawRange(0, Math.ceil(entry.particles.n / 2))
+    for (const entry of this.entries.values()) {
+      if (!entry.particles) continue
+      if (this.level >= 2) entry.particles.points.visible = false
+      else entry.particles.geo.setDrawRange(0, Math.ceil(entry.particles.n / 2))
     }
   }
 
@@ -613,7 +938,6 @@ export class HologramStage {
     const t = now / 1000
     const idle = !this.reduced && this.level < 2
     for (const entry of [...this.entries.values()]) {
-      // Where its card is now (cards move, shake and slide)
       const el = entry.el
       let shown = !!el && el.isConnected && !entry.covered
       if (shown) {
@@ -622,323 +946,393 @@ export class HologramStage {
         else if (entry.spot) {
           entry.homeX = r.left + r.width / 2
           entry.homeY = -(r.bottom - 2)
-          entry.H = clamp(r.height * 0.92, 30, 220)
+          entry.H = clamp(r.height * 0.9, 30, 220)
+          entry.cardTop = -(r.top + r.height * 0.3)
         } else {
           entry.homeX = r.left + r.width / 2
           entry.homeY = -(r.top + r.height * 0.6)
-          entry.H = clamp(r.width * 0.9, 34, 140)
+          entry.H = clamp(r.width * 0.92, 34, 140)
+          entry.cardTop = -(r.top + r.height * 0.35) // the middle of the card's art
         }
       }
       if (entry.state === 'out') {
-        const p = (now - entry.fadeAt) / FADE_OUT
-        if (p >= 1 || entry.x === null) { this.dispose(entry); continue }
-        entry.u.uDissolve.value = ease(p)
-        entry.u.uFlash.value = Math.max(0, 0.6 - p * 2)
+        const p = (now - entry.fadeAt) / 260
+        if (p >= 1 || entry.x === null || !entry.ready) { this.dispose(entry); continue }
+        entry.u.uDissolve.value = 0.3 + p * 0.7
+        entry.u.uFlash.value = Math.max(0, 0.8 - p)
         this.fade(entry, 1 - p)
-        entry.tilt.scale.setScalar(entry.H * (1 + p * 0.15))
         continue
       }
-      entry.visible = shown
-      entry.group.visible = shown
-      if (!shown) continue
+      entry.visible = shown && entry.ready
+      entry.group.visible = entry.visible
+      if (!entry.visible) continue
       if (entry.x === null) { entry.x = entry.homeX; entry.y = entry.homeY }
-      // The fade in: the figure is drawn from the feet up
-      if (entry.state === 'in') {
-        const p = (now - entry.fadeAt) / FADE_IN
-        entry.u.uReveal.value = ease(p)
-        this.fade(entry, Math.min(1, p * 2))
-        if (p >= 1) { entry.state = 'live'; entry.u.uReveal.value = 1; this.fade(entry, 1) }
-      }
-      const tilt = entry.tilt
-      tilt.scale.setScalar(entry.H)
-      entry.u.uHeight.value = entry.H * 1.15
+      entry.tilt.scale.setScalar(entry.H)
+      entry.u.uHeight.value = entry.H * (entry.rig.top + 0.1)
       this.pose(entry, now, t, idle)
       entry.group.position.set(entry.x, entry.y, entry.action ? 80 : 0)
       entry.u.uBase.value = entry.y - entry.H * 0.05
       this.decorate(entry, t, idle)
     }
-    this.updateShots(now)
+    this.updateFx(now)
   }
 
   fade(entry, k) {
-    entry.u.uAlpha.value = 0.9 * k
-    for (const b of entry.basics) if (b.mat !== entry.slash?.material) b.mat.opacity = b.base * k
-    entry.beamMat.uniforms.uAlpha.value = 0.16 * k
+    entry.u.uAlpha.value = 0.96 * k
+    for (const b of entry.basics) b.mat.opacity = b.base * k
+    entry.lineMat.uniforms.uAlpha.value = 0.55 * k
     if (entry.particles) entry.particles.mat.uniforms.uAlpha.value = k
   }
 
-  /** The body: breathing, walking, the blow, the bow, the spell, the hit. */
+  /**
+   * The body. Every action is a few poses eased into each other: where it stands (x, y and a hop),
+   * where it faces, how its relief bends and twists, how it squashes, how far it stands out.
+   */
   pose(entry, now, t, idle) {
     const rig = entry.rig
     const ph = entry.phase
-    let x = entry.homeX, y = entry.homeY
-    let walk = 0, yaw = idle ? Math.sin(t * 0.5 + ph) * 0.35 : 0.35
-    let armR = rig.restArms || 0, armL = rig.restArms || 0, lean = 0, reach = 0
-    // Breathing
-    if (rig.body) rig.body.position.y = idle ? Math.sin(t * 2 + ph) * 0.012 : 0
-    if (idle) { armR += Math.sin(t * 1.7 + ph) * 0.05; armL -= Math.sin(t * 1.7 + ph) * 0.05 }
+    let x = entry.homeX, y = entry.homeY, hop = 0
+    let yaw = idle ? Math.sin(t * 0.45 + ph) * 0.42 : 0.35
+    let bend = idle ? Math.sin(t * 1.3 + ph) * 0.04 : 0
+    let twist = idle ? Math.sin(t * 0.8 + ph * 2) * 0.08 : 0
+    let sx = 1, sy = 1, step = 0, charge = 0
+    const breath = idle ? 0.018 * Math.sin(t * 2.1 + ph) : 0
+    if (rig.floats) hop += (idle ? Math.sin(t * 1.8 + ph) * 0.04 : 0.02) + 0.06
+
+    // Coming out of the card: it rises from the middle of the art, flat, and takes its depth
+    if (entry.state === 'in') {
+      const p = clamp((now - entry.fadeAt) / FADE_IN, 0, 1)
+      const k = out(p)
+      entry.u.uReveal.value = Math.min(1, p * 1.4)
+      entry.u.uExtrude.value = k
+      y = lerp(entry.cardTop ?? entry.homeY, entry.homeY, k)
+      sy *= lerp(0.2, 1, k)
+      sx *= lerp(1.3, 1, k)
+      yaw = lerp(0, yaw, k)
+      this.fade(entry, Math.min(1, p * 2.5))
+      if (p >= 1) { entry.state = 'live'; entry.u.uReveal.value = 1; entry.u.uExtrude.value = 1; this.fade(entry, 1) }
+    }
 
     const a = entry.action
     if (a) {
-      const e = now - a.start
+      let e = now - a.start
       const D = a.D
-      const face = (tx, ty) => Math.atan2(tx - entry.x, -(ty - entry.y)) // (dx, dy on screen)
+      // Hit-stop: the pose holds for an instant when the blow lands
+      if (e > D && e < D + HIT_STOP) e = D
+      else if (e >= D + HIT_STOP) e -= HIT_STOP
+      const face = (tx, ty) => Math.atan2(tx - entry.x, -(ty - entry.y))
       if (a.style === 'melee') {
-        const go = Math.max(160, D - 220)
-        const back = Math.max(260, go * 0.8)
-        if (e < go) {
-          const k = ease(e / go)
-          x = lerp(entry.homeX, a.stop.x, k); y = lerp(entry.homeY, a.stop.y, k)
-          yaw = face(a.stop.x, a.stop.y); walk = 1
-          armR = -0.6
-        } else if (e < D + 140) {
+        const crouch = Math.min(170, D * 0.24) // anticipation
+        const land = D - 150 // the leap ends; the blow follows
+        const back = 380
+        if (e < crouch) {
+          const k = ease(e / crouch)
+          yaw = lerp(yaw, face(a.stop.x, a.stop.y), k)
+          sy = 1 - 0.14 * k; sx = 1 + 0.1 * k; bend = -0.22 * k; twist = -0.35 * k
+        } else if (e < land) {
+          const k = (e - crouch) / (land - crouch)
+          const kk = ease(k)
+          x = lerp(entry.homeX, a.stop.x, kk); y = lerp(entry.homeY, a.stop.y, kk)
+          hop = Math.sin(k * Math.PI) * 0.45 // an arc
+          yaw = face(a.stop.x, a.stop.y)
+          const stretch = Math.sin(k * Math.PI)
+          sy = 1 + 0.14 * stretch; sx = 1 - 0.09 * stretch
+          bend = lerp(-0.22, 0.2, kk); twist = lerp(-0.35, -0.6, kk); step = 1
+        } else if (e < D) {
+          const k = ease((e - land) / (D - land))
           x = a.stop.x; y = a.stop.y
           yaw = face(a.to.x, a.to.y)
-          if (e < D) { const k = (e - go) / (D - go); armR = lerp(-0.6, -2.7, ease(k)); lean = -0.15 * k }
-          else { const k = (e - D) / 140; armR = lerp(-2.7, -0.2, ease(Math.min(1, k * 2.5))); lean = 0.25 * (1 - k); reach = 0.12 * (1 - k) }
-          if (entry.slash) {
-            const show = e > D - 70 && e < D + 140
-            entry.slash.visible = show
-            if (show) {
-              const k = (e - (D - 70)) / 210
-              entry.slash.material.opacity = 0.9 * Math.sin(k * Math.PI)
-              entry.slash.rotation.x = -1.2 + k * 2.2
-            }
-          }
-          if (!a.fired && e >= D) { a.fired = true; this.burst(a.to.x, a.to.y, entry.theme.glow, entry.H) }
-        } else if (e < D + 140 + back) {
-          if (entry.slash) entry.slash.visible = false
-          const k = ease((e - D - 140) / back)
-          x = lerp(a.stop.x, entry.homeX, k); y = lerp(a.stop.y, entry.homeY, k)
-          yaw = face(entry.homeX, entry.homeY); walk = 1
-        } else if (e < D + 140 + back + 160) {
+          // Wind-up: the whole figure coils back, a little squashed from the landing
+          bend = lerp(0.2, -0.38, k); twist = lerp(-0.6, -0.95, k)
+          sy = 1 - 0.1 * (1 - k); sx = 1 + 0.07 * (1 - k)
+        } else if (e < D + 200) {
+          const k = (e - D) / 200
+          x = a.stop.x; y = a.stop.y
+          yaw = face(a.to.x, a.to.y)
+          if (!a.fired) { a.fired = true; this.slash(entry, a.to); this.burst(a.to.x, a.to.y, entry, 'impact') }
+          // The strike snaps through, then settles (follow-through)
+          const snap = out(Math.min(1, k * 3))
+          bend = lerp(-0.38, 0.5, snap) * (1 - ease(Math.max(0, k * 1.5 - 0.5)) * 0.6)
+          twist = lerp(-0.95, 0.75, snap) * (1 - ease(Math.max(0, k * 1.5 - 0.5)) * 0.6)
+          sy = 1 + 0.08 * (1 - k); sx = 1 - 0.05 * (1 - k)
+        } else if (e < D + 200 + back) {
+          const k = (e - D - 200) / back
+          const kk = ease(k)
+          x = lerp(a.stop.x, entry.homeX, kk); y = lerp(a.stop.y, entry.homeY, kk)
+          hop = Math.abs(Math.sin(k * Math.PI * 2)) * 0.16 // two hops home
+          yaw = face(entry.homeX, entry.homeY)
+          bend = 0.2 * (1 - kk); twist = 0.3 * (1 - kk); step = 1
+        } else if (e < D + 200 + back + 180) {
           yaw = 0
         } else entry.action = null
       } else {
-        // Ranged: turn, draw or raise the staff, let go so it lands at D, then rest
+        // Ranged: turn, coil (draw the bow / gather the spell), let go so it lands at D, recoil
         const release = D - a.flight
         const target = face(a.to.x, a.to.y)
         if (e < release) {
           const k = ease(e / Math.max(1, release))
           yaw = lerp(yaw, target, Math.min(1, k * 2))
-          if (a.style === 'bow') { armL = -1.5 * k; armR = -1.35 * k; if (rig.nocked) rig.nocked.visible = k > 0.4 }
-          else { armR = -2.5 * k; armL = -0.9 * k; if (rig.orb) rig.orb.scale.setScalar(0.11 * (1 + k * 0.8)) }
-          lean = -0.1 * k
-          if (rig.quad || rig.flyer || rig.spider || rig.slime) { reach = -0.08 * k; if (rig.head) rig.head.rotation.x = -0.4 * k }
+          if (a.style === 'bow') { twist = -0.5 * k; bend = -0.14 * k; sy = 1 - 0.05 * k }
+          else { bend = -0.32 * k; hop += 0.14 * k; charge = k; sy = 1 + 0.06 * k; sx = 1 - 0.04 * k }
+          if (rig.floats) { bend = -0.4 * k; sy = 1 - 0.1 * k; sx = 1 + 0.08 * k }
         } else {
           if (!a.fired) {
             a.fired = true
-            if (rig.nocked) rig.nocked.visible = false
-            if (rig.orb) rig.orb.scale.setScalar(0.11)
             entry.group.updateMatrixWorld(true)
-            const from = new THREE.Vector3()
-            ;(rig.tip || rig.head || entry.root).getWorldPosition(from)
+            const from = new THREE.Vector3(0, rig.top * 0.72, 0.1)
+            entry.tilt.localToWorld(from)
             this.fire(entry, from, a)
           }
-          const k = (e - release) / Math.max(1, D + 260 - release)
+          const k = (e - release) / Math.max(1, D + 300 - release)
+          const snap = out(Math.min(1, k * 4))
           yaw = lerp(target, yaw, ease(Math.max(0, k * 1.4 - 0.4)))
-          if (a.style === 'bow') { armL = lerp(-1.5, 0, ease(k)); armR = lerp(-0.4, 0, ease(k)) }
-          else { armR = lerp(-1.4, 0, ease(k)); armL = lerp(-0.9, 0, ease(k)) }
-          lean = 0.12 * (1 - k)
-          reach = (rig.quad || rig.flyer || rig.spider || rig.slime) ? 0.1 * (1 - k) : 0
-          if (rig.head) rig.head.rotation.x = 0.2 * (1 - k)
-          if (k >= 1) { entry.action = null; if (rig.head) rig.head.rotation.x = 0 }
+          if (a.style === 'bow') { twist = lerp(-0.5, 0.18, snap) * (1 - ease(k)); bend = lerp(-0.14, -0.26, snap) * (1 - ease(k)) }
+          else { bend = lerp(-0.32, 0.38, snap) * (1 - ease(k)); hop += 0.14 * (1 - ease(k)); charge = 1 - snap; sy = 1 + 0.12 * (1 - snap) }
+          if (rig.floats) { bend = lerp(-0.4, 0.45, snap) * (1 - ease(k)); sx = 1 - 0.08 * (1 - snap); sy = 1 + 0.12 * (1 - snap) }
+          if (k >= 1) entry.action = null
         }
       }
     }
 
-    // Hit: a flash, a shake, a step back
+    // Hit: a flash, a jolt backwards, a squash, a shake
     let shake = 0
     if (entry.hit) {
       const p = (now - entry.hit.at) / HIT
       if (p >= 0 && p < 1) {
-        entry.u.uFlash.value = (1 - p) * (entry.hit.heal ? 0.45 : 0.75)
-        shake = Math.sin(p * 42) * (1 - p) * (entry.hit.heal ? 0 : entry.H * 0.05)
-        lean += entry.hit.heal ? 0 : -0.3 * (1 - p)
+        const k = 1 - p
+        if (entry.hit.heal) { entry.u.uFlash.value = 0; charge = Math.max(charge, k); sy *= 1 + 0.05 * k }
+        else {
+          entry.u.uFlash.value = p < 0.18 ? 0.85 : k * 0.4
+          shake = Math.sin(p * 46) * k * entry.H * 0.045
+          bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * k
+          sy *= 1 - 0.12 * k; sx *= 1 + 0.08 * k
+        }
       } else if (p >= 1) { entry.hit = null; entry.u.uFlash.value = 0 }
     }
 
+    // Secondary motion: the top lags behind the movement, on a spring
+    const vx = entry.lastX === null ? 0 : (x - entry.lastX) / Math.max(1, entry.H)
+    entry.lastX = x
+    const target = clamp(-vx * 2.2, -0.12, 0.12)
+    entry.swayV += (target - entry.sway) * 0.18 - entry.swayV * 0.22
+    entry.sway += entry.swayV
+
     entry.x = x + shake
-    entry.y = y
-    // Smoothly toward the facing asked
-    entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * (a ? 0.35 : 0.12)
-    entry.root.rotation.x = lean
-    entry.root.position.z = reach
-    // Limbs
-    if (rig.armR) rig.armR.rotation.x += (armR - rig.armR.rotation.x) * 0.45
-    if (rig.armL) rig.armL.rotation.x += (armL - rig.armL.rotation.x) * 0.45
-    const step = walk ? Math.sin(now / 60) : 0
-    if (rig.legs) rig.legs.forEach((leg, i) => {
-      if (rig.spider) leg.rotation.x = step * 0.35 * (i % 2 ? 1 : -1)
-      else if (rig.quad) leg.rotation.x = step * 0.6 * ((i === 0 || i === 3) ? 1 : -1)
-      else if (!rig.mount) leg.rotation.x = step * 0.7 * (i % 2 ? 1 : -1)
-    })
-    if (walk && rig.armL && !a?.style?.startsWith('b') && !rig.restArms) rig.armL.rotation.x = -step * 0.5
-    if (rig.wings) {
-      const flap = Math.sin(t * (walk || a ? 14 : idle ? 4 : 0) + ph) * (walk || a ? 0.6 : 0.3)
-      rig.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * flap })
-      if (rig.body && idle) rig.body.position.y = 0.38 + Math.sin(t * 2.2 + ph) * 0.04
-    }
-    if (rig.tail && idle) rig.tail.rotation.y = Math.sin(t * 2.4 + ph) * 0.4
-    if (rig.slime && rig.body) {
-      const sq = idle || walk ? Math.sin(t * (walk ? 18 : 3) + ph) * 0.08 : 0
-      rig.body.scale.set(1 + sq, 1 - sq, 1 + sq)
+    entry.y = y + hop * entry.H
+    entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * (a ? 0.32 : 0.1)
+    entry.root.scale.set(sx, sy, sx)
+    const u = entry.u
+    u.uBend.value = bend
+    u.uTwist.value = twist
+    u.uSway.value = entry.sway + (idle ? Math.sin(t * 1.7 + ph) * 0.006 : 0)
+    u.uBreath.value = breath
+    u.uCharge.value = charge
+    if (rig.legs?.length) {
+      const swing = step ? Math.sin(now / 55) * 0.8 : 0
+      rig.legs.forEach((leg, i) => { leg.rotation.x += ((i ? swing : -swing) - leg.rotation.x) * 0.5 })
     }
   }
 
-  /** The frame's ornament and the hero look's particles. */
+  /** The frame's ornament and the look's particles. */
   decorate(entry, t, idle) {
     const tt = idle ? t : 0
-    entry.ring.rotation.z = tt * 0.6
     const o = entry.ornament
     if (o) {
       const k = o.kind
-      if (k === 'rivets') o.group.rotation.y = tt * 0.6
-      else if (k === 'scan') { const c = (tt * 0.6) % 1; o.items[0].position.y = c * 1.1; o.items[0].material.opacity = 0.6 * Math.sin(c * Math.PI) * entry.u.uAlpha.value / 0.9 }
+      if (k === 'scan') { const c = (tt * 0.6) % 1; o.items[0].position.y = c * entry.rig.top; o.items[0].material.opacity = 0.7 * Math.sin(c * Math.PI) * entry.u.uAlpha.value }
       else if (k === 'shards') o.items.forEach((m, i) => { const a = tt * 1.1 + i * 1.571; m.position.set(Math.cos(a) * 0.55, 0.45 + Math.sin(tt * 2 + i) * 0.12, Math.sin(a) * 0.55); m.rotation.y = tt * 3 + i })
-      else if (k === 'wisps') o.items.forEach((m, i) => { const a = -tt * 1.4 + i * 2.094; m.position.set(Math.cos(a) * 0.42, 0.3 + Math.sin(tt * 2.5 + i * 2) * 0.2, Math.sin(a) * 0.42); m.scale.setScalar(0.06 + 0.025 * Math.sin(tt * 6 + i)) })
-      else if (k === 'ember') { const s = 1.08 + Math.sin(tt * 5) * 0.06; o.items[0].scale.set(s, s, 0.6) }
+      else if (k === 'wisps') o.items.forEach((m, i) => { const a = -tt * 1.4 + i * 2.094; m.position.set(Math.cos(a) * 0.45, 0.3 + Math.sin(tt * 2.5 + i * 2) * 0.22, Math.sin(a) * 0.45); m.rotation.y = tt * 4 })
+      else if (k === 'ember') entry.tileMat.opacity = 0.9 * entry.u.uAlpha.value * (0.7 + 0.3 * Math.sin(tt * 9) * Math.sin(tt * 5.3))
       else if (k === 'sun') o.group.rotation.y = -tt * 0.5
-      else if (k === 'halo' && entry.ornamentHolder) entry.ornamentHolder.position.y = 0.26 + Math.sin(tt * 2) * 0.02
+      else if ((k === 'crown' || k === 'halo') && entry.ornamentHolder) { entry.ornamentHolder.rotation.y = tt * (k === 'halo' ? 0.8 : 0.3) }
     }
     const pt = entry.particles
     if (pt && pt.points.visible) {
       const { spec, pos, alpha, seed, n, tmp } = pt
       for (let i = 0; i < n; i++) {
-        const a = spec.at(i, seed[i], idle ? t : seed[i] * 4, tmp, n)
-        pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y; pos[i * 3 + 2] = tmp.z
-        alpha[i] = clamp(a, 0, 1)
+        const al = spec.at(i, seed[i], idle ? t : seed[i] * 4, tmp, n)
+        pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y * Math.max(0.6, entry.rig.top); pos[i * 3 + 2] = tmp.z
+        alpha[i] = clamp(al, 0, 1)
       }
       pt.geo.attributes.position.needsUpdate = true
       pt.geo.attributes.aAlpha.needsUpdate = true
-      pt.mat.uniforms.uSize.value = pt.spec.size * entry.H / 100
+      pt.mat.uniforms.uSize.value = spec.size * entry.H / 100
     }
   }
 
-  /* ── What flies: arrows and orbs, from a small pool ── */
-  shot(type) {
+  /* ── What flies: arrows and bolts of the look's own shape ── */
+  shot(type, sprite, color, core) {
     let s = this.shots.find(x => !x.active && x.type === type)
-    if (s) return s
-    if (this.shots.filter(x => x.type === type).length >= SHOTS_IN_FLIGHT) return null
-    const group = new THREE.Group()
-    const mats = []
-    const add = (geo, color, opacity, scale, pos) => {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })
-      mats.push(mat)
-      const m = new THREE.Mesh(geo, mat)
-      m.scale.set(...scale)
-      if (pos) m.position.set(...pos)
-      group.add(m)
-      return m
+    if (!s) {
+      if (this.shots.filter(x => x.type === type).length >= SHOTS_IN_FLIGHT) return null
+      const group = new THREE.Group()
+      const mats = []
+      let arrow = null
+      if (type === 'arrow') {
+        this.arrowGeo ||= { box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(0.5, 1, 4) }
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+        mats.push(mat)
+        const shaft = new THREE.Mesh(this.arrowGeo.box, mat); shaft.scale.set(1, 0.05, 0.05); shaft.position.x = -0.4
+        const head = new THREE.Mesh(this.arrowGeo.cone, mat); head.scale.set(0.16, 0.28, 0.16); head.position.x = 0.18; head.rotation.z = -Math.PI / 2
+        const fletch = new THREE.Mesh(this.arrowGeo.box, mat); fletch.scale.set(0.22, 0.22, 0.02); fletch.position.x = -0.86; fletch.rotation.x = Math.PI / 4
+        arrow = new THREE.Group()
+        arrow.add(shaft, head, fletch)
+        group.add(arrow)
+      }
+      const trail = this.pointsOf(10, sprite, color, core, 14, 3)
+      this.scene.add(trail.points)
+      group.visible = false
+      this.scene.add(group)
+      s = {
+        type, group, arrow, trail, mats, active: false, history: [],
+        dispose: () => { group.removeFromParent(); trail.points.removeFromParent(); mats.forEach(m => m.dispose()); trail.geo.dispose(); trail.mat.dispose() },
+      }
+      this.shots.push(s)
     }
-    this.shotGeo ||= { box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(0.5, 1, 5), sphere: new THREE.SphereGeometry(0.5, 10, 8) }
-    const g = this.shotGeo
-    const parts = {}
-    if (type === 'arrow') {
-      parts.shaft = add(g.box, 0xffffff, 1, [1, 0.06, 0.06], [-0.4, 0, 0])
-      parts.head = add(g.cone, 0xffffff, 1, [0.16, 0.26, 0.16], [0.18, 0, 0])
-      parts.head.rotation.z = -Math.PI / 2
-      parts.fletch = add(g.box, 0xffffff, 0.8, [0.2, 0.2, 0.02], [-0.86, 0, 0])
-    } else {
-      parts.core = add(g.sphere, 0xffffff, 1, [0.5, 0.5, 0.5])
-      parts.halo = add(g.sphere, 0xffffff, 0.35, [1, 1, 1])
-      parts.trail = [0, 1, 2, 3, 4].map(i => add(g.sphere, 0xffffff, 0.35 - i * 0.06, [0.6 - i * 0.09, 0.6 - i * 0.09, 0.6 - i * 0.09]))
-    }
-    group.visible = false
-    this.scene.add(group)
-    s = {
-      type, group, parts, mats, active: false, history: [],
-      dispose: () => { group.removeFromParent(); mats.forEach(m => m.dispose()) },
-    }
-    this.shots.push(s)
+    s.trail.mat.uniforms.uCell.value = CELL[sprite] ?? 0
+    s.trail.mat.uniforms.uColor.value = color
+    s.trail.mat.uniforms.uCore.value = core
+    if (s.arrow) s.mats[0].color.copy(core)
     return s
   }
 
   fire(entry, from, a) {
-    const isArrow = a.style === 'bow'
-    const s = this.shot(isArrow ? 'arrow' : 'orb')
-    if (!s) return
     const theme = entry.theme
-    const shotColor = new THREE.Color(a.shot === 'heal' ? '#7affa0' : entry.plan.shotColor)
-    const tint = new THREE.Color(theme.tint)
-    const glow = new THREE.Color(theme.glow)
-    if (isArrow) {
-      s.parts.shaft.material.color.copy(tint)
-      s.parts.head.material.color.copy(glow)
-      s.parts.fletch.material.color.copy(tint)
-    } else {
-      s.parts.core.material.color.copy(glow)
-      s.parts.halo.material.color.copy(shotColor).lerp(tint, 0.4)
-      s.parts.trail.forEach(m => m.material.color.copy(shotColor).lerp(tint, 0.6))
-    }
-    const size = entry.H * (isArrow ? 0.42 : 0.2)
-    s.group.scale.setScalar(size)
+    const isArrow = a.style === 'bow'
+    // The look's own shape, when there is a look; else what the unit throws
+    const sprite = a.heal ? 'leaf' : SKIN_SPRITE[theme.particles] || entry.plan.shotSprite
+    const color = new THREE.Color(a.heal ? '#7affa0' : theme.particles ? theme.tint : entry.plan.shotColor)
+    const core = new THREE.Color(theme.glow)
+    const s = this.shot(isArrow ? 'arrow' : 'bolt', sprite, color, core)
+    if (!s) return
     const now = performance.now()
     Object.assign(s, {
       active: true, start: now, end: now + a.flight, from: { x: from.x, y: from.y }, to: { ...a.to },
-      arc: Math.min(120, Math.hypot(a.to.x - from.x, a.to.y - from.y) * (isArrow ? 0.18 : 0.1)),
-      burstColor: a.shot === 'heal' ? '#7affa0' : theme.ring, H: entry.H, history: [],
+      arc: Math.min(120, Math.hypot(a.to.x - from.x, a.to.y - from.y) * (isArrow ? 0.2 : 0.12)),
+      entry, sprite, heal: a.heal, H: entry.H, history: [],
     })
+    s.group.scale.setScalar(entry.H * 0.42)
+    s.trail.mat.uniforms.uSize.value = entry.H * (isArrow ? 0.12 : 0.24)
     s.group.position.set(from.x, from.y, 120)
-    s.group.visible = true
+    s.group.visible = isArrow
+    s.trail.points.visible = true
   }
 
-  updateShots(now) {
+  /** The sword's arc: sprites of the look along the swing, gone in a moment. */
+  slash(entry, to) {
+    const b = this.takeBurst(entry, 12)
+    if (!b) return
+    const ang = Math.atan2(to.y - entry.y, to.x - entry.x)
+    b.mode = 'slash'
+    b.points.position.set(0, 0, 0)
+    for (let i = 0; i < 12; i++) {
+      const k = i / 11
+      const a = ang + (k - 0.5) * 2.2
+      const r = entry.H * 0.42
+      b.pos.set([to.x - Math.cos(ang) * entry.H * 0.2 + Math.cos(a) * r * 0.6, to.y - Math.sin(ang) * entry.H * 0.2 + Math.sin(a) * r, 140], i * 3)
+      b.vel.set([Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0], i * 3)
+      b.alpha[i] = 1
+      b.scale[i] = 0.6 + Math.sin(k * Math.PI) * 0.9
+    }
+  }
+
+  /** Where a blow or a shot lands: sprites of the look burst out. */
+  burst(x, y, entry, mode = 'impact', heal = false) {
+    const b = this.takeBurst(entry, 14, heal)
+    if (!b) return
+    b.mode = mode
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + hash(i) * 0.4
+      const sp = (0.12 + hash(i * 3) * 0.16) * entry.H / 100
+      b.pos.set([x, y, 140], i * 3)
+      b.vel.set([Math.cos(a) * sp, Math.sin(a) * sp + (heal ? 0.06 : 0), 0], i * 3)
+      b.alpha[i] = 1
+      b.scale[i] = 0.7 + hash(i * 5) * 0.6
+    }
+  }
+
+  takeBurst(entry, n, heal = false) {
+    if (!this.scene) return null
+    let b = this.bursts.find(v => !v.active)
+    if (!b) {
+      if (this.bursts.length >= BURSTS) return null
+      const pts = this.pointsOf(14, 'spark', new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), 16, 2)
+      b = { ...pts, vel: new Float32Array(14 * 3) }
+      this.scene.add(b.points)
+      this.bursts.push(b)
+    }
+    const theme = entry.theme
+    b.mat.uniforms.uCell.value = CELL[heal ? 'leaf' : SKIN_SPRITE[theme.particles] || 'spark']
+    b.mat.uniforms.uColor.value = new THREE.Color(heal ? '#7affa0' : theme.tint)
+    b.mat.uniforms.uCore.value = new THREE.Color(theme.glow)
+    b.mat.uniforms.uSize.value = entry.H * 0.2
+    b.geo.setDrawRange(0, n)
+    b.start = performance.now()
+    b.active = true
+    b.points.visible = true
+    return b
+  }
+
+  updateFx(now) {
     for (const s of this.shots) {
       if (!s.active) continue
       const p = (now - s.start) / (s.end - s.start)
       if (p >= 1) {
         s.active = false
         s.group.visible = false
-        this.burst(s.to.x, s.to.y, s.burstColor, s.H)
+        s.trail.points.visible = false
+        this.burst(s.to.x, s.to.y, s.entry, 'impact', s.heal)
         continue
       }
       const k = Math.max(0, p)
       const x = lerp(s.from.x, s.to.x, k)
       const y = lerp(s.from.y, s.to.y, k) + Math.sin(k * Math.PI) * s.arc
-      if (s.type === 'arrow') {
+      if (s.arrow) {
         const dx = s.to.x - s.from.x
         const dy = (s.to.y - s.from.y) + Math.cos(k * Math.PI) * Math.PI * s.arc
         s.group.rotation.z = Math.atan2(dy, dx)
-      } else {
-        s.history.unshift([x, y])
-        if (s.history.length > 12) s.history.length = 12
-        s.parts.trail.forEach((m, i) => {
-          const h = s.history[Math.min(s.history.length - 1, (i + 1) * 2)]
-          m.position.set((h[0] - x) / s.group.scale.x, (h[1] - y) / s.group.scale.y, -0.1)
-        })
-        const pulse = 1 + Math.sin(now / 40) * 0.12
-        s.parts.halo.scale.setScalar(pulse)
+        s.group.position.set(x, y, 120)
       }
-      s.group.position.set(x, y, 120)
+      s.history.unshift([x, y])
+      if (s.history.length > 20) s.history.length = 20
+      const { pos, alpha, scale } = s.trail
+      for (let i = 0; i < 10; i++) {
+        const h = s.history[Math.min(s.history.length - 1, i * 2)]
+        pos.set([h[0], h[1], 130 - i], i * 3)
+        alpha[i] = (1 - i / 10) * (s.arrow && i === 0 ? 0.4 : 1)
+        scale[i] = i === 0 ? (s.arrow ? 0.6 : 1.4) : 1 - i / 12
+      }
+      s.trail.geo.attributes.position.needsUpdate = true
+      s.trail.geo.attributes.aAlpha.needsUpdate = true
+      s.trail.geo.attributes.aScale.needsUpdate = true
     }
     for (const b of this.bursts) {
       if (!b.active) continue
-      const p = (now - b.start) / 380
-      if (p >= 1) { b.active = false; b.mesh.visible = false; continue }
-      b.mesh.scale.setScalar(b.size * (0.3 + ease(p) * 1.1))
-      b.mesh.material.opacity = 0.9 * (1 - p)
+      const life = b.mode === 'slash' ? 260 : 460
+      const p = (now - b.start) / life
+      if (p >= 1) { b.active = false; b.points.visible = false; continue }
+      for (let i = 0; i < 14; i++) {
+        b.pos[i * 3] += b.vel[i * 3] * 16
+        b.pos[i * 3 + 1] += b.vel[i * 3 + 1] * 16
+        b.vel[i * 3] *= 0.9; b.vel[i * 3 + 1] *= 0.9
+        b.alpha[i] = (1 - p) ** 1.5
+      }
+      b.geo.attributes.position.needsUpdate = true
+      b.geo.attributes.aAlpha.needsUpdate = true
+      b.geo.attributes.aScale.needsUpdate = true
     }
-  }
-
-  /** A ring of light where a blow lands, in the colour of the attacker's look. */
-  burst(x, y, color, H) {
-    if (!this.scene) return
-    this.burstGeo ||= new THREE.RingGeometry(0.7, 1, 32)
-    let b = this.bursts.find(v => !v.active)
-    if (!b) {
-      if (this.bursts.length >= 6) return
-      const mesh = new THREE.Mesh(this.burstGeo, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
-      mesh.rotation.x = -TILT * 2.2
-      this.scene.add(mesh)
-      b = { mesh }
-      this.bursts.push(b)
+    for (const s of [...this.shatters]) {
+      const p = (now - s.start) / DEATH
+      if (p >= 1) { this.endShatter(s); continue }
+      const n = s.n
+      for (let i = 0; i < n; i++) {
+        s.vel[i * 3 + 1] -= 0.006 * s.H / 100 // they fall
+        s.pos[i * 3] += s.vel[i * 3] * 16
+        s.pos[i * 3 + 1] += s.vel[i * 3 + 1] * 16
+        s.alpha[i] = 1 - p * p
+      }
+      s.geo.attributes.position.needsUpdate = true
+      s.geo.attributes.aAlpha.needsUpdate = true
     }
-    b.mesh.material.color.set(color)
-    b.mesh.position.set(x, y, 130)
-    b.size = (H || 80) * 0.6
-    b.start = performance.now()
-    b.active = true
-    b.mesh.visible = true
   }
 }

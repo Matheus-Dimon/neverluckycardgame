@@ -75,6 +75,9 @@ export class Picture {
     this.ramps = new Array(w * h).fill(null) // null: transparent
     this.fixed = new Array(w * h).fill(null) // pixels with a colour of their own
     this.glows = []
+    // How far each pixel stands out (for the 3D holograms): each shape sits on what is under it and
+    // bulges with its own relief, the same that shades it. Does not change the colours.
+    this.depth = new Float32Array(w * h)
   }
 
   each(shape, fn) {
@@ -138,6 +141,7 @@ export class Picture {
       }
       value = (value - 0.5) * contrast + 0.5 + light
       if (shade) value *= shade(x, y)
+      this.depth[i] = (this.ramps[i] ? this.depth[i] : 0) + 0.4 + Math.max(0, Math.min(10, height(x, y))) * 0.45
       this.level[i] = value
       this.ramps[i] = colors
       this.fixed[i] = null

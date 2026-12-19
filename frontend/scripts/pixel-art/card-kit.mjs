@@ -82,6 +82,9 @@ const TONE = {
   cheeks: 0.35,
 }
 
+/** The figure of the last card drawn, apart from its place: colours (RGBA) and depth. */
+export let lastFront = null
+
 /** A card: its place, dimmed around the edges, and whoever `draw` draws in front of it. */
 export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
   const [colors, paint] = PLACES[place]
@@ -93,6 +96,8 @@ export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
 
   const front = new Picture(W, H)
   draw(front)
+  // What the 3D hologram of the card is made of: whoever is drawn, without the place (see holo.mjs)
+  lastFront = { color: front.render({ dither: 0.45 }), depth: Float32Array.from(front.depth), ramps: front.ramps.map(Boolean) }
   front.darken((x, y) => y > 54, (x, y) => 1 - (y - 54) / 52)
   front.rim('#ffd9a0', 1, 0.35)
   back.glows.push(...front.glows)

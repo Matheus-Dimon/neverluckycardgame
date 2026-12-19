@@ -88,6 +88,28 @@ export default function ShopPage() {
   }, [peek])
   useEffect(() => () => clearTimeout(peekTimer.current), [])
 
+  // Only what is on screen moves: the items out of view stop every animation (see .fx-idle in
+  // cosmetics.css). Classes set on the elements themselves, so scrolling never re-renders the grid.
+  const page = useRef(null)
+  useEffect(() => {
+    const root = page.current
+    if (!root || typeof IntersectionObserver === 'undefined') return
+    const seen = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) target.classList.toggle('fx-idle', !isIntersecting)
+    }, { rootMargin: '120px 0px' })
+    const watch = () => root.querySelectorAll('.shop-item, .founder-pack, .supporter-pack').forEach(el => {
+      if (el.dataset.watched) return
+      el.dataset.watched = '1'
+      el.classList.add('fx-idle')
+      seen.observe(el)
+    })
+    watch()
+    // Tabs and the catalog arriving add items: they are watched as they come
+    const added = new MutationObserver(watch)
+    added.observe(root, { childList: true, subtree: true })
+    return () => { seen.disconnect(); added.disconnect() }
+  }, [])
+
   const closeCheckout = () => {
     setBuying(null)
     setResumeOrderId(null)
@@ -166,7 +188,7 @@ export default function ShopPage() {
     .filter(([, items]) => items.length > 0)
 
   return (
-    <div className="presets-page shop-page">
+    <div ref={page} className="presets-page shop-page">
       <header className="account-header">
         <button type="button" className="btn btn-small" data-sfx="back" onClick={() => dispatch({ type: 'GO_TO_START_MENU' })}>
           {t('account.back')}

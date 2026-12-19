@@ -286,3 +286,22 @@
   .season-preview { grid-row: auto; height: 80px; }
   .supporter-previews { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ── Desempenho da loja ──────────────────────────────────────
+ * Cada item tem luz, partículas e molduras animadas: com dezenas na tela o navegador repintava
+ * tudo a cada quadro. Agora:
+ * - fora da tela (fx-idle, marcado pelo ShopPage): nada anima, partículas somem e o navegador
+ *   pula a pintura do item (content-visibility);
+ * - na tela, sem o ponteiro em cima: só as partículas (transform e opacity, que a placa de vídeo
+ *   move sem repintar) e pela metade; os brilhos que repintam (sombras pulsando, reflexos que
+ *   correm, anéis com sombra) ficam parados;
+ * - com o ponteiro em cima (ou o foco): tudo, como era.
+ */
+.shop-page .shop-item, .shop-page .founder-pack, .shop-page .supporter-pack { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+.shop-page .fx-idle, .shop-page .fx-idle *, .shop-page .fx-idle *::before, .shop-page .fx-idle *::after { animation-play-state: paused !important; }
+.shop-page .fx-idle .fx-p { display: none; }
+.shop-page .shop-item:not(:hover):not(:focus-within),
+.shop-page .shop-item:not(:hover):not(:focus-within) *:not(.fx-p):not(.fx-p > i),
+.shop-page .shop-item:not(:hover):not(:focus-within) *::before,
+.shop-page .shop-item:not(:hover):not(:focus-within) *::after { animation-play-state: paused; }
+.shop-page .shop-item:not(:hover):not(:focus-within) .fx-p > i:nth-child(2n) { display: none; }
