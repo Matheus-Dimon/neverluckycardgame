@@ -35,6 +35,7 @@ import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
 import TurnTimer from './TurnTimer.jsx'
 import HoloNotice from './HoloNotice.jsx'
+import NextDraws from './NextDraws.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
 
@@ -541,6 +542,7 @@ export default function Board({ onLogout }) {
 
       <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'}>
       <AmbientFX />
+      {!tutorialMode && !gameOver && <NextDraws player={player1} deckIds={state.selectedDeckCards} />}
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
         data-board={looks.theirs.board || undefined} data-frame={looks.theirs.frame || undefined}>
         <BoardFX board={looks.theirs.board} />
