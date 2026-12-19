@@ -4,6 +4,7 @@ import { supporterAPI } from '../utils/api'
 import { formatPrice, itemOf, useCosmetics } from '../utils/cosmetics'
 import CosmeticPreview from './CosmeticPreview'
 import Icon from './icons'
+import FxRim from './FxRim.jsx'
 
 /**
  * Supporting the game for 30 days: belonging first (keeping the dungeon open, the name in the
@@ -31,6 +32,7 @@ export default function SupporterPack({ product, canBuy, onBuy, refresh }) {
 
   return (
     <section className="panel founder-pack supporter-pack">
+      <FxRim />
       <div className="founder-text">
         <h3><Icon name="candle" /> {t('supporter.title')}</h3>
         <p>{t('supporter.text')}</p>

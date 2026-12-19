@@ -14,6 +14,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { HoloSpot, hologramSettings } from '../holograms/index.js'
 import '../styles/board.css'
 import '../styles/cosmetics.css'
+import FxRim from './FxRim.jsx'
 
 const KEY = 'shop-peek' // data-hero of the hero in the preview; the gestures find it by this
 const WIDTH = 300
@@ -135,6 +136,7 @@ export default function SkinPeek({ item, anchor }) {
   return createPortal(
     <div ref={box} className={`skin-peek panel rarity-${rarity.toLowerCase()}`} role="tooltip"
       style={{ width: WIDTH, left: place?.left ?? -9999, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}>
+      <FxRim />
       <h4 className="skin-peek-title">{t('shop.peek.title')}</h4>
       <div ref={stage} className="skin-peek-stage">
         <div ref={target} className="skin-peek-target">

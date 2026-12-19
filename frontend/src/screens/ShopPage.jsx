@@ -23,6 +23,7 @@ import { HoloSpot } from '../holograms/index.js'
 import '../styles/presets.css'
 import '../styles/account.css'
 import '../styles/cosmetics.css'
+import FxRim from '../components/FxRim.jsx'
 
 /**
  * The shop and the player's collection. Only looks: nothing here changes a match, and every item
@@ -240,6 +241,7 @@ export default function ShopPage() {
                 <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
                   onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : frame ? () => setHoloFrame(item.id) : undefined}
                   onMouseLeave={peeks ? closePeek : frame ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
+                  <FxRim />
                   <div className="shop-preview"
                     onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
                     <RarityFX rarity={item.rarity} />

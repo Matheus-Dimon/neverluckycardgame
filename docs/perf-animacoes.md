@@ -1,0 +1,137 @@
+# Desempenho das animações e dos hologramas
+
+Medido em 2026-12-19. Todos os números abaixo saíram do script `frontend/scripts/perf/measure.mjs`. Nenhum foi estimado.
+
+## Como medir
+
+```
+cd frontend
+npx vite build
+node scripts/perf/measure.mjs desktop <rótulo>    # 1366×768, dpr 1
+node scripts/perf/measure.mjs phone <rótulo>      # 390×844, dpr 3, toque
+PROFILE=appear,attack,summon node scripts/perf/measure.mjs desktop <rótulo>   # onde vai o tempo
+```
+
+O script faz o seguinte:
+- Serve o `dist` em `localhost:4178` e abre o Edge headless com a GPU de verdade (`--use-angle=d3d11`). Todo host fora do localhost fica bloqueado.
+- Abre `/?perf`, uma partida local sem login e sem servidor (`src/utils/perfScenario.js`). Nela, os dois campos ficam cheios: 7 unidades corpo a corpo e 7 à distância de cada lado, 28 hologramas. Há 3 unidades e 3 magias na mão, 10 de mana, e skins lendárias e molduras nos dois heróis.
+- Mede quatro momentos:
+  - **appear**: do campo enchendo até todas as figuras de pé.
+  - **idle**: 8 s parado.
+  - **attack**: 9 s de ataques, corpo a corpo e flecha.
+  - **summon**: 2,5 s de uma invocação.
+- Em cada momento registra fps médio, p95 do tempo de quadro, pior quadro e long tasks (tarefas de mais de 50 ms na thread principal). Registra também o diagnóstico dos hologramas (nível, motivos de cada troca, programas, draw calls, triângulos), os canvases e o número de contextos WebGL.
+
+Máquina: notebook com 8 GB e GTX 1050 (ANGLE D3D11), Windows 10.
+
+**Cuidados ao ler os números:**
+- Cada rodada usa um perfil novo do navegador. O cache de shaders do disco começa vazio, então o resultado é o pior caso: a primeira partida de alguém num computador novo. O Chrome e o Edge guardam os shaders compilados entre visitas.
+- A mesma medida varia muito entre rodadas nesta máquina. A chegada deu 17 s numa rodada e 38 s em outra, com o mesmo código. Compare ordens de grandeza, não décimos.
+- O celular é emulado (tamanho, densidade e toque) na mesma GPU. Não é um celular de verdade.
+
+## Resultados (desktop)
+
+| | antes | fase 1 | fase 2 |
+|---|---|---|---|
+| Contextos WebGL | 3 | 2 | 2 |
+| Canvas dos efeitos de fundo | 1185×737 WebGL | 395×246, 2D | 395×246, 2D |
+| Canvas dos hologramas | 1366×768 | 1024×576 (nível 2) | 1024×576 a 1161×652 |
+| idle: fps (p95) | 1,7 (972 ms) | 58,3 (27,1 ms) | 53,8 a 59,3 (27 a 33 ms) |
+| idle: maior long task | 814 ms | 78 ms | 74 a 113 ms |
+| attack: fps (p95) | 1,1 (2.988 ms) | 41 (67 ms) | 10,7 a 32,9 (66 a 187 ms) |
+| attack: maior long task | 2.560 ms | 225 ms | 146 a 182 ms |
+| summon: maior long task | 672 ms | 2.748 ms | 192 a 278 ms |
+| appear: maior long task | não medido | 5.524 ms | 6.293 a 8.879 ms |
+| Draw calls dos hologramas | 693 (nível 0) | 189 (nível 2) | 189 a 196 (nível 2) |
+| Pacote inicial (gzip) | 741 kB | 741 kB | 263 kB |
+
+A coluna "fase 2" junta as rodadas `fase2a`, `fase2b` e `fase2d`. Há uma faixa porque os números mudaram de uma rodada para outra.
+
+**Celular emulado, fase 2:**
+- Primeira rodada: appear 56 s, com uma tarefa de 28,6 s.
+- Depois de o Pixi liberar os hologramas antes de carregar as imagens: appear 32,6 s, maior tarefa 8,1 s.
+- Ficou em idle 50,6 fps (p95 39,9 ms), attack 10,4 fps, summon com maior tarefa de 256 ms.
+- Não houve medida do celular antes das mudanças.
+
+**O que sobrou:**
+- No attack e no summon aparecem quadros de 2,8 a 5,9 s sem nenhuma long task. A thread principal está livre, e quem segura o quadro é o processo da GPU. No D3D11, o ANGLE monta parte dos shaders na hora do primeiro desenho de cada combinação.
+- Não há como pedir isso antes pelo JavaScript. Com o cache de shaders cheio, a partir da segunda partida, isso não deve se repetir. Não foi medido com cache cheio.
+- Neste notebook o watchdog leva os hologramas ao nível 2 em todas as rodadas, por "cpu 9,5 a 31,8 ms/frame". Por isso as draw calls das fases 1 e 2 são do nível 2 e não dá para compará-las com os 693 do nível 0 de antes.
+
+## Onde o tempo ia
+
+Perfis da thread principal (`PROFILE=`):
+- **Primeiro desenho de cada figura:** compilar os shaders dos hologramas no primeiro desenho levava 6,5 s de 8 (`getProgramInfoLog`). Agora a figura só aparece depois de `compileAsync`.
+- **Contexto do Pixi:** o `getContext` do contexto de teste do Pixi esperava 11,5 s na fila da GPU, atrás da compilação dos hologramas. Agora o Pixi abre primeiro e avisa (`utils/gpuTurn.js`); os hologramas esperam esse aviso, no máximo 5 s.
+- **Primeiro golpe:** o shader de lote do Pixi era compilado no primeiro golpe da partida (2,9 s). Agora é compilado na chegada, com um pixel invisível. O lote vai até 4 texturas em vez de 16, então o shader fica com um quarto dos ramos.
+- **Primeira flecha:** flecha, rastro e faíscas usavam shaders que nenhuma figura usa, e eram compilados na primeira flecha (1,4 s). Agora são compilados no tempo livre, assim que a primeira figura fica de pé.
+
+## O que cada fase fez
+
+**Fase 1:**
+- **Efeitos de fundo:** brasas e poeira saíram do Pixi e foram para um canvas 2D a 1/3 da resolução, a 30 fps, com a mesma conta. As duas luzes viraram CSS. Com isso há um contexto WebGL a menos.
+- **Pixi dos golpes:** resolução 1. O ticker para quando a tela fica vazia e volta quando algo é adicionado.
+- **Molduras e loja:**
+  - o giro do `::before` cônico (`--fx-ang`) virou um anel (`.fx-rim`) que gira por `transform`;
+  - os pulsos de `box-shadow` viraram opacidade de um elemento (`.fx-glow`);
+  - o `will-change` deixou de ser permanente.
+- **react-spring removido:** não era usado.
+- **Hologramas:** cache dos retângulos (uma leitura por quadro, renovada a cada 100 ms) e teste de "coberto" uma vez por segundo. O `compileAsync` entrou junto, porque a medida da fase 1 foi feita com ele.
+
+**Fase 2:**
+- **Enfeites das figuras:** viraram uma geometria só por tipo (`mergeGeometries`). Estilhaços e fios usam `InstancedMesh`.
+- **Partículas:** só a parte desenhada vai para a GPU (`addUpdateRange`).
+- **Relevos:** preparados no tempo livre para as cartas da mão (`holograms.prefetch`).
+- **Pacote dividido:** Board, Loja, História, TurnResult e CombatFX são carregados quando chegam à tela. O canvas dos golpes só existe no tabuleiro, na escolha e no resultado do turno e na loja.
+- **PNGs como arquivos:** as artes saíram do pacote em base64 e viraram arquivos (eram 428 kB). Pacote inicial: de 1.636 kB / 741 kB gzip para 777 kB / 263 kB gzip.
+- **Ordem dos contextos e pré-compilação:** conforme "Onde o tempo ia".
+
+**Fase 3:** não foi feita. As travadas que sobram são do processo da GPU com o cache frio, e só uma medição com cache cheio ou num aparelho de verdade diria se vale mexer no shader dos hologramas.
+
+## Itens do pedido que não foram feitos
+
+- **Brilho da moldura do retrato do herói:** `fx-rim-glow` ainda é `box-shadow` animado.
+- **Pernas:** continuam com até 4 draw calls por figura. A meta de ≤ 6 draw calls por figura dá 189 / 28 ≈ 6,75 no nível 2, então ainda não foi atingida.
+- **SpellFX:** não tem teto por nível nem reaproveitamento de objetos. Também não existe um `quality.js` compartilhado.
+- **Partículas:** a conta continua na CPU. Só o envio foi reduzido.
+
+## Correções A a E (bugs)
+
+**A. Hologramas que se desligavam sozinhos.**
+- O que mudou:
+  - O watchdog (`holograms/watchdog.js`) desce no máximo até o nível 2, e as figuras continuam visíveis.
+  - Ele volta a subir depois de quadros bons seguidos e a cada partida nova.
+  - Cada troca é anotada com o motivo.
+  - Perder o contexto WebGL reconstrói tudo. Só três perdas em 120 s desligam os hologramas, e isso aparece como aviso na tela.
+  - Arte que falha é tentada de novo e depois troca por uma figura reserva.
+- **Roteiro manual:**
+  1. Entrar numa partida e encher o campo.
+  2. Deixar parado alguns minutos.
+  3. No console, rodar `nlHolograms()`.
+  4. Conferir que `off` é `false` e que `changes` traz o motivo de cada troca de nível.
+
+**B. Hologramas em todos os modos.** Solo, amigos, ranqueada, História, Desafio, Calabouço e tutorial: todos desenham o campo por Board → BattlefieldLane → Card (`isField`), e é ali que o holograma é pedido. Faltava em cartas sem arte conhecida, que agora usam a figura reserva do lado. Os hologramas só ficam desligados pela chave do jogador ou quando não há WebGL.
+
+**C. Magia lançada de novo sem efeito.**
+- Jogar a carta limpa a mira.
+- `AIM_SPELL` exige que a magia esteja na mão, mana suficiente e nenhuma animação em curso.
+- O tabuleiro ignora cliques durante a animação.
+- No online, a trava é por carta em voo.
+
+**D. Tooltip.**
+- Mostra o nome, o custo, o tipo de alvo e o texto inteiro, em PT e EN.
+- Mostra a linha do bônus de poder de magia.
+- Para unidades com "ao morrer", mostra quem seria atingido agora e destaca essa unidade.
+- O clique do mouse não fecha mais o tooltip; o toque continua fechando.
+
+**E. "Ao morrer, causa X de dano ao inimigo com menos vida".**
+- Mesma escolha no front e no back:
+  1. menor defesa atual;
+  2. no empate, corpo a corpo antes de à distância;
+  3. depois, a ordem no campo;
+  4. sem unidades, o herói.
+- Mortes em cadeia recalculam o alvo. Os testes de paridade estão em `DeathrattleParityTest.java` e em `frontend/tests/rules.test.mjs`.
+- Decisões tomadas, iguais nos dois lados:
+  - dano em área não dispara "ao morrer";
+  - imunidade não impede o "ao morrer";
+  - no online, as animações continuam tocando antes da resposta do servidor.

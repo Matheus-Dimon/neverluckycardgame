@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { films, numbers } from '../images/fx/fx.json'
 import { reducedMotion } from '../utils/heroMotion.js'
 import { spellFX } from './SpellFX.js'
+import { fxGone, fxSettled } from '../utils/gpuTurn.js'
 
 /**
  * CombatFX — the board's animations, in pixel art (PixiJS v8).
@@ -62,7 +63,55 @@ class CombatFXEngine {
       return [name, film ? cut(image, film.w, film.h, film.n) : cut(image, numbers.w, numbers.h, numbers.glyphs.length)]
     }))
     spellFX.attach(app) // the light of the looks sold in the shop, on the same canvas
+    this.sleepWhenIdle(app)
     this.ready = true
+  }
+
+  /**
+   * Sprites and Graphics all draw with Pixi's one batch shader, compiled on its first draw: that was
+   * 2.9 s with the page frozen on the first blow of a match (Windows/D3D). It is compiled now, on the
+   * way into the match, with one invisible pixel. Four textures a batch instead of sixteen make that
+   * shader a quarter of the size; the effects never show more than a few textures at once.
+   */
+  warmUp(app) {
+    try {
+      const limits = app.renderer.limits
+      if (limits?.maxBatchableTextures > 4) limits.maxBatchableTextures = 4
+      const dot = new Sprite(Texture.WHITE)
+      dot.width = dot.height = 1
+      dot.alpha = 0.004
+      dot.position.set(-4, -4)
+      app.stage.addChild(dot)
+      app.render()
+      dot.destroy()
+    } catch (err) {
+      console.warn('CombatFX warm-up:', err?.message || err)
+    }
+  }
+
+  /**
+   * The canvas is there the whole time, but most of the time it has nothing on it: the ticker (and
+   * the 60 renders a second it drives) stops once the stage has been empty for a few frames, and
+   * starts again the moment anything is added to it or to the spells' layer.
+   */
+  sleepWhenIdle(app) {
+    const { ticker, stage } = app
+    let quiet = 0
+    const wake = () => { quiet = 0; if (!ticker.started) ticker.start() }
+    for (const container of [stage, spellFX.layer]) {
+      if (!container) continue
+      for (const method of ['addChild', 'addChildAt']) {
+        const original = container[method].bind(container)
+        container[method] = (...args) => { wake(); return original(...args) }
+      }
+    }
+    // After the render of the frame (lower priority runs later): that frame was already empty
+    ticker.add(() => {
+      const busy = stage.children.some(child => child !== spellFX.layer) || spellFX.layer?.children.length > 0
+      if (busy) { quiet = 0; return }
+      if (++quiet >= 3) ticker.stop()
+    }, null, -100)
+    this.wake = wake
   }
 
   detach() {
@@ -299,15 +348,23 @@ export default function CombatFXCanvas() {
     const start = async () => {
       try {
         app = new Application()
-        const [loaded] = await Promise.all([loadPictures(), app.init({
+        const pictures = loadPictures()
+        pictures.catch(() => {}) // handled where it is awaited
+        await app.init({
           resizeTo: window,
           backgroundAlpha: 0,
           antialias: false,
           roundPixels: true,
           autoDensity: true,
-          resolution: Math.min(window.devicePixelRatio || 1, 2),
+          // Pixel art in blocks of 2–3 px and soft light: one canvas pixel per CSS pixel is enough,
+          // and on a phone (dpr 3) it is a ninth of the pixels to fill
+          resolution: 1,
           preference: 'webgl',
-        })])
+        })
+        // Its shader compiled, the holograms can start theirs (utils/gpuTurn.js): not after the pictures
+        combatFX.warmUp(app)
+        fxSettled()
+        const loaded = await pictures
         if (destroyed) {
           app.destroy(REMOVE_CANVAS)
           app = null
@@ -321,12 +378,15 @@ export default function CombatFXCanvas() {
           try { app.destroy(REMOVE_CANVAS) } catch {}
           app = null
         }
+      } finally {
+        fxSettled()
       }
     }
     start()
 
     return () => {
       destroyed = true
+      fxGone()
       if (app && combatFX.app === app) {
         combatFX.ready = false
         try { app.destroy(REMOVE_CANVAS, { children: true }) } catch {}

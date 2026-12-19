@@ -16,6 +16,7 @@ import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, isFro
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
+const PERF = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('perf')
 const STARTING_DECK_SIZE = 15
 const LUCK_MS = 2100 // quanto o sorteio de um poder de sorte fica na tela (ver LuckOverlay)
 
@@ -1353,6 +1354,11 @@ export function reducer(state=initialState, action){
       }
     }
 
+    // Only from utils/perfScenario.js (?perf in the address): the measured scenario
+    case 'PERF_SCENARIO': {
+      return {...state, ...action.payload, targeting: initialState.targeting, animation: initialState.animation}
+    }
+
     case 'CANCEL_TARGETING': {
       return {...state, targeting: initialState.targeting}
     }
@@ -1819,6 +1825,12 @@ export function GameProvider({children}){
   stateRef.current = state
 
   const online = useOnlineMatch(state, dispatch)
+
+  // The measured scenario (docs/perf-animacoes.md): only with ?perf in the address
+  useEffect(() => {
+    if (!PERF) return
+    import('../utils/perfScenario.js').then(({ installPerfScenario }) => installPerfScenario(dispatch, () => stateRef.current))
+  }, [])
 
   // Handle tutorial message timeout
   useEffect(() => {

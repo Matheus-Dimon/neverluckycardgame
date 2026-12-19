@@ -1,0 +1,69 @@
+/*
+ * The scenario of docs/perf-animacoes.md, only with ?perf in the address (a chunk of its own, never
+ * loaded otherwise): a local match with the board full (7 units per lane, both sides), the
+ * legendary looks on both sides and a hand to play. scripts/perf/measure.mjs drives it in a headless
+ * browser and reads the numbers. Nothing here touches the rules: it sets a state the reducer then
+ * plays as usual.
+ */
+import { CARD_OPTIONS } from './constants.js'
+import { isSpell } from './cards.js'
+import { holograms } from '../holograms/index.js'
+import { combatFX } from '../components/CombatFX.jsx'
+
+const LOOKS = {
+  mine: { skin: 'skin_mago_astral', frame: 'frame_solar' },
+  theirs: { skin: 'skin_arqueiro_cinzas', frame: 'frame_coroa_cinzas' },
+}
+
+let serial = 0
+const unitOf = (card) => ({
+  ...card, id: `${card.id}_perf${++serial}`, canAttack: true, hasAttacked: false,
+  immuneFirstTurn: false, turnPlayed: 0, effects: card.effects || [],
+})
+
+function side(cards, lanes = 7) {
+  const units = cards.filter(c => !isSpell(c))
+  const melee = units.filter(c => c.type.lane === 'melee').slice(0, lanes).map(unitOf)
+  const ranged = units.filter(c => c.type.lane === 'ranged').slice(0, lanes).map(unitOf)
+  return { melee, ranged }
+}
+
+/** Pixi objects alive on the effects canvas (CombatFX + SpellFX share it). */
+function pixiCount() {
+  const stage = combatFX.app?.stage
+  if (!stage) return null
+  let n = 0
+  const walk = (o) => { n++; o.children?.forEach(walk) }
+  walk(stage)
+  return n - 1
+}
+
+export function installPerfScenario(dispatch, getState) {
+  window.__nlPerf = {
+    /** The board full, the looks on, a hand of units and spells. */
+    fill() {
+      const state = getState()
+      const hand = [...CARD_OPTIONS.P1.filter(c => !isSpell(c)).slice(14, 17), ...CARD_OPTIONS.P1.filter(isSpell).slice(0, 3)]
+        .map(c => ({ ...c, id: `${c.id}_perfhand${++serial}` }))
+      dispatch({
+        type: 'PERF_SCENARIO',
+        payload: {
+          gamePhase: 'PLAYING', turn: 1, turnCount: 6, tutorialMode: false, tutorialStep: 0, tutorialHighlights: [], tutorialMessage: null,
+          isMultiplayer: false, challenge: null, gameOver: false, winner: null, selectedCardId: null,
+          player1: { ...state.player1, hp: 30, mana: 10, maxMana: 10, armor: 0, hand, field: side(CARD_OPTIONS.P1), usedHeroPowers: [] },
+          player2: { ...state.player2, hp: 30, mana: 10, maxMana: 10, armor: 0, hand: [], field: side(CARD_OPTIONS.P2), usedHeroPowers: [] },
+        },
+      })
+      holograms.setLooks(LOOKS)
+      // The frames read from the board's sections (as useMatchLooks would set them)
+      setTimeout(() => {
+        document.querySelector('.board-bottom')?.setAttribute('data-frame', LOOKS.mine.frame)
+        document.querySelector('.board-top, .board-section:not(.board-bottom)')?.setAttribute('data-frame', LOOKS.theirs.frame)
+      }, 50)
+    },
+    state: getState,
+    pixiCount,
+    holograms: () => holograms.diagnostics(),
+    isShown: (id) => holograms.has(id),
+  }
+}

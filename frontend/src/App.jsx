@@ -41,6 +41,13 @@ const App = () => {
   };
 
   useEffect(() => {
+    // The measured scenario (docs/perf-animacoes.md): straight into a local match, no account, no server
+    if (new URLSearchParams(window.location.search).has('perf')) {
+      setTutorialMode(true);
+      setCurrentScreen('game');
+      setSessionChecked(true);
+      return;
+    }
     analytics.visit();
     // Verify any stored JWT with the server on startup.
     // Never trust client-side flags like localStorage.currentUser.loggedIn.

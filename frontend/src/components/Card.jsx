@@ -2,6 +2,7 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { gsap } from 'gsap'
 import CardTooltip from './CardTooltip'
+import FxRim from './FxRim.jsx'
 import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import { showClassArt } from '../utils/helpers.js'
@@ -112,6 +113,7 @@ export default function Card({
 
       <div className="nlc-tilt" ref={tiltRef}>
         <div className="nlc-frame">
+          <FxRim />
           {/* The 3D particles of some paid frames (styles/cosmetic-fx.css); empty and hidden otherwise */}
           <i className="nlc-frame-fx" aria-hidden="true" />
           <div className="nlc-art">

@@ -4,6 +4,7 @@ import { shopAPI } from '../utils/api'
 import { formatPrice, itemOf, useCosmetics } from '../utils/cosmetics'
 import CosmeticPreview from './CosmeticPreview'
 import Icon from './icons'
+import FxRim from './FxRim.jsx'
 
 /**
  * The founder pack: its exclusive items, the name in the credits, the window of the sale and how
@@ -25,6 +26,7 @@ export default function FounderPack({ pack, canBuy, owned, onBuy }) {
 
   return (
     <section className="panel founder-pack">
+      <FxRim />
       <div className="founder-text">
         <h3><Icon name="star" /> {t('founder.title')}</h3>
         <p>{t('founder.text')}</p>

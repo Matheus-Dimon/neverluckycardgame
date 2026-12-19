@@ -47,7 +47,9 @@
 }
 
 /* Inclina com o ponteiro (GSAP, em Card.jsx) */
-.nlc-tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
+.nlc-tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+/* Its own layer only while the pointer tilts it (a permanent one per card cost memory for nothing) */
+.card:hover .nlc-tilt { will-change: transform; }
 
 /* ── Moldura ─────────────────────────────────────────────── */
 .nlc-frame {
