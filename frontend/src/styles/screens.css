@@ -43,6 +43,9 @@
 .sound-panel .btn { grid-row: 1 / span 2; font-size: 18px; }
 .sound-panel .btn[aria-pressed="false"] { --letters: #857a66; --slab: var(--stone-2); }
 .sound-panel .holo-setting small { font-size: 12px; opacity: 0.75; }
+/* The game turned the holograms off by itself (HoloNotice): said once, quietly, with a way back */
+.holo-notice { position: fixed; left: 10px; bottom: 10px; z-index: 1001; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100vw - 80px)); padding: 6px 10px; border-radius: 6px; background: rgba(12, 10, 9, 0.86); color: #e8dcc0; font-size: 12px; }
+
 
 /* ── Hologramas 3D (o canvas é criado pelo palco; os pontos marcam onde fica uma figura de prévia) ── */
 .holo-spot { display: block; pointer-events: none; }

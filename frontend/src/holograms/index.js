@@ -11,14 +11,18 @@ import React, { useEffect } from 'react'
  * - It draws only while there is something to draw, at 30 frames when the figures only breathe
  *   and 60 while they act; it stops when the tab is hidden, and frees the GPU a while after the
  *   last figure is gone.
- * - If the device cannot keep up, it lowers its resolution, then stops the idle motion, then turns
- *   itself off for the session. The player can turn it off (or back on) in the sound panel.
+ * - If the device cannot keep up, it lowers its resolution and relief, then stops the idle motion
+ *   (watchdog.js), and comes back up when the frames are good again or another match starts. It
+ *   never hides the figures for that: only without WebGL, or when the browser keeps taking its
+ *   context away, does it turn itself off, and then it says so (HoloNotice) with a way back on.
+ *   The player can turn it off (or back on) in the sound panel; that choice always wins.
  */
 
 const KEY = 'neverlucky.holograms' // 'on' | 'off'; nothing: decided by the device
 let mode = null
-let turnedOffForSession = false
+let autoOff = null // why the game turned them off this session (no WebGL, a context lost again and again)
 const listeners = new Set()
+const notify = () => listeners.forEach(fn => fn())
 
 function readMode() {
   if (mode !== null) return mode
@@ -41,7 +45,10 @@ function hasWebGL() {
   return webgl
 }
 
-/** A device that holds the holograms without slowing the match down, when the player did not choose. */
+/**
+ * A device that holds the full holograms. One that does not still gets them, still (no idle motion,
+ * no particles, the coarser relief): where there is a unit there is a hologram.
+ */
 function capable() {
   const memory = navigator.deviceMemory ?? 8
   const cores = navigator.hardwareConcurrency ?? 8
@@ -54,19 +61,25 @@ export const hologramSettings = {
   /** Whether the holograms are drawn now. */
   get on() {
     const chosen = readMode()
-    if (chosen === 'off' || turnedOffForSession || typeof document === 'undefined') return false
-    return hasWebGL() && (chosen === 'on' || capable())
+    if (chosen === 'off' || autoOff || typeof document === 'undefined') return false
+    return hasWebGL()
+  },
+  /** Why they are off when the player did not turn them off: null, or a reason in English (for reports). */
+  get autoOff() {
+    if (readMode() === 'off' || typeof document === 'undefined') return null
+    return autoOff || (hasWebGL() ? null : 'WebGL not available')
   },
   set(on) {
     mode = on ? 'on' : 'off'
-    turnedOffForSession = false
+    autoOff = null
+    if (on && stage?.off) stage = null // a fresh stage, a fresh context
     try { localStorage.setItem(KEY, mode) } catch { /* private mode: lasts until the page closes */ }
-    listeners.forEach(fn => fn())
+    notify()
   },
-  /** The stage could not keep up: off until the page is opened again (the choice is not saved). */
-  giveUp() {
-    turnedOffForSession = true
-    listeners.forEach(fn => fn())
+  /** The stage cannot draw (no WebGL, contexts lost again and again): off, and the player is told. */
+  giveUp(reason) {
+    autoOff = reason || 'unknown'
+    notify()
   },
   subscribe(fn) {
     listeners.add(fn)
@@ -78,15 +91,18 @@ export const hologramSettings = {
 let stage = null
 let loading = null
 let users = 0
+let lastIssue = null
 
 function loadStage() {
   if (stage) return Promise.resolve(stage)
   loading ||= import('./stage.js').then(({ HologramStage }) => {
-    stage = new HologramStage({ onGiveUp: () => hologramSettings.giveUp() })
+    stage = new HologramStage({ onGiveUp: (reason) => hologramSettings.giveUp(reason), onStatus: notify, start: capable() ? 0 : 2 })
+    loading = null
     return stage
   }).catch(error => {
+    // Usually the network: the next match (or the next preview) asks again
     console.error('Holograms not loaded:', error)
-    hologramSettings.giveUp()
+    lastIssue = `stage not loaded: ${error?.message || error}`
     loading = null
     return null
   })
@@ -123,6 +139,8 @@ export const holograms = {
    * duration: when the blow lands (ms). Returns whether the hologram shows it.
    */
   act: (move) => (holograms.active() ? stage.act(move) : false),
+  /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */
+  diagnostics: () => ({ mode: readMode(), on: hologramSettings.on, autoOff: hologramSettings.autoOff, lastIssue, stage: stage?.diagnostics() ?? null }),
   /** What each side wears: { mine: { skin, frame }, theirs: { skin, frame } }. */
   setLooks: (looks) => { pendingLooks = looks; stage?.setLooks(looks) },
 }
@@ -146,3 +164,5 @@ export function HoloSpot({ cardId, skin = null, frame = null, side = 'mine', z =
     'aria-hidden': 'true',
   })
 }
+
+if (typeof window !== 'undefined') window.nlHolograms = () => holograms.diagnostics()

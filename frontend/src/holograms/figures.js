@@ -16,9 +16,28 @@ const BY_ID = new Map()
 for (const card of [...CARD_OPTIONS.P1, ...(CARD_OPTIONS.P2 || []), TOKENS.P1, TOKENS.P2]) BY_ID.set(card.id, card)
 export const cardById = (id) => (id ? BY_ID.get(String(id).slice(0, 6)) || BY_ID.get(String(id)) || null : null)
 
+/**
+ * A unit the catalog does not know (an id made by a special mode): it still gets a figure, the
+ * side's recruit, so that no unit on the field is left without one.
+ */
+export function standIn(id, side) {
+  const prefix = String(id || '').slice(0, 3)
+  const token = prefix === 'p2_' || (prefix !== 'p1_' && side === 'theirs') ? TOKENS.P2 : TOKENS.P1
+  return { ...token, id: String(id || token.id), standIn: true }
+}
+
 // In public/holo (scripts/pixel-art/holo.mjs): files apart, fetched only for the units on the field
 const HAS_ART = /^p[12]_(\d{3}|t01)$/
 const artUrl = (id) => (HAS_ART.test(id) ? `${import.meta.env.BASE_URL || '/'}holo/${id}.png` : null)
+
+/** The picture used when a card's own does not come: the first card of the same side and class. */
+const FALLBACK = new Map()
+for (const card of [...CARD_OPTIONS.P1, ...(CARD_OPTIONS.P2 || [])]) {
+  const key = `${card.id.slice(0, 2)}|${card.type?.name}`
+  if (card.kind !== 'spell' && artUrl(card.id) && !FALLBACK.has(key)) FALLBACK.set(key, artUrl(card.id))
+}
+const fallbackOf = (card) => FALLBACK.get(`${String(card?.id || 'p1').slice(0, 2)}|${card?.type?.name}`)
+  || artUrl(String(card?.id || '').startsWith('p2') ? 'p2_t01' : 'p1_t01')
 
 /* ── How a card fights ─────────────────────────────────────── */
 const CREATURES = new Set(['beast', 'bug', 'dragon', 'bird', 'slime', 'rock', 'horse'])
@@ -58,16 +77,35 @@ export function plan(card) {
   }
   const legs = creature ? 'none' : (isCleric || ROBED.has(voice)) ? 'robe' : 'legs'
   const size = { kid: 0.84, goblin: 0.82, orc: 1.1, troll: 1.14, dragon: 1.12, rock: 1.1, slime: 0.86, bug: 0.95 }[voice] || 1
-  return { voice, style, shot, shotColor: SHOTS[shot].color, shotSprite: SHOTS[shot].sprite, legs, creature, size, art: artUrl(String(card?.id || '').slice(0, 6)) }
+  const fallbackArt = fallbackOf(card)
+  const art = artUrl(String(card?.id || '').slice(0, 6)) || fallbackArt
+  return { voice, style, shot, shotColor: SHOTS[shot].color, shotSprite: SHOTS[shot].sprite, legs, creature, size, art, fallbackArt }
 }
 
 /* ── The picture: colours and depth, read once per card ─────── */
 const arts = new Map() // url → Promise<{ w, h, color: ImageData, depth: Float32Array }>
 
-export function loadArt(url) {
-  if (!url) return Promise.resolve(null)
+/**
+ * The picture of a card. A failure is not kept: it is tried once more a moment later and, if it
+ * fails again, `fallback` (the picture of its class) stands in for it.
+ */
+export function loadArt(url, fallback = null) {
+  if (!url) return fallback ? loadArt(fallback) : Promise.resolve(null)
   if (arts.has(url)) return arts.get(url)
-  const job = new Promise((resolve) => {
+  const job = fetchArt(url)
+    .then(art => art || new Promise(resolve => setTimeout(resolve, 1500)).then(() => fetchArt(url)))
+    .then(art => {
+      if (art) return art
+      arts.delete(url) // another unit of this card, later, tries again
+      console.info(`[holograms] picture not loaded: ${url}${fallback && fallback !== url ? ' (class picture instead)' : ''}`)
+      return fallback && fallback !== url ? loadArt(fallback) : null
+    })
+  arts.set(url, job)
+  return job
+}
+
+function fetchArt(url) {
+  return new Promise((resolve) => {
     const img = new Image()
     img.decoding = 'async'
     img.onload = () => {
@@ -94,8 +132,6 @@ export function loadArt(url) {
     img.onerror = () => resolve(null)
     img.src = url
   })
-  arts.set(url, job)
-  return job
 }
 
 /* The scale of the art: one pixel of it, in the units of a figure (a figure is about 1 tall) */

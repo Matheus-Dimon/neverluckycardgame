@@ -34,6 +34,7 @@ import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
 import TurnTimer from './TurnTimer.jsx'
+import HoloNotice from './HoloNotice.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
 
@@ -658,6 +659,7 @@ export default function Board({ onLogout }) {
         </div>
 
         <div className={`controls ${getTutorialHighlightClass('end-turn')}`}>
+          <HoloNotice />
           {isMultiplayer && !gameOver && <TurnTimer endsAt={state.turnEndsAt} total={state.turnSeconds} mine={turn === 1} />}
           <button className="btn end-turn" data-tutorial="end-turn" data-sfx="none" onClick={endTurn} disabled={turn !== 1}>
             {isMultiplayer && turn !== 1

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
-import { buildLegs, buildRelief, cardById, disposeShapes, loadArt, plan } from './figures.js'
+import { buildLegs, buildRelief, cardById, disposeShapes, loadArt, plan, standIn } from './figures.js'
 import { themeOf } from './themes.js'
 import { looksForStage } from './index.js'
+import { Losses, Watchdog } from './watchdog.js'
 
 /*
  * The stage of the holograms: one canvas over the page, one WebGL context, one orthographic camera
@@ -24,6 +25,9 @@ const SPOT_Z = 950 // a preview (SkinPeek is 900)
 const SCAN_MS = 300
 const IDLE_FRAME = 1000 / 30
 const DISPOSE_AFTER = 30000
+const IDLE_FRAME_LIGHT = 1000 / 20
+const KEEP_RELIEFS = 12 // pictures in relief kept for the next unit of the same card (least recently used go first)
+const BIG_PREVIEW = 150 // px of height from which a preview gets the finer relief
 const TILT = 0.38 // the board is seen from a little above
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 
@@ -339,31 +343,35 @@ const SHOTS_IN_FLIGHT = 8
 const BURSTS = 8
 
 export class HologramStage {
-  constructor({ onGiveUp } = {}) {
+  constructor({ onGiveUp, onStatus, start = 0 } = {}) {
     this.onGiveUp = onGiveUp
+    this.onStatus = onStatus
+    this.off = false // only without WebGL, or with a context the browser keeps taking away
+    this.offReason = null
     this.awake = false
     this.entries = new Map()
     this.spotKeys = new WeakMap()
     this.spotCount = 0
     this.looks = null
     this.renderer = null
-    this.level = 0 // 0 full · 1 lighter relief, fewer particles · 2 no idle motion, no particles · 3 off
+    // 0 full · 1 lighter (coarser relief, half the particles, idle at 20 fps) · 2 still; never hidden
     this.time = { value: 0 }
     this.pixelRatio = { value: 1 }
     this.lastRender = 0
     this.raf = 0
     this.dirty = false
-    this.lost = 0
+    this.down = false // the context is lost and not back yet
+    this.losses = new Losses()
     this.shots = []
     this.bursts = []
     this.shatters = []
     this.reliefs = new Map() // url|step → { relief, texture, refs }
     this.tiles = new Map() // theme key → texture
-    this.perf = { frames: 0, cpu: 0, gaps: 0, busyFrames: 0, since: 0, strikes: 0, last: 0 }
     this.reduced = reducedMotion()
     const memory = navigator.deviceMemory ?? 8
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-    if (memory <= 4 || coarse) this.level = 1
+    this.watchdog = new Watchdog(Math.max(start, memory <= 4 || coarse ? 1 : 0))
+    this.level = this.watchdog.level
     this.onScroll = () => { this.dirty = true; this.kick() }
     this.onResize = () => { this.resize(); this.kick() }
     this.onVisible = () => { if (!document.hidden) { this.scan(); this.kick() } }
@@ -371,8 +379,11 @@ export class HologramStage {
 
   /* ── Waking and sleeping ── */
   wake() {
-    if (this.awake || this.level >= 3) return
+    if (this.awake || this.off) return
     this.awake = true
+    // Each match starts again from what the device can do, whatever the last one ended at
+    this.watchdog.reset()
+    if (this.level !== this.watchdog.level) this.applyLevel(this.watchdog.level, 'new match')
     clearTimeout(this.disposeTimer)
     this.disposeTimer = null
     this.looks = this.looks || looksForStage()
@@ -392,6 +403,7 @@ export class HologramStage {
     document.removeEventListener('visibilitychange', this.onVisible)
     cancelAnimationFrame(this.raf)
     this.raf = 0
+    this.watchdog.pause()
     for (const entry of [...this.entries.values()]) this.dispose(entry)
     this.shots.forEach(s => { s.active = false; s.group.visible = false })
     this.bursts.forEach(b => { b.active = false; b.points.visible = false })
@@ -436,7 +448,7 @@ export class HologramStage {
       return true
     } catch (error) {
       console.warn('Holograms: WebGL not available', error)
-      this.giveUp()
+      this.giveUp('WebGL not available')
       return false
     }
   }
@@ -486,27 +498,78 @@ export class HologramStage {
   }
 
   contextLost() {
-    this.lost++
     cancelAnimationFrame(this.raf)
     this.raf = 0
-    if (this.lost >= 2) this.giveUp()
+    this.down = true
+    const why = 'WebGL context lost'
+    this.note(why)
+    if (this.losses.add(performance.now())) { this.giveUp(`${why} ${this.losses.times.length} times in 2 min`); return }
+    // Usually it comes back by itself (webglcontextrestored); if not, a new context is made
+    clearTimeout(this.restoreTimer)
+    this.restoreTimer = setTimeout(() => { if (this.down) this.contextBack() }, 3000)
   }
 
+  /**
+   * Everything the GPU held belonged to the lost context: reliefs, tiles, atlas, shots, bursts. It is
+   * all let go and the next scan builds it again on a new canvas, the figures already standing.
+   */
   contextBack() {
-    for (const entry of [...this.entries.values()]) this.dispose(entry)
-    this.scan()
+    clearTimeout(this.restoreTimer)
+    this.down = false
+    this.freeGPU()
+    this.rebuilt = true
+    if (this.awake) this.scan()
+    this.rebuilt = false
   }
 
-  giveUp() {
-    this.level = 3
+  giveUp(reason = 'unknown') {
+    this.off = true
+    this.offReason = reason
+    this.note(`off: ${reason}`)
     this.sleep()
     this.freeGPU()
-    this.onGiveUp?.()
+    this.onGiveUp?.(reason)
+  }
+
+  /** Why the holograms changed, for whoever reports a problem (console and holograms.diagnostics()). */
+  note(why) {
+    console.info(`[holograms] ${why} (level ${this.level})`)
+    this.onStatus?.()
+  }
+
+  diagnostics() {
+    return {
+      level: this.level, off: this.off, offReason: this.offReason, down: this.down,
+      changes: this.watchdog.reasons, losses: this.losses.times.length,
+      figures: this.entries.size, reliefs: this.reliefs.size,
+      calls: this.renderer?.info.render.calls ?? null, triangles: this.renderer?.info.render.triangles ?? null,
+    }
+  }
+
+  /** A new level: resolution, particles, idle and the relief of the figures already standing follow it. */
+  applyLevel(level, why) {
+    this.level = level
+    this.note(`level ${level}: ${why}`)
+    this.resize()
+    for (const entry of this.entries.values()) {
+      if (entry.particles) {
+        entry.particles.points.visible = level < 2
+        entry.particles.geo.setDrawRange(0, level >= 1 ? Math.ceil(entry.particles.n / 2) : entry.particles.n)
+      }
+      if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)
+    }
+    this.dirty = true
+    this.kick()
+  }
+
+  /** The relief's grain: the finer one only for a big preview on a device that keeps up. */
+  stepFor(entry) {
+    return this.level === 0 && entry.spot && entry.H > BIG_PREVIEW ? 1 : 2
   }
 
   /* ── Finding the units on screen ── */
   scan() {
-    if (!this.awake || document.hidden || this.level >= 3) return
+    if (!this.awake || document.hidden || this.off || this.down) return
     const looks = this.looks || {}
     const seen = new Set()
     let topZ = BASE_Z
@@ -529,7 +592,8 @@ export class HologramStage {
         frame = el.closest('[data-frame]')?.dataset.frame || looks[side]?.frame || null
       }
       if (seen.has(key)) continue
-      const card = cardById(cardId)
+      // Every unit on the field has a figure; one the catalog does not know gets its side's recruit
+      const card = cardById(cardId) || (spot ? null : standIn(cardId, side))
       if (!card || card.kind === 'spell') continue
       seen.add(key)
       const themeKey = `${side}|${skin}|${frame}`
@@ -539,11 +603,11 @@ export class HologramStage {
         this.dispose(entry)
         entry = null
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: keepShown })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: keepShown || this.rebuilt })
       }
       if (!entry) {
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: this.rebuilt })
       }
       entry.el = el
       entry.covered = !spot && this.covered(el)
@@ -647,11 +711,20 @@ export class HologramStage {
   /** Puts the card's art in relief on the figure, once its picture has come. */
   dress(entry) {
     const p = entry.plan
-    const step = this.level >= 1 ? 2 : 1
+    const step = this.stepFor(entry)
     const id = `${p.art}|${step}`
+    entry.step = step
     const done = (shared) => {
-      if (!shared || !entry.group || !this.entries.has(entry.key) || this.entries.get(entry.key) !== entry) return
+      if (!shared || !entry.group || !this.entries.has(entry.key) || this.entries.get(entry.key) !== entry || entry.step !== step) return
       shared.refs++
+      shared.used = performance.now()
+      // A figure dressed again (another grain): the old body goes once the new one is there
+      if (entry.rig) {
+        entry.rig.body.removeFromParent()
+        entry.mats.forEach(m => m.dispose())
+        entry.mats = []
+        this.release(entry.shared)
+      }
       entry.shared = shared
       const { relief, texture } = shared
       const u = entry.u
@@ -683,8 +756,8 @@ export class HologramStage {
     }
     const cached = this.reliefs.get(id)
     if (cached) { done(cached); return }
-    loadArt(p.art).then(art => {
-      if (!art || !this.renderer) return
+    loadArt(p.art, p.fallbackArt).then(art => {
+      if (!art || !this.renderer) { if (!art) this.note(`no picture for ${entry.card.id}`); return }
       let shared = this.reliefs.get(id)
       if (!shared) {
         const relief = buildRelief(art, step)
@@ -800,14 +873,22 @@ export class HologramStage {
     entry.basics.forEach(b => b.mat.dispose())
     entry.lineMat.dispose()
     if (entry.particles) { entry.particles.geo.dispose(); entry.particles.mat.dispose() }
-    if (entry.shared) {
-      entry.shared.refs--
-      // Kept for the next unit of the same card, unless many are kept already
-      if (entry.shared.refs <= 0 && this.reliefs.size > 16) {
-        for (const [id, shared] of this.reliefs) if (shared === entry.shared) { shared.relief.geometry.dispose(); shared.texture.dispose(); this.reliefs.delete(id) }
-      }
-    }
+    this.release(entry.shared)
+    entry.shared = null
     entry.group = null
+  }
+
+  /** One figure less on a relief. Unused ones are kept for the next unit, up to KEEP_RELIEFS. */
+  release(shared) {
+    if (!shared) return
+    shared.refs--
+    if (this.reliefs.size <= KEEP_RELIEFS) return
+    const unused = [...this.reliefs].filter(([, r]) => r.refs <= 0).sort((a, b) => (a[1].used || 0) - (b[1].used || 0))
+    for (const [id, r] of unused.slice(0, this.reliefs.size - KEEP_RELIEFS)) {
+      r.relief.geometry.dispose()
+      r.texture.dispose()
+      this.reliefs.delete(id)
+    }
   }
 
   /** A unit is gone: its hologram breaks into the card's own pixels. */
@@ -849,7 +930,7 @@ export class HologramStage {
 
   /* ── Acting ── */
   act(move) {
-    if (!this.awake || this.level >= 3) return false
+    if (!this.awake || this.off || this.down) return false
     const entry = this.entries.get(`c:${move.attackerId}`)
     if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered) return false
     const now = performance.now()
@@ -876,7 +957,7 @@ export class HologramStage {
 
   /* ── The loop ── */
   kick() {
-    if (this.raf || !this.awake || !this.renderer || document.hidden || this.lost) return
+    if (this.raf || !this.awake || !this.renderer || document.hidden || this.down) return
     this.raf = requestAnimationFrame(this.frame)
   }
 
@@ -885,16 +966,21 @@ export class HologramStage {
     if (!this.awake || !this.renderer || document.hidden) return
     const busy = this.isBusy(now)
     const idle = !this.reduced && this.level < 2
-    const due = busy || this.dirty || (idle && now - this.lastRender >= IDLE_FRAME - 2)
+    const due = busy || this.dirty || (idle && now - this.lastRender >= (this.level >= 1 ? IDLE_FRAME_LIGHT : IDLE_FRAME) - 2)
+    let cpu = 0
     if (due) {
       const t0 = performance.now()
       this.update(now)
       this.renderer.render(this.scene, this.camera)
       this.dirty = false
-      this.watch(now, performance.now() - t0, busy)
+      cpu = performance.now() - t0 || 0.01
       this.lastRender = now
     }
+    // Every frame counts, drawn or not: the gaps between them say how the whole page is doing
+    const level = this.watchdog.frame(now, cpu, busy)
+    if (level !== null) this.applyLevel(level, this.watchdog.reasons.at(-1)?.why || '')
     if ((this.entries.size && (busy || idle)) || this.busyFx()) this.kick()
+    else this.watchdog.pause()
   }
 
   busyFx() {
@@ -906,31 +992,6 @@ export class HologramStage {
       if (entry.action || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT)) return true
     }
     return this.busyFx()
-  }
-
-  watch(now, cpu, busy) {
-    const perf = this.perf
-    if (!perf.since) perf.since = now
-    if (perf.last && busy) { perf.gaps += Math.min(now - perf.last, 200); perf.busyFrames++ }
-    perf.last = now
-    perf.frames++
-    perf.cpu += cpu
-    if (now - perf.since < 2000) return
-    const cpuAvg = perf.cpu / Math.max(1, perf.frames)
-    const gapAvg = perf.busyFrames > 10 ? perf.gaps / perf.busyFrames : 0
-    const slow = perf.frames >= 15 && (cpuAvg > 7 || gapAvg > 34)
-    perf.strikes = slow ? perf.strikes + 1 : 0
-    Object.assign(perf, { frames: 0, cpu: 0, gaps: 0, busyFrames: 0, since: now })
-    if (perf.strikes < 2) return
-    perf.strikes = 0
-    this.level++
-    if (this.level >= 3) { this.giveUp(); return }
-    this.resize()
-    for (const entry of this.entries.values()) {
-      if (!entry.particles) continue
-      if (this.level >= 2) entry.particles.points.visible = false
-      else entry.particles.geo.setDrawRange(0, Math.ceil(entry.particles.n / 2))
-    }
   }
 
   update(now) {
@@ -948,6 +1009,8 @@ export class HologramStage {
           entry.homeY = -(r.bottom - 2)
           entry.H = clamp(r.height * 0.9, 30, 220)
           entry.cardTop = -(r.top + r.height * 0.3)
+          // A preview grown big enough deserves the finer relief (and back again)
+          if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)
         } else {
           entry.homeX = r.left + r.width / 2
           entry.homeY = -(r.top + r.height * 0.6)

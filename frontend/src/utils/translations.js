@@ -281,6 +281,9 @@ const translations = {
       holograms: "Hologramas 3D",
       hologramsOn: "Ligados: as unidades lutam em 3D",
       hologramsOff: "Desligados: mais leve para o aparelho",
+      hologramsAutoOff: "Os hologramas 3D foram desligados pelo jogo: este navegador não conseguiu desenhá-los.",
+      hologramsAutoOffShort: "Desligados pelo jogo: o navegador não conseguiu desenhá-los",
+      hologramsRetry: "Religar",
       needsTarget: "Escolha um alvo",
       powerUsed: "Usado"
 ,
@@ -821,6 +824,9 @@ const translations = {
       holograms: "3D holograms",
       hologramsOn: "On: the units fight in 3D",
       hologramsOff: "Off: lighter on the device",
+      hologramsAutoOff: "The 3D holograms were turned off by the game: this browser could not draw them.",
+      hologramsAutoOffShort: "Turned off by the game: the browser could not draw them",
+      hologramsRetry: "Turn back on",
       needsTarget: "Choose a target",
       powerUsed: "Used"
 ,

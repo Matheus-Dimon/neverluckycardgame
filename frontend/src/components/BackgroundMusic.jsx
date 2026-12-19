@@ -158,7 +158,7 @@ export function SoundToggle({ className = '' }) {
               <Icon name={hologramSettings.on ? 'eye' : 'mute'} />
             </button>
             <strong>{t('gameUI.holograms')}</strong>
-            <small>{t(hologramSettings.on ? 'gameUI.hologramsOn' : 'gameUI.hologramsOff')}</small>
+            <small>{t(hologramSettings.on ? 'gameUI.hologramsOn' : hologramSettings.autoOff ? 'gameUI.hologramsAutoOffShort' : 'gameUI.hologramsOff')}</small>
           </div>
         </div>,
         document.body
