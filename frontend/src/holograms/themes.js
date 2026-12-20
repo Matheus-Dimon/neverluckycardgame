@@ -27,9 +27,10 @@ export const SKIN_THEME = {
 
 /*
  * ring: the colour of the projector's ring. ornament: what the frame adds —
- * rivets (copper studs on the ring), scan (dense scan lines), shards (obsidian orbiting),
- * wisps (green will-o'-wisps), ember (a ring of embers), crown (a ruby crown over the head),
- * sun (a disc of rays under the feet), halo (a sapphire halo and sparkles).
+ * rivets (copper studs on the ring), scan (dense scan lines), shards (obsidian stuck in the base),
+ * wisps (two will-o'-wisps that wander), ember (a ring of embers), crown (a ruby crown over the head),
+ * sun (a still disc under the feet and a column of light), arc (sapphires in an arc behind the head).
+ * Shards, sun and arc neither orbit nor turn (19 December 2026).
  */
 export const FRAME_THEME = {
   frame_bronze: { ring: '#e09a5a', ornament: 'rivets' },
@@ -39,7 +40,7 @@ export const FRAME_THEME = {
   frame_cinzas: { ring: '#ff6a1a', ornament: 'ember' },
   frame_coroa_cinzas: { ring: '#ff2a4a', ornament: 'crown' },
   frame_solar: { ring: '#ffd25a', ornament: 'sun' },
-  frame_fundador: { ring: '#5aa8ff', ornament: 'halo' },
+  frame_fundador: { ring: '#5aa8ff', ornament: 'arc' },
 }
 
 /** The look of one hologram: its side's colour, then the hero look, then the frame. */

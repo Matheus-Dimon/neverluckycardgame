@@ -32,6 +32,10 @@ const COVER_MS = 1000 // how often it is asked whether a panel covers a card
 const KEEP_RELIEFS = 12 // pictures in relief kept for the next unit of the same card (least recently used go first)
 const BIG_PREVIEW = 150 // px of height from which a preview gets the finer relief
 const TILT = 0.38 // the board is seen from a little above
+// A figure on the field: its size by the card's width, where its feet stand and how far above the
+// card it may reach, so that it stays off the lane above (both by the card's height)
+const FIGURE = { width: 1.1, max: 165, feet: 0.59, over: 0.2 }
+const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -115,9 +119,11 @@ void main() {
   if (h > cut) discard;
   if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 24.0)) < uDissolve) discard;
   vec3 n = normalize(vN);
-  float light = 0.6 + 0.52 * max(dot(n, normalize(vec3(-0.35, 0.7, 0.6))), 0.0);
+  float light = 0.76 + 0.4 * max(dot(n, normalize(vec3(-0.35, 0.7, 0.6))), 0.0);
   float rim = pow(1.0 - abs(n.z), 2.5);
   float lum = dot(base, vec3(0.3, 0.59, 0.11));
+  // The art a little fuller in colour and contrast: a solid figure, not a ghost
+  base = clamp((mix(vec3(lum), base, 1.16) - 0.5) * 1.08 + 0.52, 0.0, 1.0);
   vec3 c = base * light;
   vec2 sp = gl_FragCoord.xy;
   vec2 q = vLocal.xy;
@@ -165,8 +171,8 @@ void main() {
     float b = sin(q.x * 30.0 + q.y * 24.0 - uTime * 2.0) * 0.5 + 0.5;
     c = mix(c, c * vec3(0.85, 1.22, 0.85), 0.35) + vec3(0.5, 1.0, 0.6) * (b * rim * 0.6 + b * 0.06);
   }
-  c += uTint * (rim * 0.5 + uCharge * 0.55);
-  c *= 0.93 + 0.07 * sin(vY * 0.8 * uScan - uTime * 5.0);
+  c += uTint * (smoothstep(0.12, 0.75, rim) * 0.62 + uCharge * 0.55);
+  c *= 0.975 + 0.025 * sin(vY * 0.8 * uScan - uTime * 5.0);
   float edge = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
   c += uTint * edge * step(uReveal, 0.999) * 1.6;
   c = mix(c, vec3(1.0), uFlash);
@@ -316,9 +322,10 @@ function drawTile(theme) {
   g.fillStyle = 'rgba(0,0,0,0)'
   g.clearRect(0, 0, S, S)
   const ring = theme.ring, tint = theme.tint
-  // The square: a faint fill, a double border in the frame's colour, notches at the corners
-  g.fillStyle = tint + '22'; g.fillRect(8, 8, S - 16, S - 16)
-  g.strokeStyle = ring; g.lineWidth = 4; g.strokeRect(8, 8, S - 16, S - 16)
+  // The square: a dark floor, a faint fill, a double border in the frame's colour, notches at the corners
+  g.fillStyle = 'rgba(4,6,12,0.5)'; g.fillRect(8, 8, S - 16, S - 16)
+  g.fillStyle = tint + '2e'; g.fillRect(8, 8, S - 16, S - 16)
+  g.strokeStyle = ring; g.lineWidth = 6; g.strokeRect(8, 8, S - 16, S - 16)
   g.globalAlpha = 0.5; g.lineWidth = 2; g.strokeRect(18, 18, S - 36, S - 36); g.globalAlpha = 1
   g.fillStyle = ring
   for (const [x, y] of [[8, 8], [S - 8, 8], [8, S - 8], [S - 8, S - 8]]) { g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x, y - 9); g.lineTo(x + 9, y); g.lineTo(x, y + 9); g.fill() }
@@ -336,6 +343,13 @@ function drawTile(theme) {
   else if (kind === 'leaves') for (let k = 0; k < 4; k++) { g.save(); g.rotate((k * Math.PI) / 2 + 0.4); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(16, -22, 0, -40); g.quadraticCurveTo(-16, -22, 0, -4); g.fill(); g.restore() }
   else { g.globalAlpha = 0.6; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 16, -40); g.lineTo(k * 16, 40); g.moveTo(-40, k * 16); g.lineTo(40, k * 16); g.stroke() } }
   g.restore()
+  // The contact shadow, where the feet touch it
+  const shadow = g.createRadialGradient(S / 2, S / 2, 6, S / 2, S / 2, 40)
+  shadow.addColorStop(0, 'rgba(0,0,0,0.85)')
+  shadow.addColorStop(0.55, 'rgba(0,0,0,0.5)')
+  shadow.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = shadow
+  g.fillRect(0, 0, S, S)
   const texture = new THREE.CanvasTexture(canvas)
   texture.generateMipmaps = false
   texture.minFilter = THREE.LinearFilter
@@ -346,21 +360,30 @@ function drawTile(theme) {
 function bakeOrnament(kind) {
   const d = new THREE.Object3D()
   const parts = []
-  const add = (geo, size, pos, turn = 0) => {
+  const add = (geo, size, pos, turn = 0, lean = 0) => {
     d.position.set(pos[0], pos[1], pos[2])
-    d.rotation.set(0, turn, 0)
+    d.rotation.set(0, turn, lean)
     d.scale.set(size[0], size[1], size[2])
     d.updateMatrix()
     parts.push(geo.clone().applyMatrix4(d.matrix))
   }
   const box = new THREE.BoxGeometry(1, 1, 1), cone = new THREE.ConeGeometry(0.5, 1, 4), octa = new THREE.OctahedronGeometry(0.5, 0)
-  if (kind === 'octa') parts.push(octa.clone())
+  if (kind === 'column') {
+    // Wound to be seen from inside: only its far half is drawn, behind the figure
+    const column = new THREE.CylinderGeometry(0.3, 0.36, 1, 10, 1, true)
+    column.translate(0, 0.5, 0)
+    column.scale(-1, 1, 1)
+    parts.push(column)
+  } else if (kind === 'shards') {
+    // Splinters of volcanic glass stuck in the base, each leaning its own way
+    for (const [x, z, h, turn, lean] of [[-0.4, -0.34, 0.42, 0.4, 0.28], [-0.46, -0.08, 0.22, 1.2, 0.42], [0.41, -0.36, 0.34, 2.2, -0.3], [0.47, -0.12, 0.5, 0.9, -0.2], [0.4, 0.36, 0.17, 1.7, -0.45], [-0.4, 0.38, 0.2, 2.6, 0.4]]) add(octa, [0.11, h, 0.09], [x, h * 0.36, z], turn, lean)
+  } else if (kind === 'octa') parts.push(octa.clone())
   else if (kind === 'rivets') for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) add(box, [0.07, 0.05, 0.07], [x, 0.03, z])
   else if (kind === 'sun') for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(box, [0.24, 0.01, 0.035], [Math.cos(a) * 0.6, 0.01, Math.sin(a) * 0.6], -a) }
   else if (kind === 'crown') {
     for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(cone, [0.05, 0.11, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12]) }
     add(box, [0.26, 0.04, 0.26], [0, 0, 0])
-  } else if (kind === 'halo') for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(octa, [0.045, 0.07, 0.045], [Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16]) }
+  } else if (kind === 'arc') for (let i = 0; i < 7; i++) { const a = (0.08 + (i / 6) * 0.84) * Math.PI, big = i === 3 ? 1.6 : 1; add(octa, [0.05 * big, 0.09 * big, 0.04], [Math.cos(a) * 0.25, Math.sin(a) * 0.25 - 0.2, -0.14], 0, a - Math.PI / 2) }
   const merged = mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)))
   ;[box, cone, octa, ...parts].forEach(p => p.dispose())
   return merged
@@ -683,7 +706,7 @@ export class HologramStage {
     const glow = new THREE.Color(theme.glow)
     const ringColor = new THREE.Color(theme.ring)
     const u = {
-      uTint: { value: tint }, uAlpha: { value: 0.96 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
+      uTint: { value: tint }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
       uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
       uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
@@ -708,8 +731,8 @@ export class HologramStage {
     this.tileGeo ||= new THREE.PlaneGeometry(1, 1)
     let tileTex = this.tiles.get(`${theme.ring}|${theme.tint}|${theme.particles}`)
     if (!tileTex) { tileTex = drawTile(theme); this.tiles.set(`${theme.ring}|${theme.tint}|${theme.particles}`, tileTex) }
-    const tileMat = new THREE.MeshBasicMaterial({ map: tileTex, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-    basics.push({ mat: tileMat, base: 0.9 })
+    const tileMat = new THREE.MeshBasicMaterial({ map: tileTex, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide })
+    basics.push({ mat: tileMat, base: 1 })
     const tile = new THREE.Mesh(this.tileGeo, tileMat)
     tile.rotation.x = -Math.PI / 2
     tile.scale.setScalar(0.82)
@@ -791,7 +814,9 @@ export class HologramStage {
         this.kick()
         this.warmEffects()
       }
-      if (entry.ready || !this.renderer?.compileAsync) { show(); return }
+      const { ready } = entry
+      if (entry.state === 'live') entry.solidify = true // opaque from its next pose (see update)
+      if (ready || !this.renderer?.compileAsync) { show(); return }
       // Its shaders are compiled before it is shown, off the main thread where the browser can
       // (KHR_parallel_shader_compile): compiled on the first draw, they froze the page for seconds on
       // Windows (6.5 s of 8 in the measurement of docs/perf-animacoes.md). Shared by every figure.
@@ -849,7 +874,7 @@ export class HologramStage {
 
   /**
    * What the frame adds. Each one is a single draw: the still pieces are baked into one geometry
-   * (bakeOrnament), the ones that orbit on their own are instances of one mesh.
+   * (bakeOrnament), the ones that move on their own are instances of one mesh.
    */
   ornament(entry, kind, ring, glow, basic) {
     if (!kind) return null
@@ -857,23 +882,32 @@ export class HologramStage {
     entry.tilt.add(g)
     const baked = (name) => ((this.bakedOrnaments ||= {})[name] ||= bakeOrnament(name))
     const items = []
-    if (kind === 'rivets' || kind === 'sun') {
-      g.add(new THREE.Mesh(baked(kind), basic(ring, kind === 'sun' ? 0.55 : 0.95)))
+    if (kind === 'rivets' || kind === 'shards' || kind === 'sun') {
+      g.add(new THREE.Mesh(baked(kind), basic(ring, kind === 'sun' ? 0.7 : kind === 'shards' ? 0.8 : 0.95)))
+      if (kind === 'sun') {
+        // The light rising from the disc: the projector lines' own shader, bright at the foot
+        const column = new THREE.ShaderMaterial({
+          uniforms: { uColor: { value: ring }, uAlpha: { value: COLUMN }, uTime: { value: 0 } },
+          vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        })
+        g.add(new THREE.Mesh(baked('column'), column))
+        return { kind, group: g, items, column }
+      }
     } else if (kind === 'scan') {
       this.ornamentGeo ||= { box: new THREE.BoxGeometry(1, 1, 1) }
       const bar = new THREE.Mesh(this.ornamentGeo.box, basic(ring, 0.7))
       bar.scale.set(0.9, 0.012, 0.5)
       g.add(bar)
       items.push(bar)
-    } else if (kind === 'shards' || kind === 'wisps') {
-      const n = kind === 'shards' ? 4 : 3
-      const inst = new THREE.InstancedMesh(baked('octa'), basic(ring, kind === 'shards' ? 0.8 : 0.9), n)
+    } else if (kind === 'wisps') {
+      const n = 2
+      const inst = new THREE.InstancedMesh(baked('octa'), basic(ring, 0.9), n)
       inst.frustumCulled = false
       inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
       g.add(inst)
-      return { kind, group: g, items, inst, n, size: kind === 'shards' ? [0.08, 0.16, 0.08] : [0.06, 0.09, 0.06] }
-    } else if (kind === 'crown' || kind === 'halo') {
-      // A crown of spikes, or a circlet of floating gems: nothing round
+      return { kind, group: g, items, inst, n, size: [0.07, 0.1, 0.07] }
+    } else if (kind === 'crown' || kind === 'arc') {
+      // A crown of spikes over the head, or an arc of sapphires standing behind it
       const holder = new THREE.Group()
       entry.root.add(holder)
       holder.add(new THREE.Mesh(baked(kind), basic(kind === 'crown' ? ring : glow, 0.9)))
@@ -927,6 +961,7 @@ export class HologramStage {
     entry.mats.forEach(m => m.dispose())
     entry.basics.forEach(b => b.mat.dispose())
     entry.lineMat.dispose()
+    entry.ornament?.column?.dispose()
     if (entry.particles) { entry.particles.geo.dispose(); entry.particles.mat.dispose() }
     this.release(entry.shared)
     entry.shared = null
@@ -1073,8 +1108,10 @@ export class HologramStage {
           if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)
         } else {
           entry.homeX = r.left + r.width / 2
-          entry.homeY = -(r.top + r.height * 0.6)
-          entry.H = clamp(r.width * 0.92, 34, 140)
+          entry.homeY = -(r.top + r.height * FIGURE.feet)
+          // A tall creature is held back so that its head does not reach the lane above
+          const reach = (r.height * (FIGURE.feet + FIGURE.over)) / (Math.cos(TILT) * (entry.rig?.top || 1))
+          entry.H = clamp(Math.min(r.width * FIGURE.width, reach), 34, FIGURE.max)
           entry.cardTop = -(r.top + r.height * 0.35) // the middle of the card's art
         }
       }
@@ -1093,6 +1130,7 @@ export class HologramStage {
       entry.tilt.scale.setScalar(entry.H)
       entry.u.uHeight.value = entry.H * (entry.rig.top + 0.1)
       this.pose(entry, now, t, idle)
+      if (entry.solidify) { entry.solidify = false; this.fade(entry, 1) }
       entry.group.position.set(entry.x, entry.y, entry.action ? 80 : 0)
       entry.u.uBase.value = entry.y - entry.H * 0.05
       this.decorate(entry, t, idle)
@@ -1101,7 +1139,11 @@ export class HologramStage {
   }
 
   fade(entry, k) {
-    entry.u.uAlpha.value = 0.96 * k
+    entry.u.uAlpha.value = k
+    if (entry.ornament?.column) entry.ornament.column.uniforms.uAlpha.value = COLUMN * k
+    // Standing, the body is opaque; it only blends while it comes or goes. The flag alone (without
+    // needsUpdate) changes the blending and compiles no other program
+    for (const m of entry.mats) m.transparent = k < 1
     for (const b of entry.basics) b.mat.opacity = b.base * k
     entry.lineMat.uniforms.uAlpha.value = 0.55 * k
     if (entry.particles) entry.particles.mat.uniforms.uAlpha.value = k
@@ -1263,20 +1305,22 @@ export class HologramStage {
     if (o) {
       const k = o.kind
       if (k === 'scan') { const c = (tt * 0.6) % 1; o.items[0].position.y = c * entry.rig.top; o.items[0].material.opacity = 0.7 * Math.sin(c * Math.PI) * entry.u.uAlpha.value }
-      else if (k === 'shards' || k === 'wisps') {
+      else if (k === 'wisps') {
         const d = (this.dummy ||= new THREE.Object3D())
         for (let i = 0; i < o.n; i++) {
-          if (k === 'shards') { const a = tt * 1.1 + i * 1.571; d.position.set(Math.cos(a) * 0.55, 0.45 + Math.sin(tt * 2 + i) * 0.12, Math.sin(a) * 0.55); d.rotation.set(0, tt * 3 + i, 0) }
-          else { const a = -tt * 1.4 + i * 2.094; d.position.set(Math.cos(a) * 0.45, 0.3 + Math.sin(tt * 2.5 + i * 2) * 0.22, Math.sin(a) * 0.45); d.rotation.set(0, tt * 4, 0) }
+          // They wander: waves out of step, so that no path shows; each stays on its side
+          const s = i ? 1 : -1, p = tt + i * 7.3
+          d.position.set(s * (0.4 + Math.sin(p * 0.83) * 0.1 + Math.sin(p * 1.71) * 0.05), 0.48 + Math.sin(p * 0.57) * 0.26 + Math.sin(p * 1.37) * 0.09, Math.sin(p * 0.69 + 1) * 0.22)
+          d.rotation.set(0, Math.sin(p) * 0.8, 0)
           d.scale.set(o.size[0], o.size[1], o.size[2])
           d.updateMatrix()
           o.inst.setMatrixAt(i, d.matrix)
         }
         o.inst.instanceMatrix.needsUpdate = true
       }
-      else if (k === 'ember') entry.tileMat.opacity = 0.9 * entry.u.uAlpha.value * (0.7 + 0.3 * Math.sin(tt * 9) * Math.sin(tt * 5.3))
-      else if (k === 'sun') o.group.rotation.y = -tt * 0.5
-      else if ((k === 'crown' || k === 'halo') && entry.ornamentHolder) { entry.ornamentHolder.rotation.y = tt * (k === 'halo' ? 0.8 : 0.3) }
+      else if (k === 'ember') entry.tileMat.opacity = entry.u.uAlpha.value * (0.7 + 0.3 * Math.sin(tt * 9) * Math.sin(tt * 5.3))
+      else if (k === 'sun') o.column.uniforms.uAlpha.value = COLUMN * entry.u.uAlpha.value * (0.8 + 0.2 * Math.sin(tt * 1.2))
+      else if (k === 'crown' && entry.ornamentHolder) entry.ornamentHolder.rotation.y = Math.sin(tt * 0.5) * 0.35
     }
     const pt = entry.particles
     if (pt && pt.points.visible) {

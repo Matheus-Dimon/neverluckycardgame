@@ -1,9 +1,10 @@
 import React from 'react'
 
 /**
- * The light that runs round a paid frame and the glow that breathes around it (styles/cosmetic-fx.css).
- * Elements of their own so that only transform and opacity move: the light is a cone turned by a
- * rotation inside a ring-shaped mask, the glow is a shadow already drawn whose opacity changes.
+ * The light on the border of a paid frame or a shop item, and the glow around it (styles/cosmetic-fx.css).
+ * Elements of their own so that only transform and opacity move: in the shop the light is a cone
+ * turned inside a ring-shaped mask; on a card each frame moves it its own way (none turns it). The
+ * glow is a shadow already drawn whose opacity changes.
  * Animating the cone's angle and the shadow itself, as before, repainted every card every frame.
  */
 export default function FxRim() {
