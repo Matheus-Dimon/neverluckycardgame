@@ -74,9 +74,13 @@ class CosmeticsTest {
         for (CosmeticItem item : catalog.all()) {
             if (!item.soldAlone()) continue;
             boolean big = item.type() == CosmeticType.HERO_SKIN || item.type() == CosmeticType.BOARD;
-            assertThat(item.priceBrlCents()).as(item.id()).isBetween(big ? 1490 : 490, big ? 2490 : 990);
+            boolean grand = item.type() == CosmeticType.EMOTE && item.rarity().equals("LEGENDARY");
+            assertThat(item.priceBrlCents()).as(item.id()).isBetween(big ? 1490 : 490, big ? 2490 : grand ? 1490 : 990);
             assertThat(item.priceUsdCents()).as(item.id()).isEqualTo(item.priceBrlCents());
         }
+
+        assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.EMOTE && i.free())).as("free emotes").hasSize(3);
+        assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.EMOTE && i.soldAlone())).as("emotes sold").hasSize(10);
 
         http.perform(get("/api/cosmetics/catalog"))
                 .andExpect(status().isOk())

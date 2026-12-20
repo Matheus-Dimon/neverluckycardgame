@@ -215,6 +215,13 @@ Para tirar, o mesmo em `/api/admin/cosmetics/revoke`. O histórico de uma conta:
 Na partida online, o que cada um usa é pedido uma vez quando a partida abre; a jogada não passa por
 isso.
 
+**Emotes**: 3 grátis (`Origin.FREE`, de todos, sem concessão) e 10 à venda. O catálogo está em
+`CosmeticCatalog`, a dança em `frontend/src/holograms/dances.js`, o desenho em
+`frontend/src/utils/emblems.js` e o som em `frontend/src/utils/sfxRecipes.js` (`emote.*`). Não ocupam
+espaço de equipar: todos os que o jogador tem ficam no botão da máscara, na partida. Online,
+`POST /api/game/{id}/emote` avisa só o outro jogador, um a cada 4 s; quem bloqueou não recebe, e cada
+jogador pode esconder os do rival.
+
 ## Pagamentos (Pix)
 
 O servidor é a fonte da verdade: um pedido só fica PAGO quando o Mercado Pago avisa por webhook

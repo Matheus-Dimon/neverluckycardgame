@@ -5,7 +5,7 @@ import com.neverlucky.login.model.Hero;
 /**
  * One item of the catalog. Prices are in cents. hero: for a skin, the hero it dresses.
  * origin: where it comes from (SHOP items are sold alone; the others come with a pack, the pass,
- * the supporter plan or an event). active: false takes it out of the shop, never from its owners.
+ * the supporter plan or an event; FREE ones are everyone's). active: false takes it out of the shop, never from its owners.
  */
 public record CosmeticItem(
         String id,
@@ -18,7 +18,7 @@ public record CosmeticItem(
         Origin origin,
         Hero hero) {
 
-    public enum Origin { SHOP, PASS, FOUNDER, SUPPORTER, EVENT }
+    public enum Origin { SHOP, PASS, FOUNDER, SUPPORTER, EVENT, FREE }
 
     /** Where it is equipped. */
     public String slot() {
@@ -29,8 +29,13 @@ public record CosmeticItem(
         return active && origin == Origin.SHOP && priceBrlCents > 0;
     }
 
-    /** Card backs left the game (no card is ever seen face down): one may be owned, never worn. */
+    /** Everyone has it, without a grant. */
+    public boolean free() {
+        return active && origin == Origin.FREE;
+    }
+
+    /** Card backs left the game (no card is ever seen face down): one may be owned, never worn. Emotes are used, not worn. */
     public boolean wearable() {
-        return type != CosmeticType.CARD_BACK;
+        return type != CosmeticType.CARD_BACK && type != CosmeticType.EMOTE;
     }
 }

@@ -30,6 +30,8 @@ public class GameController {
     @Autowired private ModerationService moderation;
     @Autowired private com.neverlucky.login.service.MoveLedger moves;
 
+    @Autowired private com.neverlucky.login.cosmetics.EmoteService emotes;
+
     private final InviteCodeStore    inviteCodes;
 
     public GameController(GameService gameService,
@@ -327,6 +329,19 @@ public class GameController {
         String playerKey = game.playerKeyOf(user.getId());
         if (playerKey == null) return forbidden("You are not a participant in this game");
         return ResponseEntity.ok(gameService.surrender(gameId, playerKey, user.getId()));
+    }
+
+    public record EmoteRequest(String itemId) {}
+
+    /** The hero of who asks does one of their emotes; the other side sees it. The rules never know of it. */
+    @PostMapping("/{gameId}/emote")
+    public ResponseEntity<?> emote(@PathVariable Long gameId, @RequestBody EmoteRequest req, Authentication auth) {
+        User user = currentUser(auth);
+        GameSeats game = gameService.getSeats(gameId);
+        if (game.playerKeyOf(user.getId()) == null) return forbidden("You are not a participant in this game");
+        return emotes.send(gameId, game, user, req == null ? null : req.itemId())
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
     }
 
     /** Ranked only: win against somebody who stopped playing. */

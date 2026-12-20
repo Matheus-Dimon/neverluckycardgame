@@ -6,13 +6,39 @@ import { BoardFX, SkinAura, SkinSparks } from './CosmeticFX'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
 import { skinPortrait } from '../utils/cosmeticLook.js'
+import EmoteEmblem from './EmoteEmblem.jsx'
+import { HoloSpot, holograms } from '../holograms/index.js'
+import { DANCES } from '../holograms/dances.js'
+import '../styles/emotes.css'
 import { useLanguage } from '../context/LanguageContext'
 
 // A real card of the game, to show a frame on it
 const SAMPLE_CARD = CARD_OPTIONS.P1.find(card => card.rarity === 'RARE') || CARD_OPTIONS.P1[0]
 
+const EMOTE_HERO = 'emote-preview'
+/** The drawing of the emote and, while it is being looked at, a hero doing it over and over. */
+function EmotePreview({ id, live }) {
+  const [standing, setStanding] = React.useState(false)
+  React.useEffect(() => {
+    if (!live) { setStanding(false); return }
+    let again = 0
+    const timer = setInterval(() => {
+      if (!holograms.hasHero(EMOTE_HERO)) return
+      setStanding(true)
+      if (Date.now() >= again && holograms.dance(EMOTE_HERO, id)) again = Date.now() + (DANCES[id]?.ms || 3000) + 500
+    }, 120)
+    return () => clearInterval(timer)
+  }, [id, live])
+  return (
+    <div className={`preview-emote ${standing ? 'is-shown' : ''}`}>
+      <EmoteEmblem id={id} />
+      {live && <HoloSpot portrait="guerreiro" name={EMOTE_HERO} z={120} />}
+    </div>
+  )
+}
+
 /** The item as it looks in a match, drawn by the same pieces the board uses. */
-export default function CosmeticPreview({ item }) {
+export default function CosmeticPreview({ item, live = false }) {
   const { tr, language } = useLanguage()
 
   switch (item.type) {
@@ -53,6 +79,8 @@ export default function CosmeticPreview({ item }) {
       )
     case 'BADGE':
       return <div className="preview-badge"><HeroBadge id={item.id} /></div>
+    case 'EMOTE':
+      return <EmotePreview id={item.id} live={live} />
     default:
       return null
   }

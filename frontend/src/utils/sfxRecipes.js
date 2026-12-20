@@ -223,6 +223,21 @@ export const RECIPES = {
   'trim.mage': fixed(...glitter(0, 0.2)),
   'trim.archer': fixed(L('cloth-move', 0, 0.3, 1.4), L('bird', 0.08, 0.2)),
 
+  /* Emotes: the dances of holograms/dances.js, beat by beat */
+  'emote.aceno': fixed(L('cloth-move', 0.1, 0.7), L('cloth-move', 0.6, 0.45, 1.15), L('cloth-move', 1.1, 0.4, 1.1)),
+  'emote.aplauso': fixed(...several(4, i => L('hit-leather', 0.25 + i * 0.5, 0.7, 1.25))),
+  'emote.reverencia': fixed(L('cloth-move', 0.1, 0.7, 0.85), L('armor-move', 0.35, 0.6, 0.9)),
+  'emote.marcha': fixed(...several(8, i => L('impact-deep', 0.38 + i * 0.4, i % 2 ? 0.45 : 0.7, i % 2 ? 1.15 : 0.95)), ...several(8, i => L('step', 0.38 + i * 0.4, 0.5, 0.85))),
+  'emote.gargalhada': fixed(L('dark-voice', 0.1, 0.8, 1.1), L('goblin', 0.5, 0.6, 0.7), L('goblin', 1.1, 0.6, 0.65), L('goblin', 1.7, 0.6, 0.6)),
+  'emote.provocacao': fixed(L('roar', 0.1, 0.45, 1.2), ...several(4, i => L('hit-leather', 1.9 + i * 0.3, 0.75, 0.8)), ...several(4, i => L('impact-deep', 1.9 + i * 0.3, 0.45))),
+  'emote.moedas': fixed(L('coin', 0.6, 0.7), L('coin-pour', 0.76, 0.9), ...several(5, i => L('coin', 1.2 + i * 0.22, 0.7 - i * 0.09, 1 + i * 0.06))),
+  'emote.ossos': fixed(...several(15, i => L('hit-bone', 0.14 + i * 0.275, 0.4 + (i % 4 ? 0 : 0.25), 0.9 + (i % 3) * 0.16))),
+  'emote.fogo': fixed(L('fire-cast', 0.1, 0.7), ...several(9, i => L('step', 0.62 + i * 0.36, 0.55)), ...several(5, i => L('fire-burst', 0.62 + i * 0.72, 0.3, 1.3))),
+  'emote.redemoinho': fixed(L('wind', 0.2, 1), L('wind', 0.9, 0.8, 1.3), L('weapon-swing', 0.5, 0.5), L('weapon-swing', 1.1, 0.6, 1.1), L('weapon-swing', 1.7, 0.5)),
+  'emote.gelo': fixed(...several(4, i => L('ice-crack', 0.4 + i, 0.35, 1.1 + (i % 2) * 0.2)), L('wind', 0, 0.35, 1.3), ...glitter(3.1, 0.5, 5)),
+  'emote.ritual': fixed(L('arcane-swell', 0.1, 0.7, 0.8), L('dark-voice', 0.9, 0.5, 0.75), L('toll', 1.1, 0.5, 0.8), L('toll', 2.9, 0.4, 0.8), ...glitter(1.2, 0.35, 5)),
+  'emote.campeao': fixed(...gallop(0.1, 11, 0.6), L('weapon-swing', 1.5, 0.7), L('impact-heavy', 2.25, 1, 0.85), L('stone-break', 2.28, 0.7), L('blade-draw', 3.05, 0.6), L('toll', 3.3, 0.6, 1.2), ...glitter(3.35, 0.6, 5)),
+
   /* Match */
   endTurn: fixed(L('hit-stone', 0, 0.6, 0.8), L('impact-deep', 0.02, 0.4)),
   myTurn: fixed(L('blade-draw', 0, 0.7, 0.9), L('impact-deep', 0.12, 0.6), L('chime', 0.14, 0.6, 0.85)),

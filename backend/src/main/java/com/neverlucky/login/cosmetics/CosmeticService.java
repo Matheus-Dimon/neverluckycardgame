@@ -70,7 +70,8 @@ public class CosmeticService {
     }
 
     public boolean owns(Long userId, String itemId) {
-        return owned.existsByUserIdAndItemIdAndRevokedAtIsNull(userId, itemId);
+        return catalog.find(itemId).filter(CosmeticItem::free).isPresent()
+                || owned.existsByUserIdAndItemIdAndRevokedAtIsNull(userId, itemId);
     }
 
     /** Owned, or being tried right now: what may be worn. */

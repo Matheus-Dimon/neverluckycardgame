@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { buildRelief, cardById, heroCard, loadArt, plan, standIn } from './figures.js'
+import { danceOf } from './dances.js'
 import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
@@ -1140,6 +1141,7 @@ export class HologramStage {
     if (!this.awake || this.off || this.down || this.reduced) return null
     const entry = this.entries.get(`c:hero:${key}`)
     if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered || entry.action) return null
+    this.endDance(entry) // the match comes first
     const look = SCHOOLS[school] || SCHOOLS.arcane
     const now = performance.now(), D = Math.max(150, duration)
     const targets = to.slice(0, 3).map(p => ({ x: p.x, y: -p.y }))
@@ -1156,10 +1158,29 @@ export class HologramStage {
     return D - flight
   }
 
+  /** A hero does an emote (dances.js). Returns whether there is a hologram to do it. */
+  dance(key, id) {
+    const def = danceOf(id)
+    if (!def || !this.awake || this.off || this.down || this.reduced) return false
+    const entry = this.entries.get(`c:hero:${key}`)
+    if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered || entry.action) return false
+    this.endDance(entry)
+    entry.dance = { def, start: performance.now(), fired: 0 }
+    if (def.sigil) this.sigil(entry, def.sigil)
+    this.kick()
+    return true
+  }
+
+  endDance(entry) {
+    if (entry.dance?.def.sigil && entry.sigil) entry.sigil.visible = false
+    entry.dance = null
+  }
+
   /** A hero is hurt (or healed) now. */
   hurt(key, heal = false) {
     const entry = this.entries.get(`c:hero:${key}`)
     if (!entry || !entry.ready || entry.state === 'out') return
+    if (!heal) this.endDance(entry)
     entry.hit = { at: performance.now(), heal }
     this.kick()
   }
@@ -1228,7 +1249,7 @@ export class HologramStage {
 
   isBusy(now) {
     for (const entry of this.entries.values()) {
-      if (entry.action || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT)) return true
+      if (entry.action || entry.dance || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT)) return true
     }
     return this.busyFx()
   }
@@ -1340,6 +1361,24 @@ export class HologramStage {
     }
 
     const a = entry.action
+    const d = a || entry.state !== 'live' ? null : entry.dance
+    if (d) {
+      const { def } = d, e = now - d.start
+      if (e >= def.ms) this.endDance(entry)
+      else {
+        const b = { x: 0, hop: 0, yaw: 0, bend: 0, twist: 0, sx: 1, sy: 1, step: 0, charge: 0 }
+        def.at(e / 1000, e / def.ms, joints, b)
+        const k = ease(Math.min(1, e / 250, (def.ms - e) / 250)) // in from how it stood, and back to it
+        x += b.x * entry.H; hop += b.hop
+        yaw = yaw * (1 - k) + b.yaw; bend = bend * (1 - k) + b.bend; twist = twist * (1 - k) + b.twist
+        sx *= b.sx; sy *= b.sy; step = b.step; charge = b.charge
+        if (step > 0.5) running(stride, joints)
+        for (; d.fired < def.bursts.length && def.bursts[d.fired][0] <= e; d.fired++) {
+          const [, bx, by] = def.bursts[d.fired]
+          this.burst(x + bx * entry.H, entry.homeY + by * entry.H * rig.top, entry, 'impact', false, def.look)
+        }
+      }
+    }
     if (a) {
       let e = now - a.start
       const D = a.D
@@ -1424,7 +1463,7 @@ export class HologramStage {
           if (a.style === 'bow') { twist = lerp(-0.5, 0.18, snap) * (1 - ease(k)); bend = lerp(-0.14, -0.26, snap) * (1 - ease(k)) }
           else if (a.style === 'slam') {
             // Down with the whole body, and the ground answers
-            bend = lerp(-0.44, 0.6, snap) * (1 - ease(k)); twist = lerp(-0.25, 0.3, snap) * (1 - ease(k)); hop += 0.2 * (1 - snap)
+            bend = lerp(-0.44, 0.42, snap) * (1 - ease(k)); twist = lerp(-0.25, 0.3, snap) * (1 - ease(k)); hop += 0.2 * (1 - snap)
             sy = 1 - 0.16 * Math.sin(Math.min(1, k * 2.4) * Math.PI); sx = 1 + 0.1 * Math.sin(Math.min(1, k * 2.4) * Math.PI); charge = 1 - ease(k)
           } else { bend = lerp(-0.32, 0.38, snap) * (1 - ease(k)); hop += 0.14 * (1 - ease(k)); charge = 1 - snap; sy = 1 + 0.12 * (1 - snap) }
           striking(a.style, { drawn: 1, thrown: snap, gone: ease(k) }, joints, rig.joints)
@@ -1445,13 +1484,13 @@ export class HologramStage {
       entry.u.uTint.value.copy(entry.tint).lerp(this.schoolColor(a.look), Math.min(1, charge * 1.2))
     }
     if (entry.sigil?.visible) {
-      const s = entry.sigil, e = a ? now - a.start : Infinity
-      const open = a ? out(Math.min(1, e / Math.max(120, a.D - a.flight))) : 0
-      const gone = a ? clamp((e - a.D) / (a.tail || 300), 0, 1) : 1
+      const s = entry.sigil, dancing = !a && entry.dance, e = a ? now - a.start : dancing ? now - dancing.start : Infinity
+      const open = a ? out(Math.min(1, e / Math.max(120, a.D - a.flight))) : dancing ? out(Math.min(1, e / 900)) : 0
+      const gone = a ? clamp((e - a.D) / (a.tail || 300), 0, 1) : dancing ? clamp((e - dancing.def.ms + 600) / 600, 0, 1) : 1
       s.material.opacity = open * (1 - gone) * 0.9
       s.scale.setScalar((0.5 + 0.8 * open) * (1 + gone * 0.35))
       s.rotation.z = now / 900
-      if (!a || gone >= 1) { s.visible = false; entry.u.uTint.value.copy(entry.tint) }
+      if ((!a && !dancing) || gone >= 1) { s.visible = false; entry.u.uTint.value.copy(entry.tint) }
     }
 
     // Hit: a flash, a jolt backwards, a squash, a shake
@@ -1480,7 +1519,13 @@ export class HologramStage {
 
     entry.x = x + shake
     entry.y = y + hop * entry.H
-    entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * (a ? 0.32 : 0.1)
+    if (d && entry.dance) {
+      entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * 0.5 // whole turns and all
+      entry.turned = true
+    } else {
+      if (entry.turned) { entry.turned = false; entry.yaw.rotation.y -= Math.round(entry.yaw.rotation.y / (2 * Math.PI)) * 2 * Math.PI }
+      entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * (a ? 0.32 : 0.1)
+    }
     entry.root.scale.set(sx, sy, sx)
     const u = entry.u
     u.uBend.value = bend
@@ -1494,7 +1539,7 @@ export class HologramStage {
     walk.y += (step * rig.gait.stride - walk.y) * 0.3
     if (walk.y < 0.002) walk.y = 0
     entry.y -= strideDrop(rig.hip, stride, walk.y) * entry.H
-    follow(rig.pose, joints, a || entry.hit ? 0.5 : 0.16)
+    follow(rig.pose, joints, a || entry.hit || entry.dance ? 0.5 : 0.16)
     if (!rig.gait.stride) rig.pose.legs[0] = rig.pose.legs[1] = 0
     writePose(u, rig.pose, rig.joints)
     u.uDrift.value = idle ? t * 1.7 + ph : ph

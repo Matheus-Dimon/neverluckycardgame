@@ -33,6 +33,8 @@ import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
 import HeroStage from './HeroStage.jsx'
+import EmotePanel from './EmotePanel.jsx'
+import { emotes } from '../utils/emotes.js'
 import TurnTimer from './TurnTimer.jsx'
 import HoloNotice from './HoloNotice.jsx'
 import NextDraws from './NextDraws.jsx'
@@ -79,6 +81,14 @@ export default function Board({ onLogout }) {
     const timer = setTimeout(() => holograms.prefetch(handKey.split(',').filter(Boolean)), 1500)
     return () => clearTimeout(timer)
   }, [handKey])
+  // The other player's emotes, unless this one asked not to see them
+  React.useEffect(() => {
+    emotes.clear()
+    const stop = emotes.onReceive(({ gameId, itemId }) => {
+      if (isMultiplayer && gameId === state.gameId && !emotes.muted) emotes.show('player2', itemId)
+    })
+    return () => { stop(); emotes.clear() }
+  }, [isMultiplayer, state.gameId])
   const pileLabels = { deck: t('cosmetics.deckPile'), hand: t('cosmetics.handPile') }
 
   // Why a move is not allowed
@@ -697,6 +707,12 @@ export default function Board({ onLogout }) {
                   <Icon name="scroll" />
                 </button>
                 {!gameOver && (
+                  <button type="button" className="btn btn-tool" onClick={() => togglePanel('emotes')}
+                    aria-expanded={panel === 'emotes'} aria-label={t('emotes.title')} title={t('emotes.title')}>
+                    <Icon name="mask" />
+                  </button>
+                )}
+                {!gameOver && (
                   <SurrenderButton className="btn btn-tool btn-danger board-tool-surrender">
                     <Icon name="flag" /><span>{t('gameUI.surrender')}</span>
                   </SurrenderButton>
@@ -764,6 +780,7 @@ export default function Board({ onLogout }) {
     </div>
 
     {!tutorialMode && panel === 'help' && <InstructionsPanel onClose={() => setPanel(null)} />}
+    {!tutorialMode && !gameOver && panel === 'emotes' && <EmotePanel gameId={isMultiplayer ? state.gameId : null} onClose={() => setPanel(null)} />}
     {!tutorialMode && panel === 'log' && <GameLog log={gameLog} onClose={() => setPanel(null)} />}
   </div>
   )

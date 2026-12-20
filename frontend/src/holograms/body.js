@@ -168,7 +168,10 @@ export const BODY_GLSL = `
     float z0 = p.z;
     p.y += au * (1.0 - cos(arm.x)) + af * (1.0 - cos(fore)) + (au + af) * (1.0 - cos(arm.y)) + z0 * sin(aa);
     p.z = z0 * cos(aa) + au * sin(arm.x) + af * sin(fore) - 0.2 * sin(arm.x) * max(position.y - uArm.z, 0.0);
-    p.x += side * (au + af) * sin(arm.y);
+    // Raised to the side, the arm's own width turns with it
+    float wide = (ax - uArm.y - 0.05) * smoothstep(0.0, 0.12, down);
+    p.x += side * ((au + af) * sin(arm.y) - wide * (1.0 - cos(arm.y)));
+    p.y += wide * sin(arm.y);
     pitch += aa;
     vCut = length(p - before) * max(out_ * (1.0 - out_), past * (1.0 - past) * out_) * 4.0;
     // The weight: the hips over one foot, the shoulders back over the middle, the knees giving

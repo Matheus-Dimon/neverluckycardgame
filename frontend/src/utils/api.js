@@ -189,6 +189,10 @@ export const gameAPI = {
     });
   },
 
+  // retries 0: late, it would be out of place
+  emote: (gameId, itemId) => apiRequest(`/api/game/${gameId}/emote`, {
+    method: 'POST', headers: authHeader(), body: JSON.stringify({ itemId }), retries: 0,
+  }),
   async surrender(gameId) {
     return apiRequest(`/api/game/${gameId}/surrender`, { method: 'POST', headers: authHeader() });
   },

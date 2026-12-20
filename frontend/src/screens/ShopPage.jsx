@@ -120,7 +120,7 @@ export default function ShopPage({ onRenamed }) {
     setResumeOrderId(null)
   }
 
-  const ownedIds = new Set(owned.map(o => o.itemId))
+  const ownedIds = new Set([...owned.map(o => o.itemId), ...catalog.filter(item => item.origin === 'FREE').map(item => item.id)])
   const trialOf = (id) => trials.find(trial => trial.itemId === id && Date.parse(trial.expiresAt) > Date.now())
   const inUse = new Set(Object.values(equipped))
   // The season's items are shown only while a season runs (or once they are yours)
@@ -249,15 +249,17 @@ export default function ShopPage({ onRenamed }) {
               const hero = item.hero && heroOf(item.hero)
               const peeks = item.type === 'HERO_SKIN' && !!hero
               const frame = item.type === 'CARD_FRAME'
+              const emote = item.type === 'EMOTE' // used in the match, never worn
+              const holo = frame || emote
               return (
                 <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
-                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : frame ? () => setHoloFrame(item.id) : undefined}
-                  onMouseLeave={peeks ? closePeek : frame ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
+                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : holo ? () => setHoloFrame(item.id) : undefined}
+                  onMouseLeave={peeks ? closePeek : holo ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
                   <FxRim />
                   <div className="shop-preview"
                     onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
                     <RarityFX rarity={item.rarity} />
-                    <CosmeticPreview item={item} />
+                    <CosmeticPreview item={item} live={emote && holoFrame === item.id} />
                     {frame && holoFrame === item.id && <HoloSpot cardId="p1_010" frame={item.id} z={120} />}
                   </div>
                   <div className="shop-item-text">
@@ -272,11 +274,13 @@ export default function ShopPage({ onRenamed }) {
                       <>
                         <span className="shop-owned">
                           <Icon name={trial ? 'hourglass' : 'check'} />{' '}
-                          {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t('shop.owned')}
+                          {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t(item.origin === 'FREE' ? 'shop.free' : 'shop.owned')}
                         </span>
-                        <button type="button" className="btn btn-small" disabled={busy === item.id} onClick={() => wear(item, !wearing)}>
-                          {wearing ? t('shop.unequip') : t('shop.equip')}
-                        </button>
+                        {emote ? <small>{t('shop.emoteUse')}</small> : (
+                          <button type="button" className="btn btn-small" disabled={busy === item.id} onClick={() => wear(item, !wearing)}>
+                            {wearing ? t('shop.unequip') : t('shop.equip')}
+                          </button>
+                        )}
                       </>
                     ) : item.soldAlone ? (
                       <>

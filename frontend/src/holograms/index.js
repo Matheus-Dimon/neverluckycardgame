@@ -145,6 +145,8 @@ export const holograms = {
   hasHero: (key) => holograms.has(`hero:${key}`),
   /** A hero casts (HologramStage.cast). Returns when the spell leaves their hand, in ms, or null. */
   cast: (spell) => (holograms.active() ? stage.cast(spell) : null),
+  /** A hero does an emote (dances.js). Returns whether their hologram is there to do it. */
+  dance: (key, emote) => (holograms.active() ? stage.dance(key, emote) : false),
   /** A hero is wounded or healed now. */
   hurt: (key, heal) => { if (holograms.active()) stage.hurt(key, heal) },
   /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */

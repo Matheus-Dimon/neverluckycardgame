@@ -12,6 +12,8 @@ export const SHOP_TEXTS = {
       loading: "Abrindo a loja...",
       emptyCollection: "Você ainda não tem nenhum item. Os que ganhar ou comprar aparecem aqui, prontos para equipar.",
       owned: "Já possui",
+      free: "Grátis para todos",
+      emoteUse: "Use na partida, no botão da máscara",
       wearing: "Em uso",
       equip: "Equipar",
       unequip: "Desequipar",
@@ -53,6 +55,12 @@ export const SHOP_TEXTS = {
         SUPPORTER: "Vem com o apoio ao jogo",
         EVENT: "Prêmio de evento"
       }
+    },
+    emotes: {
+      title: "Emotes",
+      mute: "Não ver os emotes do rival",
+      unmute: "Voltar a ver os emotes do rival",
+      free: { emote_aceno: "Aceno", emote_aplauso: "Aplauso", emote_reverencia: "Reverência" }
     },
     checkout: {
       title: "Comprar com Pix",
@@ -144,6 +152,8 @@ export const SHOP_TEXTS = {
       loading: "Opening the shop...",
       emptyCollection: "You have no items yet. The ones you earn or buy show up here, ready to equip.",
       owned: "Owned",
+      free: "Free for everyone",
+      emoteUse: "Use it in a match, on the mask button",
       wearing: "In use",
       equip: "Equip",
       unequip: "Unequip",
@@ -185,6 +195,12 @@ export const SHOP_TEXTS = {
         SUPPORTER: "Comes with supporting the game",
         EVENT: "Event prize"
       }
+    },
+    emotes: {
+      title: "Emotes",
+      mute: "Hide the rival's emotes",
+      unmute: "Show the rival's emotes again",
+      free: { emote_aceno: "Wave", emote_aplauso: "Applause", emote_reverencia: "Bow" }
     },
     checkout: {
       title: "Buy with Pix",

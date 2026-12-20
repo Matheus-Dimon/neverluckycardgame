@@ -1,0 +1,49 @@
+/* Emotes: the drawing that rises over the hero, the panel to choose one and the preview in the shop. */
+.emote-emblem { display: block; width: 100%; height: 100%; }
+
+/* Over the holograms' canvas (290) and under every panel */
+.emote-over { position: fixed; z-index: 296; width: 60px; height: 60px; margin: -30px 0 0 -30px; pointer-events: none; animation: emote-over var(--emote-ms, 2400ms) linear both; }
+.emote-over .emote-emblem { filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 7px rgba(0, 0, 0, 0.9)); animation: emote-bob 620ms ease-in-out infinite alternate; }
+/* Three more fly out from it, each its own way */
+.emote-spark { position: absolute; inset: 18px; opacity: 0; animation: emote-spark 1300ms ease-out both; }
+.emote-spark:nth-child(2) { --to: -62px, -34px; animation-delay: 180ms; }
+.emote-spark:nth-child(3) { --to: 60px, -42px; animation-delay: 420ms; }
+.emote-spark:nth-child(4) { --to: -8px, -78px; animation-delay: 660ms; }
+@keyframes emote-over {
+  0% { opacity: 0; transform: translateY(26px) scale(0.3); }
+  7% { opacity: 1; transform: translateY(-4px) scale(1.18); }
+  11%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.8); }
+}
+@keyframes emote-bob { to { transform: translateY(-5px) rotate(4deg); } }
+@keyframes emote-spark {
+  0% { opacity: 0; transform: scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--to)) scale(0.9); }
+}
+/* Without holograms the flat figure sways by itself */
+.hero-stage-picture.is-dancing { transform-origin: 50% 100%; animation: emote-sway 460ms ease-in-out infinite alternate; }
+@keyframes emote-sway {
+  from { transform: translateX(-50%) rotate(-4deg); }
+  to { transform: translateX(-50%) translateY(-5%) rotate(4deg); }
+}
+
+.emote-panel { position: fixed; right: 12px; bottom: clamp(96px, 24vh, 210px); z-index: 320; display: grid; gap: 10px; width: min(352px, calc(100vw - 24px)); max-height: 62vh; padding: 12px; box-sizing: border-box; overflow: auto; }
+.emote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.emote-choice { display: grid; justify-items: center; gap: 4px; padding: 7px 4px; border: 1px solid #000; border-radius: 3px; background: var(--wall) 0 0 / 200px, #2a2521; background-blend-mode: overlay, normal; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.75); color: var(--parchment-dim); font-size: 11px; line-height: 1.15; cursor: pointer; }
+.emote-choice .emote-emblem { width: 44px; height: 44px; }
+.emote-choice:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 12px rgba(0, 0, 0, 0.75); color: var(--gold-light); }
+.emote-choice:hover:not(:disabled) .emote-emblem { animation: emote-bob 320ms ease-in-out infinite alternate; }
+.emote-choice:disabled { opacity: 0.45; cursor: default; }
+.emote-mute { justify-self: center; }
+
+.preview-emote { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.preview-emote .emote-emblem { width: 84px; height: 84px; transition: width 160ms, height 160ms; }
+.preview-emote.is-shown { place-items: start; }
+.preview-emote.is-shown .emote-emblem { width: 40px; height: 40px; margin: 6px; }
+.shop-preview .preview-emote .holo-spot { position: absolute; inset: 4px 0 2px; width: auto; height: auto; margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .emote-over { animation: none; }
+  .emote-over .emote-emblem, .emote-spark, .hero-stage-picture.is-dancing, .emote-choice:hover .emote-emblem { animation: none; }
+}

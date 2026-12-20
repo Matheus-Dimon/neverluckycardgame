@@ -926,6 +926,65 @@
    "cloth-move",
    "bird"
   ],
+  "emote.aceno": [
+   "cloth-move"
+  ],
+  "emote.aplauso": [
+   "hit-leather"
+  ],
+  "emote.reverencia": [
+   "cloth-move",
+   "armor-move"
+  ],
+  "emote.marcha": [
+   "impact-deep",
+   "step"
+  ],
+  "emote.gargalhada": [
+   "dark-voice",
+   "goblin"
+  ],
+  "emote.provocacao": [
+   "roar",
+   "hit-leather",
+   "impact-deep"
+  ],
+  "emote.moedas": [
+   "coin",
+   "coin-pour"
+  ],
+  "emote.ossos": [
+   "hit-bone"
+  ],
+  "emote.fogo": [
+   "fire-cast",
+   "step",
+   "fire-burst"
+  ],
+  "emote.redemoinho": [
+   "wind",
+   "weapon-swing"
+  ],
+  "emote.gelo": [
+   "ice-crack",
+   "wind",
+   "sparkle"
+  ],
+  "emote.ritual": [
+   "arcane-swell",
+   "dark-voice",
+   "toll",
+   "sparkle"
+  ],
+  "emote.campeao": [
+   "step",
+   "weapon-swing",
+   "impact-heavy",
+   "stone-break",
+   "blade-draw",
+   "toll",
+   "sparkle"
+  ],
   "endTurn": [
    "hit-stone",
    "impact-deep"
