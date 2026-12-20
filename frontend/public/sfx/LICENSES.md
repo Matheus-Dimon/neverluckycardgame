@@ -27,9 +27,6 @@ Os textos de licença que acompanham os pacotes da Kenney estão em `licenses/`.
 | ui-click-02 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | drop_003.ogg |
 | ui-click-03 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | drop_004.ogg |
 | ui-click-04 | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | CC0 1.0 | wood_03.ogg |
-| ui-back-01 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | back_002.ogg |
-| ui-back-02 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | back_004.ogg |
-| ui-back-03 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | switch_006.ogg |
 | ui-error-01 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | error_005.ogg |
 | ui-error-02 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | error_006.ogg |
 | ui-error-03 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | error_008.ogg |

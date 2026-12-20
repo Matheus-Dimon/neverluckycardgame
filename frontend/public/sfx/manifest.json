@@ -17,14 +17,6 @@
     "ui-click-04"
    ]
   },
-  "ui-back": {
-   "group": "ui",
-   "files": [
-    "ui-back-01",
-    "ui-back-02",
-    "ui-back-03"
-   ]
-  },
   "ui-error": {
    "group": "ui",
    "files": [
