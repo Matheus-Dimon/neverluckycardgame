@@ -2,6 +2,26 @@
 
 Guia para quem mantém o jogo no ar: o que configurar, onde, e como conferir.
 O app Android (build, assinatura, testes feitos e checklist da Play Store) está em [ANDROID.md](ANDROID.md).
+O lançamento (redes sociais, posts, artes e AdSense) está em [lancamento/README.md](lancamento/README.md).
+
+## Para onde cai cada dinheiro
+
+**O AdSense paga anúncios. As skins são pagas pelo processador de pagamento.** São contas diferentes, e nenhum
+dinheiro passa pelo jogo. Os dados do banco só são digitados pelo dono, nas páginas de cada serviço.
+
+| De onde vem | Quem recebe primeiro | Onde o dono cadastra a conta | Situação em 20/12/2026 |
+|---|---|---|---|
+| Anúncio no site | Google AdSense | perfil de pagamentos do Google | sem conta; código pronto e desligado |
+| Skin, passe e apoiador no site (Pix) | Mercado Pago | conta do Mercado Pago, banco ou Pix de retirada | código pronto e desligado; falta testar com credenciais de teste |
+| Cartão internacional no site | um provedor a escolher | conta do provedor | não existe no código: hoje é só Pix |
+| Skin comprada dentro do app | Google Play ou App Store, que cobra a comissão dela | conta de desenvolvedor de cada loja | o app não vende |
+| Apoio voluntário | Apoia.se ou Ko-fi | conta do serviço | falta o link em `links.js` |
+
+O inventário é um só: o que se compra no site aparece no app. No site, por Pix, fica a melhor margem.
+
+**Antes de ligar as compras** (`SHOP_PURCHASES_ENABLED=true`): credenciais do banco e `JWT_SECRET` trocadas,
+estatísticas ligadas, preços decididos pelo dono, Termos com a regra de reembolso sem `TODO`, e uma compra de teste
+completa no Mercado Pago (pagar, receber o item, devolver, perder o item).
 
 ## O site público roda o código do repositório?
 
@@ -57,13 +77,17 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `VITE_ANALYTICS_PROVIDER` | `internal` (nosso servidor; exige `ANALYTICS_ENABLED=true` no Render) ou `posthog`. Vazio = desligado |
 | `VITE_POSTHOG_KEY` | chave do projeto PostHog, se o provedor for `posthog` |
 | `VITE_POSTHOG_HOST` | `https://eu.i.posthog.com` para a nuvem da Europa (padrão: EUA) |
-| `VITE_ADS_PROVIDER` | `placeholder` = anúncio de teste interno, desenhado pelo jogo, sem nada de fora. Vazio = sem anúncio nenhum (o padrão) |
+| `VITE_ADS_PROVIDER` | `placeholder` = anúncio de teste interno, desenhado pelo jogo, sem nada de fora. `adsense` = Google, com as três abaixo. Vazio = sem anúncio nenhum (o padrão) |
+| `VITE_ADSENSE_CLIENT` | ID público de editor (`ca-pub-` e 16 números). Sozinho, só publica `/ads.txt` e a tag de verificação |
+| `VITE_ADSENSE_SLOT` | número público do bloco de anúncio 160×600 |
+| `VITE_ADSENSE_PLACEMENTS` | onde o AdSense pode aparecer, ex.: `shop,collection`. Vazio = menu, lobby, perfil, loja e coleção |
+| `VITE_PUBLIC_SITE_URL` | endereço público do site (prévia dos links, `robots.txt`, `sitemap.xml`). Padrão: `https://neverluckycardgame.vercel.app` |
 
 ## Estatísticas (analytics)
 
 Eventos: `signup`, `login`, `tutorial_started`, `tutorial_completed`, `first_match`, `second_match`,
 `match_completed` (com `mode` e `result`), `ranked_queue_joined`, `ranked_queue_left`,
-`returned_another_day` (com `daysAway`). A lista é fechada nos dois lados
+`returned_another_day` (com `daysAway`), `campaign_arrival` (com `source`, a rede, e `post`, o número do post). A lista é fechada nos dois lados
 (`frontend/src/utils/analyticsCore.js` e `AnalyticsService.java`): propriedade fora da lista é recusada.
 Não há nome, e-mail, IP nem id de conta; cada navegador tem um id aleatório.
 
@@ -78,6 +102,16 @@ GROUP BY 1, 2 ORDER BY 1 DESC, 2;
 -- funil do tutorial
 SELECT name, count(DISTINCT anon_id) FROM analytics_events
 WHERE name IN ('tutorial_started', 'tutorial_completed', 'first_match', 'second_match') GROUP BY name;
+
+-- de onde veio cada pessoa, e quantas terminaram a primeira partida (links de docs/lancamento)
+WITH chegada AS (
+  SELECT DISTINCT ON (anon_id) anon_id, props::jsonb->>'source' AS rede, props::jsonb->>'post' AS post
+  FROM analytics_events WHERE name = 'campaign_arrival' ORDER BY anon_id, created_at
+)
+SELECT c.rede, c.post, count(*) AS chegaram,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM analytics_events e WHERE e.anon_id = c.anon_id AND e.name = 'signup')) AS criaram_conta,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM analytics_events e WHERE e.anon_id = c.anon_id AND e.name = 'first_match')) AS primeira_partida
+FROM chegada c GROUP BY 1, 2 ORDER BY primeira_partida DESC;
 ```
 
 ## Conta
@@ -276,13 +310,13 @@ tela de resultado.
 ### Banner (experimento)
 
 - Um só formato: 160×600, fixo ao lado do conteúdo (não empurra nada), sem animação, só no menu, no
-  lobby de amigos e em Conta, só em navegador de computador (tela de 1280×760 ou maior, com mouse).
+  lobby de amigos, em Conta, na loja e na coleção, só em navegador de computador (tela de 1280×760 ou maior, com mouse).
   Nunca para apoiador nem para quem tem o passe da temporada em andamento. No app Android, nunca.
 - Precisa das duas pontas: `ADS_BANNER_PERCENT` > 0 no Render **e** `VITE_ADS_PROVIDER` na Vercel.
-- Hoje só existe o anúncio de teste interno (`placeholder`): um espaço desenhado pelo jogo, que não
-  carrega nada de fora e não leva a lugar nenhum. Para um anúncio de verdade é preciso uma conta aprovada
-  (AdSense na web; AdMob se um dia houver anúncio no app) e escrever o provedor em
-  `frontend/src/ads/provider.js` (a interface já está lá). **Ligar anúncio real é ação manual do dono.**
+- Dois provedores: `placeholder`, um espaço de teste desenhado pelo jogo que não carrega nada de fora, e `adsense`.
+  O AdSense só funciona com conta aprovada e depois que a pessoa responde à pergunta sobre cookies no próprio
+  espaço. O passo a passo e os riscos estão em [lancamento/adsense.md](lancamento/adsense.md).
+  **Ligar anúncio real é ação manual do dono.** O clique num anúncio do Google só aparece no painel do AdSense.
 - Medição (com analytics `internal` ligado): `ad_banner_shown` / `ad_banner_clicked` com o lugar;
   `ad_experiment` com o grupo do navegador (`banner`, `none` ou `hidden` para apoiador/passe), uma vez
   por dia; `session_length` com a faixa de minutos e o grupo. Só navegador de computador entra no
@@ -340,7 +374,7 @@ FROM analytics_events WHERE name IN ('ad_banner_shown', 'ad_banner_clicked') GRO
 
 - **TODO**: preços finais do passe e do apoiador (os padrões acima são sugestões, não pesquisa).
 - **TODO**: calendário das temporadas (datas de `s1` e da próxima) e os cosméticos de cada mês do apoiador.
-- **TODO**: conta de anúncios aprovada (AdSense/AdMob) antes de qualquer anúncio real; revisar Termos e
-  Privacidade para citar anúncios e o experimento quando forem ligados.
+- **TODO**: conta do AdSense aprovada antes de qualquer anúncio real. Termos e Privacidade já descrevem os
+  anúncios e a escolha de cookies; faltam a revisão jurídica e os parágrafos `TODO`.
 - Ordem sugerida: analytics → passe e apoiador (sem anúncio) → experimento do banner com o placeholder
   → só então, se os números deixarem, um provedor real.
