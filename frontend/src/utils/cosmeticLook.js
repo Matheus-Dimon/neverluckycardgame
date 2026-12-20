@@ -26,11 +26,6 @@ export const lookOf = (equipped = {}, heroId) => ({
   badge: equipped.BADGE || null,
 })
 
-/** Reais for whoever plays in Portuguese or from Brazil; dollars for everyone else. */
-export const regionCurrency = (language, browserLanguage = globalThis.navigator?.language || '') =>
-  language === 'pt' || /^pt-BR$/i.test(browserLanguage) ? 'BRL' : 'USD'
-
-export const formatPrice = (item, currency) => {
-  const cents = currency === 'BRL' ? item.priceBrlCents : item.priceUsdCents
-  return new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'en-US', { style: 'currency', currency }).format(cents / 100)
-}
+/** The same price in every language, in reais: it is what the Pix charges. */
+export const formatPrice = (item) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.priceBrlCents / 100)

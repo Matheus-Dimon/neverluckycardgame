@@ -38,7 +38,7 @@ const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onForgotPassword, o
     try {
       const data = await authAPI.login(formData.username, formData.password);
       analytics.track('login');
-      onLoginSuccess({ id: data.id, username: data.username });
+      onLoginSuccess({ id: data.id, username: data.nickname || data.username });
     } catch (error) {
       if (error.status === 401) {
         setError(t('loginError'));

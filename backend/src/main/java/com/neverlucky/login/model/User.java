@@ -20,6 +20,14 @@ public class User {
     @Column(unique = true, nullable = false, length = 50)
     private String username;
 
+    /** The name the other players see; null until chosen, and then the username is seen. See NicknameService. */
+    @Column(length = 20)
+    private String nickname;
+
+    /** The nickname in lowercase: unique whatever the capitals. */
+    @Column(unique = true, length = 20)
+    private String nicknameKey;
+
     @Column(nullable = false)
     private String password;
 
@@ -42,6 +50,15 @@ public class User {
 
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
+
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
+        this.nicknameKey = nickname == null ? null : nickname.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** What everyone else sees, everywhere. The username stays between the player and the login. */
+    public String getPublicName() { return nickname != null ? nickname : username; }
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }

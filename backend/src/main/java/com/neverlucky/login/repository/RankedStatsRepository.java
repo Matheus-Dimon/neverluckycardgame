@@ -17,7 +17,7 @@ public interface RankedStatsRepository extends JpaRepository<RankedStats, Long> 
     }
 
     /** Only those who have played. */
-    @Query("select u.username as username, s.points as points, s.wins as wins, s.losses as losses "
+    @Query("select coalesce(u.nickname, u.username) as username, s.points as points, s.wins as wins, s.losses as losses "
             + "from RankedStats s join User u on u.id = s.userId where u.bot = false "
             + "order by s.points desc, s.wins desc, u.username")
     List<Row> ranking(Pageable page);

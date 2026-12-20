@@ -44,11 +44,11 @@ export default function FounderPack({ pack, canBuy, owned, onBuy }) {
           </span>
         </p>
         <div className="shop-item-actions">
-          <span className="shop-price">{formatPrice(pack, 'BRL')}</span>
+          <span className="shop-price">{formatPrice(pack)}</span>
           {owned ? (
             <span className="shop-owned"><Icon name="check" /> {t('founder.youAre')}</span>
           ) : canBuy && pack.onSale ? (
-            <button type="button" className="btn" onClick={onBuy}>{t('shop.buy', { price: formatPrice(pack, 'BRL') })}</button>
+            <button type="button" className="btn" onClick={onBuy}>{t('shop.buy', { price: formatPrice(pack) })}</button>
           ) : (
             <button type="button" className="btn" disabled>{pack.onSale ? t('shop.soon') : t('founder.notOnSale')}</button>
           )}

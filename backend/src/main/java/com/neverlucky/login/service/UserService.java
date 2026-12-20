@@ -28,6 +28,16 @@ public class UserService implements UserDetailsService {
         return userRepository.findByUsername(username);
     }
 
+    public User findByPublicName(String name) {
+        return userRepository.findByPublicName(name);
+    }
+
+    /** For the owner's tools: by the name seen in the game or, failing that, by the one used to log in. */
+    public User findByAnyName(String name) {
+        User user = userRepository.findByPublicName(name);
+        return user != null ? user : userRepository.findByUsername(name);
+    }
+
     public User findByEmail(String email) {
         return userRepository.findByEmail(email);
     }

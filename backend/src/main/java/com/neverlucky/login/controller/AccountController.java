@@ -4,6 +4,7 @@ import com.neverlucky.login.cosmetics.AdminAccess;
 import com.neverlucky.login.dto.AccountRequests;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.AccountService;
+import com.neverlucky.login.service.NicknameService;
 import com.neverlucky.login.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -20,11 +21,13 @@ public class AccountController {
     private final UserService users;
     private final AccountService accounts;
     private final AdminAccess admins;
+    private final NicknameService nicknames;
 
-    public AccountController(UserService users, AccountService accounts, AdminAccess admins) {
+    public AccountController(UserService users, AccountService accounts, AdminAccess admins, NicknameService nicknames) {
         this.users = users;
         this.accounts = accounts;
         this.admins = admins;
+        this.nicknames = nicknames;
     }
 
     @GetMapping
@@ -33,9 +36,21 @@ public class AccountController {
         Map<String, Object> body = new HashMap<>();
         body.put("id", user.getId());
         body.put("username", user.getUsername());
+        body.put("nickname", user.getPublicName());
         body.put("email", user.getEmail());
         body.put("admin", admins.isAdmin(user)); // shows the orders page; the server checks again on every call
         return body;
+    }
+
+    /** The name the others see, and how many changes were bought and not spent. */
+    @GetMapping("/nickname")
+    public NicknameService.Status nickname(Authentication auth) {
+        return nicknames.status(current(auth));
+    }
+
+    @PutMapping("/nickname")
+    public NicknameService.Status chooseNickname(@RequestBody AccountRequests.Nickname req, Authentication auth) {
+        return nicknames.choose(current(auth).getId(), req.nickname());
     }
 
     @PutMapping("/email")

@@ -11,6 +11,9 @@ public class RegisterRequest {
     @Pattern(regexp = "^[a-zA-Z0-9_]+$", message = "Username may only contain letters, digits and underscores")
     private String username;
 
+    /** Optional: the name the others see (checked by NicknameService). */
+    private String nickname;
+
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
     private String password;
@@ -21,6 +24,9 @@ public class RegisterRequest {
 
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
+
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) { this.nickname = nickname; }
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }

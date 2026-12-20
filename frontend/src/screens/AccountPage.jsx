@@ -45,8 +45,10 @@ export default function AccountPage({ onDeleted }) {
           <section className="panel account-section">
             <dl>
               <div className="record"><dt>{t('account.username')}</dt><dd>{account.username}</dd></div>
+              <div className="record"><dt>{t('nickname.label')}</dt><dd>{account.nickname}</dd></div>
               <div className="record"><dt>{t('account.email')}</dt><dd>{account.email || '—'}</dd></div>
             </dl>
+            <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'GO_TO_SHOP' })}>{t('nickname.inShop')}</button>
             {!account.email && <p className="account-warning">{t('account.noEmail')}</p>}
             <EmailForm current={account.email} onSaved={load} />
           </section>

@@ -73,19 +73,19 @@ public class ModerationService {
 
     @Transactional
     public void unblock(User blocker, String username) {
-        User blocked = users.findByUsername(username);
+        User blocked = users.findByPublicName(username);
         if (blocked != null) blocks.deleteByBlockerIdAndBlockedId(blocker.getId(), blocked.getId());
     }
 
     public List<String> blockedBy(User blocker) {
         return blocks.findByBlockerIdOrderByCreatedAtDesc(blocker.getId()).stream()
-                .map(b -> users.findById(b.getBlockedId()).map(User::getUsername).orElse(null))
+                .map(b -> users.findById(b.getBlockedId()).map(User::getPublicName).orElse(null))
                 .filter(name -> name != null)
                 .toList();
     }
 
     private User target(User me, String username) {
-        User other = users.findByUsername(username);
+        User other = users.findByPublicName(username);
         if (other == null || other.isDeleted()) throw new IllegalArgumentException("User not found");
         if (other.getId().equals(me.getId())) throw new IllegalArgumentException("Not yourself");
         return other;

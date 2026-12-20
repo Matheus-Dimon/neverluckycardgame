@@ -88,7 +88,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
   }, [order?.status])
 
   // The pass and the supporter give no single item at checkout: what they are is said in words
-  const service = product.kind === 'PASS' ? 'season' : product.kind === 'SUPPORTER' ? 'supporter' : null
+  const service = product.kind === 'PASS' ? 'season' : product.kind === 'SUPPORTER' ? 'supporter' : product.kind === 'NICKNAME' ? 'nickname' : null
 
   const nameOf = (id) => {
     const item = itemOf(catalog, id)
@@ -141,7 +141,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
           {product.kind === 'PACK' && <li>{t('founder.credits')}</li>}
           {service && <li>{t(`${service}.checkoutLine`)}</li>}
         </ul>
-        <p className="checkout-total">{formatPrice(product, 'BRL')} <span>{t('checkout.pixOnly')}</span></p>
+        <p className="checkout-total">{formatPrice(product)} <span>{t('checkout.pixOnly')}</span></p>
 
         {!order && (
           <>

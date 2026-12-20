@@ -65,7 +65,7 @@ public class CosmeticController {
         return cosmetics.unequip(current(auth).getId(), slot);
     }
 
-    /** username -> slot -> item, for the players of a match. Asked once when it starts. */
+    /** public name -> slot -> item, for the players of a match. Asked once when it starts. */
     @GetMapping("/equipped")
     public Map<String, Map<String, String>> equipped(@RequestParam("users") String usernames, Authentication auth) {
         current(auth);
@@ -73,8 +73,8 @@ public class CosmeticController {
         Arrays.stream(usernames.split(",")).map(String::trim).filter(n -> !n.isEmpty()).distinct()
                 .limit(MAX_PLAYERS_ASKED)
                 .forEach(name -> {
-                    User user = users.findByUsername(name);
-                    if (user != null && !user.isDeleted()) names.put(user.getId(), user.getUsername());
+                    User user = users.findByPublicName(name);
+                    if (user != null && !user.isDeleted()) names.put(user.getId(), user.getPublicName());
                 });
         Map<Long, Map<String, String>> byId = cosmetics.equippedOf(names.keySet());
         Map<String, Map<String, String>> result = new LinkedHashMap<>();

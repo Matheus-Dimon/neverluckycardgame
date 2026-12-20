@@ -75,7 +75,7 @@ class CosmeticsTest {
             if (!item.soldAlone()) continue;
             boolean big = item.type() == CosmeticType.HERO_SKIN || item.type() == CosmeticType.BOARD;
             assertThat(item.priceBrlCents()).as(item.id()).isBetween(big ? 1490 : 490, big ? 2490 : 990);
-            assertThat(item.priceUsdCents()).as(item.id()).isPositive();
+            assertThat(item.priceUsdCents()).as(item.id()).isEqualTo(item.priceBrlCents());
         }
 
         http.perform(get("/api/cosmetics/catalog"))

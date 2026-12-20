@@ -62,7 +62,7 @@ export const LEGAL = {
         'Conta: nome de usuário e senha. A senha é guardada só como hash (bcrypt); ninguém consegue lê-la. Base: execução do contrato (você usar o jogo).',
         'E-mail, se você cadastrar: só para recuperar a senha. Base: execução do contrato.',
         'Jogo: decks salvos, partidas e jogadas, resultados, progresso na História e no Desafio, pontos e posição nos rankings, amigos, convites, bloqueios e denúncias. Base: execução do contrato e legítimo interesse (jogo limpo).',
-        'Seu nome de usuário, pontos e posição aparecem nos rankings e para os jogadores com quem você interage.',
+        'Seu nickname (ou o nome de usuário, se você não escolheu um), pontos e posição aparecem nos rankings e para os jogadores com quem você interage.',
         'Compras: o pedido (número, item, valor, situação e datas) e o e-mail do recibo. Base: execução do contrato e cumprimento de obrigação legal.',
       ] },
       { title: '3. Dados técnicos', body: [
@@ -162,7 +162,7 @@ export const LEGAL = {
         'Account: username and password. The password is kept only as a hash (bcrypt); nobody can read it. Basis: performance of the contract (you using the game).',
         'E-mail, if you add one: only to recover the password. Basis: performance of the contract.',
         'Game: saved decks, matches and moves, results, progress in Story and Challenge, ranking points and position, friends, invites, blocks and reports. Basis: performance of the contract and legitimate interest (fair play).',
-        'Your username, points and position appear in the rankings and to the players you interact with.',
+        'Your nickname (or username, if you have not chosen one), points and position appear in the rankings and to the players you interact with.',
         'Purchases: the order (number, item, amount, status and dates) and the receipt e-mail. Basis: performance of the contract and compliance with a legal obligation.',
       ] },
       { title: '3. Technical data', body: [

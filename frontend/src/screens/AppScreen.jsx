@@ -43,7 +43,7 @@ import { pendingOrder } from '../utils/pendingOrder'
 // The steps before an online match starts: leaving one of them gives the match up
 const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
 
-function InnerApp({ tutorialMode, currentUser, onLogout }) {
+function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   const context = useContext(GameContext)
   const { t } = useLanguage()
   if (!context) {
@@ -108,7 +108,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
       key = 'ADMIN_ORDERS'
       break
     case 'SHOP':
-      screen = <ShopPage />
+      screen = <ShopPage onRenamed={onRenamed} />
       key = 'SHOP'
       break
     case 'SEASON':
@@ -215,10 +215,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
   )
 }
 
-export default function AppScreen({ tutorialMode, currentUser, onLogout }) {
+export default function AppScreen({ tutorialMode, currentUser, onLogout, onRenamed }) {
   return (
     <ErrorBoundary>
-      <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} />
+      <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} onRenamed={onRenamed} />
       <GlobalErrorCatcher />
     </ErrorBoundary>
   )

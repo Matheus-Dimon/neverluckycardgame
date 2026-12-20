@@ -59,7 +59,7 @@ public class AdminCosmeticController {
     }
 
     private User player(String username) {
-        User user = username == null ? null : users.findByUsername(username.trim());
+        User user = username == null ? null : users.findByAnyName(username.trim());
         if (user == null || user.isDeleted()) throw new NoSuchElementException("Player not found");
         return user;
     }

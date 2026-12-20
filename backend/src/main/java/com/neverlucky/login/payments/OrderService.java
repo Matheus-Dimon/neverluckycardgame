@@ -112,6 +112,7 @@ public class OrderService {
                     throw new IllegalStateException("Already owned");
                 }
             }
+            case NICKNAME -> { } // one more change each time
             case SUPPORTER -> supporter.checkCanBuy(user.getId()); // renewing is buying again
         }
         if (product.limit() != null && sold(product) >= product.limit()) throw new IllegalStateException("Sold out");
@@ -183,6 +184,7 @@ public class OrderService {
         if (product.kind() == ShopProduct.Kind.PACK) return "NeverLucky - Pacote de Fundador (cosmeticos)";
         if (product.kind() == ShopProduct.Kind.PASS) return "NeverLucky - Passe da Temporada (cosmeticos)";
         if (product.kind() == ShopProduct.Kind.SUPPORTER) return "NeverLucky - Apoiador por 30 dias";
+        if (product.kind() == ShopProduct.Kind.NICKNAME) return "NeverLucky - Troca de nickname";
         return "NeverLucky - " + catalog.find(product.id()).map(CosmeticItem::namePt).orElse(product.id()) + " (cosmetico)";
     }
 
@@ -323,7 +325,7 @@ public class OrderService {
                 .map(ShopOrder::getUserId).distinct().toList();
         Map<Long, User> byId = new HashMap<>();
         users.findAllById(ids).forEach(user -> byId.put(user.getId(), user));
-        return ids.stream().map(byId::get).filter(user -> user != null && !user.isDeleted()).map(User::getUsername).toList();
+        return ids.stream().map(byId::get).filter(user -> user != null && !user.isDeleted()).map(User::getPublicName).toList();
     }
 
     // ── receipt ─────────────────────────────────────────────────────────────
@@ -340,13 +342,14 @@ public class OrderService {
             case PASS -> text.append("  - Trilha paga do Passe da Temporada: os cosméticos dos níveis já alcançados")
                     .append(" chegam agora, e os próximos conforme você joga\n");
             case SUPPORTER -> text.append("  - Apoiador por 30 dias: selo, item do mês, nome nos créditos e sem anúncios\n");
+            case NICKNAME -> text.append("  - Uma troca de nickname, para usar na Loja quando quiser\n");
             default -> { }
         }
         for (String item : order.itemList()) {
             text.append("  - ").append(catalog.find(item).map(CosmeticItem::namePt).orElse(item)).append('\n');
         }
-        text.append("\nPara usar: Loja > Minha coleção > Equipar.\n")
-                .append("Precisa de ajuda? Fale com o suporte indicado no site e informe o número do pedido.\n");
+        if (!order.itemList().isEmpty()) text.append("\nPara usar: Loja > Minha coleção > Equipar.\n");
+        text.append("\n").append("Precisa de ajuda? Fale com o suporte indicado no site e informe o número do pedido.\n");
         email.sendLater(order.getReceiptEmail(), "NeverLucky - recibo do pedido " + order.reference(), text.toString());
     }
 }

@@ -28,7 +28,7 @@ public class SeasonConfig {
                         @Value("${season.start:}") String start,
                         @Value("${season.end:}") String end,
                         @Value("${season.pass-price-brl-cents:1490}") int priceBrlCents,
-                        @Value("${season.pass-price-usd-cents:299}") int priceUsdCents) {
+                        @Value("${season.pass-price-usd-cents:1490}") int priceUsdCents) {
         this.id = id == null || id.isBlank() ? "s1" : id.trim();
         this.start = instant(start);
         this.end = instant(end);

@@ -10,16 +10,16 @@ export const authAPI = {
     if (data.token) {
       localStorage.setItem('authToken', data.token);
       localStorage.setItem('userId', String(data.id));
-      localStorage.setItem('username', data.username);
+      localStorage.setItem('username', data.nickname || data.username); // the name the others see
     }
 
     return data;
   },
 
-  async register(username, password, email) {
+  async register(username, password, email, nickname) {
     return apiRequest('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username, password, email: email || null }),
+      body: JSON.stringify({ username, password, email: email || null, nickname: nickname || null }),
     });
   },
 
@@ -344,6 +344,11 @@ export const friendsAPI = {
 
 export const accountAPI = {
   get: () => apiRequest('/api/account', { headers: authHeader() }),
+  nickname: () => apiRequest('/api/account/nickname', { headers: authHeader() }),
+  // retries 0: an answer lost on the way must not spend a second change
+  chooseNickname: (nickname) => apiRequest('/api/account/nickname', {
+    method: 'PUT', headers: authHeader(), body: JSON.stringify({ nickname }), retries: 0,
+  }),
   changeEmail: (email, password) => apiRequest('/api/account/email', {
     method: 'PUT', headers: authHeader(), body: JSON.stringify({ email, password }),
   }),

@@ -8,6 +8,7 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome, onOpenLegal }) => {
   const { t, serverMessage } = useLanguage();
   const [formData, setFormData] = useState({
     username: '',
+    nickname: '',
     password: '',
     confirmPassword: '',
     email: ''
@@ -48,7 +49,7 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome, onOpenLegal }) => {
     setError('');
 
     try {
-      await authAPI.register(formData.username, formData.password, formData.email.trim());
+      await authAPI.register(formData.username, formData.password, formData.email.trim(), formData.nickname.trim());
       analytics.track('signup');
       // Registration successful
       alert(t('registrationSuccess'));
@@ -77,6 +78,23 @@ const RegisterPage = ({ onNavigateToLogin, onNavigateToHome, onOpenLegal }) => {
               placeholder={t('usernamePlaceholder')}
               required
             />
+            <small className="form-hint">{t('usernameHint')}</small>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="nickname">{t('nickname.label')}</label>
+            <input
+              type="text"
+              id="nickname"
+              name="nickname"
+              autoComplete="nickname"
+              minLength={3}
+              maxLength={20}
+              value={formData.nickname}
+              onChange={handleInputChange}
+              placeholder={t('nickname.placeholder')}
+            />
+            <small className="form-hint">{t('nickname.hint')}</small>
           </div>
 
           <div className="form-group">

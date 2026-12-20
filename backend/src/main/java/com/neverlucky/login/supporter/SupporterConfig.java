@@ -18,7 +18,7 @@ public class SupporterConfig {
 
     public SupporterConfig(@Value("${supporter.enabled:false}") boolean enabled,
                            @Value("${supporter.price-brl-cents:990}") int priceBrlCents,
-                           @Value("${supporter.price-usd-cents:199}") int priceUsdCents) {
+                           @Value("${supporter.price-usd-cents:990}") int priceUsdCents) {
         this.enabled = enabled;
         this.priceBrlCents = priceBrlCents;
         this.priceUsdCents = priceUsdCents;

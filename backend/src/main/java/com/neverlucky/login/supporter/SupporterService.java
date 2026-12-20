@@ -170,6 +170,6 @@ public class SupporterService {
         List<Long> ids = periods.supporters(SupporterPeriod.Status.REFUNDED);
         Map<Long, User> byId = new HashMap<>();
         users.findAllById(ids).forEach(u -> byId.put(u.getId(), u));
-        return ids.stream().map(byId::get).filter(u -> u != null && !u.isDeleted()).map(User::getUsername).toList();
+        return ids.stream().map(byId::get).filter(u -> u != null && !u.isDeleted()).map(User::getPublicName).toList();
     }
 }

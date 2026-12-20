@@ -2,6 +2,7 @@ package com.neverlucky.login.dto;
 
 import com.neverlucky.login.model.User;
 
+/** A player as the others see them: username here is the public name, the nickname if there is one. */
 public class UserDTO {
     private Long id;
     private String username;
@@ -16,7 +17,7 @@ public class UserDTO {
     }
 
     public static UserDTO from(User user) {
-        return new UserDTO(user.getId(), user.getUsername(), user.isOnline());
+        return new UserDTO(user.getId(), user.getPublicName(), user.isOnline());
     }
 
     public Long getId() { return id; }

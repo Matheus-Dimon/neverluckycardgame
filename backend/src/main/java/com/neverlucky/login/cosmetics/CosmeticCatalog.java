@@ -14,7 +14,7 @@ import java.util.Optional;
  * database, so an id is never reused or renamed; an item that leaves the shop gets active=false.
  *
  * Prices are a first proposal (the owner sets the final ones): simple items R$ 4,90–9,90, skins and
- * boards R$ 14,90–24,90. Founder and supporter items cost nothing alone: they come with their pack.
+ * boards R$ 14,90–24,90. The number in dollars is the same as the one in reais. Founder and supporter items cost nothing alone: they come with their pack.
  * The look of each one is drawn by the front (styles/cosmetics.css) from the existing stone and
  * pixel art.
  *
@@ -31,13 +31,13 @@ public class CosmeticCatalog {
             // Card frames: the border of every card of the owner, in the hand and on the field
             item("frame_bronze", CosmeticType.CARD_FRAME, "Moldura de Bronze", "Bronze Frame",
                     "Bronze batido a martelo, com rebites.", "Hammered bronze with rivets.",
-                    "COMMON", 690, 149, Origin.SHOP, null),
+                    "COMMON", 690, 690, Origin.SHOP, null),
             item("frame_obsidiana", CosmeticType.CARD_FRAME, "Moldura de Obsidiana", "Obsidian Frame",
                     "Pedra vulcânica polida, com brilho roxo.", "Polished volcanic glass with a purple shine.",
-                    "EPIC", 990, 199, Origin.SHOP, null),
+                    "EPIC", 990, 990, Origin.SHOP, null),
             item("frame_solar", CosmeticType.CARD_FRAME, "Moldura Solar", "Solar Frame",
                     "Ouro polido com um reflexo que percorre a borda.", "Polished gold with a gleam that runs along the rim.",
-                    "LEGENDARY", 990, 199, Origin.SHOP, null),
+                    "LEGENDARY", 990, 990, Origin.SHOP, null),
             item("frame_fundador", CosmeticType.CARD_FRAME, "Moldura do Fundador", "Founder's Frame",
                     "Ouro velho com o selo dos primeiros.", "Old gold with the seal of the first ones.",
                     "LEGENDARY", 0, 0, Origin.FOUNDER, null),
@@ -45,42 +45,42 @@ public class CosmeticCatalog {
             // Hero skins: the same portrait in another palette
             item("skin_guerreiro_inverno", CosmeticType.HERO_SKIN, "Godofredo do Inverno", "Winter Godofredo",
                     "A mesma panela na cabeça, agora congelada.", "The same pot on his head, now frozen solid.",
-                    "RARE", 1490, 299, Origin.SHOP, Hero.WARRIOR),
+                    "RARE", 1490, 1490, Origin.SHOP, Hero.WARRIOR),
             item("skin_mago_sombra", CosmeticType.HERO_SKIN, "Zebedelfo das Sombras", "Shadow Zebedelfo",
                     "A barba apagou. Por enquanto.", "The beard went out. For now.",
-                    "RARE", 1490, 299, Origin.SHOP, Hero.MAGE),
+                    "RARE", 1490, 1490, Origin.SHOP, Hero.MAGE),
             item("skin_arqueiro_ouro", CosmeticType.HERO_SKIN, "Robinaldo Dourado", "Golden Robinaldo",
                     "Banhado a ouro, mira igual.", "Gold-plated, aims the same.",
-                    "RARE", 1490, 299, Origin.SHOP, Hero.ARCHER),
+                    "RARE", 1490, 1490, Origin.SHOP, Hero.ARCHER),
             // Legendary skins: a portrait drawn of their own (retrato-*-solar and the others), and a glow in the match
             item("skin_guerreiro_solar", CosmeticType.HERO_SKIN, "Godofredo, Paladino Solar", "Godofredo, Solar Paladin",
                     "Armadura dourada, sobreveste branca e o sol gravado na panela. A espada brilha sozinha.",
                     "Golden plate, a white surcoat and the sun engraved on the pot. The sword shines on its own.",
-                    "LEGENDARY", 2490, 499, Origin.SHOP, Hero.WARRIOR),
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, Hero.WARRIOR),
             item("skin_mago_astral", CosmeticType.HERO_SKIN, "Zebedelfo Astral", "Astral Zebedelfo",
                     "Manto de céu noturno bordado a ouro, orbe de gelo e olhos que não apagam.",
                     "A night-sky robe stitched with gold, an orb of frost and eyes that never go out.",
-                    "LEGENDARY", 2490, 499, Origin.SHOP, Hero.MAGE),
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, Hero.MAGE),
             item("skin_arqueiro_esmeralda", CosmeticType.HERO_SKIN, "Robinaldo, Lorde Esmeralda", "Robinaldo, Emerald Lord",
                     "Seda esmeralda, gola de prata, arco de ouro e uma pena que brilha no escuro.",
                     "Emerald silk, a silver ruff, a golden bow and a feather that glows in the dark.",
-                    "LEGENDARY", 2490, 499, Origin.SHOP, Hero.ARCHER),
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, Hero.ARCHER),
 
             // Boards: the owner's half of the field
             item("board_cripta", CosmeticType.BOARD, "Cripta Azul", "Blue Crypt",
                     "Lajes frias e tochas de chama azul.", "Cold slabs and blue-flamed torches.",
-                    "EPIC", 1990, 399, Origin.SHOP, null),
+                    "EPIC", 1990, 1990, Origin.SHOP, null),
             item("board_forja", CosmeticType.BOARD, "Forja Acesa", "Lit Forge",
                     "Chão de ferro quente e fagulhas no ar.", "Hot iron floor and sparks in the air.",
-                    "LEGENDARY", 2490, 499, Origin.SHOP, null),
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, null),
 
             // Titles: under the name of the hero
             item("title_sem_sorte", CosmeticType.TITLE, "Sem Sorte Nenhuma", "Not Lucky At All",
                     "Nem precisa.", "No need for it.",
-                    "COMMON", 490, 99, Origin.SHOP, null),
+                    "COMMON", 490, 490, Origin.SHOP, null),
             item("title_implacavel", CosmeticType.TITLE, "O Implacável", "The Relentless",
                     "Para quem não devolve o turno sem atacar.", "For those who never pass a turn without attacking.",
-                    "RARE", 490, 99, Origin.SHOP, null),
+                    "RARE", 490, 490, Origin.SHOP, null),
 
             // Badges: beside the name of the hero
             item("badge_fundador", CosmeticType.BADGE, "Selo do Fundador", "Founder Seal",
@@ -142,10 +142,10 @@ public class CosmeticCatalog {
                     "LEGENDARY", 0, 0, Origin.PASS, null),
 
             // Retired: card backs. Kept only so the ids already stored still mean something.
-            retired("back_brasa", "Verso de Brasa", "Ember Back", "RARE", 490, 99, Origin.SHOP),
-            retired("back_musgo", "Verso de Musgo", "Moss Back", "COMMON", 490, 99, Origin.SHOP),
-            retired("back_real", "Verso Real", "Royal Back", "EPIC", 990, 199, Origin.SHOP),
-            retired("back_astral", "Verso Astral", "Astral Back", "LEGENDARY", 990, 199, Origin.SHOP),
+            retired("back_brasa", "Verso de Brasa", "Ember Back", "RARE", 490, 490, Origin.SHOP),
+            retired("back_musgo", "Verso de Musgo", "Moss Back", "COMMON", 490, 490, Origin.SHOP),
+            retired("back_real", "Verso Real", "Royal Back", "EPIC", 990, 990, Origin.SHOP),
+            retired("back_astral", "Verso Astral", "Astral Back", "LEGENDARY", 990, 990, Origin.SHOP),
             retired("back_fundador", "Verso do Fundador", "Founder's Back", "LEGENDARY", 0, 0, Origin.FOUNDER),
             retired("back_lanterna", "Verso da Lanterna", "Lantern Back", "EPIC", 0, 0, Origin.SUPPORTER),
             retired("back_cinzas", "Verso de Cinzas", "Ash Back", "COMMON", 0, 0, Origin.PASS),

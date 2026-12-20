@@ -47,6 +47,7 @@ public class AccountService {
     private final SeasonProgressRepository seasonProgress;
     private final SeasonClaimRepository seasonClaims;
     private final CosmeticTrialRepository trials;
+    private final NicknameChangeRepository nicknames;
     private final Clock clock;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
@@ -59,7 +60,7 @@ public class AccountService {
                           CosmeticService cosmetics, ShopOrderRepository orders,
                           SeasonProgressRepository seasonProgress, SeasonClaimRepository seasonClaims,
                           CosmeticTrialRepository trials, com.neverlucky.login.repository.RogueRunRepository rogueRuns,
-                          Clock clock) {
+                          NicknameChangeRepository nicknames, Clock clock) {
         this.users = users;
         this.presets = presets;
         this.progress = progress;
@@ -78,6 +79,7 @@ public class AccountService {
         this.seasonProgress = seasonProgress;
         this.seasonClaims = seasonClaims;
         this.trials = trials;
+        this.nicknames = nicknames;
         this.clock = clock;
     }
 
@@ -133,10 +135,12 @@ public class AccountService {
         seasonClaims.deleteAllOf(id);
         trials.deleteAllOf(id);
         orders.forgetEmailOf(id);
+        nicknames.deleteAllOf(id);
 
         byte[] secret = new byte[32];
         random.nextBytes(secret);
         user.setUsername(DELETED_PREFIX + id);
+        user.setNickname(null);
         user.setPassword(encoder.encode(Base64.getEncoder().encodeToString(secret))); // nobody knows it
         user.setEmail(null);
         user.setOnline(false);

@@ -77,10 +77,14 @@ payments:
 # The founder pack: price proposal in cents, sale window (dates like 2027-01-31) and an optional limit.
 founder:
   price-brl-cents: ${FOUNDER_PRICE_BRL_CENTS:2990}
-  price-usd-cents: ${FOUNDER_PRICE_USD_CENTS:599}
+  price-usd-cents: ${FOUNDER_PRICE_USD_CENTS:2990}
   sale-start: ${FOUNDER_SALE_START:}
   sale-end: ${FOUNDER_SALE_END:}
   limit: ${FOUNDER_LIMIT:}
+
+# One change of nickname (the first choice is free). A proposal for the owner to set.
+nickname:
+  price-brl-cents: ${NICKNAME_PRICE_BRL_CENTS:990}
 
 # The season pass (docs/OPERACAO.md, "Passe de temporada"): off until the owner sets the calendar.
 # id picks the track in SeasonTrack; start/end are dates (2027-01-31, Brasília) or instants.
@@ -90,13 +94,13 @@ season:
   start: ${SEASON_START:}
   end: ${SEASON_END:}
   pass-price-brl-cents: ${SEASON_PASS_PRICE_BRL_CENTS:1490}
-  pass-price-usd-cents: ${SEASON_PASS_PRICE_USD_CENTS:299}
+  pass-price-usd-cents: ${SEASON_PASS_PRICE_USD_CENTS:1490}
 
 # Supporter: 30 days per purchase, renewed by buying again. Off until the owner sets the price.
 supporter:
   enabled: ${SUPPORTER_ENABLED:false}
   price-brl-cents: ${SUPPORTER_PRICE_BRL_CENTS:990}
-  price-usd-cents: ${SUPPORTER_PRICE_USD_CENTS:199}
+  price-usd-cents: ${SUPPORTER_PRICE_USD_CENTS:990}
 
 # Ads experiment: never during a match. banner-percent: share of players (0-100) who see the side
 # banner on desktop; 0 = nobody. rewarded: the optional "watch to try a skin for a day".

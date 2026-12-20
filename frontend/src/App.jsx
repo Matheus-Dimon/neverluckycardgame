@@ -55,7 +55,9 @@ const App = () => {
     // Never trust client-side flags like localStorage.currentUser.loggedIn.
     authAPI.verifySession().then((user) => {
       if (user) {
-        setCurrentUser(user);
+        const name = user.nickname || user.username;
+        localStorage.setItem('username', name);
+        setCurrentUser({ ...user, username: name }); // the name the others see
         setIsLoggedIn(true);
         // A page opened by its address (terms, a password link) stays on screen
         if (!screenOfPath(window.location.pathname)) setCurrentScreen('game');
@@ -117,7 +119,7 @@ const App = () => {
     return (
       <WebSocketProvider>
         <GameProvider>
-          <AppScreen onLogout={handleLogout} currentUser={currentUser} tutorialMode={tutorialMode} />
+          <AppScreen onLogout={handleLogout} onRenamed={username => setCurrentUser(user => ({ ...user, username }))} currentUser={currentUser} tutorialMode={tutorialMode} />
         </GameProvider>
       </WebSocketProvider>
     );

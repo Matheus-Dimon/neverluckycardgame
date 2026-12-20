@@ -44,7 +44,7 @@ public class PresenceService {
     private void broadcastPresence(User user, boolean online) {
         Map<String, Object> payload = Map.of(
                 "userId", user.getId(),
-                "username", user.getUsername(),
+                "username", user.getPublicName(),
                 "online", online);
 
         friendshipRepository.findFriendsByUser(user).forEach(f -> {

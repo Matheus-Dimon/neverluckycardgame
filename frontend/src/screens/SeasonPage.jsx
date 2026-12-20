@@ -136,7 +136,7 @@ export default function SeasonPage() {
             <p>{t('season.retro')}</p>
             {canBuy ? (
               <button type="button" className="btn" onClick={() => setBuying(pass)}>
-                {t('season.buy', { price: formatPrice(pass, 'BRL') })}
+                {t('season.buy', { price: formatPrice(pass) })}
               </button>
             ) : (
               <button type="button" className="btn" disabled title={sellsHere ? t('shop.soonNote') : t('season.notSoldHere')}>

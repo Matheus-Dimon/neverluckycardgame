@@ -11,6 +11,7 @@ import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
 import { canSellHere } from '../native/platform'
 import FounderPack from '../components/FounderPack'
+import NicknameBox from '../components/NicknameBox'
 import SupporterPack from '../components/SupporterPack'
 import RewardedAd from '../components/RewardedAd'
 import { monetizationAPI, shopAPI } from '../utils/api'
@@ -19,7 +20,7 @@ import { adsProvider } from '../ads/provider'
 import { trialOffer } from '../ads/adRules'
 import { analytics } from '../utils/analytics'
 import { sfx } from '../utils/sfx'
-import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
+import { TYPE_ORDER, cosmetics, formatPrice, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
 import { HoloSpot } from '../holograms/index.js'
 import '../styles/presets.css'
@@ -33,7 +34,7 @@ import FxRim from '../components/FxRim.jsx'
  * every buy button says "coming soon" and does nothing; when it is true, buying is by Pix
  * (Checkout), and the item is the player's only when the server says the order is paid.
  */
-export default function ShopPage() {
+export default function ShopPage({ onRenamed }) {
   const { dispatch } = useContext(GameContext)
   const { t, tr, language, serverMessage } = useLanguage()
   const { catalog, catalogLoaded, purchasesEnabled, owned, equipped, trials } = useCosmetics()
@@ -119,7 +120,6 @@ export default function ShopPage() {
     setResumeOrderId(null)
   }
 
-  const currency = regionCurrency(language)
   const ownedIds = new Set(owned.map(o => o.itemId))
   const trialOf = (id) => trials.find(trial => trial.itemId === id && Date.parse(trial.expiresAt) > Date.now())
   const inUse = new Set(Object.values(equipped))
@@ -131,6 +131,7 @@ export default function ShopPage() {
   const canBuy = purchasesEnabled && shop.purchasesEnabled && sellsHere
   const founderPack = shop.products.find(p => p.kind === 'PACK')
   const supporterProduct = shop.products.find(p => p.kind === 'SUPPORTER')
+  const nicknameProduct = shop.products.find(p => p.kind === 'NICKNAME')
   const time = (iso) => new Date(iso).toLocaleString(language === 'pt' ? 'pt-BR' : 'en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
   // Trying a skin for a day: an optional ad (none for supporters), and the server lends it
@@ -226,6 +227,11 @@ export default function ShopPage() {
           onBuy={() => setBuying(supporterProduct)} />
       )}
 
+      {tab === 'shop' && (
+        <NicknameBox product={nicknameProduct} canBuy={canBuy} refresh={paidCount} onRenamed={onRenamed}
+          onBuy={() => setBuying(nicknameProduct)} />
+      )}
+
       <ErrorNote>{error}</ErrorNote>
       {notice && <p className="shop-notice" role="status">{notice}</p>}
       {!catalogLoaded && !error && <p className="shop-empty">{t('shop.loading')}</p>}
@@ -274,10 +280,10 @@ export default function ShopPage() {
                       </>
                     ) : item.soldAlone ? (
                       <>
-                        <span className="shop-price">{formatPrice(item, currency)}</span>
+                        <span className="shop-price">{formatPrice(item)}</span>
                         {canBuy && productOf(item) ? (
                           <button type="button" className="btn btn-small" onClick={() => setBuying(productOf(item))}>
-                            {t('shop.buy', { price: formatPrice(item, 'BRL') })}
+                            {t('shop.buy', { price: formatPrice(item) })}
                           </button>
                         ) : (
                           <button type="button" className="btn btn-small" disabled title={t('shop.soonNote')}>

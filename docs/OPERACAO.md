@@ -56,16 +56,17 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `MERCADOPAGO_WEBHOOK_SECRET` | assinatura secreta dos webhooks (Mercado Pago > Suas integrações > Webhooks) | sem pagamentos |
 | `BACKEND_PUBLIC_URL` | endereço público do backend, para onde o Mercado Pago manda os avisos: `https://neverlucky-backend-x0rh.onrender.com` | sem pagamentos |
 | `ALERT_EMAIL` | recebe um e-mail (no máximo um por hora) quando um aviso de pagamento falha | só o log |
-| `FOUNDER_PRICE_BRL_CENTS` / `FOUNDER_PRICE_USD_CENTS` | preço do Pacote de Fundador (padrão 2990 = R$ 29,90 / 599 = US$ 5,99) | usa o padrão |
+| `FOUNDER_PRICE_BRL_CENTS` / `FOUNDER_PRICE_USD_CENTS` | preço do Pacote de Fundador (padrão 2990 = R$ 29,90 / 2990: o mesmo número em dólar) | usa o padrão |
 | `FOUNDER_SALE_START` / `FOUNDER_SALE_END` | janela de venda do pacote, datas como `2027-01-31` (meia-noite de Brasília) | à venda sem data |
 | `FOUNDER_LIMIT` | quantidade máxima de pacotes; com ela a loja mostra "restam X de Y" de verdade | sem limite; a loja mostra só quantos fundadores há |
 | `FAKE_PAYMENTS_SECRET` | segredo das assinaturas do provedor `fake` | usa um padrão de desenvolvimento |
 | `SEASON_PASS_ENABLED` | `true` liga o passe de temporada (com as datas abaixo) | sem passe; o menu não mostra "Temporada" |
 | `SEASON_ID` | qual temporada do código (`s1` = Temporada das Cinzas) | `s1` |
 | `SEASON_START` / `SEASON_END` | início e fim, datas como `2027-01-01` (meia-noite de Brasília) | sem as duas, o passe fica desligado |
-| `SEASON_PASS_PRICE_BRL_CENTS` / `SEASON_PASS_PRICE_USD_CENTS` | preço do passe (padrão 1490 = R$ 14,90 / 299) | usa o padrão |
+| `SEASON_PASS_PRICE_BRL_CENTS` / `SEASON_PASS_PRICE_USD_CENTS` | preço do passe (padrão 1490 = R$ 14,90 / 1490) | usa o padrão |
 | `SUPPORTER_ENABLED` | `true` mostra "Apoiador" na loja (30 dias por Pix, sem renovação automática) | sem apoiador |
-| `SUPPORTER_PRICE_BRL_CENTS` / `SUPPORTER_PRICE_USD_CENTS` | preço de 30 dias de apoio (padrão 990 = R$ 9,90 / 199) | usa o padrão |
+| `SUPPORTER_PRICE_BRL_CENTS` / `SUPPORTER_PRICE_USD_CENTS` | preço de 30 dias de apoio (padrão 990 = R$ 9,90 / 990) | usa o padrão |
+| `NICKNAME_PRICE_BRL_CENTS` / `NICKNAME_PRICE_USD_CENTS` | preço de uma troca de nickname (padrão 990 = R$ 9,90 / 990) | usa o padrão |
 | `ADS_BANNER_PERCENT` | 0 a 100: a fração das contas no grupo que vê o banner (o resto é o grupo de controle) | 0: ninguém vê banner |
 | `ADS_REWARDED_ENABLED` | `true` liga "experimentar visual por 1 dia" na loja | desligado |
 | `ADS_REWARDED_DAILY_CAP` | testes por conta por dia (padrão 3) | 3 |
@@ -142,14 +143,14 @@ ainda podem cair na mesma partida ranqueada).
 
 ## Tempo de turno e bots da ranqueada
 
-Toda partida online (ranqueada e amigos) tem **40 segundos por turno**. O servidor passa o turno
+Toda partida online (ranqueada e amigos) tem **60 segundos por turno**. O servidor passa o turno
 sozinho quando o tempo acaba (com 2 s de folga para a jogada que já estava a caminho); quem deixa o
 tempo acabar **3 turnos seguidos sem jogar nada** perde a partida, valendo pontos na ranqueada. Na
 preparação continua valendo a regra antiga: 2 minutos parado e o outro pode reivindicar a vitória.
 
 Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor
 (a tela da fila só diz que, durante o beta, há alguns bots na ranqueada). O bot joga nas mesmas
-condições de um jogador: as mesmas regras do servidor, os mesmos 40 s por turno, uma preparação
+condições de um jogador: as mesmas regras do servidor, os mesmos 60 s por turno, uma preparação
 passo a passo (cerca de 4 s em cada passo, com as mesmas regras de um deck salvo: 15 a 20 cartas,
 no máximo 3 cópias, 3 passivas e 2 poderes) e só o que um jogador vê: as cartas da mão e do baralho
 do adversário ficam viradas para baixo na cópia da partida em que ele pensa. Os bots são contas da tabela `users` com `bot = true`

@@ -23,9 +23,9 @@ public interface ChallengeScoreRepository extends JpaRepository<ChallengeScore, 
     @Query("select coalesce(sum(s.points), 0) from ChallengeScore s where s.userId = :userId")
     long totalOf(@Param("userId") Long userId);
 
-    @Query("select u.username as username, sum(s.points) as score, max(s.level) as level "
+    @Query("select coalesce(u.nickname, u.username) as username, sum(s.points) as score, max(s.level) as level "
             + "from ChallengeScore s join User u on u.id = s.userId where s.points > 0 "
-            + "group by u.id, u.username order by sum(s.points) desc, u.username")
+            + "group by u.id, u.username, u.nickname order by sum(s.points) desc, u.username")
     List<Row> ranking(Pageable page);
 
     @Query(value = "select count(*) from (select user_id from challenge_scores group by user_id "

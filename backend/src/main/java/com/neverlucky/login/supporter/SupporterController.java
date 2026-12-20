@@ -64,7 +64,7 @@ public class SupporterController {
     }
 
     private User target(String username) {
-        User user = users.findByUsername(username == null ? "" : username.trim());
+        User user = users.findByAnyName(username == null ? "" : username.trim());
         if (user == null) throw new NoSuchElementException("User not found");
         return user;
     }

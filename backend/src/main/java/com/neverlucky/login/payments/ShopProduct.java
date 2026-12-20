@@ -10,8 +10,8 @@ import java.util.List;
 public record ShopProduct(String id, Kind kind, List<String> items, int priceBrlCents, int priceUsdCents,
                           Instant saleStart, Instant saleEnd, Integer limit) {
 
-    /** ITEM and PACK give their items; PASS opens a season's paid track; SUPPORTER gives 30 days of supporter. */
-    public enum Kind { ITEM, PACK, PASS, SUPPORTER }
+    /** ITEM and PACK give their items; PASS opens a season's paid track; SUPPORTER gives 30 days of supporter; NICKNAME one change of nickname. */
+    public enum Kind { ITEM, PACK, PASS, SUPPORTER, NICKNAME }
 
     public boolean onSaleAt(Instant now) {
         return (saleStart == null || !now.isBefore(saleStart)) && (saleEnd == null || now.isBefore(saleEnd));

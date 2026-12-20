@@ -7,6 +7,7 @@ import com.neverlucky.login.dto.PasswordResetRequest;
 import com.neverlucky.login.dto.RegisterRequest;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.AccountService;
+import com.neverlucky.login.service.NicknameService;
 import com.neverlucky.login.service.PasswordResetService;
 import com.neverlucky.login.service.UserService;
 import jakarta.validation.Valid;
@@ -26,16 +27,20 @@ public class AuthController {
     private final UserService userService;
     private final JwtUtil jwtUtil;
     private final PasswordResetService passwordReset;
+    private final NicknameService nicknames;
 
-    public AuthController(UserService userService, JwtUtil jwtUtil, PasswordResetService passwordReset) {
+    public AuthController(UserService userService, JwtUtil jwtUtil, PasswordResetService passwordReset,
+                          NicknameService nicknames) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.passwordReset = passwordReset;
+        this.nicknames = nicknames;
     }
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest req) {
-        if (userService.findByUsername(req.getUsername()) != null) {
+        // Nor somebody's nickname: one name is always one player
+        if (userService.findByUsername(req.getUsername()) != null || nicknames.isNickname(req.getUsername())) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.CONFLICT, "Username already exists");
             problem.setType(URI.create("/errors/conflict"));
@@ -54,11 +59,15 @@ public class AuthController {
             if (userService.findByEmail(email) != null) throw new IllegalStateException("Email already in use");
         }
 
+        String nickname = req.getNickname() == null || req.getNickname().isBlank() ? null : nicknames.check(req.getNickname(), null);
+
         User user = new User();
         user.setUsername(req.getUsername());
         user.setPassword(req.getPassword());
         user.setEmail(email);
+        user.setNickname(nickname);
         userService.register(user);
+        if (nickname != null) nicknames.record(user.getId(), null, nickname, false);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "User registered successfully"));
@@ -84,7 +93,8 @@ public class AuthController {
         return ResponseEntity.ok(Map.of(
                 "token", token,
                 "id", user.getId(),
-                "username", user.getUsername()
+                "username", user.getUsername(),
+                "nickname", user.getPublicName()
         ));
     }
 
@@ -113,7 +123,8 @@ public class AuthController {
         }
         return ResponseEntity.ok(Map.of(
                 "id", user.getId(),
-                "username", user.getUsername()
+                "username", user.getUsername(),
+                "nickname", user.getPublicName()
         ));
     }
 

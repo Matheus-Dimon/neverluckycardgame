@@ -28,22 +28,27 @@ public class ProductCatalog {
 
     public static final String FOUNDER_PACK = "pack_fundador";
     public static final List<String> FOUNDER_ITEMS = List.of("frame_fundador", "badge_fundador");
+    /** One change of the name the others see (NicknameService); the first choice is free. */
+    public static final String NICKNAME = "troca_nickname";
     private static final ZoneId BRAZIL = ZoneId.of("America/Sao_Paulo");
 
     private final CosmeticCatalog cosmetics;
     private final ShopProduct founderPack;
+    private final ShopProduct nickname;
     private final SeasonConfig season;
     private final SupporterConfig supporter;
 
     public ProductCatalog(CosmeticCatalog cosmetics, SeasonConfig season, SupporterConfig supporter,
                           @Value("${founder.price-brl-cents:2990}") int founderBrl,
-                          @Value("${founder.price-usd-cents:599}") int founderUsd,
+                          @Value("${founder.price-usd-cents:2990}") int founderUsd,
+                          @Value("${nickname.price-brl-cents:990}") int nicknamePrice,
                           @Value("${founder.sale-start:}") String saleStart,
                           @Value("${founder.sale-end:}") String saleEnd,
                           @Value("${founder.limit:}") String limit) {
         this.cosmetics = cosmetics;
         this.season = season;
         this.supporter = supporter;
+        this.nickname = new ShopProduct(NICKNAME, ShopProduct.Kind.NICKNAME, List.of(), nicknamePrice, nicknamePrice, null, null, null);
         Integer max = limit == null || limit.isBlank() || Integer.parseInt(limit.trim()) <= 0 ? null : Integer.parseInt(limit.trim());
         this.founderPack = new ShopProduct(FOUNDER_PACK, ShopProduct.Kind.PACK, FOUNDER_ITEMS, founderBrl, founderUsd,
                 instant(saleStart), instant(saleEnd), max);
@@ -61,6 +66,7 @@ public class ProductCatalog {
         products.add(founderPack);
         passProduct().ifPresent(products::add);
         supporterProduct().ifPresent(products::add);
+        products.add(nickname);
         for (CosmeticItem item : cosmetics.all()) {
             if (item.soldAlone()) products.add(single(item));
         }
@@ -69,6 +75,7 @@ public class ProductCatalog {
 
     public Optional<ShopProduct> find(String id) {
         if (FOUNDER_PACK.equals(id)) return Optional.of(founderPack);
+        if (NICKNAME.equals(id)) return Optional.of(nickname);
         if (season.passProductId().equals(id)) return passProduct();
         if (SupporterConfig.PRODUCT.equals(id)) return supporterProduct();
         return cosmetics.find(id).filter(CosmeticItem::soldAlone).map(ProductCatalog::single);
@@ -92,6 +99,7 @@ public class ProductCatalog {
         if (FOUNDER_PACK.equals(productId)) return ShopProduct.Kind.PACK;
         if (SeasonConfig.seasonOfProduct(productId) != null) return ShopProduct.Kind.PASS;
         if (SupporterConfig.PRODUCT.equals(productId)) return ShopProduct.Kind.SUPPORTER;
+        if (NICKNAME.equals(productId)) return ShopProduct.Kind.NICKNAME;
         return ShopProduct.Kind.ITEM;
     }
 

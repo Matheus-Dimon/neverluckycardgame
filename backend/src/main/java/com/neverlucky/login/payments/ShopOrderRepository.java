@@ -27,6 +27,8 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     List<ShopOrder> findByUserIdAndProductIdAndStatusIn(Long userId, String productId, Collection<ShopOrder.Status> statuses);
 
+    long countByUserIdAndProductIdAndStatus(Long userId, String productId, ShopOrder.Status status);
+
     long countByProductIdAndStatus(String productId, ShopOrder.Status status);
 
     long countByProductIdAndStatusInAndCreatedAtAfter(String productId, Collection<ShopOrder.Status> statuses, Instant after);

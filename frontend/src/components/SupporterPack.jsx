@@ -28,7 +28,7 @@ export default function SupporterPack({ product, canBuy, onBuy, refresh }) {
   const monthly = status?.monthlyItem && itemOf(catalog, status.monthlyItem)
   const seal = itemOf(catalog, 'badge_apoiador')
   const date = (iso) => new Date(iso).toLocaleDateString(language === 'pt' ? 'pt-BR' : 'en-US')
-  const price = formatPrice(product, 'BRL')
+  const price = formatPrice(product)
 
   return (
     <section className="panel founder-pack supporter-pack">

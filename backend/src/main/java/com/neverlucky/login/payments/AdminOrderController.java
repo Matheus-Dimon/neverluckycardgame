@@ -54,7 +54,7 @@ public class AdminOrderController {
         if (id != null && !id.isBlank()) {
             found = orders.findById(parseId(id)).map(List::of).orElse(List.of());
         } else if (username != null && !username.isBlank()) {
-            User user = users.findByUsername(username.trim());
+            User user = users.findByAnyName(username.trim());
             found = user == null ? List.of() : orders.findByUserIdOrderByCreatedAtDesc(user.getId(), last100);
         } else if (status != null && !status.isBlank()) {
             found = orders.findByStatusOrderByCreatedAtDesc(ShopOrder.Status.valueOf(status.trim().toUpperCase(Locale.ROOT)), last100);
