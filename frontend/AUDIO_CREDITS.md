@@ -11,7 +11,7 @@ Nada vem de outro jogo ou filme. Todo som gravado é de pacotes com licença **C
 | — vozes de criaturas (tosse, grunhido, inseto, troll, monstro...) | "80 CC0 creature SFX", rubberduck, https://opengameart.org/content/80-cc0-creature-sfx | CC0 |
 | — passos, lâminas, livro, pano, couro, rangidos, trincos | "50 RPG sound effects", Kenney, https://opengameart.org/content/50-rpg-sound-effects | CC0 |
 | — cartas, baralho e dados | "54 Casino sound effects (cards, dice, chips)", Kenney, https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | CC0 |
-| Camadas sintetizadas (trompa, coro, cordas de arco, sinos, sopros, reverberação de pedra) | Geradas em tempo real com WebAudio em `src/utils/sfx.js` | — |
+| Camadas sintetizadas (trompa, coro, cordas de arco, sinos, sopros e ruídos branco, rosa e marrom, escolas de magia, reverberação de pedra e de salão) | Geradas em tempo real com WebAudio em `src/utils/sfx.js` | — |
 | `src/SoundEffects/background.mp3` | Já fazia parte do projeto; música de fundo. Origem e licença não registradas no repositório | ? |
 
 Os pacotes não ficam no repositório. Para gerar o arquivo de novo: baixar os seis, pôr cada um numa pasta (`100`, `v2`, `rpg`, `crt`, `ken`, `cas`) e rodar `node scripts/sound/build.mjs <pasta dos pacotes> <ffmpeg>`.

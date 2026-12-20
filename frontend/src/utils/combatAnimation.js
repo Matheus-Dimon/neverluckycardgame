@@ -16,6 +16,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
   const damage = attacker.attack || 1
 
   const targets = [targetKey(targetEl)]
+  const attackerId = attacker.id // who strikes: for the sounds (useMatchSounds)
   // When the unit has a hologram, the hologram goes and strikes (or shoots) in its place
   const holo = holograms.has(attacker.id)
     ? { kind: attacker.type.lane === 'melee' ? 'melee' : 'ranged', attackerId: attacker.id, targetId: targetEl.dataset?.cardId || null }
@@ -23,7 +24,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
 
   if (attacker.type.lane === 'melee' && holo) {
     // The hologram walks to the target, raises the sword and strikes: the card stays where it is
-    return { startRect, endRect, duration: 720, damage, targets, holo }
+    return { startRect, endRect, duration: 720, damage, targets, holo, attackerId }
   }
 
   if (attacker.type.lane === 'melee') {
@@ -42,7 +43,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
       .to(attackerEl, { x: dx * 0.55, y: dy * 0.55, scale: 1.0, duration: 0.14, ease: 'power3.in' })
       .to(attackerEl, { x: 0, y: 0, scale: 1, filter: 'brightness(1)', duration: 0.36, ease: 'elastic.out(1, 0.6)' })
 
-    return { startRect, endRect, duration: 300, damage, targets }
+    return { startRect, endRect, duration: 300, damage, targets, attackerId }
   }
 
   // Ranged / caster: pick projectile flavour, quick recoil, combatFX flies it.
@@ -60,7 +61,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
       onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
     }
   )
-  return { startRect, endRect, duration: 800, damage, projectile, targets, holo }
+  return { startRect, endRect, duration: 800, damage, projectile, targets, holo, attackerId }
 }
 
 export function healAnimation(amount, healerEl, targetEl) {
@@ -103,6 +104,8 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
     projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
     heroPowerEffect: power.effect,
+    powerId: power.id,
+    spellCardId: power.spellCardId, // when it is a spell on its way, not a power
     caster: playerKey, // whose look lights it (SpellFX)
     faction: playerKey === 'player1' ? 'luz' : 'trevas',
   }
