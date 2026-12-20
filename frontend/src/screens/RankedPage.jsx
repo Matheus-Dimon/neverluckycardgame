@@ -6,6 +6,7 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import RankBadge from '../components/RankBadge'
 import RankingTable from '../components/RankingTable'
+import usePresets, { PRESET_SLOTS, isReady } from '../hooks/usePresets'
 import { gameAPI, progressAPI } from '../utils/api'
 import { analytics } from '../utils/analytics'
 import { openMatch } from '../utils/onlineMatch'
@@ -30,6 +31,16 @@ export default function RankedPage() {
   const [searching, setSearching] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const entering = useRef(false)
+  const { presets, failed: decksFailed, load: loadDecks } = usePresets()
+  // The server asks for a deck too (MatchmakingService.join): if the list did not come, it decides
+  const needsDeck = !!presets && !presets.some(isReady)
+
+  /** The first free slot; with none free, the first unfinished deck, to be completed. */
+  const createDeck = () => {
+    const free = PRESET_SLOTS.find(slot => !presets.some(p => p.slot === slot))
+    const deck = free ? { slot: free } : presets.find(p => !isReady(p))
+    dispatch({ type: 'EDIT_PRESET', payload: { ...deck, ranked: true } })
+  }
 
   const load = () => {
     setFailed(false)
@@ -75,6 +86,7 @@ export default function RankedPage() {
         } catch (error) {
           console.error('Queue:', error)
           if (!active) return
+          loadDecks() // refused for want of a deck: the notice explains it
           setSearching(false)
           setFailed(true)
           return
@@ -126,6 +138,13 @@ export default function RankedPage() {
             </div>
           </section>
 
+          {needsDeck && !searching && (
+            <div className="note ranked-no-deck" role="alert">
+              <span>{t('ranked.needDeck')}</span>
+              <button className="btn btn-primary" onClick={createDeck}><Icon name="cards" /> {t('ranked.createDeck')}</button>
+            </div>
+          )}
+
           <div className="ranked-search" aria-live="polite">
             {searching ? (
               <>
@@ -133,8 +152,8 @@ export default function RankedPage() {
                 <p className="score-note">{t('ranked.botNote')}</p>
                 <button className="btn" data-sfx="back" onClick={() => setSearching(false)}>{t('targeting.cancel')}</button>
               </>
-            ) : (
-              <button className="btn btn-primary" onClick={() => activeGameId ? enter(activeGameId) : setSearching(true)}>
+            ) : needsDeck && !activeGameId ? null : (
+              <button className="btn btn-primary" disabled={!presets && !decksFailed && !activeGameId} onClick={() => activeGameId ? enter(activeGameId) : setSearching(true)}>
                 <Icon name="swords" /> {t(activeGameId ? 'ranked.resume' : 'ranked.play')}
               </button>
             )}

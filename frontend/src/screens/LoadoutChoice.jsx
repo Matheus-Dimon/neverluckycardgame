@@ -4,19 +4,21 @@ import { useLanguage } from '../context/LanguageContext'
 import Icon from '../components/icons'
 import PresetCard from '../components/PresetCard'
 import SurrenderButton from '../components/SurrenderButton'
-import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
+import usePresets, { PRESET_SLOTS, isReady } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { CHOSEN_POWERS } from '../utils/constants'
 import { encodeBuild, loadBuild } from '../utils/talents'
 import '../styles/presets.css'
 
-/** Entering a game: play with a saved setup or assemble a new one. */
+/** Entering a game: play with a saved setup or assemble a new one. A ranked match takes only a saved one. */
 export default function LoadoutChoice() {
   const { state, dispatch } = useContext(GameContext)
   const { t } = useLanguage()
   const { presets, failed, load } = usePresets()
   const { online, sending, confirm } = useSetupStep('PassiveSkills')
+
+  const { ranked } = state
 
   const play = (preset) => {
     // Saved when each hero brought 2 powers: the setup opens with everything chosen, to add the third
@@ -35,13 +37,22 @@ export default function LoadoutChoice() {
     <div className="presets-page">
       <div className="setup-header">
         <h2><Icon name="swords" />{t('presets.playTitle')}</h2>
-        <p className="setup-subtitle">{t('presets.playSubtitle')}</p>
+        <p className="setup-subtitle">{t(ranked ? 'presets.rankedSubtitle' : 'presets.playSubtitle')}</p>
       </div>
 
-      {/* Never depends on the presets having loaded: playing must always be possible. */}
-      <button className="btn btn-primary btn-wide new-loadout" disabled={sending} onClick={() => dispatch({ type: 'CREATE_NEW_LOADOUT' })}>
-        <Icon name="cards" /> {t('presets.newLoadout')}
-      </button>
+      {/* Outside ranked it never depends on the presets having loaded: playing must always be possible. */}
+      {!ranked && (
+        <button className="btn btn-primary btn-wide new-loadout" disabled={sending} onClick={() => dispatch({ type: 'CREATE_NEW_LOADOUT' })}>
+          <Icon name="cards" /> {t('presets.newLoadout')}
+        </button>
+      )}
+      {/* Only if the decks were deleted after entering the queue: the ranked page makes one and comes back here */}
+      {ranked && presets && !presets.some(isReady) && (
+        <div className="note ranked-no-deck" role="alert">
+          <span>{t('ranked.needDeck')}</span>
+          <button className="btn btn-small btn-primary" onClick={() => dispatch({ type: 'GO_TO_RANKED' })}>{t('ranked.createDeck')}</button>
+        </div>
+      )}
 
       {failed ? (
         <p className="presets-status">
@@ -56,7 +67,7 @@ export default function LoadoutChoice() {
             const preset = presets.find(p => p.slot === slot)
             return (
               <PresetCard key={slot} slot={slot} preset={preset}>
-                {preset && (
+                {preset && (!ranked || isReady(preset)) && (
                   <button className="btn btn-small" disabled={sending} onClick={() => play(preset)}>
                     {t(sending ? 'common.sending' : (preset.heroPowers?.length || 0) < CHOSEN_POWERS ? 'presets.addPower' : 'presets.playThis')}
                   </button>

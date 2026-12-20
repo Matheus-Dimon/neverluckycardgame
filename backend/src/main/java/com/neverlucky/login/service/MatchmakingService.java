@@ -49,6 +49,7 @@ public class MatchmakingService {
     private final NotificationService notifications;
     private final UserRepository userRepository;
     private final RankedService ranked;
+    private final PresetService presets;
     private final Clock clock;
 
     // Optional: without it (tests that build this service by hand) nobody plays a bot
@@ -63,11 +64,13 @@ public class MatchmakingService {
                                NotificationService notifications,
                                UserRepository userRepository,
                                RankedService ranked,
+                               PresetService presets,
                                Clock clock) {
         this.gameService  = gameService;
         this.notifications = notifications;
         this.userRepository = userRepository;
         this.ranked = ranked;
+        this.presets = presets;
         this.clock = clock;
     }
 
@@ -76,6 +79,8 @@ public class MatchmakingService {
         if (!queue.containsKey(userId)) {
             Long unfinished = ranked.activeGame(userId);
             if (unfinished != null) return QueueStatusDTO.matched(unfinished);
+            // Decks are not built during a ranked match
+            if (!presets.hasReady(userId)) throw new IllegalStateException("Save a finished deck before joining the ranked queue");
             queue.put(userId, new Waiting(ranked.rankOf(userId).ordinal(), clock.instant()));
         }
         return search(userId);

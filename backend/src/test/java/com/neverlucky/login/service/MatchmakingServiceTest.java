@@ -25,8 +25,9 @@ class MatchmakingServiceTest {
     private final GameService games = mock(GameService.class);
     private final UserRepository users = mock(UserRepository.class);
     private final RankedService ranked = mock(RankedService.class);
+    private final PresetService presets = mock(PresetService.class);
     private final MatchmakingService matchmaking =
-            new MatchmakingService(games, mock(NotificationService.class), users, ranked, clock);
+            new MatchmakingService(games, mock(NotificationService.class), users, ranked, presets, clock);
 
     @BeforeEach
     void setUp() {
@@ -37,6 +38,7 @@ class MatchmakingServiceTest {
         ana.setId(ANA);
         when(users.findByUsername("ana")).thenReturn(ana);
         when(ranked.rankOf(any())).thenReturn(Rank.NEVER_LUCKY);
+        when(presets.hasReady(any())).thenReturn(true);
         when(ranked.activeGame(any())).thenReturn(null); // a mock would answer 0
     }
 
@@ -49,6 +51,16 @@ class MatchmakingServiceTest {
         assertThat(matchmaking.join(BIA).getState()).isEqualTo(State.MATCHED);
         verify(games).createQueueGame(ANA, BIA);
         assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.NOT_IN_QUEUE);
+    }
+
+    @Test
+    void withoutAFinishedDeckNobodyEntersTheQueueButAnUnfinishedMatchIsStillOpen() {
+        when(presets.hasReady(ANA)).thenReturn(false);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> matchmaking.join(ANA)).isInstanceOf(IllegalStateException.class);
+        assertThat(matchmaking.status(ANA).getState()).isEqualTo(State.NOT_IN_QUEUE);
+
+        when(ranked.activeGame(ANA)).thenReturn(7L);
+        assertThat(matchmaking.join(ANA).getState()).isEqualTo(State.MATCHED);
     }
 
     @Test

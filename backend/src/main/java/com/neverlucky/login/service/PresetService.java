@@ -49,6 +49,22 @@ public class PresetService {
         return presets.findByUserIdOrderBySlot(userId).stream().map(PresetDTO::from).toList();
     }
 
+    /** Whether the player has a setup that can go straight into a match: the ranked queue asks for one. */
+    public boolean hasReady(Long userId) {
+        return list(userId).stream().anyMatch(this::isReady);
+    }
+
+    private boolean isReady(PresetDTO preset) {
+        try {
+            requireValidPassives(preset.passiveSkills());
+            requireValidPowers(preset.heroPowers());
+            requireValidDeck(preset.deckCards());
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     public PresetDTO get(Long userId, int slot) {
         return presets.findByUserIdAndSlot(userId, slot).map(PresetDTO::from)
                 .orElseThrow(() -> new IllegalArgumentException("No preset saved in slot " + slot));

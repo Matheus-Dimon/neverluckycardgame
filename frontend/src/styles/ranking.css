@@ -63,6 +63,7 @@
 .rank-ladder strong { color: var(--rank); font: 700 14px var(--carved-font); }
 .rank-ladder small { color: var(--parchment-dim); font-size: 13px; }
 
+.ranked-no-deck { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 18px; max-width: 620px; }
 .ranked-search { font-size: 18px; text-align: center; }
 .ranked-spinner { display: inline-block; color: var(--gold); font-size: 26px; animation: ranked-spin 1.6s steps(8) infinite; }
 @keyframes ranked-spin { to { transform: rotate(360deg); } }

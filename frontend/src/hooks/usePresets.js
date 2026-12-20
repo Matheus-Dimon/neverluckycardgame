@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { presetsAPI } from '../utils/api'
+import { CHOSEN_POWERS, DECK_MAX, DECK_MIN } from '../utils/constants.js'
 
 export const PRESET_SLOTS = [1, 2, 3]
+
+/** Whether the setup can go straight into a match, as PresetService.hasReady (older ones have 2 powers). */
+export const isReady = (preset) => preset?.heroPowers?.length === CHOSEN_POWERS
+  && preset.deckCards.length >= DECK_MIN && preset.deckCards.length <= DECK_MAX
 
 /** The account's saved setups. `presets` is null until they have loaded. */
 export default function usePresets() {
