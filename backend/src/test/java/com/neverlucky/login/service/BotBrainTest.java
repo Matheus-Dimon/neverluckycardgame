@@ -75,6 +75,49 @@ class BotBrainTest {
         }
     }
 
+    /** The deck is a plan: what it means to play on each turn has been drawn by then, and the mana pays for it. */
+    @Test
+    void itsDeckSpendsTheManaOfTheFirstTurns() {
+        for (Hero hero : Hero.values()) {
+            BotBrain.Setup setup = BotBrain.setup(hero, catalog.all());
+            PlayerState ps = state();
+            ps.setPassiveSkills(new ArrayList<>(setup.passives()));
+            List<Card> hand = new ArrayList<>();
+            Iterator<String> deck = setup.deck().iterator();
+            for (int i = 0; i < GameService.INITIAL_HAND; i++) hand.add(catalog.buildCard(deck.next(), 1));
+            for (int turn = 1; turn <= 8; turn++) {
+                if (turn > 1) hand.add(catalog.buildCard(deck.next(), 1));
+                int mana = Math.min(10, turn + 1); // Poder Divino: one more from the start
+                hand.sort(Comparator.comparingInt((Card c) -> -MatchRules.costOf(c, ps)));
+                boolean played = false;
+                for (Card card : List.copyOf(hand)) {
+                    int cost = MatchRules.costOf(card, ps);
+                    if (cost > mana) continue;
+                    mana -= cost;
+                    hand.remove(card);
+                    played = true;
+                }
+                assertThat(played).as(hero + " plays a card on turn " + turn).isTrue();
+            }
+        }
+    }
+
+    /** It looks at what the enemy can answer: two units that would fall in a row stay apart from that. */
+    @Test
+    void itStaysAliveWhenTheEnemyCanKill() {
+        Game game = match();
+        PlayerState bot = game.getPlayer1State(), enemy = game.getPlayer2State();
+        bot.setMana(4);
+        bot.setHp(4);
+        bot.getHand().add(catalog.buildCard("p1_052", 1)); // 5/5 with Charge for 4: could hit the hero
+        bot.getHand().add(catalog.buildCard("p1_006", 1)); // 4/6 with Taunt for 3: keeps it alive
+        enemy.getMeleeField().add(ready("p1_004"));        // 4/3
+        enemy.getRangedField().add(ready("p1_008"));       // 4/4, reaches the hero over a line without Taunt
+        playTurn(game, "player1");
+        MatchRules.endTurn(game, "player1");
+        assertThat(game.getPlayer1State().getMeleeField()).anyMatch(Card::hasTaunt);
+    }
+
     @Test
     void itBeatsAPlayerWhoMovesAtRandom() {
         Random random = new Random(7);

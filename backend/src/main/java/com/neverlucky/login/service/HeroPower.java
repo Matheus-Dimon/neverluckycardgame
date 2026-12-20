@@ -42,7 +42,7 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
 
     /** "p1_fireblast" and "p2_fireblast" are the same power. */
     static String nameOf(String powerId) {
-        return powerId.replaceFirst("^p[12]_", "");
+        return powerId.startsWith("p1_") || powerId.startsWith("p2_") ? powerId.substring(3) : powerId;
     }
 
     static HeroPower of(String powerId) {

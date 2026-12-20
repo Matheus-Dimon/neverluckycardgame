@@ -103,13 +103,29 @@ final class TalentTree {
 
     /** What a build adds, of one kind; nothing for a build that breaks the rules. */
     static int total(Hero hero, List<String> talents, Kind kind) {
-        if (!valid(hero, talents)) return 0;
-        int sum = 0;
+        if (hero == null || talents == null || talents.isEmpty()) return 0;
+        Build build = new Build(hero, talents);
+        Map<Kind, Integer> totals = TOTALS.get(build);
+        if (totals == null) {
+            if (TOTALS.size() > 2000) TOTALS.clear(); // builds come from the players: it never grows for ever
+            totals = totals(hero, talents);
+            TOTALS.put(new Build(hero, List.copyOf(talents)), totals);
+        }
+        return totals.getOrDefault(kind, 0);
+    }
+
+    // The rules ask for these numbers at every step, and the ranked bot tries thousands of steps a move
+    private record Build(Hero hero, List<String> talents) {}
+    private static final Map<Build, Map<Kind, Integer>> TOTALS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Map<Kind, Integer> totals(Hero hero, List<String> talents) {
+        Map<Kind, Integer> totals = new EnumMap<>(Kind.class);
+        if (!valid(hero, talents)) return totals;
         for (var entry : decode(talents).entrySet()) {
             Talent talent = talentOf(hero, entry.getKey()).orElseThrow();
-            if (talent.kind() == kind) sum += talent.per() * entry.getValue();
+            totals.merge(talent.kind(), talent.per() * entry.getValue(), Integer::sum);
         }
-        return sum;
+        return totals;
     }
 
     /** The id of the power the hero brings: its own, or the other one from the last row. */

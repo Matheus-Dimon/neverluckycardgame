@@ -18,8 +18,13 @@ import static com.neverlucky.login.service.MatchRules.*;
  *
  * Each move is chosen by trying whole turns on copies of the match, with the server's own rules
  * (MatchRules): a beam search over the sequences of moves of the turn, each one judged by how the
- * board looks when the turn ends and by what the enemy can do back. Lethal is always seen. After
- * each move the turn is searched again, because a card drawn changes the plan.
+ * board looks when the turn ends. The best of them are then played one turn further: the enemy
+ * answers as well as it can with what everybody sees (its units and its powers), and the bot keeps
+ * the turn that leaves it best after that answer. Lethal is always seen. After each move the turn is
+ * searched again, because a card drawn changes the plan.
+ *
+ * The deck is planned too (DeckPlan): nothing here is drawn by luck, so the bot knows which card it
+ * will hold on which turn, and orders the deck so that every turn spends its mana as well as it can.
  */
 final class BotBrain {
 
@@ -34,12 +39,18 @@ final class BotBrain {
     record Setup(Hero hero, List<String> passives, List<String> deck, List<String> powers, boolean wantsFirst,
                  List<String> talents) {}
 
-    /** Turns kept at each step of the search, how deep it goes, and the time it may take. */
-    static final int BEAM = 24;
-    static final int MAX_DEPTH = 30;
-    static final long BUDGET_NANOS = 400_000_000L;
+    /**
+     * How hard it thinks. beam: turns kept at each step of the search. depth: how many moves it looks
+     * ahead. nanos: the time it may take in all. answers: how many of the best turns are played on
+     * until the enemy's answer (0: none), and answerBeam how many lines of that answer are kept.
+     */
+    record Effort(int beam, int depth, long nanos, int answers, int answerBeam) {}
+
+    static final Effort EFFORT = new Effort(24, 30, 400_000_000L, 10, 3);
 
     private static final double WIN = 1_000_000;
+    /** How much of a turn's worth is the board after the enemy's answer; the rest is the board as the turn ends. */
+    private static final double ANSWER_WEIGHT = 0.5;
 
     // ─────────────────────────────────────────────────────────────────────────
     // SETUP
@@ -47,70 +58,29 @@ final class BotBrain {
 
     static final int DECK_SIZE = PresetService.DECK_MAX;
     static final int MAX_COPIES = PresetService.MAX_CARD_COPIES;
-    /** How many cards of each cost (1, 2, 3, 4, 5, 6, 7 or more) the deck tries to have. */
-    private static final int[] CURVE = {3, 4, 4, 3, 2, 2, 2};
+
+    private static final Map<Hero, List<String>> DECKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * What the bot takes into the match: the passives that make every unit stronger and the
-     * first turn with more mana, the cards that give most for their cost along a mana curve, and
-     * the powers that hit anything and refill the hand.
+     * What the bot takes into the match. The passives and powers of each hero came out of thousands of
+     * matches of the bot against itself (20 December 2026), each set with the deck planned for it and
+     * against rivals with other heroes, decks, passives and powers; the deck is worked out here.
      */
     static Setup setup(Hero hero, List<CardDef> catalog) {
-        List<String> passives = hero == Hero.ARCHER
-                ? List.of("passive_ranged_damage", "passive_atk_boost", "passive_mana_regen")
-                : List.of("passive_atk_boost", "passive_hp_boost", "passive_mana_regen");
-        List<String> powers = List.of("p1_fireblast", "p1_draw", "p1_call");
-        return new Setup(hero, passives, deck(hero, passives, catalog), powers, true, TalentTree.defaultBuild(hero));
-    }
-
-    /** The best units for that hero and passives, of the cards a player can choose (p1_, no tokens, no spells). */
-    static List<String> deck(Hero hero, List<String> passives, List<CardDef> catalog) {
-        List<CardDef> pool = catalog.stream()
-                .filter(c -> c.id().startsWith("p1_") && !CardCatalogService.isToken(c.id()) && !c.unitType().equals("SPELL"))
-                .sorted(Comparator.comparingDouble((CardDef c) -> -surplus(c, hero, passives)).thenComparing(CardDef::id))
-                .toList();
-        List<String> deck = new ArrayList<>();
-        int[] wanted = CURVE.clone();
-        for (int copy = 0; copy < MAX_COPIES; copy++)
-            for (CardDef card : pool) {
-                int slot = Math.min(card.mana(), CURVE.length) - 1;
-                if (slot >= 0 && wanted[slot] > 0 && Collections.frequency(deck, card.id()) == copy) {
-                    deck.add(card.id());
-                    wanted[slot]--;
-                }
-            }
-        // Costs without enough good cards: the best of the others
-        for (CardDef card : pool) {
-            while (deck.size() < DECK_SIZE && Collections.frequency(deck, card.id()) < MAX_COPIES) deck.add(card.id());
-        }
-        return deck.subList(0, Math.min(DECK_SIZE, deck.size()));
-    }
-
-    /** What a card gives beyond what its cost usually buys. */
-    static double surplus(CardDef c, Hero hero, List<String> passives) {
-        Card card = new Card();
-        card.setCardId(c.id());
-        card.setMana(c.mana());
-        card.setAttack(c.attack());
-        card.setDefense(c.defense());
-        card.setHealValue(c.healValue() > 0 ? c.healValue() : null);
-        card.setUnitType(Card.UnitType.valueOf(c.unitType()));
-        card.setEffects(new ArrayList<>(c.effects()));
-        applyPassivesToCard(card, passives);
-        heroPassive(card, hero);
-
-        double value = unitValue(card);
-        for (String effect : card.getEffects()) {
-            switch (kindOf(effect)) {
-                case "CHARGE" -> value += 0.6 * card.getAttack();
-                case "BATTLECRY_DAMAGE_ALL" -> value += 2.0 * sizeOf(effect, BATTLECRY_DAMAGE);
-                case "BATTLECRY_BUFF_ALLIES" -> value += 2.5 * sizeOf(effect, BATTLECRY_BUFF);
-                case "BATTLECRY_DRAW" -> value += 2.5 * sizeOf(effect, BATTLECRY_DRAW);
-                case "BATTLECRY_HEAL_TARGET" -> value += 0.6 * sizeOf(effect, BATTLECRY_HEAL);
-                default -> { }
-            }
-        }
-        return value - 2.4 * c.mana();
+        List<String> passives = switch (hero) {
+            case WARRIOR -> List.of("passive_hero_power_cheap", "passive_hp_boost", "passive_mana_regen");
+            case MAGE -> List.of("passive_hero_power_cheap", "passive_charge_melee", "passive_mana_regen");
+            case ARCHER -> List.of("passive_hero_power_cheap", "passive_cheaper_minions", "passive_mana_regen");
+        };
+        List<String> powers = switch (hero) {
+            case WARRIOR -> List.of("p1_fireblast", "p1_damage_all", "p1_draw");
+            case MAGE -> List.of("p1_fireblast", "p1_damage_all", "p1_mana_boost");
+            case ARCHER -> List.of("p1_divine_healing", "p1_resurrect", "p1_call");
+        };
+        List<String> talents = TalentTree.defaultBuild(hero);
+        // The same question has the same answer: it is worked out once for each hero
+        List<String> deck = DECKS.computeIfAbsent(hero, h -> DeckPlan.build(h, passives, talents, catalog));
+        return new Setup(hero, passives, deck, powers, true, talents);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -121,33 +91,88 @@ final class BotBrain {
 
     /** The bot's next move in the match, which is its turn. */
     static Move next(Game game, String botKey) {
-        long deadline = System.nanoTime() + BUDGET_NANOS;
+        return next(game, botKey, EFFORT);
+    }
+
+    static Move next(Game game, String botKey, Effort effort) {
+        long start = System.nanoTime();
         Game root = copy(game);
         hideEnemyCards(root, botKey);
-        Node best = new Node(root, null, evaluate(root, botKey));
-        List<Node> beam = List.of(best);
-        Set<String> seen = new HashSet<>();
+        Node still = new Node(root, null, evaluate(root, botKey));
+        // Half the time for its own turns, the other half for the answers to the best of them
+        Best best = new Best(Math.max(1, effort.answers()));
+        best.add(still);
+        Node lethal = search(still, botKey, effort.beam(), effort.depth(),
+                start + (effort.answers() > 0 ? effort.nanos() / 2 : effort.nanos()), best);
+        if (lethal != null) return lethal.first();
 
-        for (int depth = 0; depth < MAX_DEPTH && !beam.isEmpty(); depth++) {
+        Node chosen = best.nodes.get(0);
+        if (effort.answers() > 0) {
+            double top = Double.NEGATIVE_INFINITY;
+            for (Node node : best.nodes) {
+                double score = (1 - ANSWER_WEIGHT) * node.score() + ANSWER_WEIGHT * afterAnswer(node.state(), botKey, effort);
+                if (score > top) {
+                    top = score;
+                    chosen = node;
+                }
+                if (System.nanoTime() - start > effort.nanos()) break;
+            }
+        }
+        return chosen.first() == null ? new End() : chosen.first();
+    }
+
+    /** The best turns found so far, the best first, each position once. */
+    private static final class Best {
+        private final int size;
+        private final List<Node> nodes = new ArrayList<>();
+
+        Best(int size) { this.size = size; }
+
+        void add(Node node) {
+            if (nodes.size() == size && node.score() <= nodes.get(size - 1).score()) return;
+            int at = 0;
+            while (at < nodes.size() && nodes.get(at).score() >= node.score()) at++;
+            nodes.add(at, node);
+            if (nodes.size() > size) nodes.remove(size);
+        }
+    }
+
+    /** Tries the turns of `key` from `root`, leaving the best in `best`; the node that wins the match, if there is one. */
+    private static Node search(Node root, String key, int width, int depth, long deadline, Best best) {
+        List<Node> beam = List.of(root);
+        Set<String> seen = new HashSet<>();
+        for (int step = 0; step < depth && !beam.isEmpty(); step++) {
             List<Node> children = new ArrayList<>();
             for (Node node : beam) {
-                for (Move move : moves(node.state(), botKey)) {
-                    Game after = apply(node.state(), botKey, move);
+                for (Move move : moves(node.state(), key)) {
+                    Game after = apply(node.state(), key, move);
                     if (after == null) continue;
                     Move first = node.first() == null ? move : node.first();
-                    if (opposingState(after, botKey).getHp() <= 0) return first; // lethal
+                    if (opposingState(after, key).getHp() <= 0) return new Node(after, first, WIN);
                     if (!seen.add(signature(after))) continue;
-                    Node child = new Node(after, first, evaluate(after, botKey));
+                    Node child = new Node(after, first, evaluate(after, key));
                     children.add(child);
-                    if (child.score() > best.score()) best = child;
+                    best.add(child);
                 }
                 if (System.nanoTime() > deadline) break;
             }
             children.sort(Comparator.comparingDouble(Node::score).reversed());
-            beam = children.subList(0, Math.min(BEAM, children.size()));
+            beam = children.subList(0, Math.min(width, children.size()));
             if (System.nanoTime() > deadline) break;
         }
-        return best.first() == null ? new End() : best.first();
+        return null;
+    }
+
+    /** How good the match is for the bot once the enemy has answered that turn with all it has in sight. */
+    private static double afterAnswer(Game ended, String botKey, Effort effort) {
+        String enemyKey = botKey.equals("player1") ? "player2" : "player1";
+        Game answer = copy(ended);
+        MatchRules.endTurn(answer, botKey);
+        Node start = new Node(answer, null, evaluate(answer, enemyKey));
+        Best best = new Best(1);
+        best.add(start);
+        if (search(start, enemyKey, effort.answerBeam(), 14, System.nanoTime() + effort.nanos() / 8, best) != null) return -WIN;
+        return evaluate(best.nodes.get(0).state(), botKey, true);
     }
 
     /** Every move worth trying now; a few may still break a rule, and apply refuses them. */
@@ -271,6 +296,11 @@ final class BotBrain {
 
     /** How good the match is for that player if they end the turn now. Higher is better. */
     static double evaluate(Game game, String key) {
+        return evaluate(game, key, false);
+    }
+
+    /** toMove: the enemy has already answered, and it is that player's turn again. */
+    static double evaluate(Game game, String key, boolean toMove) {
         PlayerState me = resolveState(game, key), enemy = opposingState(game, key);
         if (enemy.getHp() <= 0) return WIN;
         if (me.getHp() <= 0) return -WIN;
@@ -278,9 +308,14 @@ final class BotBrain {
 
         double score = life(myLife) - life(theirLife);
         for (Card unit : field(me)) score += unitValue(unit);
-        for (Card unit : field(enemy)) score -= unitValue(unit) * 1.1; // theirs act first
+        for (Card unit : field(enemy)) score -= unitValue(unit) * (toMove ? 1.0 : 1.1); // theirs act first
         score += 1.5 * (Math.min(me.getHand().size(), 8) - Math.min(enemy.getHand().size(), 8));
 
+        if (toMove) {
+            if (reach(me, enemy, false) >= theirLife) score += 80;
+            if (reach(enemy, me, true) >= myLife) score -= 10;
+            return score;
+        }
         // What the enemy can do back on their turn, and what the bot can do on the next one
         int danger = reach(enemy, me, true);
         if (danger >= myLife) score -= 80;
@@ -304,7 +339,14 @@ final class BotBrain {
         if (Boolean.TRUE.equals(unit.getImmuneFirstTurn())) value += 0.5;
         if (unit.getEffects() != null)
             for (String effect : unit.getEffects())
-                if (kindOf(effect).equals("DEATHRATTLE_DAMAGE")) value += 0.8 * sizeOf(effect, DEATHRATTLE_DAMAGE);
+                switch (kindOf(effect)) {
+                    case "DEATHRATTLE_DAMAGE" -> value += 0.8 * sizeOf(effect, DEATHRATTLE_DAMAGE);
+                    case "DEATHRATTLE_DAMAGE_ALL" -> value += 1.4 * sizeOf(effect, 0);
+                    case "DEATHRATTLE_SUMMON" -> value += 3.5 * sizeOf(effect, 0);
+                    case "DEATHRATTLE_REBORN" -> value += 0.6 * (1.5 + 1.3 * attack + 0.8 * sizeOf(effect, 0));
+                    case "FROZEN" -> value -= 0.6 * (attack + heal); // it loses its next turn
+                    default -> { }
+                }
         return value;
     }
 
