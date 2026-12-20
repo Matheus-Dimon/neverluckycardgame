@@ -70,6 +70,17 @@ test('coming back another day is told once, with how long it took', () => {
   assert.deepEqual(provider.sent[0].props, { daysAway: '2-7' })
 })
 
+test('an arrival says only a known network and post', () => {
+  const provider = recorder()
+  const analytics = createAnalytics({ provider, storage: memoryStorage(), newId })
+  analytics.arrival('?utm_source=instagram&utm_medium=social&utm_campaign=beta&utm_content=p03')
+  analytics.arrival('?utm_source=discord&utm_content=ana@mail.com')
+  analytics.arrival('?utm_source=someone')
+  analytics.arrival('')
+  assert.deepEqual(provider.sent.map(e => [e.name, e.props]),
+    [['campaign_arrival', { source: 'instagram', post: 'p03' }], ['campaign_arrival', { source: 'discord' }]])
+})
+
 test('a failing provider never breaks the game', () => {
   const throwing = createAnalytics({ provider: { send: () => { throw new Error('down') } }, storage: memoryStorage(), newId })
   const rejecting = createAnalytics({ provider: { send: () => Promise.reject(new Error('down')) }, storage: memoryStorage(), newId })

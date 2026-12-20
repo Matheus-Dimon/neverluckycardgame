@@ -19,6 +19,8 @@ export const EVENTS = {
   ranked_queue_joined: [],
   ranked_queue_left: [],
   returned_another_day: ['daysAway'],
+  // Where someone came from: the links of docs/lancamento carry utm_source and utm_content
+  campaign_arrival: ['source', 'post'],
   // Monetization experiments (prompt 05): what was shown and clicked, never who
   ad_banner_shown: ['placement', 'variant'],
   ad_banner_clicked: ['placement', 'variant'],
@@ -29,11 +31,17 @@ export const EVENTS = {
   session_length: ['minutes', 'variant'],
 }
 
+/** The networks and the posts a link can name: 'bio' or the number of a post, p01 to p99. */
+export const SOURCES = ['discord', 'instagram', 'youtube', 'x', 'tiktok']
+export const POSTS = ['bio', ...Array.from({ length: 99 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`)]
+
 export const MODES = ['solo', 'story', 'challenge', 'friends', 'ranked', 'tutorial']
 const ALLOWED_VALUES = {
   mode: MODES,
   result: ['win', 'loss'],
-  placement: ['menu', 'lobby', 'profile', 'shop'],
+  placement: ['menu', 'lobby', 'profile', 'shop', 'collection'],
+  source: SOURCES,
+  post: POSTS,
   variant: ['banner', 'none', 'hidden'],
   minutes: ['0-5', '5-15', '15-30', '30-60', '60+'],
 }
@@ -98,6 +106,14 @@ export function createAnalytics({ provider, storage, now = () => new Date(), new
     if (last && last < today) track('returned_another_day', { daysAway: bucket(daysBetween(last, today)) })
   }
 
+  /** Opened by one of the game's own links: which network and which post. Anything else is ignored. */
+  function arrival(search) {
+    const params = new URLSearchParams(search)
+    const source = params.get('utm_source')
+    if (!enabled || !SOURCES.includes(source)) return
+    track('campaign_arrival', { source, post: params.get('utm_content') ?? undefined })
+  }
+
   /** A match that reached its end. The first two of this browser also count apart. */
   function matchCompleted(mode, won) {
     if (!enabled) return
@@ -124,7 +140,7 @@ export function createAnalytics({ provider, storage, now = () => new Date(), new
     track('session_length', { minutes: minutesBucket(ms), variant })
   }
 
-  return { enabled, track, visit, matchCompleted, experiment, sessionEnded }
+  return { enabled, track, visit, arrival, matchCompleted, experiment, sessionEnded }
 }
 
 /** Sends to our own server, which keeps the events only if it was set up to (ANALYTICS_ENABLED). */

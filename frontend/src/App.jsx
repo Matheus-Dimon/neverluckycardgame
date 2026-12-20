@@ -4,6 +4,7 @@ import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
 import AppScreen from './screens/AppScreen';
 import LegalPage from './screens/LegalPage';
+import AboutPage from './screens/AboutPage';
 import ForgotPasswordPage from './screens/ForgotPasswordPage';
 import ResetPasswordPage from './screens/ResetPasswordPage';
 import { GameProvider } from './context/GameContext';
@@ -21,7 +22,7 @@ import { isNativeApp, openLegal } from './native/platform';
  * The screens with their own address, so they open from a link (an e-mail, the stores, the
  * footer): the rest of the game lives at "/".
  */
-const PATHS = { terms: '/terms', privacy: '/privacy', forgot: '/forgot-password', reset: '/reset-password' };
+const PATHS = { terms: '/terms', privacy: '/privacy', about: '/about', forgot: '/forgot-password', reset: '/reset-password' };
 const screenOfPath = (path) => Object.keys(PATHS).find(screen => PATHS[screen] === path.replace(/\/+$/, '')) || null;
 
 const App = () => {
@@ -49,6 +50,7 @@ const App = () => {
       return;
     }
     analytics.visit();
+    analytics.arrival(window.location.search);
     // Verify any stored JWT with the server on startup.
     // Never trust client-side flags like localStorage.currentUser.loggedIn.
     authAPI.verifySession().then((user) => {
@@ -103,7 +105,7 @@ const App = () => {
   useBackHandler(() => {
     const back = { login: 'home', register: 'home', forgot: 'login', reset: 'login' }[currentScreen];
     if (back) go(back);
-    else if (currentScreen === 'terms' || currentScreen === 'privacy') leavePage();
+    else if (['terms', 'privacy', 'about'].includes(currentScreen)) leavePage();
     else return false;
     return true;
   }, 0, sessionChecked && !inGame);
@@ -145,6 +147,8 @@ const App = () => {
       case 'terms':
       case 'privacy':
         return <LegalPage kind={currentScreen} onBack={leavePage} />;
+      case 'about':
+        return <AboutPage onBack={leavePage} />;
       case 'forgot':
         return <ForgotPasswordPage onBack={() => go('login')} />;
       case 'reset':

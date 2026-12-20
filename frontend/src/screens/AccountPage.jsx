@@ -7,6 +7,7 @@ import Icon from '../components/icons'
 import CommunityLinks from '../components/CommunityLinks'
 import LegalLinks from '../components/LegalLinks'
 import { openLegal } from '../native/platform'
+import AdChoice from '../components/AdChoice'
 import AdBanner from '../components/AdBanner'
 import '../styles/presets.css'
 import '../styles/account.css'
@@ -104,6 +105,7 @@ export default function AccountPage({ onDeleted }) {
 
       <footer className="account-footer">
         <LegalLinks onOpen={openLegal} />
+        <AdChoice />
         <CommunityLinks />
       </footer>
     </div>

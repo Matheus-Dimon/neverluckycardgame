@@ -6,6 +6,7 @@ import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
 import { RarityFX } from '../components/CosmeticFX'
 import SkinPeek from '../components/SkinPeek'
+import AdBanner from '../components/AdBanner'
 import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
 import { canSellHere } from '../native/platform'
@@ -210,6 +211,7 @@ export default function ShopPage() {
         ))}
       </div>
 
+      <AdBanner placement={tab} />
       <p className="shop-promise">{t('shop.promise')}</p>
       {!canBuy && tab === 'shop' && <p className="shop-soon-note">{t(sellsHere ? 'shop.soonNote' : 'shop.appNote')}</p>}
       {canBuy && shop.test && tab === 'shop' && <p className="shop-soon-note">{t('checkout.testMode')}</p>}

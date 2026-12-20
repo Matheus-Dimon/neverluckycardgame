@@ -2,24 +2,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BANNER_PLACEMENTS, bannerAllowed, experimentVariant, trialOffer } from '../src/ads/adRules.js'
+import { createAdsProvider } from '../src/ads/provider.js'
+import { adsTxt, adsenseClient } from '../src/ads/adsenseIds.js'
+import { createConsent } from '../src/ads/consent.js'
 import { createAnalytics, minutesBucket } from '../src/utils/analyticsCore.js'
 
-const provider = { name: 'placeholder' }
+const provider = createAdsProvider({ VITE_ADS_PROVIDER: 'placeholder' })
 const inGroup = { showBanner: true, bannerGroup: 'banner', bannerExperiment: true, adsHidden: false, supporter: false, passPremium: false }
 const where = { provider, desktop: true, native: false }
 
 test('flag off: no banner anywhere, for anyone', () => {
   const off = { showBanner: false, bannerGroup: null, bannerExperiment: false, adsHidden: false }
-  for (const placement of [...BANNER_PLACEMENTS, 'match', 'shop']) {
+  for (const placement of [...BANNER_PLACEMENTS, 'match']) {
     assert.equal(bannerAllowed({ me: off, placement, ...where }), false)
   }
   assert.equal(bannerAllowed({ me: null, placement: 'menu', ...where }), false)
   assert.equal(experimentVariant({ me: off, ...where }), null)
 })
 
-test('flag on: only menu, lobby and profile; never a match, ranked, tutorial or result', () => {
-  for (const placement of ['menu', 'lobby', 'profile']) assert.equal(bannerAllowed({ me: inGroup, placement, ...where }), true)
-  for (const placement of ['match', 'board', 'ranked', 'tutorial', 'result', 'shop', 'story', undefined]) {
+test('flag on: only menu, lobby, profile, shop and collection; never a match, ranked, tutorial or result', () => {
+  for (const placement of ['menu', 'lobby', 'profile', 'shop', 'collection']) assert.equal(bannerAllowed({ me: inGroup, placement, ...where }), true)
+  for (const placement of ['match', 'board', 'ranked', 'tutorial', 'result', 'setup', 'story', undefined]) {
     assert.equal(bannerAllowed({ me: inGroup, placement, ...where }), false, String(placement))
   }
 })
@@ -51,6 +54,55 @@ test('the skin trial: supporters need no ad; others need an ads provider; never 
   assert.equal(trialOffer({ me: { rewarded }, itemId: 'skin_mago_sombra', owned: true, provider }), null)
   assert.equal(trialOffer({ me: { rewarded }, itemId: 'frame_fundador', owned: false, provider }), null)
   assert.equal(trialOffer({ me: { rewarded: { ...rewarded, enabled: false } }, itemId: 'skin_mago_sombra', owned: false, provider }), null)
+})
+
+const ids = { VITE_ADS_PROVIDER: 'adsense', VITE_ADSENSE_CLIENT: 'ca-pub-1234567890123456', VITE_ADSENSE_SLOT: '1234567890' }
+
+test('AdSense exists only with real-looking ids, can be narrowed, and never lends a skin', () => {
+  const adsense = createAdsProvider(ids)
+  assert.equal(adsense.client, 'ca-pub-1234567890123456')
+  assert.equal(adsense.needsConsent, true)
+  assert.equal(createAdsProvider({ ...ids, VITE_ADSENSE_CLIENT: 'ca-pub-XXXX' }), null)
+  assert.equal(createAdsProvider({ ...ids, VITE_ADSENSE_SLOT: '' }), null)
+  assert.equal(createAdsProvider({ ...ids, VITE_ADS_PROVIDER: '' }), null, 'the ids alone turn nothing on')
+  assert.equal(createAdsProvider({}), null)
+
+  for (const placement of ['match', 'ranked', 'tutorial', 'result']) {
+    assert.equal(bannerAllowed({ me: inGroup, placement, ...where, provider: adsense }), false)
+  }
+  const narrow = createAdsProvider({ ...ids, VITE_ADSENSE_PLACEMENTS: 'shop, collection, match' })
+  assert.deepEqual(['menu', 'shop', 'collection', 'match'].map(placement => bannerAllowed({ me: inGroup, placement, ...where, provider: narrow })),
+    [false, true, true, false], 'a placement that does not exist cannot be added')
+
+  const rewarded = { enabled: true, cap: 3, left: 2, needsAd: true, triable: ['skin_mago_sombra'] }
+  assert.equal(trialOffer({ me: { rewarded }, itemId: 'skin_mago_sombra', owned: false, provider: adsense }), null)
+})
+
+test('ads.txt: the line of the real publisher, or no file', () => {
+  assert.equal(adsTxt('ca-pub-1234567890123456'), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n')
+  assert.equal(adsTxt('pub-1234567890123456'), adsTxt(' ca-pub-1234567890123456 '))
+  for (const bad of [undefined, '', 'pub-XXXX', 'ca-pub-123', 'google.com, pub-1234567890123456']) {
+    assert.equal(adsenseClient(bad), null)
+    assert.equal(adsTxt(bad), null)
+  }
+})
+
+test('the answer about ads: none at first, kept, and it can be taken back', () => {
+  const data = new Map()
+  const storage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: k => data.delete(k) }
+  const consent = createConsent(storage)
+  assert.equal(consent.get(), null)
+  consent.set('common')
+  assert.equal(createConsent(storage).get(), 'common')
+  consent.set('personalized')
+  assert.equal(consent.get(), 'personalized')
+  consent.set(null)
+  assert.equal(createConsent(storage).get(), null)
+  data.set('nl.ads.consent', 'yes to all')
+  assert.equal(createConsent(storage).get(), null, 'an unknown answer is no answer')
+  const blocked = createConsent({ getItem() { throw new Error() }, setItem() { throw new Error() }, removeItem() { throw new Error() } })
+  blocked.set('common')
+  assert.equal(blocked.get(), 'common')
 })
 
 test('experiment events: the group once a day, sessions bucketed, nothing when off', () => {

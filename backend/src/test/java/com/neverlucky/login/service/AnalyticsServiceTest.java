@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +66,17 @@ class AnalyticsServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> analytics.record(new AnalyticsEventRequest("session_length", Map.of("minutes", "17"), ID, null)))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThat(events.count()).isEqualTo(2);
+    }
+
+    @Test
+    void anArrivalCarriesOnlyAKnownNetworkAndPost() {
+        assertThat(analytics.record(new AnalyticsEventRequest("campaign_arrival", Map.of("source", "tiktok", "post", "p07"), ID, null))).isTrue();
+        assertThat(analytics.record(new AnalyticsEventRequest("campaign_arrival", Map.of("source", "discord", "post", "bio"), ID, null))).isTrue();
+        for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("source", "ana"), Map.of("post", "p100"), Map.of("post", "ana@mail.com"))) {
+            assertThatThrownBy(() -> analytics.record(new AnalyticsEventRequest("campaign_arrival", bad, ID, null)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
         assertThat(events.count()).isEqualTo(2);
     }
 

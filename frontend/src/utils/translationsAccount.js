@@ -73,6 +73,7 @@ export const ACCOUNT_TEXTS = {
     legal: {
       terms: "Termos de Uso",
       privacy: "Política de Privacidade",
+      about: "Como jogar",
       updated: "Última atualização: {{date}}",
       draft: "Rascunho: os trechos marcados com TODO precisam de revisão jurídica antes de valer.",
       back: "Voltar"
@@ -84,6 +85,7 @@ export const ACCOUNT_TEXTS = {
       instagram: "Instagram",
       x: "X",
       youtube: "YouTube",
+      tiktok: "TikTok",
       support: "Apoie o jogo"
     },
 
@@ -173,6 +175,7 @@ export const ACCOUNT_TEXTS = {
     legal: {
       terms: "Terms of Use",
       privacy: "Privacy Policy",
+      about: "How to play",
       updated: "Last updated: {{date}}",
       draft: "Draft: the parts marked TODO need legal review before they apply.",
       back: "Back"
@@ -184,6 +187,7 @@ export const ACCOUNT_TEXTS = {
       instagram: "Instagram",
       x: "X",
       youtube: "YouTube",
+      tiktok: "TikTok",
       support: "Support the game"
     },
 

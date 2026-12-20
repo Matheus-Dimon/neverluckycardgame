@@ -1,13 +1,13 @@
 /*
  * Where and to whom an ad may appear. No React, no import.meta: node --test reads it.
  *
- * The banner: only on the menu, the friends lobby and the profile, only on a desktop browser
+ * The banner: only on the menu, the friends lobby, the profile, the shop and the collection, only on a desktop browser
  * (wide screen and a mouse), only for an account the server put in the banner group, and never
  * for a supporter or an active pass holder. There is no placement for a match, ranked, the
  * tutorial or a result screen, so asking for one there always says no.
  */
 
-export const BANNER_PLACEMENTS = ['menu', 'lobby', 'profile']
+export const BANNER_PLACEMENTS = ['menu', 'lobby', 'profile', 'shop', 'collection']
 
 /** The size of the only banner there is: a tall one beside the content, so nothing moves. */
 export const BANNER_SIZE = { width: 160, height: 600 }
@@ -22,6 +22,7 @@ export const DESKTOP_QUERY = '(min-width: 1280px) and (min-height: 760px) and (p
 export function bannerAllowed({ me, placement, provider, desktop, native }) {
   if (!me || !provider || native || !desktop) return false
   if (!BANNER_PLACEMENTS.includes(placement)) return false
+  if (provider.placements && !provider.placements.includes(placement)) return false
   if (me.adsHidden || me.supporter || me.passPremium) return false
   return me.showBanner === true
 }
@@ -39,12 +40,12 @@ export function experimentVariant({ me, provider, desktop, native }) {
 
 /**
  * The skin tried for a day, in the shop. A supporter gets it without an ad; anyone else needs a
- * build with an ads provider to watch one. Never offered during a match (the shop is not one).
+ * build whose ads provider has rewarded ads (AdSense has none). Never offered during a match (the shop is not one).
  */
 export function trialOffer({ me, itemId, owned, provider }) {
   const rewarded = me?.rewarded
   if (!rewarded?.enabled || owned) return null
   if (!rewarded.triable?.includes(itemId)) return null
-  if (rewarded.needsAd && !provider) return null
+  if (rewarded.needsAd && !provider?.rewardedSeconds) return null
   return { needsAd: !!rewarded.needsAd, left: rewarded.left, cap: rewarded.cap }
 }

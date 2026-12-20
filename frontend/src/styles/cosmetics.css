@@ -264,6 +264,12 @@
   border: 0; background: var(--wall) 0 0 / 200px, var(--stone-2); background-blend-mode: overlay, normal;
   color: var(--parchment-dim); font: 13px/1.4 var(--body-font); text-align: center; cursor: pointer;
 }
+.ad-banner-slot { display: flex; flex: none; overflow: hidden; }
+.ad-banner-ask { cursor: default; }
+.ad-banner-ask .btn { --px: 8px; width: 100%; font-size: 12px; }
+.ad-banner-ask a { color: var(--parchment-dim); font-size: 11px; }
+/* The shop is the widest of these screens: below 1584px the banner would cover it, so it steps aside */
+@media (min-width: 1280px) and (max-width: 1583px) and (min-height: 760px) and (pointer: fine) { .shop-page:has(> .ad-banner) { margin-right: 192px; } }
 .ad-banner-body .icon { font-size: 34px; color: var(--gold); }
 .ad-banner-body strong { color: var(--parchment); font-family: var(--carved-font); }
 @media not all and (min-width: 1280px) and (min-height: 760px) and (pointer: fine) { .ad-banner { display: none; } }

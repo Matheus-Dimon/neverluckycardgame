@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Keeps the product events of the "internal" analytics provider, only when ANALYTICS_ENABLED=true.
@@ -36,6 +39,8 @@ public class AnalyticsService {
             Map.entry("ranked_queue_joined", List.of()),
             Map.entry("ranked_queue_left", List.of()),
             Map.entry("returned_another_day", List.of("daysAway")),
+            // Where someone came from: the network and the post of the link that was opened
+            Map.entry("campaign_arrival", List.of("source", "post")),
             Map.entry("ad_banner_shown", List.of("placement", "variant")),
             Map.entry("ad_banner_clicked", List.of("placement", "variant")),
             Map.entry("rewarded_ad_completed", List.of("placement")),
@@ -47,9 +52,17 @@ public class AnalyticsService {
             "mode", Set.of("solo", "story", "challenge", "friends", "ranked", "tutorial"),
             "result", Set.of("win", "loss"),
             "daysAway", Set.of("1", "2-7", "8-30", "30+"),
-            "placement", Set.of("menu", "lobby", "profile", "shop"),
+            "placement", Set.of("menu", "lobby", "profile", "shop", "collection"),
+            "source", Set.of("discord", "instagram", "youtube", "x", "tiktok"),
+            "post", posts(),
             "variant", Set.of("banner", "none", "hidden"),
             "minutes", Set.of("0-5", "5-15", "15-30", "30-60", "60+"));
+
+    /** "bio", or the number of a post: p01 to p99. */
+    private static Set<String> posts() {
+        return Stream.concat(Stream.of("bio"), IntStream.rangeClosed(1, 99).mapToObj(i -> String.format("p%02d", i)))
+                .collect(Collectors.toUnmodifiableSet());
+    }
 
     private static final Pattern ANON_ID = Pattern.compile("^[A-Za-z0-9-]{8,64}$");
 

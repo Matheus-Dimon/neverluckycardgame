@@ -1,7 +1,8 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { adsTxt, adsenseClient } from './src/ads/adsenseIds.js';
 
 // The commit this build came from: Vercel and GitHub Actions say it; on a machine, git does.
 // It goes into the bundle and into /version.json, so anyone can check what the public site runs
@@ -33,8 +34,31 @@ const versionFile = () => ({
   },
 });
 
-export default defineConfig({
-  plugins: [react(), versionFile()],
+// What search engines, link previews and AdSense read at the root of the site. ads.txt and the
+// AdSense tag (which proves who owns the site, and loads no ad) exist only with the owner's real
+// publisher id in VITE_ADSENSE_CLIENT: without it there is no file, never a made-up one.
+const siteFiles = (env) => {
+  const site = (env.VITE_PUBLIC_SITE_URL || 'https://neverluckycardgame.vercel.app').replace(/\/+$/, '');
+  const client = adsenseClient(env.VITE_ADSENSE_CLIENT);
+  if (env.VITE_ADSENSE_CLIENT && !client) console.warn('VITE_ADSENSE_CLIENT is not a publisher id (ca-pub- and 16 digits): ignored');
+  return {
+    name: 'neverlucky-site-files',
+    transformIndexHtml: (html) => ({
+      html: html.replaceAll('%SITE_URL%', site),
+      tags: client ? [{ tag: 'meta', attrs: { name: 'google-adsense-account', content: client }, injectTo: 'head' }] : [],
+    }),
+    generateBundle() {
+      const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
+      if (client) emit('ads.txt', adsTxt(client));
+      emit('robots.txt', `User-agent: *\nAllow: /\nDisallow: /reset-password\n\nSitemap: ${site}/sitemap.xml\n`);
+      const pages = ['/', '/about', '/terms', '/privacy'].map(path => `  <url><loc>${site}${path}</loc></url>`).join('\n');
+      emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages}\n</urlset>\n`);
+    },
+  };
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), versionFile(), siteFiles(loadEnv(mode, process.cwd(), 'VITE_'))],
 
   define: {
     // sockjs-client usa `global` (Node), que não existe no navegador
@@ -69,4 +93,4 @@ export default defineConfig({
       '@': '/src'
     }
   }
-});
+}));
