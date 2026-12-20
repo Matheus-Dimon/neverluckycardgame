@@ -49,7 +49,7 @@
 
 /* ── Hologramas 3D (o canvas é criado pelo palco; os pontos marcam onde fica uma figura de prévia) ── */
 .holo-spot { display: block; pointer-events: none; }
-.skin-peek .holo-spot { position: absolute; right: 18px; top: 40px; width: 80px; height: 104px; }
+.skin-peek-holo .holo-spot { position: absolute; inset: 0; }
 .shop-preview > * { grid-area: 1 / 1; }
 .shop-preview .holo-spot { align-self: end; justify-self: center; width: 70px; height: 96px; margin-bottom: 6px; }
 

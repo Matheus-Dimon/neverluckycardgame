@@ -11,21 +11,20 @@ import { heroOf } from '../utils/constants.js'
 import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
 import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { useLanguage } from '../context/LanguageContext'
-import { HoloSpot, hologramSettings } from '../holograms/index.js'
+import { HoloSpot, holograms, useHolograms } from '../holograms/index.js'
+import { schoolOfPower } from '../utils/soundContext.js'
 import '../styles/board.css'
 import '../styles/cosmetics.css'
+import '../styles/hero-stage.css'
 import FxRim from './FxRim.jsx'
 
 const KEY = 'shop-peek' // data-hero of the hero in the preview; the gestures find it by this
-const WIDTH = 300
+const WIDTH = 468 // less where the screen is narrower
 const FIRST_GESTURE = 900 // after the portrait has come in turning (ms)
 const EVERY = 2800
 
 // An enemy unit for the power to hit, from the dark side's cards
 const TARGET = CARD_OPTIONS.P2.find(card => card.rarity === 'COMMON') || CARD_OPTIONS.P2[0]
-
-/** A unit of each hero's kind, shown as a hologram in the look being chosen. */
-const HOLO_UNIT = { WARRIOR: 'p1_019', ARCHER: 'p1_028', MAGE: 'p1_020' }
 
 /** When the blow of each hero's power lands, from the start of the gesture (ms). */
 const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
@@ -33,7 +32,8 @@ const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
 /**
  * A hero look as it is in a match: the same niche the board draws (frame and gems of the rarity,
  * the gleam, the legendary aura, the portrait that comes in turning), playing the hero's power on
- * an enemy unit over and over, with the list of what changes. Shown beside the item in the shop
+ * an enemy unit over and over, with the list of what changes. Beside it the hero's hologram, from
+ * head to foot, in the light of the look, making the same gesture. Shown beside the item in the shop
  * while the pointer is over it (or after a tap, where there is no pointer).
  */
 export default function SkinPeek({ item, anchor }) {
@@ -44,6 +44,9 @@ export default function SkinPeek({ item, anchor }) {
   const arrow = useRef(null)
   const stage = useRef(null)
   const [place, setPlace] = useState(null)
+  const holo = useHolograms(true)
+  const [standing, setStanding] = useState(false) // whether the hologram is up (until then, the drawing)
+  const width = Math.min(WIDTH, window.innerWidth - 16)
 
   // Beside the item: to the right where it fits, else to the left, else over it
   useLayoutEffect(() => {
@@ -52,11 +55,17 @@ export default function SkinPeek({ item, anchor }) {
     const height = box.current.offsetHeight
     const gap = 12, margin = 8
     let left = rect.right + gap
-    if (left + WIDTH > window.innerWidth - margin) left = rect.left - gap - WIDTH
-    if (left < margin) left = Math.max(margin, Math.min(rect.left + (rect.width - WIDTH) / 2, window.innerWidth - WIDTH - margin))
+    if (left + width > window.innerWidth - margin) left = rect.left - gap - width
+    if (left < margin) left = Math.max(margin, Math.min(rect.left + (rect.width - width) / 2, window.innerWidth - width - margin))
     const top = Math.max(margin, Math.min(rect.top, window.innerHeight - height - margin))
     setPlace({ left, top })
-  }, [anchor])
+  }, [anchor, width])
+
+  useEffect(() => {
+    if (!holo) { setStanding(false); return }
+    const look = setInterval(() => setStanding(holograms.hasHero(KEY)), 150)
+    return () => clearInterval(look)
+  }, [holo])
 
   // The power, again and again: the hero's gesture, then the unit shakes where the blow lands,
   // with the light of the look as it is in a match (drawn on the board's canvas, raised over this)
@@ -74,6 +83,10 @@ export default function SkinPeek({ item, anchor }) {
       if (!unit) return
       const rect = unit.getBoundingClientRect()
       const me = heroFrame(KEY)
+      holograms.cast({
+        key: KEY, school: schoolOfPower(hero.power.effect), strike: hero.power.effect === 'strike',
+        to: [centre(unit)], duration: HIT_AT[hero.id] || 400, flies: true,
+      })
       if (me) { const { x, y } = centre(me); spellFX.cast(KEY, x, y) }
       if (hero.id === 'WARRIOR') headbutt(KEY, rect)
       else if (hero.id === 'ARCHER') drawBow(KEY, rect)
@@ -121,6 +134,7 @@ export default function SkinPeek({ item, anchor }) {
   if (!hero) return null
 
   const rarity = item.rarity
+  const who = skinPortrait(item.id, hero.portrait)
   const effects = [
     t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
     t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
@@ -130,30 +144,36 @@ export default function SkinPeek({ item, anchor }) {
     t('shop.peek.entrance'),
     t('shop.peek.gesture', { power: tr(hero.power.name) }),
     t('shop.peek.spell'),
-    hologramSettings.on && t('shop.peek.hologram'),
+    holo && t('shop.peek.hologram'),
   ].filter(Boolean)
 
   return createPortal(
     <div ref={box} className={`skin-peek panel rarity-${rarity.toLowerCase()}`} role="tooltip"
-      style={{ width: WIDTH, left: place?.left ?? -9999, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}>
+      style={{ width, left: place?.left ?? -9999, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}>
       <FxRim />
       <h4 className="skin-peek-title">{t('shop.peek.title')}</h4>
-      <div ref={stage} className="skin-peek-stage">
-        <div ref={target} className="skin-peek-target">
-          <Card card={{ ...TARGET, id: 'p2_peek' }} inert />
+      <div className="skin-peek-scene">
+        <div className={`skin-peek-holo ${standing ? 'is-standing' : ''}`} data-skin={item.id}>
+          <span className="hero-altar" aria-hidden="true" />
+          <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.png)` }} />
+          <HoloSpot portrait={who} name={KEY} skin={item.id} side="mine" />
         </div>
-        {hero.id === 'ARCHER' && <span ref={arrow} className="skin-peek-arrow" aria-hidden="true" />}
-        <Hero
-          heroKey={KEY}
-          name={tr(hero.name)}
-          hp={30}
-          mana={5}
-          look={{ skin: item.id }}
-          rarity={rarity}
-          portrait={<Portrait who={skinPortrait(item.id, hero.portrait)} face className="hero-img" />}
-        />
+        <div ref={stage} className="skin-peek-stage">
+          <div ref={target} className="skin-peek-target">
+            <Card card={{ ...TARGET, id: 'p2_peek' }} inert />
+          </div>
+          {hero.id === 'ARCHER' && <span ref={arrow} className="skin-peek-arrow" aria-hidden="true" />}
+          <Hero
+            heroKey={KEY}
+            name={tr(hero.name)}
+            hp={30}
+            mana={5}
+            look={{ skin: item.id }}
+            rarity={rarity}
+            portrait={<Portrait who={who} face className="hero-img" />}
+          />
+        </div>
       </div>
-      <HoloSpot cardId={HOLO_UNIT[hero.id] || 'p1_019'} skin={item.id} side="mine" />
       <ul className="skin-peek-effects">
         {effects.map(text => <li key={text}>{text}</li>)}
       </ul>

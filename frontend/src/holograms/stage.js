@@ -38,6 +38,8 @@ const TILT = 0.38 // the board is seen from a little above
 const FIGURE = { width: 1.1, max: 165, feet: 0.64, over: 0.27 }
 // A hero on their altar (.hero-holo): its size by the altar's width and height, where the base rests
 const HERO = { width: 1.5, height: 0.87, max: 300, feet: 0.91 }
+// The same hero in a preview: the base (0.82 of their size) stays inside the place given to it
+const SPOT_HERO = { width: 1.15, height: 0.84, feet: 0.89 }
 /*
  * From the hip down, by gait (gaits.js): how much of the stride the figure takes, how far its cloth or its
  * tail sways, and how far a tail beside the legs wags (in the units of a figure).
@@ -689,10 +691,11 @@ export class HologramStage {
     const coverCheck = now0 - (this.coverAt || 0) >= COVER_MS
     if (coverCheck) this.coverAt = now0
     let topZ = BASE_Z
-    const nodes = document.querySelectorAll('.card.card-field[data-card-id], .holo-spot[data-holo-card], .hero-holo[data-holo-hero]')
+    const nodes = document.querySelectorAll('.card.card-field[data-card-id], .holo-spot[data-holo-card], .holo-spot[data-holo-portrait], .hero-holo[data-holo-hero]')
     for (const el of nodes) {
       const spot = el.classList.contains('holo-spot')
       const hero = el.dataset.holoHero // 'player1' or 'player2'
+      const portrait = hero ? el.dataset.holoArt : spot ? el.dataset.holoPortrait : null // a hero's figure
       let key, cardId, side, skin, frame
       if (hero) {
         cardId = el.dataset.holoArt
@@ -702,7 +705,7 @@ export class HologramStage {
         frame = looks[side]?.frame || null
       } else if (spot) {
         if (!this.spotKeys.has(el)) this.spotKeys.set(el, `s:${++this.spotCount}`)
-        key = this.spotKeys.get(el)
+        key = el.dataset.holoName ? `c:hero:${el.dataset.holoName}` : this.spotKeys.get(el)
         cardId = el.dataset.holoCard
         side = el.dataset.holoSide || 'mine'
         skin = el.dataset.holoSkin || null
@@ -716,10 +719,10 @@ export class HologramStage {
       }
       if (seen.has(key)) continue
       // Every unit on the field has a figure; one the catalog does not know gets its side's recruit
-      const card = hero ? heroCard(cardId) : cardById(cardId) || (spot ? null : standIn(cardId, side))
+      const card = portrait ? heroCard(portrait) : cardById(cardId) || (spot ? null : standIn(cardId, side))
       if (!card || card.kind === 'spell') continue
       seen.add(key)
-      const themeKey = `${side}|${skin}|${frame}${hero ? `|${cardId}` : ''}`
+      const themeKey = `${side}|${skin}|${frame}${portrait ? `|${portrait}` : ''}`
       let entry = this.entries.get(key)
       if (entry && (entry.themeKey !== themeKey || entry.state === 'out')) {
         const keepShown = entry.state !== 'out'
@@ -1236,8 +1239,11 @@ export class HologramStage {
         if (r.width < 4 || r.bottom < -200 || r.top > window.innerHeight + 200) shown = false
         else if (entry.spot) {
           entry.homeX = r.left + r.width / 2
-          entry.homeY = -(r.bottom - 2)
-          entry.H = clamp(r.height * 0.9, 30, 220)
+          entry.homeY = -(entry.card.hero ? r.top + r.height * SPOT_HERO.feet : r.bottom - 2)
+          // A hero is shown whole: as tall as the place allows, and no wider than it
+          entry.H = entry.card.hero
+            ? clamp(Math.min(r.width * SPOT_HERO.width, (r.height * SPOT_HERO.height) / (Math.cos(TILT) * (entry.rig?.top || 1))), 40, HERO.max)
+            : clamp(r.height * 0.9, 30, 220)
           entry.cardTop = -(r.top + r.height * 0.3)
           // A preview grown big enough deserves the finer relief (and back again)
           if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)

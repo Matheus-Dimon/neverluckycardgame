@@ -112,6 +112,22 @@
 .skin-peek.rarity-epic { border-color: #a66ae0; }
 .skin-peek.rarity-legendary { border-color: #d8a945; }
 .skin-peek-title { margin: 0; color: var(--gold-light); font: 700 15px var(--carved-font); text-align: center; }
+/* À esquerda o holograma do herói, de corpo inteiro no altar; à direita a cena do golpe */
+.skin-peek-scene { display: grid; grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr); gap: 10px; }
+.skin-peek-holo {
+  position: relative;
+  min-height: 260px;
+  overflow: hidden;
+  border: 1px solid #000;
+  background:
+    radial-gradient(75% 48% at 50% 58%, rgba(255, 220, 160, 0.14), transparent),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.88), rgba(8, 6, 6, 0.6) 60%, rgba(0, 0, 0, 0.8)), var(--wall) 0 0 / 200px, var(--stone-2);
+  background-blend-mode: normal, normal, overlay, normal;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+}
+/* O mesmo herói em desenho: espera o holograma ficar de pé, ou fica no lugar dele se estiver desligado */
+.skin-peek-holo .hero-stage-picture { transition: opacity 0.35s ease; }
+.skin-peek-holo.is-standing .hero-stage-picture { opacity: 0; }
 /* Um pedaço do tabuleiro: a unidade inimiga em cima, o herói embaixo */
 .skin-peek-stage {
   position: relative;
@@ -126,6 +142,7 @@
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
 }
 .skin-peek-stage .hero { width: 100%; }
+@media (max-width: 480px) { .skin-peek-stage .hero { flex-wrap: wrap; justify-content: center; } .skin-peek-stage .hero-info { flex-basis: 100%; } }
 .skin-peek-stage .hero .hero-frame,
 .skin-peek-stage .hero .hero-img { --hero-size: 88px; }
 .skin-peek-stage .hero-name { font-size: 15px; }

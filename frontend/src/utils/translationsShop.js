@@ -43,7 +43,7 @@ export const SHOP_TEXTS = {
         entrance: "No começo da partida o retrato entra girando, com um clarão",
         gesture: "O gesto do poder ({{power}}) com o novo visual",
         spell: "Poderes com efeito próprio: a luz se junta no herói, o disparo deixa um rastro de partículas e explode no alvo com anéis de choque",
-        hologram: "Hologramas 3D das suas unidades na luz deste visual, com partículas próprias e o disparo na mesma cor",
+        hologram: "O holograma 3D do herói, de corpo inteiro, e os das suas unidades, na luz deste visual e com partículas próprias",
         looksOnly: "Só aparência: o poder e o dano continuam os mesmos."
       },
       origin: {
@@ -175,7 +175,7 @@ export const SHOP_TEXTS = {
         entrance: "When the match starts the portrait turns in, with a flash",
         gesture: "The power's gesture ({{power}}) in the new look",
         spell: "Powers with their own effect: light gathers on the hero, the shot leaves a trail of particles and bursts on the target in shock rings",
-        hologram: "Your units' 3D holograms in this look's light, with its own particles and shots in the same colour",
+        hologram: "The hero's full-body 3D hologram, and your units' ones, in this look's light and with its own particles",
         looksOnly: "Looks only: the power and its damage stay the same."
       },
       origin: {

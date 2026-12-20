@@ -159,14 +159,17 @@ export const looksForStage = () => pendingLooks
 
 /**
  * A hologram outside the board, for the previews: the unit `cardId` as `skin` and `frame` would
- * show it. The figure stands on this element's lower edge.
+ * show it, or the hero of `portrait`, whole, from head to foot. The figure stands on this element's
+ * lower edge. name: what a hero answers to in `holograms.cast` and `hasHero`.
  */
-export function HoloSpot({ cardId, skin = null, frame = null, side = 'mine', z = null, className = '' }) {
+export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, side = 'mine', z = null, className = '' }) {
   const on = useHolograms(true)
   if (!on) return null
   return React.createElement('span', {
     className: `holo-spot ${className}`,
     'data-holo-card': cardId,
+    'data-holo-portrait': portrait || undefined,
+    'data-holo-name': name || undefined,
     'data-holo-skin': skin || undefined,
     'data-holo-frame': frame || undefined,
     'data-holo-side': side,
