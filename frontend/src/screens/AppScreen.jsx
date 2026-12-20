@@ -191,7 +191,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   })
 
   return (
-    <MusicProvider>
+    <MusicProvider inBattle={key === 'BOARD'}>
       {/* Opacity-only crossfade — avoids leaving a transform that would break
           position:fixed overlays (targeting / game-over / combat canvas). */}
       <AnimatePresence mode="wait">

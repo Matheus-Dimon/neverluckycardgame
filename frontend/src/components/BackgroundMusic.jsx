@@ -4,33 +4,82 @@ import { useLanguage } from '../context/LanguageContext'
 import { sfx } from '../utils/sfx'
 import Icon from './icons'
 import { hologramSettings } from '../holograms/index.js'
-import music from '../SoundEffects/background.mp3'
+import menu from '../SoundEffects/background.mp3'
+import battle from '../SoundEffects/battle.mp3'
 
 const MusicContext = createContext(null)
 const LOUDEST = 0.3 // at the slider's maximum; the track is much louder than the effects
 const MUTED_KEY = 'neverlucky.musicOff'
 const VOLUME_KEY = 'neverlucky.musicVolume'
 
-/** Keeps the music playing across the screens, and lowers it under the loudest effects. */
-export function MusicProvider({ children }) {
-  const audioRef = useRef(null)
-  const ducked = useRef(false)
+const TRACKS = { menu, battle }
+const FADE_MS = 1500
+
+/**
+ * Keeps the music playing across the screens, and lowers it under the loudest effects.
+ * The battlefield has its own track: one fades into the other, and the old one only leaves once the
+ * new one really plays.
+ */
+export function MusicProvider({ inBattle = false, children }) {
+  const audios = useRef({})
+  const share = useRef({ menu: 0, battle: 0 }) // of the volume, while one track gives way to the other
+  const duck = useRef(1)
+  const fading = useRef(null)
+  const track = inBattle ? 'battle' : 'menu'
+  const current = useRef(track)
   const [playing, setPlaying] = useState(false)
   const [volume, setVolume] = useState(() => Number(localStorage.getItem(VOLUME_KEY) ?? 0.5))
   const volumeRef = useRef(volume)
   volumeRef.current = volume
 
-  const level = () => volumeRef.current * LOUDEST * (ducked.current ? 0.25 : 1)
+  const applyVolume = () => {
+    for (const name in TRACKS) {
+      audios.current[name].volume = volumeRef.current * LOUDEST * duck.current * share.current[name]
+    }
+  }
 
-  const play = () => {
-    audioRef.current.volume = level()
-    // The browser refuses until the player has touched the page
-    audioRef.current.play().catch(err => console.log('Audio play error:', err))
+  const settle = () => {
+    clearInterval(fading.current)
+    for (const name in TRACKS) {
+      share.current[name] = name === current.current ? 1 : 0
+      if (name !== current.current) audios.current[name].pause()
+    }
+    applyVolume()
+  }
+
+  const fadeToCurrent = () => {
+    clearInterval(fading.current)
+    const from = { ...share.current }
+    const start = performance.now()
+    fading.current = setInterval(() => {
+      const done = Math.min(1, (performance.now() - start) / FADE_MS)
+      if (done === 1) return settle()
+      for (const name in TRACKS) {
+        const to = name === current.current ? 1 : 0
+        share.current[name] = from[name] + (to - from[name]) * done
+      }
+      applyVolume()
+    }, 50)
+  }
+
+  // The browser refuses until the player has touched the page
+  const play = (then) => {
+    const name = current.current
+    audios.current[name].play()
+      .then(() => { if (name === current.current) then() })
+      .catch(err => console.log('Audio play error:', err))
   }
 
   const toggle = () => {
-    if (playing) audioRef.current.pause()
-    else play()
+    if (playing) {
+      clearInterval(fading.current)
+      for (const name in TRACKS) audios.current[name].pause()
+      setPlaying(false)
+    } else {
+      share.current[current.current] = 1
+      applyVolume()
+      play(settle)
+    }
     localStorage.setItem(MUTED_KEY, playing ? '1' : '')
   }
 
@@ -40,44 +89,56 @@ export function MusicProvider({ children }) {
   }
 
   useEffect(() => {
-    if (!localStorage.getItem(MUTED_KEY)) play()
+    share.current[current.current] = 1
+    applyVolume()
+    if (!localStorage.getItem(MUTED_KEY)) play(settle)
+    return () => clearInterval(fading.current)
   }, [])
 
-  useEffect(() => { audioRef.current.volume = level() }, [volume])
+  useEffect(() => {
+    if (current.current === track) return
+    current.current = track
+    if (track === 'battle') audios.current.battle.currentTime = 0 // every match starts at its first bar
+    if (playing) play(fadeToCurrent)
+  }, [track])
+
+  useEffect(applyVolume, [volume])
 
   useEffect(() => {
-    let back, fade
+    let back, rise
     const stop = sfx.onDuck((ms) => {
       clearTimeout(back)
-      clearInterval(fade)
-      ducked.current = true
-      audioRef.current.volume = level()
+      clearInterval(rise)
+      duck.current = 0.25
+      applyVolume()
       back = setTimeout(() => {
-        ducked.current = false
-        fade = setInterval(() => {
-          const audio = audioRef.current
-          audio.volume = Math.min(level(), audio.volume + level() / 14)
-          if (audio.volume >= level()) clearInterval(fade)
+        rise = setInterval(() => {
+          duck.current = Math.min(1, duck.current + 1 / 14)
+          applyVolume()
+          if (duck.current === 1) clearInterval(rise)
         }, 50)
       }, ms)
     })
     return () => {
       stop()
       clearTimeout(back)
-      clearInterval(fade)
+      clearInterval(rise)
     }
   }, [])
 
   return (
     <MusicContext.Provider value={{ playing, toggle, volume, changeVolume }}>
-      <audio
-        ref={audioRef}
-        src={music}
-        loop
-        preload="none"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      />
+      {Object.entries(TRACKS).map(([name, src]) => (
+        <audio
+          key={name}
+          ref={element => { if (element) audios.current[name] = element }}
+          src={src}
+          loop
+          preload="none"
+          onPlay={() => setPlaying(true)}
+          onPause={() => { if (name === current.current) setPlaying(false) }}
+        />
+      ))}
       {children}
     </MusicContext.Provider>
   )
