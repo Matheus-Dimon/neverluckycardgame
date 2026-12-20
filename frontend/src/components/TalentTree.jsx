@@ -9,10 +9,11 @@ import Icon from './icons.jsx'
 import '../styles/talents.css'
 
 /**
- * The talent tree of a hero: three paths side by side, in rows. Click adds a point, right click (or the
- * minus) takes it back. A row opens once the rows above it hold TIER_GATE points per row. At a crossroads
- * only one of the three can be held: another one takes its place. The last row also asks for points in its
- * own path. The build is the caller's (HeroSetup saves it on this device).
+ * The talent tree of a hero: each path is a lane of its own, in its own colour, with what it is about
+ * written on it, and runs from the first step to the last. Click adds a point, right click (or the minus)
+ * takes it back. A step opens once the ones before it hold TIER_GATE points each. A crossroads crosses the
+ * lanes: only one of its three talents can be held, and another one takes its place. The last step also asks
+ * for points in its own path. The build is the caller's (HeroSetup saves it on this device).
  */
 export default function TalentTree({ heroId, build, onChange, onClose, points = TALENT_POINTS }) {
   const { t, tr } = useLanguage()
@@ -29,7 +30,38 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
     onChange(next)
   }
 
-  const rows = Array.from({ length: TIERS }, (_, i) => i + 1)
+  const steps = Array.from({ length: TIERS }, (_, i) => i + 1)
+  const card = (node, path) => {
+    const rank = build[node.id] || 0
+    const canAdd = tierOpen(heroId, build, node.tier) && !!changeRank(heroId, build, node.id, 1, points)
+    // The road not taken: it can still be, in place of the other
+    const shut = !rank && node.fork && tree.nodes.some(n => n.fork === node.fork && build[n.id])
+    return (
+      <button
+        type="button"
+        key={node.id}
+        className={`talent-node${node.fork ? ' talent-node--fork' : ''}${rank ? ' talent-node--taken' : ''}${rank === node.max ? ' talent-node--full' : ''}${shut ? ' talent-node--shut' : ''}`}
+        disabled={!canAdd && !rank}
+        title={node.fork ? t('talents.choice') : undefined}
+        onClick={() => change(node.id, canAdd ? 1 : -1)}
+        onContextMenu={e => { e.preventDefault(); change(node.id, -1) }}
+      >
+        <span className="talent-icon"><Icon name={node.icon} /></span>
+        <strong>{tr(node.name)}</strong>
+        {describeTalent(node, heroId).map(line => <small key={line}>{tr(line)}</small>)}
+        {!pathOpen(heroId, build, node) && <small className="talent-need"><Icon name="lock" /> {t('talents.pathLocked', { points: PATH_GATE, path: tr(path.name) })}</small>}
+        <span className="talent-rank">{t('talents.rank', { rank, max: node.max })}</span>
+        {rank > 0 && (
+          <span
+            className="talent-minus"
+            role="button"
+            aria-label="-1"
+            onClick={e => { e.stopPropagation(); change(node.id, -1) }}
+          >−</span>
+        )}
+      </button>
+    )
+  }
   return (
     <div className="talent-backdrop" onClick={onClose}>
       <div className="talent-panel panel" role="dialog" aria-label={t('talents.title')} onClick={e => e.stopPropagation()}>
@@ -39,67 +71,36 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
         </header>
         <p className="talent-note">{t('talents.note')}</p>
 
-        <div className="talent-paths" aria-label={t('talents.paths')}>
+        <div className="talent-lanes">
+          <div className="talent-steps" aria-hidden="true">
+            {steps.map(tier => (
+              <span key={tier} className={tierOpen(heroId, build, tier) ? '' : 'is-locked'}>
+                {t('talents.row', { tier })}
+                {!tierOpen(heroId, build, tier) && <small><Icon name="lock" /> {t('talents.locked', { points: (tier - 1) * TIER_GATE })}</small>}
+              </span>
+            ))}
+          </div>
           {tree.paths.map(path => (
-            <span key={path.id}><Icon name={path.icon} /> {tr(path.name)} <em>{spentInPath(heroId, build, path.id)}</em></span>
+            <section key={path.id} className="talent-lane" data-tone={path.tone} aria-label={tr(path.name)}>
+              <header className="talent-lane-head">
+                <span className="talent-lane-icon"><Icon name={path.icon} /></span>
+                <h3>{tr(path.name)}</h3>
+                <p>{tr(path.about)}</p>
+                <em>{t('talents.inPath', { points: spentInPath(heroId, build, path.id) })}</em>
+              </header>
+              {steps.map(tier => (
+                <div key={tier} className={`talent-step${tierOpen(heroId, build, tier) ? '' : ' talent-step--locked'}`}>
+                  <small className="talent-step-name">
+                    {t('talents.row', { tier })}
+                    {!tierOpen(heroId, build, tier) && ` · ${t('talents.locked', { points: (tier - 1) * TIER_GATE })}`}
+                  </small>
+                  {tree.nodes.filter(n => n.tier === tier && n.path === path.id).map(node => card(node, path))}
+                </div>
+              ))}
+            </section>
           ))}
         </div>
-
-        {rows.map(tier => {
-          const open = tierOpen(heroId, build, tier)
-          const nodes = tree.nodes.filter(n => n.tier === tier)
-          const card = (node) => {
-            const rank = build[node.id] || 0
-            const reached = pathOpen(heroId, build, node)
-            const canAdd = open && !!changeRank(heroId, build, node.id, 1, points)
-            // The road not taken: it can still be, in place of the other
-            const shut = !rank && node.fork && nodes.some(n => n.fork === node.fork && build[n.id])
-            const path = tree.paths.find(p => p.id === node.path)
-            return (
-              <button
-                type="button"
-                key={node.id}
-                className={`talent-node${rank ? ' talent-node--taken' : ''}${rank === node.max ? ' talent-node--full' : ''}${shut ? ' talent-node--shut' : ''}`}
-                disabled={!canAdd && !rank}
-                onClick={() => change(node.id, canAdd ? 1 : -1)}
-                onContextMenu={e => { e.preventDefault(); change(node.id, -1) }}
-              >
-                <span className="talent-icon"><Icon name={node.icon} /></span>
-                <strong>{tr(node.name)}</strong>
-                {describeTalent(node, heroId).map(line => <small key={line}>{tr(line)}</small>)}
-                {!reached && <small className="talent-need"><Icon name="lock" /> {t('talents.pathLocked', { points: PATH_GATE, path: tr(path.name) })}</small>}
-                <span className="talent-rank">{t('talents.rank', { rank, max: node.max })}</span>
-                {rank > 0 && (
-                  <span
-                    className="talent-minus"
-                    role="button"
-                    aria-label="-1"
-                    onClick={e => { e.stopPropagation(); change(node.id, -1) }}
-                  >−</span>
-                )}
-              </button>
-            )
-          }
-          const columns = (list) => tree.paths.map(path => (
-            <div key={path.id} className="talent-column">{list.filter(n => n.path === path.id).map(card)}</div>
-          ))
-          const free = nodes.filter(n => !n.fork), fork = nodes.filter(n => n.fork)
-          return (
-            <section key={tier} className={`talent-row${open ? '' : ' talent-row--locked'}`}>
-              <h3>
-                {t('talents.row', { tier })}
-                {!open && <small> · {t('talents.locked', { points: (tier - 1) * TIER_GATE })}</small>}
-              </h3>
-              {free.length > 0 && <div className="talent-nodes">{columns(free)}</div>}
-              {fork.length > 0 && (
-                <div className="talent-fork">
-                  <em>{t('talents.choice')}</em>
-                  <div className="talent-nodes">{columns(fork)}</div>
-                </div>
-              )}
-            </section>
-          )
-        })}
+        <p className="talent-legend"><Icon name="chevrons" /> {t('talents.choice')}</p>
 
         {power && (
           <div className="talent-power panel-flat">

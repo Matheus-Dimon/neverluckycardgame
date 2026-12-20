@@ -232,11 +232,12 @@ class SpellsAndTalentsTest {
 
     @Test
     void whatTheNewTalentsGiveInAMatch() {
-        // The mage's scrolls, veil and archmage: armor for each spell; more maximum mana and a new turn's armor elsewhere
+        // The mage's burning scroll and library: every spell burns the enemy hero
         me.setHero(Hero.MAGE);
         me.setTalents(TalentTree.defaultBuild(Hero.MAGE));
         cast("p1_045", onField(enemy, "p1_016"), false);
-        assertThat(me.getArmor()).isEqualTo(3);
+        assertThat(enemy.getHp()).isEqualTo(30 - 2);
+        assertThat(me.getArmor()).isZero();
 
         enemy.setHero(Hero.WARRIOR);
         enemy.setTalents(new ArrayList<>(List.of("w_hide:3", "w_iron:1", "w_tower:2", "w_mend:1", "w_bulwark:2", "w_oath:1", "w_wall:1", "w_ranks:1", "w_colossus:1")));
@@ -246,23 +247,23 @@ class SpellsAndTalentsTest {
 
         PlayerState host = player();
         host.setHero(Hero.WARRIOR);
-        host.setMaxMana(1);
         host.setTalents(TalentTree.defaultBuild(Hero.WARRIOR));
         MatchRules.applyStartingTalents(host);
-        assertThat(host.getMaxMana()).isEqualTo(2);
-        assertThat(host.getMana()).isEqualTo(2);
+        assertThat(host.getHp()).isEqualTo(30 + 3);
     }
 
     @Test
-    void thePredatorPaysLessAndHealsWithItsPowers() {
+    void thePredatorPaysLessAndItsFirstPowerOfTheTurnBurnsTheHero() {
         me.setHero(Hero.ARCHER);
-        me.setHp(20);
+        me.getHeroPowers().add("p1_call");
         int full = MatchRules.powerCost("hero_archer_pierce", me);
         me.setTalents(new ArrayList<>(List.of("a_leech:2", "a_trail:1", "a_barb:1", "a_snare:1", "a_watch:1", "a_swift:1", "a_true:1", "a_kit:1", "a_pierce:1", "a_light:2", "a_apex:1")));
         assertThat(TalentTree.valid(Hero.ARCHER, me.getTalents())).isTrue();
         assertThat(MatchRules.powerCost("hero_archer_pierce", me)).isEqualTo(full - 1);
-        Card goblin = onField(enemy, "p2_031");
+        MatchRules.heroPower(game, "player1", "p1_call", null, null, null);
+        assertThat(enemy.getHp()).as("the first power of the turn").isEqualTo(30 - 3);
+        Card goblin = onField(enemy, "p2_031"); // 2 defense; 4 + 2 of the talents go through it
         MatchRules.heroPower(game, "player1", "hero_archer_pierce", goblin.getUniqueId(), false, null);
-        assertThat(me.getHp()).isEqualTo(23);
+        assertThat(enemy.getHp()).as("the second one only does its own work").isEqualTo(27 - 4);
     }
 }

@@ -89,28 +89,28 @@ export const SETUP_CHAPTERS = [
         type: 'do',
         title: { pt: 'Gaste os Primeiros Pontos', en: 'Spend the First Points' },
         text: {
-          pt: `A árvore tem três caminhos, um em cada coluna. Um clique põe um ponto; o sinal de menos tira. Cada fileira pede ${TIER_GATE} pontos nas de cima para abrir a próxima.`,
-          en: `The tree has three paths, one in each column. A click adds a point; the minus sign takes it back. Each row asks for ${TIER_GATE} points above it before the next one opens.`,
+          pt: `A árvore tem três caminhos, cada um na sua faixa, com a sua cor e o que ele melhora escrito nela. Um clique põe um ponto; o sinal de menos tira. Cada etapa pede mais ${TIER_GATE} pontos nas anteriores para abrir.`,
+          en: `The tree has three paths, each in its own lane, with its own colour and what it improves written on it. A click adds a point; the minus sign takes it back. Each step asks for ${TIER_GATE} more points in the ones before it.`,
         },
-        hint: { pt: `Ponha ${TIER_GATE} pontos na primeira fileira`, en: `Put ${TIER_GATE} points in the first row` },
+        hint: { pt: `Ponha ${TIER_GATE} pontos na primeira etapa`, en: `Put ${TIER_GATE} points in the first step` },
         done: (state) => points(state) >= TIER_GATE,
       },
       {
         type: 'do',
         title: { pt: 'Escolha numa Encruzilhada', en: 'Choose at a Crossroads' },
         text: {
-          pt: 'Da segunda fileira em diante há encruzilhadas: de três talentos, só um pode ser seu. Escolher outro troca, sem custo.',
-          en: 'From the second row on there are crossroads: of three talents, only one can be yours. Choosing another one swaps them, at no cost.',
+          pt: 'Da segunda etapa em diante há encruzilhadas, de borda tracejada: de três talentos, um em cada faixa, só um pode ser seu. Escolher outro troca, sem custo.',
+          en: 'From the second step on there are crossroads, with a dashed border: of three talents, one in each lane, only one can be yours. Choosing another one swaps them, at no cost.',
         },
-        hint: { pt: 'Escolha um talento da encruzilhada da segunda fileira', en: 'Choose a talent at the crossroads of the second row' },
+        hint: { pt: 'Escolha um talento da encruzilhada da segunda etapa', en: 'Choose a talent at the crossroads of the second step' },
         done: atCrossroads,
       },
       {
         type: 'read',
         title: { pt: 'Siga um Caminho', en: 'Follow a Path' },
         text: {
-          pt: `A encruzilhada da quarta fileira decide qual poder o seu herói usa. O talento da última fileira pede ${PATH_GATE} pontos no mesmo caminho. Quem espalha demais os pontos não chega lá: escolha um caminho principal e complete com outro.`,
-          en: `The crossroads of the fourth row decides which power your hero uses. The talent of the last row asks for ${PATH_GATE} points in the same path. Whoever spreads the points too thin never gets there: choose a main path and fill in with another.`,
+          pt: `A encruzilhada da quarta etapa decide qual poder o seu herói usa. O talento da última etapa pede ${PATH_GATE} pontos no mesmo caminho. Quem espalha demais os pontos não chega lá: escolha um caminho principal e complete com outro.`,
+          en: `The crossroads of the fourth step decides which power your hero uses. The talent of the last step asks for ${PATH_GATE} points in the same path. Whoever spreads the points too thin never gets there: choose a main path and fill in with another.`,
         },
       },
       {

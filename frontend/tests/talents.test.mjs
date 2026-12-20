@@ -27,6 +27,35 @@ test('three paths, a crossroads from the second row on, and points for less than
   }
 })
 
+// What each path is about, from its first talent to its last
+const ABOUT = {
+  heroLife: ['heroHp', 'armor', 'turnArmor', 'powerHeal', 'spellArmor', 'spellHeal'],
+  unitLife: ['unitHp', 'meleeHp', 'smallHp', 'bigHp', 'tauntHp', 'healBonus'],
+  attack: ['unitAtk', 'meleeAtk', 'rangedAtk', 'smallAtk', 'bigAtk'],
+  magic: ['powerDamage', 'powerBurn', 'powerDiscount', 'spellDamage', 'spellBurn'],
+}
+const PATHS = {
+  guard: ['heroLife'], fury: ['attack', 'magic'], host: ['unitLife'], fire: ['attack', 'magic'], arcane: ['magic'], ward: ['heroLife'],
+  marks: ['attack'], hunt: ['magic'], wild: ['heroLife'],
+}
+
+test('every talent of a path gives what the path is about, and a path has more than one way of giving it', () => {
+  for (const hero of heroes) for (const path of m.TREES[hero].paths) {
+    const allowed = [...PATHS[path.id].flatMap(about => ABOUT[about]), 'altPower']
+    const nodes = m.TREES[hero].nodes.filter(n => n.path === path.id)
+    for (const n of nodes) for (const kind of Object.keys(n.gives)) assert.ok(allowed.includes(kind), `${n.id}: ${kind} in ${path.id}`)
+    assert.ok(new Set(nodes.flatMap(n => Object.keys(n.gives))).size >= 4, path.id)
+    assert.ok(path.about && path.tone, path.id)
+  }
+})
+
+test('no tree raises the damage of the powers by more than two, nor burns more than three at a time', () => {
+  for (const hero of heroes) {
+    const sum = (kind) => m.TREES[hero].nodes.reduce((all, n) => all + (n.gives[kind] || 0) * n.max, 0)
+    assert.ok(sum('powerDamage') <= 2 && sum('powerBurn') <= 3 && sum('spellBurn') <= 2 && sum('powerDiscount') <= 1, hero)
+  }
+})
+
 test('the usual build follows the rules, and so do the builds saved before the paths', () => {
   for (const hero of heroes) {
     const build = m.defaultBuild(hero)
@@ -53,7 +82,7 @@ test('everything the tree says is said in English too', () => {
   const missing = []
   for (const hero of heroes) {
     const { paths, nodes } = m.TREES[hero]
-    for (const text of [...paths.map(p => p.name), ...nodes.flatMap(n => [n.name, ...m.describeTalent(n, hero)])]) {
+    for (const text of [...paths.flatMap(p => [p.name, p.about]), ...nodes.flatMap(n => [n.name, ...m.describeTalent(n, hero)])]) {
       if (!text) missing.push(hero)
       else if (text !== 'Fervor' && m.gameText('en', text) === text) missing.push(text)
     }
@@ -91,6 +120,24 @@ test('a spell gives its armor and its life, and a new turn its armor', () => {
 
   const turn = m.reducer(match(side(), side({ turnArmor: 2 })), { type: 'END_TURN' })
   assert.equal(turn.player2.armor, 2)
+})
+
+test('a spell burns the enemy hero, and the first power of a turn does, and only the first', () => {
+  const spell = m.CARD_OPTIONS.P1.find(c => c.id === 'p1_041') // it draws and gives armor: no damage of its own
+  const state = match(side({ spellBurn: 2 }, { hand: [card(spell.id)] }), side({}, { armor: 1 }))
+  const after = m.reducer(state, { type: 'PLAY_CARD', payload: { playerKey: 'player1', cardId: `${spell.id}_x`, card: state.player1.hand[0] } })
+  assert.equal(after.player2.hp, 19)
+  assert.equal(after.player2.armor, 0)
+  const fatal = m.reducer({ ...state, player2: { ...state.player2, hp: 1, armor: 0 } }, { type: 'PLAY_CARD', payload: { playerKey: 'player1', cardId: `${spell.id}_x`, card: state.player1.hand[0] } })
+  assert.equal(fatal.gameOver, true)
+  assert.equal(fatal.winner, 'player1')
+
+  const heroPowers = m.HERO_POWER_OPTIONS.P1.filter(p => ['armor', 'mana_boost'].includes(p.effect))
+  const use = (s, power) => m.reducer(s, { type: 'HERO_POWER_CLICK', payload: { player: 'player1', powerId: power.id } })
+  const first = use(match(side({ powerBurn: 3 }, { heroPowers })), heroPowers[0])
+  assert.equal(first.player2.hp, 17)
+  assert.equal(use(first, heroPowers[1]).player1.usedHeroPowers.length, 2)
+  assert.equal(use(first, heroPowers[1]).player2.hp, 17)
 })
 
 test('the powers cost less', () => {

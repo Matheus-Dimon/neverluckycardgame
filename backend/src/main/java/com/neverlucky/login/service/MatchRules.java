@@ -146,7 +146,10 @@ final class MatchRules {
 
         int amount = power.amount() + (HeroPower.dealsDamage(powerId) ? powerDamage(ps) : 0);
         applyHeroPower(powerId, amount, ps, opp, game, targetId, targetIsHero, secondTargetId);
+        boolean first = ps.getUsedHeroPowers().isEmpty();
         ps.getUsedHeroPowers().add(powerId);
+        int burn = first ? talent(ps, TalentTree.Kind.POWER_BURN) : 0;
+        if (burn > 0 && ps.getHp() > 0 && opp.getHp() > 0) damageHero(opp, burn);
         if (ps.getHp() > 0 && talent(ps, TalentTree.Kind.POWER_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.POWER_HEAL));
         return power;
     }
@@ -843,6 +846,8 @@ final class MatchRules {
         if (ps.getHp() > 0) {
             ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + talent(ps, TalentTree.Kind.SPELL_ARMOR)));
             if (talent(ps, TalentTree.Kind.SPELL_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.SPELL_HEAL));
+            int burn = talent(ps, TalentTree.Kind.SPELL_BURN);
+            if (burn > 0 && opp.getHp() > 0) damageHero(opp, burn);
         }
     }
 

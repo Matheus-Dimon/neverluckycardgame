@@ -575,9 +575,10 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
     }
   }
   // What the talents give for each spell, once it has done its own work
-  const { spellArmor = 0, spellHeal = 0 } = next[key].talents || {}
+  const { spellArmor = 0, spellHeal = 0, spellBurn = 0 } = next[key].talents || {}
   if (next[key].hp > 0 && spellArmor) next = gainArmor(next, key, spellArmor)
   if (next[key].hp > 0 && spellHeal) next = { ...next, [key]: gainLife(next, key, next[key], spellHeal) }
+  if (spellBurn && !next.gameOver && next[key].hp > 0 && next[enemy].hp > 0) next = hitHero(next, enemy, spellBurn)
   return next
 }
 
@@ -625,7 +626,11 @@ function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, sec
   if (next === state) return state
   const used = next[playerKey]
   const healed = used.hp > 0 && used.talents?.powerHeal ? gainLife(next, playerKey, used, used.talents.powerHeal) : used
-  return {...next, [playerKey]: {...healed, usedHeroPowers: [...(used.usedHeroPowers || []), power.id]}}
+  const spent = {...next, [playerKey]: {...healed, usedHeroPowers: [...(used.usedHeroPowers || []), power.id]}}
+  // Only the first power of the turn burns the enemy hero
+  const foe = playerKey === 'player1' ? 'player2' : 'player1'
+  const burn = (used.usedHeroPowers || []).length ? 0 : used.talents?.powerBurn || 0
+  return burn && !spent.gameOver && used.hp > 0 && spent[foe].hp > 0 ? hitHero(spent, foe, burn) : spent
 }
 
 function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targetIsHero = false, secondTargetId = null) {
