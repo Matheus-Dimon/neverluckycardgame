@@ -323,7 +323,7 @@ export default function Board({ onLogout }) {
     }
 
     if (targetHeroKey === 'player1' || (target && isCardOwner(target.id, 'player1'))) return
-    const obstacle = attackObstacle(attacker, target, player2, cardRules)
+    const obstacle = attackObstacle(attacker, target, player2, state)
     if (obstacle) {
       refuse(obstacle)
       return
@@ -487,7 +487,7 @@ export default function Board({ onLogout }) {
     }
     if (state.selectedCardId && selectedOwner === 'player1') {
       const attacker = unitsOf(player1).find(c => c.id === state.selectedCardId)
-      return !!attacker && !attackObstacle(attacker, null, player2, cardRules)
+      return !!attacker && !attackObstacle(attacker, null, player2, state)
     }
     return false
   }

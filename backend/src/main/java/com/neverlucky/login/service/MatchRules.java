@@ -396,7 +396,10 @@ final class MatchRules {
 
     /**
      * Who can be attacked: taunted units first, in any lane; without them, melee only gets past
-     * the enemy melee lane when it is empty, and ranged reaches everyone.
+     * the enemy melee lane when it is empty, and ranged reaches everyone. While it is immune a
+     * unit cannot be attacked, and neither its taunt nor its place on the melee lane stops anyone:
+     * otherwise there would be nobody left to attack. Mirrors attackObstacle in
+     * frontend/src/utils/rules.js.
      *
      * @param target null for the hero
      */
@@ -404,16 +407,25 @@ final class MatchRules {
         if (hasAnyTaunt(def)) {
             if (target == null || !target.hasTaunt())
                 throw new IllegalStateException("Must attack a taunted unit first");
-        } else if (attacker.getLane() == Card.Lane.MELEE && !def.getMeleeField().isEmpty()
+        } else if (attacker.getLane() == Card.Lane.MELEE && holdsTheLine(def)
                 && (target == null || target.getLane() != Card.Lane.MELEE)) {
             throw new IllegalStateException("Must attack a melee unit first");
         }
         if (target != null) requireNotImmune(target);
     }
 
-    static boolean hasAnyTaunt(PlayerState ps) {
-        return field(ps).stream().anyMatch(Card::hasTaunt);
+    static boolean isImmune(Card card) {
+        return Boolean.TRUE.equals(card.getImmuneFirstTurn());
     }
+
+    static boolean hasAnyTaunt(PlayerState ps) {
+        return field(ps).stream().anyMatch(c -> c.hasTaunt() && !isImmune(c));
+    }
+
+    static boolean holdsTheLine(PlayerState ps) {
+        return ps.getMeleeField().stream().anyMatch(c -> !isImmune(c));
+    }
+
     static void validateTurn(Game game, String playerKey) {
         String currentKey = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";
         if (!playerKey.equals(currentKey)) throw new IllegalStateException("Not your turn");

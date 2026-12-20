@@ -21,7 +21,8 @@ const ENGLISH = {
   'Compra # cartas': 'Draws # cards',
   '+#/+# aos outros aliados': '+#/+# to the other allies',
   'Ao morrer, causa # de dano ao inimigo com menos vida': 'When it dies, deals # damage to the enemy with the least life',
-  'Imune na 1ª rodada': 'Immune in its first round',
+  'Imune na 1ª rodada: não pode ser alvo, não provoca nem bloqueia. Dano em área a acerta':
+    'Immune in its first round: cannot be targeted, does not taunt or block. Area damage hits it',
   'Deve ser atacado primeiro': 'Must be attacked first',
   'Pode atacar imediatamente': 'Can attack right away',
   'Cura o herói ao atacar': 'Heals your hero when it attacks',

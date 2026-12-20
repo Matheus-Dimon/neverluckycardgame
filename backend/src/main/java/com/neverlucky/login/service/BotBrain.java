@@ -282,10 +282,10 @@ final class BotBrain {
         score += 1.5 * (Math.min(me.getHand().size(), 8) - Math.min(enemy.getHand().size(), 8));
 
         // What the enemy can do back on their turn, and what the bot can do on the next one
-        int danger = reach(enemy, me);
+        int danger = reach(enemy, me, true);
         if (danger >= myLife) score -= 80;
         else score -= danger * (myLife <= 15 ? 0.6 : 0.2);
-        if (reach(me, enemy) >= theirLife) score += 25;
+        if (reach(me, enemy, false) >= theirLife) score += 25;
         return score;
     }
 
@@ -312,18 +312,23 @@ final class BotBrain {
      * Damage that the attacker's units and powers can bring to the defender's hero on the
      * attacker's next turn, if nothing changes: taunts must fall first, and melee does not pass
      * the defender's melee lane.
+     *
+     * @param immunityHolds whether the defender's immune units still are by then, and so protect
+     *                      nobody: the bot's through the enemy's turn; the enemy's not, it ends
+     *                      when their own turn starts
      */
-    static int reach(PlayerState attacker, PlayerState defender) {
+    static int reach(PlayerState attacker, PlayerState defender, boolean immunityHolds) {
         int total = 0, direct = 0;
-        boolean blocked = !defender.getMeleeField().isEmpty();
+        List<Card> walls = field(defender).stream().filter(c -> !(immunityHolds && isImmune(c))).toList();
+        boolean blocked = walls.stream().anyMatch(c -> c.getLane() == Card.Lane.MELEE);
         for (Card unit : field(attacker)) {
             if (unit.getUnitType() == Card.UnitType.CLERIC) continue;
             total += unit.getAttack();
             if (unit.getLane() == Card.Lane.RANGED || !blocked) direct += unit.getAttack();
         }
         int damage = direct;
-        if (field(defender).stream().anyMatch(Card::hasTaunt)) {
-            int wall = field(defender).stream().filter(Card::hasTaunt).mapToInt(Card::getDefense).sum();
+        if (walls.stream().anyMatch(Card::hasTaunt)) {
+            int wall = walls.stream().filter(Card::hasTaunt).mapToInt(Card::getDefense).sum();
             damage = Math.max(0, Math.min(direct, total - wall));
         }
         int mana = Math.min(10, attacker.getMaxMana() + 1);

@@ -88,7 +88,7 @@ const SPELL_FLAGS = {
 const PLAIN = { BATTLECRY_DAMAGE_ALL: 1, BATTLECRY_HEAL_TARGET: 3, BATTLECRY_DRAW: 1, BATTLECRY_BUFF_ALLIES: 1, DEATHRATTLE_DAMAGE: 2 }
 
 export const CARD_EFFECTS = {
-  SHIELD_FIRST_TURN: { type: 'PASSIVE', effect: 'IMMUNE_FIRST_TURN', description: 'Imune na 1ª rodada', icon: 'ward' },
+  SHIELD_FIRST_TURN: { type: 'PASSIVE', effect: 'IMMUNE_FIRST_TURN', description: 'Imune na 1ª rodada: não pode ser alvo, não provoca nem bloqueia. Dano em área a acerta', icon: 'ward' },
   TAUNT: { type: 'PASSIVE', effect: 'TAUNT', description: 'Deve ser atacado primeiro', icon: 'shield' },
   CHARGE: { type: 'PASSIVE', effect: 'CHARGE', description: 'Pode atacar imediatamente', icon: 'lance' },
   LIFESTEAL: { type: 'PASSIVE', effect: 'LIFESTEAL', description: 'Cura o herói ao atacar', icon: 'drop' },

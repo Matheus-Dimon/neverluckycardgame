@@ -524,14 +524,14 @@ const translations = {
           title: "Combate",
           melee: "Corpo a corpo: recebe dano de volta ao atacar outra unidade corpo a corpo.",
           ranged: "Longa distância: não recebe dano ao atacar.",
-          meleeVsRanged: "Unidades corpo a corpo só atacam as de longa distância se não houver inimigo corpo a corpo.",
+          meleeVsRanged: "Unidades corpo a corpo só atacam as de longa distância e o herói se não houver inimigo corpo a corpo, ou se todos os que houver estiverem imunes.",
           mists: "Névoa verde em volta da carta: a unidade pode atacar. Amarela: entrou agora e espera a próxima rodada. Vermelha: já atacou."
         },
         cardEffects: {
           title: "Efeitos das Cartas",
           charge: "Charge: Ataca imediatamente",
-          taunt: "Taunt: Deve ser atacado primeiro",
-          immuneFirstTurn: "Imune 1ª Rodada: Não recebe dano no turno jogado",
+          taunt: "Taunt: Deve ser atacado primeiro (menos enquanto está imune)",
+          immuneFirstTurn: "Imune na 1ª rodada: Não pode ser alvo até a próxima vez do dono. Enquanto isso, o Taunt dela não vale e ela não bloqueia a fileira. Dano em área e Deathrattle ainda a acertam",
           lifesteal: "Lifesteal: Cura o herói ao atacar",
           battlecry: "Battlecry: Efeito ao ser jogada",
           deathrattle: "Deathrattle: Efeito ao morrer"
@@ -1073,14 +1073,14 @@ const translations = {
           title: "Combat",
           melee: "Melee: Attacks in close combat. Takes damage when attacking melee units.",
           ranged: "Ranged: Attacks from distance. Takes no damage when attacking.",
-          meleeVsRanged: "Melee can attack ranged if no enemy melee units are present.",
+          meleeVsRanged: "Melee can attack ranged units and the hero only if there are no enemy melee units, or if all of them are immune.",
           mists: "Green mist around the card: the unit can attack. Yellow: it has just arrived and waits for the next round. Red: it has already attacked."
         },
         cardEffects: {
           title: "Card Effects",
           charge: "Charge: Attacks immediately when played",
-          taunt: "Taunt: Must be attacked first",
-          immuneFirstTurn: "Immune First Turn: Takes no damage the turn it's played",
+          taunt: "Taunt: Must be attacked first (except while it is immune)",
+          immuneFirstTurn: "Immune in its first round: Cannot be targeted until its owner's next turn. Meanwhile its Taunt does not count and it does not hold the line. Area damage and Deathrattle still hit it",
           lifesteal: "Lifesteal: Heals your hero when attacking",
           battlecry: "Battlecry: Effect when played",
           deathrattle: "Deathrattle: Effect when dying"

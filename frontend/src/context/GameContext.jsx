@@ -5,7 +5,7 @@ import { TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
 import { TALENT_POINTS, boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
 import { finishFloor, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
-import { isPossible, planTurn } from '../utils/ai.js'
+import { isPossible, planTurn, simpleAttack } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
 import { weakened } from '../utils/challenge.js'
@@ -1799,9 +1799,9 @@ export function reducer(state=initialState, action){
 }
 
 /** Em quem a IA do duelo solo usa o golpe do guerreiro: a mais perigosa que ele derruba sem morrer. */
-function strikeTarget(opponent, hp) {
+function strikeTarget(state, hp) {
   const answer = (c) => c.type.lane === 'melee' ? c.attack : 0
-  return unitsOf(opponent).filter(c => answer(c) * 3 < hp)
+  return unitsOf(state.player1).filter(c => !isImmune(c, state) && answer(c) * 3 < hp)
     .sort((a, b) => (b.defense <= 5) - (a.defense <= 5) || answer(a) - answer(b) || b.attack - a.attack)[0]
 }
 
@@ -2040,7 +2040,7 @@ export function GameProvider({children}){
               break
             case 'strike': {
               // Só vale a pena se o troco não doer demais
-              const target = strikeTarget(opponent, aiHp)
+              const target = strikeTarget(currentState, aiHp)
               score = target ? score + (target.defense <= power.amount ? 7 : 3) : -1
               break
             }
@@ -2126,7 +2126,7 @@ export function GameProvider({children}){
           let secondTargetId = null
 
           if (bestPower.effect === 'strike') {
-            targetId = strikeTarget(postPowerState.player1, postPowerState.player2.hp)?.id
+            targetId = strikeTarget(postPowerState, postPowerState.player2.hp)?.id
           } else if (bestPower.effect === 'double_shot') {
             const [first, second] = unitsOf(postPowerState.player1).filter(c => !isImmune(c, postPowerState)).sort((a, b) => a.defense - b.defense)
             targetId = first?.id
@@ -2134,7 +2134,7 @@ export function GameProvider({children}){
             targetIsHero = !second
           } else if (bestPower.effect === 'damage') {
             // Target weakest minion or hero if low HP
-            const minions = [...postPowerState.player1.field.melee, ...postPowerState.player1.field.ranged].sort((a,b) => a.defense - b.defense)
+            const minions = unitsOf(postPowerState.player1).filter(c => !isImmune(c, postPowerState)).sort((a,b) => a.defense - b.defense)
             if (minions.length > 0) targetId = minions[0].id
             else targetIsHero = true
           } else if (bestPower.effect === 'frost' || bestPower.effect === 'pierce') {
@@ -2161,62 +2161,19 @@ export function GameProvider({children}){
       }
 
       // AI Combat Phase - Smart targeting
-      const attackerUnits = [...stateRef.current.player2.field.melee, ...stateRef.current.player2.field.ranged].filter(c => c.canAttack)
-      const opponent = stateRef.current.player1
-      const aiField = stateRef.current.player2.field
+      const attackerUnits = unitsOf(stateRef.current.player2).filter(c => c.canAttack)
 
-      for (const attacker of attackerUnits) {
+      for (const { id } of attackerUnits) {
         if (cancelled) return
 
-        const isCleric = attacker.type.name === 'Clérigo'
-        let possibleTargets = []
-        let damage = attacker.attack
-
-        if (isCleric) {
-          // For clerics, targets are own minions to heal, sorted by lowest HP first
-          possibleTargets = [...aiField.melee, ...aiField.ranged].sort((a, b) => a.defense - b.defense)
-        } else {
-          // For attackers, targets are enemies
-          const allEnemyMinions = [...opponent.field.melee, ...opponent.field.ranged]
-
-          // Check for taunts first
-          const taunts = allEnemyMinions.filter(m => m.effects?.some(e => e.effect === 'TAUNT'))
-          if (taunts.length > 0) {
-            possibleTargets = taunts
-          } else {
-            if (attacker.type.lane === 'ranged') {
-              possibleTargets = allEnemyMinions
-            } else if (attacker.type.lane === 'melee') {
-              if (opponent.field.melee.length > 0) {
-                possibleTargets = opponent.field.melee
-              } else {
-                possibleTargets = allEnemyMinions
-              }
-            }
-          }
-
-          // Sort by priority: lethal, low defense
-          possibleTargets.sort((a, b) => {
-            const lethalA = attacker.attack >= a.defense ? 1 : 0
-            const lethalB = attacker.attack >= b.defense ? 1 : 0
-            if (lethalA !== lethalB) return lethalB - lethalA
-            return a.defense - b.defense
-          })
-        }
-
-        let targetId = null
-        let targetIsHero = false
-
-        if (possibleTargets.length > 0) {
-          targetId = possibleTargets[0].id
-        } else {
-          // No minions, attack/heal hero
-          targetIsHero = true
-        }
+        // As the board is now: the attacks before this one may have killed the target, or the attacker
+        const now = stateRef.current
+        const attacker = findCardInField(now.player2.field, id)
+        if (!attacker?.canAttack) continue
 
         dispatch({
           type: 'APPLY_ATTACK_DAMAGE',
-          payload: { attackerId: attacker.id, targetId, targetIsHero, damage, playerKey: 'player2' }
+          payload: { attackerId: id, ...simpleAttack(attacker, now), damage: attacker.attack, playerKey: 'player2' }
         })
 
         await delay(500)

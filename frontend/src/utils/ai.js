@@ -78,7 +78,7 @@ export function possibleMoves(state, key, { cards = true } = {}) {
     if (!unit.canAttack) continue
     const targets = unit.healValue
       ? [...own, null]
-      : [...unitsOf(enemy), null].filter(target => !attackObstacle(unit, target, enemy, true))
+      : [...unitsOf(enemy), null].filter(target => !attackObstacle(unit, target, enemy, state, true))
     for (const target of targets) {
       moves.push({
         type: 'APPLY_ATTACK_DAMAGE',
@@ -90,6 +90,21 @@ export function possibleMoves(state, key, { cards = true } = {}) {
     }
   }
   return moves
+}
+
+/**
+ * Who a unit of the AI without a plan (the solo duel, the first rivals) acts on: clerics heal the
+ * weakest of their own; the others take an enemy they can kill, else the weakest one, among those the
+ * rules let them reach (never an immune one), and the hero when there is none.
+ */
+export function simpleAttack(unit, state) {
+  const enemy = state[other(AI)]
+  const weakest = (a, b) => a.defense - b.defense
+  const targets = unit.healValue
+    ? unitsOf(state[AI]).sort(weakest)
+    : unitsOf(enemy).filter(target => !attackObstacle(unit, target, enemy, state, true))
+      .sort((a, b) => (unit.attack >= b.defense) - (unit.attack >= a.defense) || weakest(a, b))
+  return { targetId: targets[0]?.id ?? null, targetIsHero: !targets.length }
 }
 
 const WIN = 1e6

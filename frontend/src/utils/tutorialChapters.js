@@ -115,8 +115,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Taunt: Provocação', en: 'Taunt' },
         text: {
-          pt: 'Uma unidade com Taunt precisa ser atacada primeiro: enquanto ela estiver em campo, o herói e as outras unidades daquele lado ficam protegidos. Só o duelo solo não aplica essa regra.',
-          en: 'A unit with Taunt must be attacked first: while it is on the field, the hero and the other units on that side are protected. Only the solo duel does not enforce this rule.',
+          pt: 'Uma unidade com Taunt precisa ser atacada primeiro: enquanto ela estiver em campo, o herói e as outras unidades daquele lado ficam protegidos. Se ela estiver imune (primeira rodada), não protege ninguém: os outros alvos ficam livres. Só o duelo solo não aplica essa regra.',
+          en: 'A unit with Taunt must be attacked first: while it is on the field, the hero and the other units on that side are protected. While it is immune (its first round) it protects nobody: the other targets are open. Only the solo duel does not enforce this rule.',
         },
         highlights: [],
       },

@@ -10,24 +10,28 @@ export const MAX_LIFESTEAL_HP = 45
 
 export const unitsOf = (player) => [...player.field.melee, ...player.field.ranged]
 
-const hasTaunt = (card) => !!card.effects?.some(e => e.effect === 'TAUNT')
+const hasTaunt = (card) => !!card.effects?.some(e => e?.effect === 'TAUNT')
 
 /**
- * Why `attacker` cannot attack `target` (null for the hero), or null if it can.
+ * Why `attacker` cannot attack `target` (null for the hero), or null if it can. Mirrors
+ * MatchRules.requireReachable.
+ *
+ * While it is immune a unit cannot be attacked, and neither its Taunt nor its place on the melee
+ * line stops anyone: otherwise there would be nobody left to attack.
  *
  * The solo duel has always let the player ignore Taunt and the first-round immunity; every other
- * mode enforces them (`cardRules`), as the server does in the online matches.
+ * mode enforces them, as the server does in the online matches. Its rival minds them (`enforced`).
  */
-export function attackObstacle(attacker, target, enemy, cardRules) {
-  if (cardRules) {
-    const tauntUp = unitsOf(enemy).some(hasTaunt)
-    if (tauntUp && !(target && hasTaunt(target))) return 'taunt'
-    if (target?.immuneFirstTurn) return 'immune'
-    if (tauntUp) return null
+export function attackObstacle(attacker, target, enemy, state, enforced = strictRules(state)) {
+  const inTheWay = (card) => !isImmune(card, state)
+  if (enforced) {
+    const tauntUp = unitsOf(enemy).some(c => hasTaunt(c) && inTheWay(c))
+    if (target && isImmune(target, state)) return tauntUp && !hasTaunt(target) ? 'taunt' : 'immune'
+    if (tauntUp) return target && hasTaunt(target) ? null : 'taunt'
   }
 
   // Melee only reaches the hero and the ranged units when there is no melee unit in the way
-  const blocked = attacker.type.lane === 'melee' && enemy.field.melee.length > 0
+  const blocked = attacker.type.lane === 'melee' && enemy.field.melee.some(inTheWay)
   return blocked && target?.type.lane !== 'melee' ? 'meleeFirst' : null
 }
 
