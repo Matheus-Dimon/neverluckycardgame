@@ -4,7 +4,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { png, sheet } from './engine.mjs'
+import { DENSITY as D, png, sheet } from './engine.mjs'
 import { CAST, H, W } from './cast.mjs'
 import { HEROES } from './heroes.mjs'
 import { MONSTERS } from './monsters.mjs'
@@ -24,21 +24,21 @@ const save = (name, images, w, h, dir = out) => writeFileSync(`${dir}${name}.png
 const moods = {}
 for (const [who, [draw, faces]] of Object.entries({ ...CAST, ...HEROES })) {
   moods[who] = faces
-  save(`retrato-${who}`, faces.map(mood => draw(mood).render()), W, H)
+  save(`retrato-${who}`, faces.map(mood => draw(mood).render()), W * D, H * D)
 }
 for (const [who, draw] of Object.entries(MONSTERS)) {
   moods[who] = ['calm']
-  save(`retrato-${who}`, [draw().render()], W, H)
+  save(`retrato-${who}`, [draw().render()], W * D, H * D)
 }
-for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W, SCENE_H)
-save('icones', ICONS.map(icon), SIZE, SIZE)
+for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W * D, SCENE_H * D)
+save('icones', ICONS.map(icon), SIZE * D, SIZE * D)
 writeFileSync(`${out}pixel.json`, JSON.stringify({ moods, icons: ICONS }, null, 2) + '\n')
 
 // Cards: one file for each, named after its id
 const cards = fileURLToPath(new URL('../../src/images/cards/', import.meta.url))
 mkdirSync(cards, { recursive: true })
 for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) {
-  for (const [n, draw] of Object.entries(deck)) save(`${side}_${n.padStart(3, '0')}`, [draw()], CARD_W, CARD_H, cards)
+  for (const [n, draw] of Object.entries(deck)) save(`${side}_${n.padStart(3, '0')}`, [draw()], CARD_W * D, CARD_H * D, cards)
 }
 
 // The board's animations: one film per file, and how to show them
@@ -48,8 +48,8 @@ const films = {}
 for (const [name, { w, h, fps, frames }] of Object.entries(FX)) {
   const pictures = frames()
   films[name] = { w, h, n: pictures.length, fps }
-  save(name, pictures, w, h, fx)
+  save(name, pictures, w * D, h * D, fx)
 }
-for (const [kind, tones] of Object.entries(NUMBER_TONES)) save(`numeros-${kind}`, [...NUMBERS.glyphs].map((_, i) => number(i, tones)), NUMBERS.w, NUMBERS.h, fx)
-for (const [state, colors] of Object.entries(MISTS)) save(`nevoa-${state}`, Array.from({ length: MIST.frames }, (_, i) => mist(colors, i)), MIST.w, MIST.h, fx)
-writeFileSync(`${fx}fx.json`, JSON.stringify({ films, numbers: NUMBERS }, null, 2) + '\n')
+for (const [kind, tones] of Object.entries(NUMBER_TONES)) save(`numeros-${kind}`, [...NUMBERS.glyphs].map((_, i) => number(i, tones)), NUMBERS.w * D, NUMBERS.h * D, fx)
+for (const [state, colors] of Object.entries(MISTS)) save(`nevoa-${state}`, Array.from({ length: MIST.frames }, (_, i) => mist(colors, i)), MIST.w * D, MIST.h * D, fx)
+writeFileSync(`${fx}fx.json`, JSON.stringify({ density: D, films, numbers: NUMBERS }, null, 2) + '\n')

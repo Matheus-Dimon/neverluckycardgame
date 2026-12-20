@@ -1,4 +1,4 @@
-import { C, CX, any, batWings, beard, blob, body, book, both, bow, but, card, crown, ell, face, flame, hair, halo, hand, helmet, hood, kite, longHair, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, shield, strands, stroke, sword, vanish, wings } from './card-kit.mjs'
+import { C, CX, any, batWings, beard, blob, body, book, both, bow, but, card, crown, ell, face, flame, gore, hair, halo, hand, helmet, hood, kite, longHair, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, shield, strands, stroke, sword, vanish, wings } from './card-kit.mjs'
 
 const star = (x, y, r) => any(poly([[x, y - r], [x + r * 0.35, y], [x, y + r], [x - r * 0.35, y]]), poly([[x - r, y], [x, y - r * 0.35], [x + r, y], [x, y + r * 0.35]]))
 const cross = (x, y, w, h, k = 1.5) => any(poly([[x - k, y], [x + k, y], [x + k, y + h], [x - k, y + h]]), poly([[x - w, y + h * 0.28], [x + w, y + h * 0.28], [x + w, y + h * 0.28 + k * 2], [x - w, y + h * 0.28 + k * 2]]))
@@ -23,7 +23,7 @@ export const LIGHT = {
     neck(p, C.blush, 4)
     face(p, { w: 11, eyes: 'wink', brows: 'one', brow: C.red, mouth: 'missing', cheeks: 1, nose: 0.9, color: '#4f8a4a' })
     for (const [x, y] of [[24, 39], [26, 41], [38, 40], [40, 38], [29, 39]]) p.dot(x, y, '#a8573a')
-    hair(p, C.red, [[18, 30], [19, 17], [24, 10], [28, 14], [32, 7], [36, 13], [42, 9], [44, 17], [46, 30], [41, 23], [34, 24], [26, 22]])
+    hair(p, C.red, [[18, 30], [18, 19], [24, 14], [32, 12], [40, 14], [46, 19], [46, 30], [41, 23], [34, 24], [26, 22]])
     p.add({ shape: any(stroke([[49, 86, 2], [49, 62, 2.2], [42, 50, 1.8]]), stroke([[49, 62, 2.2], [56, 50, 1.8]])), colors: C.leather, round: 2, light: 0.14 })
     p.path([[42, 50], [46, 56], [49, 57]], '#b8a98c').path([[56, 50], [52, 56], [49, 57]], '#b8a98c')
     p.add({ shape: ell(49, 57, 3, 2.6), colors: C.stone, round: 2, light: 0.12 })
@@ -38,10 +38,9 @@ export const LIGHT = {
     hair(p, C.brown, [[17, 34], [16, 24], [22, 16], [26, 20], [32, 18], [38, 20], [42, 16], [48, 24], [47, 34], [43, 26], [32, 23], [21, 26]])
     p.add({ shape: both(ell(CX, 74, 18, 13), (x, y) => y > 70), colors: C.iron, round: 6, light: 0.04, drop: [1, 4] })
     p.add({ shape: ell(CX, 70, 18, 4), colors: C.iron, round: 2, light: 0.14 })
-    p.paint(ell(CX, 70, 15, 2.8), '#e6d09a').paint(ell(28, 69.5, 5, 1.2), '#fff0c8')
+    p.paint(ell(CX, 70, 15, 2.8), '#5a2418').paint(ell(28, 69.5, 5, 1.2), '#a8502a')
     pole(p, 38, 70, 50, 52, C.leather)
     hand(p, 49, 54, C.blush)
-    for (const [x, y] of [[24, 62], [26, 59], [24, 56], [33, 60], [35, 57]]) p.dot(x, y, '#f7ecd0')
   }, [32, 34, '#ffcf7a', 0.4]),
 
   // He gets there before the order
@@ -50,7 +49,7 @@ export const LIGHT = {
     plate(p, C.steel, C.blue, { w: 16, size: 8 })
     neck(p, C.blush)
     face(p, { eyes: 'wide', brows: 'up', brow: C.blond, mouth: 'grin', nose: 1.2, cheeks: 1 })
-    hair(p, C.blond, [[17, 30], [10, 24], [17, 23], [9, 16], [20, 17], [17, 8], [27, 13], [36, 8], [44, 15], [46, 27], [40, 22], [30, 22]])
+    hair(p, C.blond, [[17, 32], [13, 28], [17, 24], [14, 18], [21, 17], [21, 11], [29, 13], [37, 10], [44, 15], [46, 27], [40, 22], [30, 22]])
     p.add({ shape: stroke([[-4, 78, 3], [66, 46, 1.4]]), colors: C.crimson, round: 3, light: 0.1, relief: (x, y) => ((x + y) % 9 < 4.5 ? 0.8 : -0.8), drop: [1, 4] })
     p.add({ shape: poly([[53, 50], [64, 45], [60, 55]]), colors: C.steel, round: 2, light: 0.15 })
     hand(p, 24, 66, C.steel, 4.4)
@@ -226,12 +225,14 @@ export const LIGHT = {
     face(p, { cy: 27, top: 13, chin: 42, w: 11, eyes: 'wide', brows: 'up', brow: C.red, mouth: 'o', nose: 1.2 })
     p.add({ shape: blob([[CX, 8], [22, 3], [10, 5], [3, 15], [14, 11], [26, 14]]), colors: C.crimson, round: 3, relief: strands(3, 5, 2, 3), light: 0.1 })
     p.add({ shape: blob([[CX, 7], [42, 10], [45, 21], [19, 21], [22, 10]]), colors: C.steel, round: 6, drop: [1, 3] })
-    // The horse is no calmer
-    p.add({ shape: blob([[14, 92], [18, 72], [24, 58], [30, 52], [40, 54], [46, 62], [50, 76], [48, 84], [40, 84], [36, 78], [36, 96]]), colors: C.brown, round: 8, light: 0.06, drop: [2, 3] })
-    for (const [x, d] of [[26, -2], [34, 1]]) p.add({ shape: poly([[x - 3, 56], [x + 3, 55], [x + d, 46]]), colors: C.brown, round: 2, light: 0.1 })
+    // A war horse
+    p.add({ shape: blob([[14, 92], [18, 72], [24, 58], [30, 52], [40, 54], [46, 62], [50, 76], [48, 84], [40, 84], [36, 78], [36, 96]]), colors: C.soot, round: 8, light: 0.06, drop: [2, 3] })
+    for (const [x, d] of [[26, -2], [34, 1]]) p.add({ shape: poly([[x - 3, 56], [x + 3, 55], [x + d, 46]]), colors: C.soot, round: 2, light: 0.1 })
     p.add({ shape: blob([[26, 54], [20, 58], [10, 60], [14, 66], [6, 72], [14, 76], [10, 88], [20, 84], [22, 66]]), colors: C.black, round: 3, relief: strands(3, 3, 3, 4), light: 0.06 })
-    for (const x of [33, 43]) p.paint(ell(x, 63, 1.7, 1.4), '#140b10').dot(x - 0.5, 62.5, '#e8d8b0')
+    for (const x of [33, 43]) p.paint(ell(x, 63, 1.7, 1.4), '#140b10').dot(x - 0.5, 62.5, '#ff6a3a').glow(x, 63, 6, '#ff5a2a', 0.7)
     p.dot(43, 79, '#1a0a10').dot(47, 79, '#1a0a10')
+    p.add({ shape: poly([[33, 56], [42, 57], [46, 73], [41, 76], [36, 70]]), colors: C.steel, round: 3, light: 0.02, drop: [1, 2] }).add({ shape: poly([[37, 60], [41, 60], [42, 47]]), colors: C.steel, round: 1.5, light: 0.16 })
+    gore(p, [[42, 49, 6], [44, 70, 7]])
   }),
 
   // He was never there
@@ -333,7 +334,7 @@ export const LIGHT = {
     p.add({ shape: blob([[CX, 15], [43, 20], [46, 30], [42, 38], [44, 46], [38, 52], [26, 52], [20, 46], [22, 38], [18, 30], [21, 20]]), colors: C.scale, round: 8, bumps: [[CX, 43, 9, 6, 3], [CX, 26, 2, 8, 2]], drop: [1, 4] })
     for (const s of [-1, 1]) {
       const x = CX + s * 6.5
-      p.paint(ell(x, 30, 4.4, 4), '#140b10').paint(ell(x, 30, 3.6, 3.2), '#f5e08a').paint(ell(x - s * 0.4, 30.5, 1, 2.8), '#140b10').paint(ell(CX + s * 4, 42, 1.4, 1), '#1a0a0c')
+      p.paint(ell(x, 30, 4.2, 3.2), '#140b10').paint(ell(x, 30.4, 3.2, 2), '#ffc23a').paint(ell(x - s * 0.4, 30.4, 0.6, 1.9), '#140b10').glow(x, 30, 7, '#ff9a2a', 0.7).paint(ell(CX + s * 4, 42, 1.4, 1), '#1a0a0c')
       p.add({ shape: poly([[CX + s * 14, 23], [CX + s * 2, 29], [CX + s * 3, 25], [CX + s * 12, 19]]), colors: C.scale, round: 2, light: 0.08, shadow: 0 })
       p.paint(poly([[CX + s * 7, 48], [CX + s * 4, 49], [CX + s * 5.5, 52.5]]), '#f2e8c8')
     }
@@ -344,6 +345,7 @@ export const LIGHT = {
       p.add({ shape: ell(x, 90 - noise(i, 4, 3) * (20 - Math.abs(x - 32) * 0.3), 3, 2.2), colors: C.brass, round: 1.5, light: 0.14, shadow: 0.4 })
     }
     for (const x of [14, 48]) p.add({ shape: poly([[x - 5, 63], [x + 4, 62], [x + 6, 76], [x - 4, 77]]), colors: C.blood, round: 2, light: 0.16 }).paint(star(x, 70, 3), '#efc85c')
+    gore(p, [[27, 50, 8], [38, 51, 6]])
   }, [32, 80, '#ffc24a', 0.5]),
 
   // Gold on the outside; on the inside, two dwarves and a pedal
@@ -356,12 +358,11 @@ export const LIGHT = {
     for (const s of [-1, 1]) p.paint(ell(CX + s * 7, 31, 2, 1.6), '#ffd45a').glow(CX + s * 7, 31, 9, '#ffb03a', 0.8)
     for (const x of [24, 28, 32, 36, 40]) p.line(x, 41, x, 47, '#33200f').line(x + 1, 41, x + 1, 47, '#fff2b4')
     for (const [x, y] of [[20, 16], [44, 16], [19, 44], [45, 44], [12, 58], [52, 58]]) p.dot(x, y, '#fff2b4').dot(x + 1, y + 1, '#33200f')
-    // Who is in charge
     p.add({ shape: poly([[21, 58], [43, 58], [43, 80], [21, 80]]), colors: C.iron, round: 2, light: 0.1, drop: [0, 3] }).paint(poly([[23, 60], [41, 60], [41, 78], [23, 78]]), '#140d0c')
-    p.add({ shape: ell(CX, 70, 6.5, 6.5), colors: C.blush, round: 5, shadow: 0 }).paint(any(ell(29, 68, 1.6, 1.8), ell(35, 68, 1.6, 1.8)), '#f6ecd2').dot(29, 68, '#140b10').dot(35, 68, '#140b10')
-    p.add({ shape: ell(CX, 71.5, 2.2, 1.8), colors: C.blush, round: 2, light: 0.2 })
-    p.add({ shape: blob([[25, 72], [32, 75], [39, 72], [38, 80], [26, 80]]), colors: C.red, round: 3, relief: strands(2, 1.4, 4, 3), light: 0.08 })
-    p.add({ shape: poly([[25, 66], [39, 66], [35, 59], [30, 60]]), colors: C.crimson, round: 2, light: 0.12 })
+    // The furnace it has for a heart
+    p.paint(ell(CX, 70, 7.5, 7.5), '#7c1f12').paint(ell(CX, 71, 5.6, 5.6), '#ee8226').paint(ell(CX, 72, 3.2, 3.2), '#fff0a8').glow(CX, 70, 22, '#ff8a2a', 0.9)
+    for (const x of [25, 29, 33, 37]) p.add({ shape: poly([[x, 60], [x + 1.6, 60], [x + 1.6, 79], [x, 79]]), colors: C.iron, round: 1, light: 0.02, shadow: 0 })
+    for (const pts of [[[18, 10], [22, 17], [20, 24]], [[46, 38], [42, 42], [44, 50]], [[8, 60], [14, 66], [12, 76]]]) p.hair(pts, '#33200f').hair(pts.map(([x, y]) => [x + 0.5, y]), '#fff2b4')
   }, [32, 70, '#ffb85a', 0.45]),
 
   // Died yesterday. And the day before
@@ -375,7 +376,7 @@ export const LIGHT = {
     p.add({ shape: blob([[CX, 17], [42, 21], [45, 33], [40, 46], [36, 54], [28, 54], [24, 46], [19, 33], [22, 21]]), colors: C.crimson, round: 7, light: 0.06, relief: strands(2, 2, 4, 5) })
     for (const s of [-1, 1]) {
       const x = CX + s * 6
-      p.paint(ell(x, 31, 4.6, 4.4), '#1c0808').paint(ell(x, 31, 3.8, 3.6), '#fff2c4').paint(ell(x - s * 0.6, 32, 1.3, 1.4), '#1c0808')
+      p.paint(ell(x, 31, 4.4, 3.4), '#1c0808').paint(ell(x, 31.4, 3, 1.7), '#ffd45a').paint(ell(x - s * 0.4, 31.4, 0.8, 1.4), '#fffbe0').glow(x, 31, 8, '#ffb03a', 0.9)
       p.add({ shape: poly([[x - s * 4, 30], [x + s * 5, 25], [x + s * 5, 28.5], [x - s * 3, 32]]), colors: C.crimson, round: 1.5, light: -0.06 })
     }
     p.add({ shape: poly([[27, 36], [37, 36], [34, 47], [32, 49], [30, 47]]), colors: C.gold, round: 3, light: 0.1 }).line(28, 41, 36, 41, '#4a240c')
@@ -427,8 +428,7 @@ export const LIGHT = {
     neck(p, C.blush, 4)
     face(p, { w: 11, eyes: 'wink', color: '#3a8a4a', brows: 'one', brow: C.red, mouth: 'smirk', nose: 0.9, cheeks: 1, ears: false })
     hair(p, C.red, [[19, 38], [17, 24], [24, 15], [40, 15], [47, 24], [45, 38], [43, 27], [36, 22], [24, 27]])
-    p.add({ shape: blob([[15, 23], [24, 13], [42, 12], [54, 22], [44, 25], [24, 26]]), colors: C.grass, round: 4, light: 0.12, drop: [1, 4] })
-    p.add({ shape: blob([[42, 18], [50, 8], [60, 2], [60, 10], [52, 18]]), colors: C.gold, round: 3, relief: strands(2, 2, 2, 5), light: 0.1 })
+    p.add({ shape: blob([[16, 30], [17, 17], [26, 8], [38, 8], [47, 17], [48, 30], [41, 21], [32, 19], [23, 21]]), colors: C.grass, round: 5, light: 0.04, relief: strands(2, 2, 9, 4), drop: [1, 4] })
     bow(p, 17, 68, 24, { colors: C.brass, s: -1 })
     hand(p, 12, 68, C.blush)
     hand(p, 27, 68, C.blush)

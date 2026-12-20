@@ -1,5 +1,5 @@
 import { Picture, ramp } from './engine.mjs'
-import { C, any, blob, both, but, ears, ell, face, mirror, neck, noise, poly, shade, shoulders, strands, stroke } from './faces.mjs'
+import { C, any, blob, both, but, ears, ell, face, hood, mirror, neck, noise, poly, shade, shoulders, skull, strands, stroke } from './faces.mjs'
 
 /*
  * The heroes the player can be. Same light and same colours as the characters of the Story.
@@ -17,172 +17,159 @@ const sparkle = (p, x, y, r, color) => p.paint(any(poly([[x, y - r], [x + r * 0.
 
 const CX = 48
 const picture = () => new Picture(96, 112)
+const DARK_MOUTH = '#12070b'
+/** Splashes of blood that ran down. points: [x, y, how far]. */
+const gore = (p, points) => {
+  for (const [x, y, run] of points) p.stain(any(ell(x, y, 2.2, 1.7), stroke([[x, y, 1], [x + 0.5, y + run, 0.4]]), ell(x + 3.4, y - 1.4, 0.9, 0.8), ell(x - 3, y + 2, 0.8, 0.7)), C.blood, 0.04)
+}
 
-// Terror of locked doors. The helmet is the pot of the last inn that refused him a second bowl
-const WARRIOR = { sword: C.steel, hilt: C.gold, shirt: C.blood, spikes: C.iron, plate: C.steel, trim: C.gold, beard: C.red, pot: C.steel, handle: C.iron, soup: true, rim: '#7f97a8' }
-// Skin "Paladino Solar": gilded plate, a white surcoat, the sun on the pot and a sword that shines
+// He has never knocked on a door. The horns are from the last thing that stood behind one
+const WARRIOR = { sword: C.steel, hilt: C.gold, shirt: C.blood, spikes: C.iron, plate: C.steel, trim: C.gold, beard: C.red, helm: C.steel, horns: C.bone, blood: true, rim: '#7f97a8' }
+// Skin "Paladino Solar": gilded plate, a white surcoat, the sun on the helm and a sword that shines
 const WARRIOR_SOLAR = {
-  ...WARRIOR, sword: SUN, hilt: SILVER, shirt: C.white, spikes: SUN, plate: SUN, trim: SILVER, pot: SUN, handle: SUN, soup: false, rim: '#ffd27a',
+  ...WARRIOR, sword: SUN, hilt: SILVER, shirt: C.white, spikes: SUN, plate: SUN, trim: SILVER, helm: SUN, horns: SILVER, blood: false, rim: '#ffd27a',
   extra: (p) => {
     p.glow(85, 30, 26, '#ffd25a', 0.9)
-    p.add({ shape: blob([[48, 5], [56, -2], [70, -4], [62, 6]]), colors: C.white, round: 3, relief: strands(2, 2, 6, 3), light: 0.1 })
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4
-      p.paint(poly([[48 + Math.cos(a) * 4, 22 + Math.sin(a) * 4], [48 + Math.cos(a + 0.2) * 8, 22 + Math.sin(a + 0.2) * 8], [48 + Math.cos(a - 0.2) * 8, 22 + Math.sin(a - 0.2) * 8]]), '#fff0a0')
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6, far = i % 2 ? 7.5 : 10.5
+      p.paint(poly([[48 + Math.cos(a) * far, 20 + Math.sin(a) * far], [48 + Math.cos(a + 0.24) * 4, 20 + Math.sin(a + 0.24) * 4], [48 + Math.cos(a - 0.24) * 4, 20 + Math.sin(a - 0.24) * 4]]), '#fff0a0')
     }
-    p.paint(ell(48, 22, 4, 4), '#fff6c8').glow(48, 22, 14, '#ffe27a', 0.9)
-    for (const [x, y, r] of [[12, 20, 3], [20, 60, 2], [74, 88, 2.4], [8, 92, 2]]) sparkle(p, x, y, r, '#fff6c8')
+    p.paint(ell(48, 20, 4.4, 4.4), '#fff6c8').glow(48, 20, 16, '#ffe27a', 0.9)
+    for (const [x, y, r] of [[12, 60, 3], [20, 70, 2], [74, 88, 2.4], [8, 92, 2]]) sparkle(p, x, y, r, '#fff6c8')
   },
 }
 function guerreiro(mood, k = WARRIOR) {
   const p = picture()
-  // A sword too big for the scabbard, the back and common sense
-  p.add({ shape: poly([[79, -4], [91, -4], [82, 74], [74, 72]]), colors: k.sword, round: 4, light: -0.06, bumps: [[83, 34, 1.4, 60, 2]], shadow: 0 })
+  // The greatsword on his back, notched by everything it went through
+  p.add({ shape: but(poly([[79, -4], [91, -4], [82, 74], [74, 72]]), any(ell(91, 22, 2, 1.4), ell(88, 41, 1.6, 1.2), ell(78.5, 12, 1.4, 1.6))), colors: k.sword, round: 4, light: -0.02, bumps: [[83, 34, 1.4, 60, 2]], shadow: 0 })
   p.add({ shape: stroke([[64, 69, 3], [92, 76, 3]]), colors: k.hilt, round: 3, shadow: 0.5 })
   shoulders(p, { colors: k.shirt, top: 82, w: 45, seed: 5 })
-  neck(p, { skin: C.tan, w: 12 })
-  // Pauldrons, with the spikes pointing at whoever asks
+  neck(p, { skin: C.tan, w: 13 })
+  // Pauldrons of three plates, with spikes
   for (const s of [-1, 1]) {
-    for (const [dx, h] of [[25, 12], [34, 15], [42, 10]]) p.add({ shape: poly([[CX + s * (dx - 4), 88], [CX + s * (dx + 4), 89], [CX + s * (dx + 3), 88 - h]]), colors: k.spikes, round: 3, light: 0.05 })
-    p.add({ shape: ell(CX + s * 35, 99, 19, 15), colors: k.plate, round: 10, light: -0.06, drop: [1, 5], shadow: 0.7 })
-    p.add({ shape: both(ell(CX + s * 35, 99, 19, 15), but(() => true, ell(CX + s * 35, 102, 18, 13))), colors: k.trim, round: 2, shadow: 0 })
-    for (const dx of [26, 35, 44]) p.dot(CX + s * dx, 98, '#dde0d6').dot(CX + s * dx + 1, 99, '#171a24')
+    for (const [dx, h] of [[24, 15], [34, 20], [43, 13]]) p.add({ shape: poly([[CX + s * (dx - 4), 89], [CX + s * (dx + 4), 90], [CX + s * (dx + 4), 89 - h]]), colors: k.spikes, round: 3, light: 0.05 })
+    for (const [y, r] of [[108, 21], [102, 20], [96, 18]]) {
+      p.add({ shape: ell(CX + s * 35, y + 3, r, 13), colors: k.plate, round: 8, light: -0.06, drop: [1, 4], shadow: 0.7 })
+      p.add({ shape: both(ell(CX + s * 35, y + 3, r, 13), but(() => true, ell(CX + s * 35, y + 4.6, r - 0.6, 12.6))), colors: k.trim, round: 2, shadow: 0 })
+    }
+    for (const dx of [27, 35, 43]) p.paint(ell(CX + s * dx, 92, 1, 1), '#171a24').speck(CX + s * dx - 0.5, 91.5, '#dde0d6')
   }
-  ears(p, { skin: C.tan, w: 19 })
-  // The jaw came before him and will leave after
-  face(p, { mood, skin: C.tan, top: 22, w: 19.5, jaw: 17.5, chin: 84, eyes: { color: '#6f9ab0' }, brow: '#5a1f14', thick: 3, gaunt: 0.1, nose: 1.7, age: 0.3 })
-  p.stain(ell(CX, 59.5, 3.4, 2.4), C.blood, 0.16).stain(any(ell(CX - 12, 59, 4, 3), ell(CX + 12, 59, 4, 3)), C.red, -0.02)
-  p.path([[58, 35], [61, 41], [60, 47]], '#7a4636').path([[57, 39], [63, 37]], '#7a4636')
-  // Beard in two braids, each with a ring won in a duel against the other one
-  const beard = blob([[29, 57], [33, 67], [40, 63], [48, 62], [56, 63], [63, 67], [67, 57], [68, 74], [63, 87], [48, 91], [33, 87], [28, 74]])
-  p.add({ shape: but(beard, ell(CX, 69, 7, mood === 'happy' || mood === 'surprised' ? 3.6 : 2)), colors: k.beard, round: 7, relief: strands(4.4, 2, 9, 7), contrast: 1.2, drop: [1, 3] })
-  if (mood === 'surprised') p.paint(ell(CX, 69.5, 4, 3.2), '#12070b')
-  else if (mood === 'happy') p.paint(ell(CX, 69, 6, 2.8), '#12070b').line(43, 67, 53, 67, '#e0d4b4').line(43, 68, 53, 68, '#b8a88c').line(50, 67, 50, 68, '#12070b')
-  else p.path(mood === 'angry' ? [[42, 70], [48, 68], [54, 70]] : [[42, 68], [48, 69], [55, mood === 'smug' ? 66 : 68]], '#12070b')
+  face(p, { mood, skin: C.tan, top: 22, w: 19, jaw: 17, chin: 84, eyes: { color: '#8fc0d8', glow: mood === 'angry' }, brow: '#4a1810', thick: 3, gaunt: 0.5, nose: 1.1, age: 0.5, tired: 0.5 })
+  // Scars: one across the eye, the others older
+  for (const pts of [[[61, 38], [58, 44], [59, 54], [56, 61]], [[33, 56], [38, 60], [41, 59]], [[36, 62], [39, 64]]]) p.hair(pts, '#2c1410').hair(pts.map(([x, y]) => [x + 0.5, y]), '#c98a6a').hair(pts.map(([x, y]) => [x + 1, y]), '#5a2a20')
+  // The beard, in two braids closed by rings
+  const beard = blob([[29, 58], [33, 68], [40, 64], [48, 63], [56, 64], [63, 68], [67, 58], [69, 75], [64, 89], [48, 94], [32, 89], [27, 75]])
+  p.add({ shape: but(beard, ell(CX, 69, 7, mood === 'happy' || mood === 'surprised' || mood === 'angry' ? 3.4 : 1.6)), colors: k.beard, round: 7, relief: strands(4.8, 1.2, 10, 7), contrast: 1.3, light: -0.06, drop: [1, 3] })
+  if (mood === 'surprised' || mood === 'happy' || mood === 'angry') {
+    p.paint(ell(CX, 69, 6.4, 3), DARK_MOUTH)
+    for (let x = -5; x <= 4; x += 1.6) p.paint(poly([[CX + x, 67], [CX + x + 1.4, 67], [CX + x + 1.2, 69], [CX + x + 0.2, 69]]), '#c9bb98').paint(poly([[CX + x + 0.2, 71], [CX + x + 1.4, 71], [CX + x + 1.4, 69.500], [CX + x + 0.2, 69.5]]), '#8f8268')
+  } else p.path([[42, 69], [48, 68.5], [54, mood === 'smug' ? 67 : 69]], DARK_MOUTH)
   for (const s of [-1, 1]) {
-    p.add({ shape: stroke([[CX + s * 9, 84, 6], [CX + s * 11, 96, 5], [CX + s * 10, 108, 3]]), colors: k.beard, round: 5, relief: (x, y) => Math.sin(y * 1.1 + x * s * 0.8) * 2.2, contrast: 1.2 })
-    p.add({ shape: ell(CX + s * 10.5, 101, 4.6, 2.2), colors: k.hilt === C.gold ? C.gold : k.trim, round: 2 })
+    p.add({ shape: stroke([[CX + s * 9, 86, 6], [CX + s * 11, 97, 5], [CX + s * 10, 110, 3]]), colors: k.beard, round: 5, relief: (x, y) => Math.sin(y * 1.1 + x * s * 0.8) * 2.2, contrast: 1.25, light: -0.04 })
+    p.add({ shape: ell(CX + s * 10.5, 102, 4.8, 2.4), colors: k.trim, round: 2 })
   }
-  // Moustache
-  p.add({ shape: mirror(blob([[48, 62], [40, 61], [32, 65], [23, 62], [28, 71], [38, 70], [47, 67]]), CX), colors: k.beard, round: 4, relief: strands(2.6, 4, 2.4, 3), light: 0.06, contrast: 1.15, drop: [0, 2] })
-  // The pot, dented by the ceiling of every tavern
-  p.add({ shape: stroke([[70, 26, 2.6], [95, 18, 3.2]]), colors: k.handle, round: 3, light: 0.06 }).add({ shape: but(ell(91, 19, 4.4, 4), ell(91, 19, 1.6, 1.4)), colors: k.handle, round: 2, light: 0.08, shadow: 0 })
-  p.add({ shape: blob([[25, 40], [25, 18], [31, 8], [48, 5], [65, 8], [71, 18], [71, 40], [48, 43]]), colors: k.pot, round: 10, light: -0.06, contrast: 1.1, bumps: [[38, 18, 6, 5, -5], [60, 27, 4, 5, -3]], relief: (x, y) => noise(x / 5, y / 5, 8) * 1.2, drop: [2, 5], shadow: 0.8 })
-  p.add({ shape: poly([[23, 34], [73, 34], [73, 41], [23, 41]]), colors: k.pot === C.steel ? C.steel : k.trim, round: 3, light: 0.04, drop: [1, 4] })
-  for (const x of [28, 41, 55, 68]) p.dot(x, 37, '#171a24').dot(x, 36, '#dde0d6')
-  // What was left of the soup
-  if (k.soup) p.paint(any(stroke([[52, 5, 2], [53, 14, 1.6], [52, 19, 0.6]]), stroke([[58, 6, 2], [59, 11, 0.8]])), '#8a5a24').dot(52, 8, '#cd9434').dot(52, 9, '#cd9434')
+  p.add({ shape: mirror(blob([[48, 62.5], [40, 62], [32, 66], [24, 66], [28, 73], [38, 70.5], [47, 67]]), CX), colors: k.beard, round: 4, relief: strands(2.8, 4, 1.8, 3), light: 0, contrast: 1.2, drop: [0, 2] })
+  // The horns
+  for (const s of [-1, 1]) {
+    p.add({ shape: stroke([[CX + s * 22, 27, 6], [CX + s * 34, 25, 5.2], [CX + s * 42, 15, 4], [CX + s * 43, 4, 2.2], [CX + s * 40, -4, 0.6]]), colors: k.horns, round: 5, relief: (x, y) => (Math.floor(y * 0.8 + x * s * 0.5) % 4 === 0 ? -1.4 : 0), light: 0, shadow: 0.6 })
+    p.add({ shape: ell(CX + s * 23, 27, 4, 7.5), colors: k.trim, round: 3 })
+  }
+  // The helm: a dome, a crest, a ring over the eyes, the nasal and the two plates of the cheeks
+  p.add({ shape: blob([[25, 40], [25, 22], [32, 11], [48, 6], [64, 11], [71, 22], [71, 40], [48, 43]]), colors: k.helm, round: 11, light: -0.08, contrast: 1.2, bumps: [[37, 21, 4, 3, -4], [61, 29, 3, 4, -3]], relief: (x, y) => noise(x / 5, y / 5, 8) * 1.4, drop: [2, 5], shadow: 0.8 })
+  p.add({ shape: blob([[48, 2], [51, 10], [51, 36], [45, 36], [45, 10]]), colors: k.trim, round: 3, light: -0.02, drop: [2, 2] })
+  for (const s of [-1, 1]) p.add({ shape: blob([[CX + s * 24, 38], [CX + s * 17.5, 42], [CX + s * 17, 54], [CX + s * 13, 65], [CX + s * 18, 72], [CX + s * 24, 62], [CX + s * 25.5, 48]]), colors: k.helm, round: 5, light: -0.08, relief: (x, y) => noise(x / 4, y / 4, 6), drop: [-s, 3], shadow: 0.7 })
+  p.add({ shape: any(poly([[23, 34], [73, 34], [72, 41], [57, 41.5], [51, 38], [45, 38], [39, 41.5], [24, 41]]), poly([[45.4, 36], [50.6, 36], [50, 57], [48, 60], [46, 57]])), colors: k.helm, round: 2.6, light: 0.05, drop: [1, 4], shadow: 0.75 })
+  p.add({ shape: poly([[23, 33], [73, 33], [73, 35.5], [23, 35.5]]), colors: k.trim, round: 1.5, shadow: 0.3 })
+  for (const x of [28, 35, 61, 68]) p.paint(ell(x, 38, 1, 1), '#171a24').speck(x - 0.5, 37.5, '#dde0d6')
+  for (const pts of [[[34, 14], [39, 19], [38, 25], [42, 29]], [[60, 13], [63, 19]], [[66, 24], [62, 28], [64, 32]]]) p.hair(pts, '#0d0e14').hair(pts.map(([x, y]) => [x + 0.5, y + 0.5]), '#c8ccc4')
+  if (k.blood) gore(p, [[62, 17, 12], [57, 12, 8], [66, 25, 7], [83, 36, 14], [80, 20, 10], [20, 94, 9], [72, 52, 8]])
   k.extra?.(p)
   return p.candle(48, 48, 38).rim(k.rim)
 }
 
-// Two hundred years studying fire; in his defence, the tower was already old
-const MAGE = { staff: C.leather, orb: C.violet, orbGlow: '#b86bff', robe: C.violet, band: C.gold, stars: '#efc85c', patch: true, embers: ['#ffb04a', '#e0521f', '#ff6a20'], glowEyes: false, rim: '#8a6bc0' }
+// Two hundred years studying fire. The tower is gone and nobody asks about the others who lived in it
+const MAGE = { staff: C.leather, orb: C.violet, orbGlow: '#b86bff', robe: C.violet, lining: C.night, band: C.gold, embers: ['#ffb04a', '#e0521f', '#ff6a20'], eye: '#c07aff', burnt: true, rim: '#8a6bc0' }
 // Skin "Astral": a robe of night sky stitched with gold, an orb of frost and eyes that never go out
 const MAGE_ASTRAL = {
-  ...MAGE, staff: SUN, orb: FROST, orbGlow: '#6ae0ff', robe: SAPPHIRE, band: SUN, stars: '#fff6c8', patch: false,
-  embers: ['#bff4ff', '#6ac8ff', '#6ae0ff'], glowEyes: true, rim: '#6ac8ff',
+  ...MAGE, staff: SUN, orb: FROST, orbGlow: '#6ae0ff', robe: SAPPHIRE, band: SUN, eye: '#6ae0ff', burnt: false, embers: ['#bff4ff', '#6ac8ff', '#6ae0ff'], rim: '#6ac8ff',
   extra: (p) => {
-    for (const [x, y] of [[18, 98], [28, 104], [66, 96], [74, 106], [60, 104], [36, 16], [62, 18], [52, 4]]) p.dot(x, y, '#fff6c8').glow(x, y, 4, '#bfe8ff', 0.5)
-    p.path([[18, 98], [28, 104], [36, 100]], '#5a86c8').path([[66, 96], [74, 106], [60, 104]], '#5a86c8')
+    for (const [x, y] of [[18, 98], [28, 104], [66, 96], [74, 106], [60, 104], [30, 26], [66, 24], [52, 12], [24, 46], [73, 56]]) p.paint(ell(x, y, 0.8, 0.8), '#fff6c8').glow(x, y, 4, '#bfe8ff', 0.5)
+    for (const pts of [[[18, 98], [28, 104], [36, 100]], [[66, 96], [74, 106], [60, 104]], [[24, 46], [30, 26], [52, 12], [66, 24], [73, 56]]]) p.hair(pts, '#5a86c8')
     for (const [x, y, r] of [[10, 14, 3], [94, 58, 2.4], [8, 70, 2]]) sparkle(p, x, y, r, '#cff4ff')
   },
 }
 function mago(mood, k = MAGE) {
   const p = picture()
-  // The staff
-  p.add({ shape: stroke([[85, 40, 2.4], [82, 112, 3]]), colors: k.staff, round: 3, relief: strands(1.6, 2, 8, 3), shadow: 0 })
-  for (const [x, y] of [[76, 33], [94, 33]]) p.add({ shape: stroke([[85, 43, 2.4], [x, y, 1.8], [x + (85 - x) * 0.35, y - 12, 0.8]]), colors: k.staff, round: 2, shadow: 0 })
-  p.add({ shape: ell(85, 31, 6, 6), colors: k.orb, round: 5, light: 0.22, shadow: 0 }).dot(83, 28, '#fff0ff').dot(82, 29, '#f0d0ff').glow(85, 31, 19, k.orbGlow, 0.95)
-  shoulders(p, { colors: k.robe, top: 86, w: 39, seed: 12 })
-  // White hair that has not been combed since the second explosion
-  p.add({
-    shape: any(
-      blob([[48, 26], [68, 34], [75, 56], [73, 82], [62, 92], [34, 92], [23, 82], [21, 56], [28, 34]]),
-      ...[[24, 50, 10, 45], [23, 62, 9, 63], [25, 74, 12, 82], [72, 52, 84, 49], [73, 68, 86, 72], [71, 80, 82, 90]].map(([x1, y1, x2, y2]) => stroke([[x1, y1, 5], [x2, y2, 0.6]])),
-    ),
-    colors: C.white, round: 8, relief: strands(5, 2.6, 11, 5), light: -0.18, contrast: 1.2,
-  })
-  face(p, { mood, w: 16, jaw: 10, chin: 78, eyes: { color: k.glowEyes ? '#6ae0ff' : '#a56be0', glow: k.glowEyes || mood === 'angry' }, brow: null, age: 1.2, gaunt: 0.8, nose: 2, tired: 0.4 })
-  p.stain(ell(CX, 59, 3.6, 2.8), C.blood, 0.18)
-  // Beard down to wherever it is still on fire
-  const beard = blob([[30, 58], [35, 68], [48, 64], [61, 68], [66, 58], [69, 78], [64, 98], [58, 113], [38, 113], [32, 98], [27, 78]])
-  p.add({ shape: but(beard, ell(CX, 69.5, 5.5, mood === 'surprised' ? 3.8 : 1.8)), colors: C.white, round: 9, relief: strands(5, 2.2, 13, 14), light: -0.04, contrast: 1.15, drop: [1, 2] })
-  if (mood === 'surprised') p.paint(ell(CX, 70, 4, 3.4), '#12070b')
-  if (mood === 'happy') p.paint(ell(CX, 69.5, 5, 2.2), '#12070b').line(44, 68, 52, 68, '#d8c9a4')
-  p.add({ shape: mirror(blob([[48, 63], [40, 62], [31, 68], [22, 79], [33, 76], [42, 70], [48, 67]]), CX), colors: C.white, round: 4, relief: strands(2.4, 4, 4, 9), light: 0.1, drop: [1, 3] })
-  p.darken(ell(46, 112, 16, 11), 0.35)
-  for (const [x, y] of [[38, 104], [44, 108], [51, 103], [56, 109], [47, 99]]) p.dot(x, y, k.embers[0]).dot(x + 1, y, k.embers[1]).glow(x, y, 6, k.embers[2], 0.7)
-  // Eyebrows with a life of their own
-  const lift = { angry: 3, surprised: -4, smug: -1, happy: -2 }[mood] || 0
-  for (const s of [-1, 1]) {
-    const up = mood === 'smug' && s > 0 ? -3 : 0
-    p.add({ shape: stroke([[CX + s * 2, 45 + lift * 0.8 + up, 1.8], [CX + s * 10, 42 - Math.abs(lift) * 0.3 + up, 2.8], [CX + s * 21, 45 + up, 1.6], [CX + s * 27, 39 + up, 0.5]]), colors: C.white, round: 3, light: 0.14, relief: strands(1.6, 3, 2, 4), drop: [1, 2] })
-  }
-  // The hat: it was straight once
-  p.add({ shape: blob([[24, 37], [31, 20], [38, 8], [50, 1], [66, 1], [78, 9], [81, 18], [72, 13], [64, 13], [64, 22], [72, 37], [48, 41]]), colors: k.robe, round: 9, relief: (x, y) => noise(x / 9 + y / 7, y / 5, 6) * 4.5, light: 0.04, contrast: 1.15, drop: [2, 5] })
-  p.add({ shape: blob([[4, 42], [22, 33], [48, 31], [74, 33], [93, 42], [74, 44], [48, 41], [22, 44]]), colors: k.robe, round: 4, light: 0.08, drop: [1, 6], shadow: 0.8 })
-  p.add({ shape: poly([[27, 29], [69, 29], [71, 35], [25, 35]]), colors: k.band, round: 3, light: -0.04, shadow: 0.3 })
-  for (const [x, y, r] of [[44, 18, 4], [57, 10, 2.8], [58, 23, 2.2]]) p.paint(any(poly([[x, y - r], [x + r * 0.35, y], [x, y + r], [x - r * 0.35, y]]), poly([[x - r, y], [x, y - r * 0.35], [x + r, y], [x, y + r * 0.35]])), k.stars)
-  // A patch where the last spell went out through the top
-  if (k.patch) p.add({ shape: poly([[34, 21], [40, 22], [39, 28], [33, 27]]), colors: C.moss, round: 2, shadow: 0.2 }).dot(33, 22, '#dccda6').dot(40, 24, '#dccda6').dot(36, 29, '#dccda6')
-  p.add({ shape: ell(81, 19, 3, 3), colors: k.band, round: 2, light: 0.1 })
+  // The staff: roots closed around the stone like a hand
+  p.add({ shape: stroke([[86, 40, 2.6], [83, 112, 3.2]]), colors: k.staff, round: 3, relief: strands(1.6, 2, 8, 3), shadow: 0 })
+  for (const [x, y] of [[75, 33], [96, 33], [81, 27], [91, 27]]) p.add({ shape: stroke([[86, 45, 2.6], [x, y, 1.8], [x + (86 - x) * 0.3, y - 14, 0.5]]), colors: k.staff, round: 2, shadow: 0 })
+  p.add({ shape: ell(86, 31, 6, 6.5), colors: k.orb, round: 5, light: 0.22, shadow: 0 }).hair([[82, 28], [86, 31], [84, 35]], '#fff0ff').hair([[86, 31], [90, 29]], '#fff0ff').glow(86, 31, 21, k.orbGlow, 1)
+  hood(p, { colors: k.robe, top: 6, w: 28, back: true })
+  shoulders(p, { colors: k.robe, top: 86, w: 41, seed: 12 })
+  // White hair that falls out of the hood
+  p.add({ shape: blob([[48, 24], [64, 32], [69, 52], [68, 82], [60, 94], [36, 94], [28, 82], [27, 52], [32, 32]]), colors: C.white, round: 7, relief: strands(5.4, 1.4, 12, 5), light: -0.28, contrast: 1.25 })
+  face(p, { mood, w: 15.5, jaw: 9.5, chin: 78, skin: C.ash, eyes: { color: k.eye, glow: true }, brow: null, age: 1.3, gaunt: 1.3, nose: 1.4, tired: 1 })
+  // What the fire left on that side of the face
+  if (k.burnt) p.stain((x, y) => x > 53 + noise(1, y / 3, 3) * 6 && y > 34 && y < 64 && p.rampAt(x, y) === C.ash, C.blood, 0.1)
+  // The beard, still burning at the end
+  const beard = blob([[31, 59], [36, 68], [48, 65], [60, 68], [65, 59], [67, 78], [62, 98], [52, 115], [44, 115], [34, 98], [29, 78]])
+  p.add({ shape: but(beard, ell(CX, 69.5, 5.5, mood === 'surprised' || mood === 'happy' ? 3 : 1.5)), colors: C.white, round: 9, relief: strands(5.6, 1.4, 14, 14), light: -0.1, contrast: 1.2, drop: [1, 2] })
+  if (mood === 'surprised' || mood === 'happy') p.paint(ell(CX, 69.8, 4.4, 2.8), DARK_MOUTH).glow(CX, 70, 8, k.eye, 0.5)
+  p.add({ shape: mirror(blob([[48, 64], [40, 63], [33, 69], [27, 82], [35, 78], [42, 71], [48, 67.5]]), CX), colors: C.white, round: 4, relief: strands(2.6, 3, 4, 9), light: 0, drop: [1, 3] })
+  p.darken(ell(48, 113, 16, 12), 0.35)
+  for (const [x, y] of [[40, 104], [45, 109], [52, 103], [56, 109], [47, 99], [50, 94]]) p.paint(ell(x, y, 0.9, 1.1), k.embers[0]).speck(x + 1, y + 0.5, k.embers[1]).glow(x, y, 6, k.embers[2], 0.7)
+  for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 2.4, mood === 'angry' ? 48 : 46, 1.5], [CX + s * 10, mood === 'angry' ? 43 : 43.5, 2.3], [CX + s * 17, 43, 1], [CX + s * 20, 47, 0.4]]), colors: C.white, round: 2.4, light: 0, relief: strands(1.6, 2, 2, 4), drop: [1, 2] })
+  // The hood, deep and pointed, and a circlet with a skull
+  hood(p, { colors: k.robe, top: 3, w: 29, opening: [18.5, 25], peak: -2 })
+  p.add({ shape: both(but(blob([[48, 22], [68, 36], [69, 52], [64, 80], [32, 80], [27, 52], [28, 36]]), blob([[48, 27], [65, 39], [66, 52], [60, 84], [36, 84], [30, 52], [31, 39]])), (x, y) => y < 78), colors: k.band, round: 2, light: -0.06, shadow: 0.5 })
+  skull(p, { cx: 48, cy: 26, scale: 0.36, lights: k.eye, jaw: false, cracks: false, colors: k.burnt ? C.bone : k.band })
+  p.darken(both(ell(48, 52, 17.5, 24), (x, y) => y < 47), (x, y) => Math.min(1, 0.44 + (y - 28) * 0.03))
   k.extra?.(p)
   return p.candle(46, 50, 38).rim(k.rim)
 }
 
-// He always hits what he aims at, as long as he is told afterwards what it was
-const ARCHER = { bow: C.leather, fletch: ['#bb4a37', '#dccda6'], quiver: C.leather, cloth: C.moss, ruff: C.white, hat: C.moss, band: C.leather, buckle: C.gold, feather: C.blood, vein: '#efc85c', arrowHat: true, rim: '#7c9a72' }
-// Skin "Lorde Esmeralda": a golden bow, emerald silk and silver, and a feather that glows
+// Nobody he aimed at has ever described him
+const ARCHER = { bow: C.leather, fletch: ['#8f2b29', '#b3a582'], quiver: C.leather, cloth: C.moss, mask: C.night, trim: C.leather, buckle: C.iron, eye: '#b8e05a', rim: '#7c9a72', blood: true }
+// Skin "Lorde Esmeralda": a golden bow, emerald silk and silver, and a stone that glows
 const ARCHER_EMERALD = {
-  ...ARCHER, bow: SUN, fletch: ['#6ade86', '#fff6c8'], quiver: SUN, cloth: EMERALD, ruff: SILVER, hat: EMERALD, band: SILVER, buckle: SUN,
-  feather: EMERALD, vein: '#e8fff0', arrowHat: false, rim: '#6ade86',
+  ...ARCHER, bow: SUN, fletch: ['#6ade86', '#fff6c8'], quiver: SUN, cloth: EMERALD, mask: SILVER, trim: SUN, buckle: SUN, eye: '#8affb0', rim: '#6ade86', blood: false,
   extra: (p) => {
-    p.glow(80, 16, 22, '#5aff9a', 0.8)
-    p.add({ shape: blob([[62, 24], [66, 30], [62, 37], [58, 30]]), colors: EMERALD, round: 2, light: 0.25 }).glow(62, 30, 10, '#6ade86', 0.9)
-    for (const [x, y, r] of [[22, 6, 2.6], [90, 70, 2.4], [6, 84, 2], [34, 104, 2]]) sparkle(p, x, y, r, '#d8ffe4')
+    p.add({ shape: blob([[48, 13], [52, 20], [48, 28], [44, 20]]), colors: EMERALD, round: 2, light: 0.3 }).glow(48, 20, 14, '#6ade86', 1)
+    for (const [x, y, r] of [[22, 6, 2.6], [90, 40, 2.4], [6, 84, 2], [34, 104, 2]]) sparkle(p, x, y, r, '#d8ffe4')
   },
 }
 function arqueiro(mood, k = ARCHER) {
   const p = picture()
-  // The bow behind, and the quiver
-  p.add({ shape: stroke([[12, 2, 1.2], [5, 20, 2.6], [10, 46, 3], [3, 72, 2.6], [13, 100, 1.2]]), colors: k.bow, round: 3, light: 0.04, shadow: 0 }).line(12, 2, 13, 100, '#b8a88c')
-  for (const [x, y, c] of [[72, 58, k.fletch[0]], [79, 54, k.fletch[1]], [86, 60, k.fletch[0]]]) {
+  // A war bow taller than him, and the quiver
+  p.add({ shape: stroke([[15, -2, 1], [6, 12, 2.6], [4, 30, 3.2], [10, 50, 3.4], [4, 70, 3.2], [6, 92, 2.6], [15, 110, 1]]), colors: k.bow, round: 3, light: 0.04, shadow: 0, relief: (x, y) => (Math.floor(y) % 9 === 0 ? -1.2 : 0) }).hair([[15, -2], [15, 110]], '#cfc0a0')
+  p.add({ shape: poly([[5, 43], [15, 43], [14, 57], [5, 57]]), colors: k.trim, round: 3, relief: (x, y) => Math.sin(y * 2.4) })
+  for (const [x, y, c] of [[72, 52, k.fletch[0]], [80, 47, k.fletch[1]], [88, 54, k.fletch[0]]]) {
     p.add({ shape: stroke([[x, y + 4, 1], [x - 3, 94, 1]]), colors: C.leather, round: 1, light: 0.2, shadow: 0 })
-    p.paint(poly([[x - 3, y], [x, y - 4], [x + 3, y], [x + 2, y + 11], [x - 2, y + 11]]), c).line(x, y - 3, x - 1, y + 11, '#2e1f1d')
+    p.paint(poly([[x - 3, y], [x, y - 5], [x + 3, y], [x + 2, y + 13], [x - 2, y + 13]]), c).hair([[x, y - 4], [x - 1, y + 13]], '#2e1f1d')
+    for (let i = 0; i < 5; i++) p.hair([[x - 2.6, y + 1 + i * 2.4], [x, y + 3 + i * 2.4], [x + 2.6, y + 1 + i * 2.4]], '#2e1f1d')
   }
-  p.add({ shape: poly([[66, 82], [90, 78], [94, 112], [68, 112]]), colors: k.quiver, round: 5, relief: strands(1.4, 3, 9, 2), shadow: 0.4 })
-  shoulders(p, { colors: k.cloth, top: 86, w: 37, seed: 7 })
-  neck(p, { skin: C.pale, w: 6.5 })
-  // A ruff, because elegance comes before breathing
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 8) * Math.PI
-    p.add({ shape: ell(CX - Math.cos(a) * 21, 84 + Math.sin(a) * 9, 5.4, 6), colors: k.ruff, round: 5, light: -0.12, bumps: [[CX - Math.cos(a) * 21, 85 + Math.sin(a) * 9, 1.6, 4, -3]], drop: [1, 2], shadow: 0.5 })
-  }
-  ears(p, { w: 15 })
-  // Long face, one eye shut: he is always aiming
+  p.add({ shape: poly([[66, 80], [91, 76], [95, 112], [68, 112]]), colors: k.quiver, round: 5, relief: strands(1.4, 3, 9, 2), shadow: 0.4 })
+  hood(p, { colors: k.cloth, top: 8, w: 27, back: true })
+  shoulders(p, { colors: k.cloth, top: 85, w: 40, seed: 7 })
+  neck(p, { skin: C.pale, w: 8 })
   const aiming = mood !== 'surprised'
-  face(p, { mood, w: 15, jaw: 8, chin: 80, eyes: { color: '#7fae5a', hidden: aiming ? 1 : 0 }, brow: '#3a2416', thick: 2, gaunt: 0.7, nose: 1.5 })
-  if (aiming) p.path([[51, 50], [53, 51], [57, 51], [60, 49]], '#1c1114').path([[52, 53], [58, 53]], '#85594f').line(60, 48, 62, 47, '#56363c').line(60, 50, 62, 51, '#56363c')
-  // Hair to the jaw, curled every night with two arrows
-  p.add({ shape: mirror(blob([[34, 32], [28, 44], [27, 60], [23, 70], [28, 76], [34, 70], [33, 56], [36, 42]]), CX), colors: C.brown, round: 4, relief: strands(3.4, 2, 7, 6, 0.3), contrast: 1.2, light: 0.04, drop: [1, 3] })
-  // Moustache in two perfect spirals
-  for (const s of [-1, 1]) {
-    p.add({ shape: any(stroke([[CX + s, 64, 2.2], [CX + s * 8, 65, 2], [CX + s * 15, 62, 1.5], [CX + s * 18, 57, 1.2], [CX + s * 15, 54, 1], [CX + s * 13, 57, 0.7]])), colors: C.brown, round: 2, light: 0.12, drop: [0, 2], shadow: 0.45 })
+  face(p, { mood: mood === 'happy' ? 'smug' : mood, w: 15.5, jaw: 10, chin: 80, eyes: { color: k.eye, glow: mood === 'angry' || !k.blood, shut: false }, brow: '#1c120e', thick: 2, gaunt: 1, nose: 1.1, tired: 0.7 })
+  // The eye he lost, and what took it
+  if (aiming && k.blood) {
+    p.add({ shape: ell(CX + 7.5, 50, 4.6, 2.6), colors: C.pale, round: 3, light: -0.2, shadow: 0 }).path([[52, 50.5], [55.5, 51.5], [59.5, 50]], '#1c1114')
+    for (const dx of [0, 3]) p.hair([[58 + dx, 40], [55.5 + dx, 47], [56.5 + dx, 54], [54.5 + dx, 60]], '#2a1012').hair([[58.5 + dx, 40], [56 + dx, 47], [57 + dx, 54], [55 + dx, 60]], '#c08a70')
   }
-  p.add({ shape: blob([[44, 73], [48, 71.5], [52, 73], [50.5, 82], [48, 88], [45.5, 82]]), colors: C.brown, round: 3, relief: strands(1.6, 1.4, 6, 4), light: 0.08 })
-  // The hat and a feather that has its own room at the inns
-  p.add({ shape: blob([[23, 38], [27, 22], [40, 14], [58, 14], [70, 23], [74, 36], [48, 40]]), colors: k.hat, round: 9, relief: (x, y) => noise(x / 7, y / 5, 3) * 3, light: 0.08, drop: [2, 5] })
-  p.add({ shape: blob([[8, 33], [24, 33], [48, 31], [74, 32], [93, 43], [74, 41], [48, 39], [24, 42], [10, 40]]), colors: k.hat, round: 4, light: 0.12, drop: [1, 6], shadow: 0.75 })
-  p.add({ shape: poly([[26, 28], [71, 27], [73, 33], [24, 34]]), colors: k.band, round: 3, light: 0.04, shadow: 0.3 }).add({ shape: but(ell(62, 30.5, 4, 4), ell(62, 30.5, 2, 2)), colors: k.buckle, round: 2, shadow: 0.3 })
-  p.add({ shape: blob([[62, 30], [69, 16], [81, 5], [95, 3], [95, 13], [91, 24], [80, 29], [68, 31]]), colors: k.feather, round: 5, relief: (x, y) => ((x * 0.8 + y * 1.4) % 5 < 1.4 ? -1.8 : 0), light: 0.16, contrast: 1.2, drop: [1, 4] }).path([[63, 30], [72, 19], [83, 11], [93, 7]], k.vein)
-  // An arrow through it: one of his
-  if (k.arrowHat) {
-    p.add({ shape: stroke([[16, 8, 1], [56, 24, 1]]), colors: C.leather, round: 1, light: 0.25, shadow: 0.3 })
-    p.paint(poly([[9, 3], [14, 2], [21, 8], [19, 12], [12, 10]]), '#dccda6').line(11, 5, 20, 10, '#641a21').paint(poly([[55, 21], [64, 27], [54, 26]]), '#a7aeae')
-  }
-  if (mood === 'surprised') p.dot(37, 33, '#dfe8f0').dot(37, 34, '#8fb4cc')
-  shade(p, 38, 8, 0.12)
+  for (const s of [-1, 1]) p.add({ shape: blob([[CX + s * 13, 30], [CX + s * 18, 42], [CX + s * 16.5, 58], [CX + s * 18, 72], [CX + s * 14, 68], [CX + s * 13, 50], [CX + s * 10, 36]]), colors: C.black, round: 3, relief: strands(3, 1.2, 8, 6, 0.2), contrast: 1.2, drop: [1, 3] })
+  // The mask, up to the nose
+  p.add({ shape: blob([[30, 56], [40, 59], [48, 56.5], [56, 59], [66, 56], [66, 72], [58, 86], [48, 92], [38, 86], [30, 72]]), colors: k.mask, round: 7, relief: (x, y) => Math.sin(y * 0.9 + Math.abs(x - 48) * 0.35) * 1.1 + noise(x / 2, y / 6, 5), light: -0.04, contrast: 1.15, bumps: [[48, 61, 3, 5, 3]], drop: [0, 3], shadow: 0.7 })
+  if (mood === 'angry' || mood === 'surprised') p.darken(ell(48, 73, 6, 3), 0.6)
+  // The hood and the clasp
+  hood(p, { colors: k.cloth, top: 6, w: 28, opening: [17.5, 25] })
+  p.add({ shape: but(blob([[48, 25], [66, 37], [67, 54], [61, 84], [35, 84], [29, 54], [30, 37]]), blob([[48, 28.5], [64, 39], [65, 54], [59, 88], [37, 88], [31, 54], [32, 39]])), colors: k.trim, round: 1.6, light: 0, shadow: 0.5 })
+  p.add({ shape: stroke([[20, 92, 2.6], [48, 98, 2.6], [78, 90, 2.6]]), colors: k.trim, round: 2.4, light: 0.04 }).add({ shape: but(ell(48, 97.5, 6, 6), ell(48, 97.5, 3, 3)), colors: k.buckle, round: 2.4, light: 0.1 })
+  p.darken(both(ell(48, 53, 16.5, 24), (x, y) => y < 48), (x, y) => Math.min(1, 0.36 + (y - 28) * 0.032))
+  if (k.blood) gore(p, [[40, 72, 8], [24, 90, 7], [72, 88, 10]])
+  shade(p, 28, 8, 0.1)
   k.extra?.(p)
   return p.candle(46, 50, 38).rim(k.rim)
 }

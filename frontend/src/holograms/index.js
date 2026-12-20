@@ -141,6 +141,12 @@ export const holograms = {
    * duration: when the blow lands (ms). Returns whether the hologram shows it.
    */
   act: (move) => (holograms.active() ? stage.act(move) : false),
+  /** Whether that side's hero ('player1' | 'player2') stands on their altar now. */
+  hasHero: (key) => holograms.has(`hero:${key}`),
+  /** A hero casts (HologramStage.cast). Returns when the spell leaves their hand, in ms, or null. */
+  cast: (spell) => (holograms.active() ? stage.cast(spell) : null),
+  /** A hero is wounded or healed now. */
+  hurt: (key, heal) => { if (holograms.active()) stage.hurt(key, heal) },
   /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */
   diagnostics: () => ({ mode: readMode(), on: hologramSettings.on, autoOff: hologramSettings.autoOff, lastIssue, stage: stage?.diagnostics() ?? null }),
   /** Cards that may come to the field soon: their reliefs are made ahead, when the browser is idle. */

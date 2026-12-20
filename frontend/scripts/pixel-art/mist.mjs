@@ -1,4 +1,4 @@
-import { hex } from './engine.mjs'
+import { DENSITY as S, hex } from './engine.mjs'
 
 /*
  * The mist that tells what a unit can do. It goes all around the card and never over it: the card's
@@ -28,8 +28,9 @@ const loop = (x, y, turn, seed) => {
 
 export function mist(colors, frame) {
   const { w, h, frames } = MIST
-  const out = Buffer.alloc(w * h * 4), time = frame / frames, tones = colors.map(hex)
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  const out = Buffer.alloc(w * S * h * S * 4), time = frame / frames, tones = colors.map(hex)
+  for (let py = 0; py < h * S; py++) for (let px = 0; px < w * S; px++) {
+    const x = (px + 0.5) / S - 0.5, y = (py + 0.5) / S - 0.5
     const dx = Math.max(CARD.x - x - 0.5, x + 0.5 - CARD.x - CARD.w, 0), dy = Math.max(CARD.y - y - 0.5, y + 0.5 - CARD.y - CARD.h, 0)
     // One pixel goes under the frame, so that no gap shows between them
     if (!dx && !dy && x > CARD.x && x < CARD.x + CARD.w - 1 && y > CARD.y && y < CARD.y + CARD.h - 1) continue
@@ -39,8 +40,8 @@ export function mist(colors, frame) {
     const n = loop(x / 6, y / 7 + time * 4, 4, 5) * 0.62 + loop(x / 2.6, y / 3.4 + time * 7, 7, 9) * 0.38
     const v = (1 - far) * 0.95 + (n - 0.5) * 1.5 + 0.02
     if (v < 0.2 || far > 1) continue
-    const tone = Math.max(0, Math.min(3, Math.round(v * 3.1 - 0.2 + BAYER[(y % 4) * 4 + (x % 4)] * 0.8)))
-    out.set([...tones[tone], [120, 175, 220, 245][tone]], (y * w + x) * 4)
+    const tone = Math.max(0, Math.min(3, Math.round(v * 3.1 - 0.2 + BAYER[(py % 4) * 4 + (px % 4)] * 0.8)))
+    out.set([...tones[tone], [120, 175, 220, 245][tone]], (py * w * S + px) * 4)
   }
   return out
 }

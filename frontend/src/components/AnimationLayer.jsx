@@ -35,6 +35,13 @@ export default function AnimationLayer({ animation, onComplete }) {
     const isHeal = (animation.damage || 0) < 0 || projectile === 'healglow'
     const isFire = projectile === 'fireball' || animation.heroPowerEffect === 'damage'
 
+    // The hero's hologram casts it: the gesture first, and the spell leaves the hand in time to land
+    // when it would have landed anyway (the move has already gone: nothing waits for this)
+    const leaves = animation.heroCast
+      ? holograms.cast({ key: animation.caster, ...animation.heroCast, to: ends, duration, heal: isHeal })
+      : null
+    if (leaves !== null) animation.launchDelay = Math.max(animation.launchDelay || 0, leaves)
+
     strikeSounds.launch(animation)
 
     // A power of a hero wearing a look from the shop: its light gathers, flies and bursts
@@ -44,7 +51,9 @@ export default function AnimationLayer({ animation, onComplete }) {
     // The projectile leaves at once (or once the bow is drawn) and arrives on impact
     // A unit with a hologram: the hologram walks, shoots or casts, and lands its blow on time
     const shown = animation.holo && holograms.act({
-      ...animation.holo, from: { x: sx, y: sy }, to: { x: ex, y: ey }, duration,
+      ...animation.holo,
+      targetId: animation.holo.targetId || (ends[0].key?.startsWith('hero:') ? ends[0].key : null),
+      from: { x: sx, y: sy }, to: { x: ex, y: ey }, duration,
     })
     const proj = shown ? null : projectile
     const launch = Math.min(animation.launchDelay || 0, duration - 150)
@@ -65,6 +74,7 @@ export default function AnimationLayer({ animation, onComplete }) {
         if (['destroy', 'spell_curse'].includes(animation.heroPowerEffect)) combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
         if (caster) spellFX.impact(caster, x, y, { heal: isHeal, scale: ends.length > 1 ? 0.8 : 1 })
+        if (key?.startsWith('hero:') && !shown) holograms.hurt(key.slice(5), isHeal)
         if (!isHeal) tremble(key, isFire || !projectile ? 6 : 4)
       }
       if (!isHeal) combatFX.shake(isFire ? 11 : projectile ? 5 : 9)

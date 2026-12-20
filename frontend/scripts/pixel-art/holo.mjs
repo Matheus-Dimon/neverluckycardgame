@@ -1,30 +1,43 @@
 /*
  * The 3D holograms' pictures: for each card, whoever it shows without the place behind it, and how
- * far each pixel stands out. Run "npm run holo-art" after changing a card's drawing.
- * One PNG per card, 128 x 90: on the left the colours (transparent around the figure), on the right
+ * far each pixel stands out (and, as hero-<portrait>.png, whoever can stand as a hero on the board). Run "npm run holo-art" after changing a card's drawing.
+ * One PNG per card, twice as wide as its drawing: on the left the colours (transparent around the figure), on the right
  * the depth in grey (white is nearest). The game loads only the ones of the units on the field.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { png } from './engine.mjs'
-import { H, W } from './card-kit.mjs'
 import * as kit from './card-kit.mjs'
 import { LIGHT } from './cards-light.mjs'
 import { DARK } from './cards-dark.mjs'
+import { HEROES } from './heroes.mjs'
+import { CAST } from './cast.mjs'
+import { MONSTERS } from './monsters.mjs'
 
 export const DEPTH_SCALE = 18 // depth units that make white
 
 const out = fileURLToPath(new URL('../../public/holo/', import.meta.url))
 mkdirSync(out, { recursive: true })
+const wanted = process.argv[2] // "npm run holo-art heroes": only those
 let most = 0
 for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) {
-  for (const [n, draw] of Object.entries(deck)) {
+  if (wanted !== 'heroes') for (const [n, draw] of Object.entries(deck)) {
     draw()
-    const { color, depth } = kit.lastFront
-    const img = Buffer.alloc(W * 2 * H * 4)
+    write(`${side}_${n.padStart(3, '0')}`, kit.lastFront)
+  }
+}
+const portraits = { ...Object.fromEntries(Object.entries({ ...CAST, ...HEROES }).map(([who, [draw]]) => [who, () => draw('calm')])), ...MONSTERS }
+for (const [who, draw] of Object.entries(portraits)) {
+  const p = draw()
+  write(`hero-${who}`, { color: p.render({ dither: 0.45 }), depth: p.depth, w: p.pw, h: p.ph }, 1.5)
+}
+
+/** reach: how many times deeper than a card's figure the picture goes. */
+function write(name, { color, depth, w: W, h: H }, reach = 1) {
+  const img = Buffer.alloc(W * 2 * H * 4)
     // Pixels drawn without a shape (eyes, outlines) take the depth of their nearest neighbours
     const d = Float32Array.from(depth)
-    for (let pass = 0; pass < 2; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let pass = 0; pass < 4; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x
       if (!color[i * 4 + 3] || d[i] > 0) continue
       let best = 0
@@ -39,11 +52,10 @@ for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) {
       if (!color[i * 4 + 3]) continue
       color.copy(img, o, i * 4, i * 4 + 4)
       most = Math.max(most, d[i])
-      const v = Math.round(Math.min(1, d[i] / DEPTH_SCALE) * 255)
+      const v = Math.round(Math.min(1, d[i] / (DEPTH_SCALE * reach)) * 255)
       img[od] = img[od + 1] = img[od + 2] = v
       img[od + 3] = 255
     }
-    writeFileSync(`${out}${side}_${n.padStart(3, '0')}.png`, png(img, W * 2, H))
-  }
+    writeFileSync(`${out}${name}.png`, png(img, W * 2, H))
 }
 console.log('deepest pixel', most.toFixed(1), 'of', DEPTH_SCALE)

@@ -30,6 +30,8 @@ export function standIn(id, side) {
 const HAS_ART = /^p[12]_(\d{3}|t01)$/
 const artUrl = (id) => (HAS_ART.test(id) ? `${import.meta.env.BASE_URL || '/'}holo/${id}.png` : null)
 
+const heroUrl = (portrait) => `${import.meta.env.BASE_URL || '/'}holo/hero-${portrait}.png`
+
 /** The picture used when a card's own does not come: the first card of the same side and class. */
 const FALLBACK = new Map()
 for (const card of [...CARD_OPTIONS.P1, ...(CARD_OPTIONS.P2 || [])]) {
@@ -38,6 +40,16 @@ for (const card of [...CARD_OPTIONS.P1, ...(CARD_OPTIONS.P2 || [])]) {
 }
 const fallbackOf = (card) => FALLBACK.get(`${String(card?.id || 'p1').slice(0, 2)}|${card?.type?.name}`)
   || artUrl(String(card?.id || '').startsWith('p2') ? 'p2_t01' : 'p1_t01')
+
+/* ── The heroes: the portrait of each one, on the altar of their side ── */
+const HEROES = new Map()
+/** The "card" of a hero: what the stage needs to raise their figure. portrait: see PixelArt.jsx. */
+export function heroCard(portrait) {
+  if (!HEROES.has(portrait)) HEROES.set(portrait, { id: `hero-${portrait}`, hero: true, portrait })
+  return HEROES.get(portrait)
+}
+/** How each one casts: 'slam' strikes the ground, 'bow' lets go, 'cast' gathers and throws. */
+const HERO_STYLE = { guerreiro: 'slam', vitor: 'slam', barao: 'slam', orc: 'slam', golem: 'slam', arqueiro: 'bow', esqueleto: 'bow' }
 
 /* ── How a card fights ─────────────────────────────────────── */
 const CREATURES = new Set(['beast', 'bug', 'dragon', 'bird', 'slime', 'rock', 'horse'])
@@ -58,6 +70,12 @@ const SHOTS = {
 
 /** The shape of a unit, how it fights and what it throws, from its card. */
 export function plan(card) {
+  if (card?.hero) {
+    return {
+      hero: true, voice: 'man', style: HERO_STYLE[card.portrait.split('-')[0]] || 'cast', shot: 'magic', shotColor: SHOTS.magic.color, shotSprite: SHOTS.magic.sprite,
+      legs: 'none', creature: false, size: 1, width: HERO_WIDTH, art: heroUrl(card.portrait), fallbackArt: heroUrl('guerreiro'),
+    }
+  }
   const voice = card?.voice || 'man'
   const type = card?.type?.name
   const isWarrior = type === 'Guerreiro'
@@ -134,16 +152,21 @@ function fetchArt(url) {
   })
 }
 
-/* The scale of the art: one pixel of it, in the units of a figure (a figure is about 1 tall) */
-export const PX = 0.56 / 64
+/* How wide each picture is, in the units of a figure (a figure is about 1 tall) */
+const CARD_WIDTH = 0.56
+const HERO_WIDTH = 0.82
+/* The pictures have two pixels for each unit they are drawn in (DENSITY, scripts/pixel-art/engine.mjs) */
+const DENSITY = 2
 
 /**
- * The relief of a picture. step: 1 (every pixel) or 2 (half: lighter, the silhouette is still exact,
- * since the fragments outside it are thrown away). Built in the art's pixels, then scaled by PX, with
- * the origin at the middle of its lower edge. Also returns where its pixels are, for the shatter.
+ * The relief of a picture. step: 1 (a corner for each unit of the drawing) or 2 (half: lighter). The
+ * colours are always the whole picture's, pixel for pixel, and so is the silhouette, since the fragments
+ * outside it are thrown away. Built in the art's pixels, then scaled to `width`, with the origin at the
+ * middle of its lower edge. Also returns where its pixels are, for the shatter.
  */
-export function buildRelief(art, step = 1) {
+export function buildRelief(art, grain = 1, width = CARD_WIDTH) {
   const { w, h, color, depth } = art
+  const PX = width / w, step = grain * DENSITY
   const cw = Math.ceil(w / step), ch = Math.ceil(h / step)
   const solid = new Uint8Array(cw * ch)
   const cellDepth = new Float32Array(cw * ch)
@@ -155,7 +178,7 @@ export function buildRelief(art, step = 1) {
     solid[c] = 1
     if (depth[i] >= cellDepth[c]) { cellDepth[c] = depth[i]; cellPixel[c] = i }
   }
-  const FRONT = 1.2, RELIEF = 11, BACK = 0.55 // in pixels: the least thickness, the relief, the back's share
+  const FRONT = 1.2 * DENSITY, RELIEF = 11 * DENSITY, BACK = 0.55 // in pixels: the least thickness, the relief, the back's share
   const zFront = (d) => FRONT + d * RELIEF
   const zBack = (d) => -(FRONT + d * RELIEF * BACK)
   // The depth of each corner: the mean of the solid cells around it

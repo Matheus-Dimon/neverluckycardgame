@@ -1,7 +1,7 @@
 import React from 'react'
 import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import { gsap } from 'gsap'
-import { films, numbers } from '../images/fx/fx.json'
+import { density, films, numbers } from '../images/fx/fx.json'
 import { reducedMotion } from '../utils/heroMotion.js'
 import { spellFX } from './SpellFX.js'
 import { fxGone, fxSettled } from '../utils/gpuTurn.js'
@@ -30,6 +30,7 @@ const loadPictures = () => (pictures ||= Promise.all(
 const cut = (image, w, h, count) => {
   const { source } = Texture.from(image, true)
   source.scaleMode = 'nearest'
+  source.resolution = density // the files have this many pixels for each one the films are measured in
   return Array.from({ length: count }, (_, i) => new Texture({ source, frame: new Rectangle(i * w, 0, w, h) }))
 }
 

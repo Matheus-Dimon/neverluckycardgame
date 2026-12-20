@@ -1,0 +1,44 @@
+/* The altar of each hero on the field: a niche in the wall, and the stone their hologram stands on.
+   (The figure itself is drawn on the holograms' canvas: see HERO in holograms/stage.js.) */
+.field-row { display: flex; align-items: stretch; flex: 1 1 0; gap: clamp(4px, 1vw, 14px); min-width: 0; min-height: 0; }
+.board-bottom .field-row { flex-direction: row-reverse; }
+.hero-stage {
+  position: relative;
+  flex: 0 0 clamp(72px, 13vw, 172px);
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #000;
+  border-radius: 46% 46% 3px 3px / 22% 22% 3px 3px;
+  background:
+    radial-gradient(70% 46% at 50% 62%, rgba(150, 110, 48, 0.22), transparent),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.88), rgba(8, 6, 6, 0.62) 60%, rgba(0, 0, 0, 0.8)), var(--wall) 0 0 / 200px, var(--stone-2);
+  background-blend-mode: normal, normal, overlay, normal;
+  box-shadow: inset 0 8px 18px #000, inset 0 0 0 3px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 238, 205, 0.18);
+}
+.hero-stage[data-hero-stage="player2"] {
+  background:
+    radial-gradient(70% 46% at 50% 62%, rgba(150, 34, 24, 0.26), transparent),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.88), rgba(8, 6, 6, 0.62) 60%, rgba(0, 0, 0, 0.8)), var(--wall) 0 0 / 200px, var(--stone-2);
+  background-blend-mode: normal, normal, overlay, normal;
+}
+.hero-stage.targetable { cursor: crosshair; outline: 3px solid #e2513d; outline-offset: -2px; }
+/* Two steps of worn stone */
+.hero-altar { position: absolute; inset: auto 8% 0; height: 15%; pointer-events: none; }
+.hero-altar::before, .hero-altar::after {
+  content: '';
+  position: absolute;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, rgba(255, 238, 205, 0.26), rgba(0, 0, 0, 0.55)), var(--rock) 0 0 / 160px, var(--stone-4);
+  background-blend-mode: normal, overlay, normal;
+}
+.hero-altar::before { inset: 0 10% 45%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); }
+.hero-altar::after { inset: 52% 0 0; }
+.hero-holo { position: absolute; inset: 0; pointer-events: none; }
+.hero-stage-picture { position: absolute; left: 50%; bottom: 13%; width: auto; max-width: 96%; height: 80%; transform: translateX(-50%); pointer-events: none; }
+
+@media (orientation: portrait) and (max-width: 600px) { .hero-stage { flex-basis: 58px; } }
+@media (orientation: landscape) and (max-height: 560px) { .hero-stage { flex-basis: clamp(58px, 10vw, 104px); } }
+
+/* On the field the card's picture steps back, so that the hologram standing on it is what is seen */
+.board-root[data-holo="on"] .card.card-field .nlc-art img { filter: saturate(0.72) brightness(0.74); }

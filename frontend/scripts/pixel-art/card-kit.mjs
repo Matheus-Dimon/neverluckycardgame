@@ -4,8 +4,8 @@ import { C as BASE, strands } from './faces.mjs'
 /*
  * The pieces of the cards' pictures. A card shows 64 x 90 fat pixels: the head is in the middle of
  * the upper half, because the gems, the name and the effects cover the corners and the bottom.
- * They were caricatures, big eyes and bigger noses; since December 2026 they are drawn straighter
- * (see TONE): smaller eyes, noses and grins, darker light. The jokes stay in the props.
+ * They were caricatures; since December 2026 they are grim (see TONE): small eyes sunk in their
+ * sockets, hard jaws, scars, light that reaches half of the face.
  */
 export const W = 64
 export const H = 90
@@ -71,15 +71,14 @@ const PLACES = {
 }
 
 /*
- * The tone of the faces: what a drawing asks for, the way it is drawn now. The cartoon looks
- * (open mouths, crossed eyes, a smile full of gaps) become restrained ones.
+ * The tone of the faces: what a drawing asks for, the way it is drawn now. There are no cartoon looks
+ * here: an open mouth is a set jaw, a smile is a scar of a mouth, a wide eye is a cold stare.
  */
 const TONE = {
-  mouth: { o: 'flat', missing: 'smirk', grin: 'grim', pout: 'flat' },
-  eyes: { cross: 'side', wide: 'round', happy: 'shut' },
-  eye: 2.55, // the white of the eyes (it was 3.3)
-  nose: 0.72,
-  cheeks: 0.35,
+  mouth: { o: 'flat', smile: 'flat', missing: 'smirk', grin: 'grim', pout: 'frown' },
+  eyes: { cross: 'angry', wide: 'round', happy: 'angry', wink: 'angry', side: 'angry', up: 'round' },
+  brows: { up: 'flat', sad: 'flat', one: 'angry' },
+  nose: 0.66,
 }
 
 /** The figure of the last card drawn, apart from its place: colours (RGBA) and depth. */
@@ -97,7 +96,7 @@ export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
   const front = new Picture(W, H)
   draw(front)
   // What the 3D hologram of the card is made of: whoever is drawn, without the place (see holo.mjs)
-  lastFront = { color: front.render({ dither: 0.45 }), depth: Float32Array.from(front.depth), ramps: front.ramps.map(Boolean) }
+  lastFront = { color: front.render({ dither: 0.45 }), depth: Float32Array.from(front.depth), w: front.pw, h: front.ph }
   front.darken((x, y) => y > 54, (x, y) => 1 - (y - 54) / 52)
   front.rim('#ffd9a0', 1, 0.35)
   back.glows.push(...front.glows)
@@ -127,30 +126,48 @@ export function plate(p, colors, trim = C.gold, { w = 19, size = 10 } = {}) {
 const skull = (cx, cy, w, top, chin, jaw) => blob([[cx, top], [cx + w * 0.75, top + 3], [cx + w, cy - 3], [cx + w * 0.96, cy + 4], [cx + jaw, chin - 4], [cx + jaw * 0.5, chin], [cx - jaw * 0.5, chin], [cx - jaw, chin - 4], [cx - w * 0.96, cy + 4], [cx - w, cy - 3], [cx - w * 0.75, top + 3]])
 
 /**
- * eyes: round, sleepy, angry, wide, shut, happy, glow, side or cross, or null; color: the iris.
- * brows: angry, up, sad, flat, one or null. mouth: smile, grin, flat, frown, o, teeth, smirk, pout or null.
+ * eyes: round, sleepy, angry, shut or glow, or null; color: the iris. brows: angry, evil, flat or null.
+ * mouth: grin, flat, frown, teeth, smirk, fangs or null. scar: true, false, or by default one face in two.
  */
 export function face(p, {
   cx = CX, cy = 33, w = 11.5, top = 18, chin = 48, jaw = 8, skin = C.blush, eyes = 'round', color = '#4a7a9a', gap = 5.4, nose = 1, noseColors,
-  brows = 'flat', brow = C.brown, mouth = 'smile', ears = true, cheeks = 0, wrinkles = 0, warts = 0,
+  brows = 'flat', brow = C.brown, mouth = 'smile', ears = true, wrinkles = 0, warts = 0, gaunt = 1, scar = null,
 } = {}) {
   eyes = TONE.eyes[eyes] || eyes
   mouth = TONE.mouth[mouth] || mouth
+  brows = TONE.brows[brows] || brows
   nose *= TONE.nose
-  cheeks *= TONE.cheeks
-  if (ears) for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.5), cy + 1.5, 2.6, 4), colors: skin, round: 3, light: -0.04, shadow: 0.3 })
+  jaw *= 1.1
+  const seed = w * 7.3 + top * 3.1 + chin * 5.7 + jaw * 11 + parseInt(color.slice(1), 16) % 97
+  if (scar === null) scar = noise(seed, 1, 12) > 0.5
+  if (ears) for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.3), cy + 1.5, 2, 3.8), colors: skin, round: 3, light: -0.1, shadow: 0.3 })
   p.add({
-    shape: skull(cx, cy, w, top, chin, jaw), colors: skin, round: 9, contrast: 1.08,
-    bumps: [[cx - 8, cy + 7, 3.4, 2.6, 1.6], [cx + 8, cy + 7, 3.4, 2.6, 1.6], [cx, chin - 2.5, 3.4, 2, 1.3], [cx - gap, cy - 4, 3.6, 1.2, 0.9], [cx + gap, cy - 4, 3.6, 1.2, 0.9]],
-    relief: wrinkles ? (x, y) => (y < cy - 5 ? Math.sin(y * 1.9) : Math.sin((x + y) * 1.3) * 0.5) * wrinkles * 0.7 : undefined,
+    shape: skull(cx, cy, w, top, chin, jaw), colors: skin, round: 9, contrast: 1.22, light: -0.07,
+    bumps: [
+      [cx - 8, cy + 5.5, 3.2, 1.8, 2], [cx + 8, cy + 5.5, 3.2, 1.8, 2], [cx - 8, cy + 10.5, 2.6, 3.6, -2.2 * gaunt], [cx + 8, cy + 10.5, 2.6, 3.6, -2.2 * gaunt],
+      [cx, chin - 2.5, 3.4, 1.8, 1.8], [cx - gap, cy - 3.6, 4, 1.1, 1.9], [cx + gap, cy - 3.6, 4, 1.1, 1.9],
+      [cx - gap, cy, 3.6, 2.2, -2.6], [cx + gap, cy, 3.6, 2.2, -2.6], [cx, cy - 4, 0.8, 2.4, -0.9], [cx, cy + 12.6, 4, 0.8, -0.8],
+    ],
+    relief: (x, y) => noise(x / 1.6, y / 1.2, 4) * 0.5 + (wrinkles ? (y < cy - 5 ? Math.sin(y * 1.9) : Math.sin((x + y) * 1.3) * 0.5) * wrinkles * 0.7 : 0),
   })
-  if (cheeks) for (const s of [-1, 1]) p.stain(ell(cx + s * 8, cy + 6.5, 3, 2), C.crimson, 0.12 * cheeks)
-  for (let i = 0; i < warts; i++) p.add({ shape: ell(cx - 7 + noise(i, 3, 4) * 14, cy + 4 + noise(i, 8, 2) * 9, 1.2, 1.2), colors: skin, round: 1, light: 0.14, shadow: 0.3 })
+  // The eyes are sunk: what is around them is in the dark, more on the side away from the light
+  for (const s of [-1, 1]) if (eyes) p.darken(ell(cx + s * gap, cy - 0.4, 4, 3), s < 0 ? 0.55 : 0.4)
+  p.darken((x, y) => x > cx + 4 && y > cy - 14 && y < chin + 2, (x) => Math.max(0.6, 1 - (x - cx - 4) * 0.045))
+  for (let i = 0; i < warts; i++) p.add({ shape: ell(cx - 7 + noise(i, 3, 4) * 14, cy + 4 + noise(i, 8, 2) * 9, 1, 1), colors: skin, round: 1, light: 0.08, shadow: 0.3 })
+  if (scar) {
+    const s = noise(seed, 5, 3) > 0.5 ? 1 : -1, x = cx + s * (gap + 0.5)
+    const cutLine = noise(seed, 9, 7) > 0.5
+      ? [[x - s * 2, cy - 8], [x - s * 0.4, cy - 4], [x + s * 0.6, cy + 3], [x - s * 0.4, cy + 9]]
+      : [[cx + s * 9.5, cy + 2.6], [cx + s * 6, cy + 5.4], [cx + s * 2.6, cy + 6.6]]
+    p.hair(cutLine, skin[1]).hair(cutLine.map(([a, b]) => [a + 0.5, b]), skin[Math.min(5, skin.length - 1)])
+    for (const [a, b] of cutLine.slice(1, -1)) p.hair([[a - 1, b - 0.5], [a + 1.5, b + 0.5]], skin[1])
+  }
   eyesOf(p, { cx, cy, gap, style: eyes, color, skin })
   if (brows) browsOf(p, { cx, cy, gap, style: brows, colors: brow })
   mouthOf(p, { cx, y: cy + 10.5, style: mouth, skin })
   if (nose) {
-    p.add({ shape: any(ell(cx, cy + 4.4 * Math.sqrt(nose), 2.2 * nose + 0.4, 2 * nose), poly([[cx - 1, cy - 1], [cx + 1, cy - 1], [cx + 1.8, cy + 4], [cx - 1.8, cy + 4]])), colors: noseColors || skin, round: 2.5, light: 0.1, drop: [1.5, 2], shadow: 0.45 })
+    p.add({ shape: any(poly([[cx - 0.9, cy - 2.4], [cx + 0.9, cy - 2.4], [cx + 1.5 + nose, cy + 5.4], [cx, cy + 6.4], [cx - 1.5 - nose, cy + 5.4]])), colors: noseColors || skin, round: 2.2, light: 0.04, drop: [1.5, 1.5], shadow: 0.5 })
+    p.speck(cx - 1.4, cy + 5.6, '#120a0e').speck(cx + 1.2, cy + 5.6, '#120a0e')
   }
   return p
 }
@@ -159,59 +176,59 @@ function eyesOf(p, { cx, cy, gap, style, color, skin }) {
   if (!style) return
   for (const s of [-1, 1]) {
     const x = cx + s * gap
-    if (style === 'shut' || style === 'happy' || (style === 'wink' && s > 0)) {
-      const up = style === 'shut' ? 1 : -1
-      p.path([[x - 3, cy + (up > 0 ? 0 : 1)], [x - 1, cy + up], [x + 1, cy + up], [x + 2, cy + (up > 0 ? 0 : 1)]], '#140b10')
+    if (style === 'shut') {
+      p.hair([[x - 3, cy], [x - 1, cy + 1], [x + 1, cy + 1], [x + 3, cy]], '#0c0709').hair([[x - 2.4, cy + 1.2], [x, cy + 1.8], [x + 2.4, cy + 1.2]], '#2a171a')
       continue
     }
     if (style === 'glow') {
-      p.paint(ell(x, cy, 3.2, 2.6), '#0a070c').paint(ell(x, cy, 1.7, 1.5), color).dot(x - 0.5, cy - 0.5, '#fffbe0').glow(x, cy, 8, color, 0.7)
+      p.paint(ell(x, cy, 3.4, 2.4), '#070508')
+      p.paint(both(ell(x, cy, 2.4, 1.5), (a, b) => b > cy - 0.8 - (a - x) * s * 0.35), color).paint(ell(x, cy + 0.2, 0.9, 0.6), '#fffbe0').glow(x, cy, 8, color, 0.75)
       continue
     }
-    const big = style === 'wide' ? TONE.eye + 0.6 : TONE.eye
-    p.paint(ell(x, cy, big + 0.9, big + 0.4), '#140b10').paint(ell(x, cy, big, big - 0.6), s < 0 ? '#ddd2b8' : '#b9ac90')
-    const look = style === 'side' ? 1.6 : style === 'cross' ? -s * 1.6 : style === 'wide' ? 0 : -s * 0.4
-    const small = style === 'wide' ? 1 : 1.5
-    p.paint(ell(x + look, cy + (style === 'up' ? -1 : 0.3), small, small), color).dot(x + look - 0.5, cy, '#0b080d').dot(x + look, cy, '#0b080d')
-    if (style === 'sleepy') p.stain(both(ell(x, cy, big + 1, big), (a, b) => b < cy + 0.2), skin, 0).add({ shape: both(ell(x, cy, big + 0.9, big + 0.3), (a, b) => b < cy + 0.3), colors: skin, round: 2, light: -0.08, shadow: 0 }).line(x - 3, cy, x + 3, cy, '#140b10')
-    if (style === 'angry') p.add({ shape: both(ell(x, cy, big + 1, big + 0.5), (a, b) => b < cy - 0.6 - (a - x) * s * 0.55), colors: skin, round: 2, light: -0.14, shadow: 0 }).line(x - s * 3, cy + 1, x + s * 3, cy - 2.4, '#140b10')
+    // Almond-shaped, cut by a heavy lid that falls towards the nose
+    const tilt = style === 'angry' ? 0.42 : style === 'sleepy' ? -0.05 : 0.18
+    const lid = (a) => cy - (style === 'sleepy' ? 0.1 : 1) - (a - x) * s * tilt
+    const open = both(ell(x, cy, 3.1, 1.7), (a, b) => b > lid(a))
+    p.paint(ell(x, cy, 3.7, 2.2), '#0d080b').paint(open, s < 0 ? '#c9bda2' : '#8f8673')
+    p.paint(both(ell(x - s * 0.3, cy + 0.1, 1.35, 1.5), (a, b) => b > lid(a)), color).paint(ell(x - s * 0.3, cy + 0.1, 0.55, 0.8), '#060407').speck(x - s * 0.3 - 0.5, cy - 0.5, s < 0 ? '#fff6e0' : '#b8b0a0')
+    p.hair([[x - 3.2, lid(x - 3.2)], [x + 3.2, lid(x + 3.2)]], '#050305')
+    p.hair([[x - 2.4, cy + 2.6], [x, cy + 3.1], [x + 2.4, cy + 2.6]], skin[1])
   }
 }
 function browsOf(p, { cx, cy, gap, style, colors }) {
-  const at = { angry: [2, -2], up: [-2, -3], sad: [-3, 1], flat: [0, 0], one: [0, 0], evil: [2, -4] }[style]
+  const at = { angry: [2.2, -1.2], flat: [1, 0], evil: [2.4, -2.6] }[style]
   for (const s of [-1, 1]) {
-    const lift = style === 'one' && s > 0 ? -3 : 0
-    p.add({ shape: stroke([[cx + s * (gap - 3.4), cy - 5.2 + at[0] + lift, 1.1], [cx + s * gap, cy - 6 + (at[0] + at[1]) / 2 + lift, 1.5], [cx + s * (gap + 4), cy - 4.8 + at[1] + lift, 0.6]]), colors, round: 1.5, light: 0.06, drop: [0, 1], shadow: 0.4 })
+    p.add({ shape: stroke([[cx + s * (gap - 3.8), cy - 4.4 + at[0], 1], [cx + s * gap, cy - 4.8 + (at[0] + at[1]) / 2, 1.3], [cx + s * (gap + 4), cy - 4 + at[1], 0.5]]), colors, round: 1.4, light: 0.02, relief: strands(0.9, 0.6, 2, 3), drop: [0, 1], shadow: 0.55 })
   }
 }
 function mouthOf(p, { cx, y, style, skin }) {
-  const ink = '#1a0a10', teeth = '#f0e6c8', red = '#8c2a30'
-  if (style === 'smile') p.path([[cx - 5, y - 1], [cx - 3, y + 1], [cx + 3, y + 1], [cx + 5, y - 1]], ink)
-  if (style === 'flat') p.line(cx - 4, y, cx + 4, y, ink)
-  if (style === 'frown') p.path([[cx - 5, y + 2], [cx - 3, y], [cx + 3, y], [cx + 5, y + 2]], ink)
-  if (style === 'smirk') p.path([[cx - 4, y + 1], [cx + 2, y + 1], [cx + 5, y - 2]], ink).dot(cx + 6, y - 2, skin[2])
-  if (style === 'pout') p.paint(ell(cx, y + 0.5, 2.6, 1.8), red).line(cx - 2, y, cx + 2, y, ink)
-  if (style === 'o') p.paint(ell(cx, y + 1, 2.8, 3.2), ink).paint(ell(cx, y + 2.6, 1.8, 1.2), red)
-  if (style === 'grin') {
-    p.paint(poly([[cx - 6, y - 1.5], [cx + 6, y - 1.5], [cx + 4, y + 3.5], [cx - 4, y + 3.5]]), ink).paint(poly([[cx - 5, y - 1], [cx + 5, y - 1], [cx + 4.5, y + 1], [cx - 4.5, y + 1]]), teeth)
-    p.paint(ell(cx, y + 2.6, 2.4, 0.9), red)
-  }
-  if (style === 'grim') { // a tight smile that shows a little of the teeth
-    p.paint(poly([[cx - 4.5, y - 1], [cx + 4.5, y - 1], [cx + 3, y + 1.8], [cx - 3, y + 1.8]]), ink).paint(poly([[cx - 3.5, y - 0.5], [cx + 3.5, y - 0.5], [cx + 3, y + 0.6], [cx - 3, y + 0.6]]), teeth)
+  const ink = '#12070b', teeth = '#cdbf9c'
+  const under = () => p.hair([[cx - 2, y + 2.4], [cx + 2, y + 2.4]], skin[1])
+  if (style === 'flat') { p.path([[cx - 3.6, y + 0.5], [cx, y], [cx + 3.6, y + 0.5]], ink); under() }
+  if (style === 'frown') { p.path([[cx - 4.4, y + 1.8], [cx - 2.4, y + 0.2], [cx + 2.4, y + 0.2], [cx + 4.4, y + 1.8]], ink); under() }
+  if (style === 'smirk') { p.path([[cx - 4, y + 1], [cx + 2, y + 0.6], [cx + 4.6, y - 0.8]], ink); under() }
+  if (style === 'grim') { // teeth set, the lips drawn back from them
+    p.paint(poly([[cx - 4.6, y - 0.8], [cx + 4.6, y - 0.8], [cx + 3.6, y + 2], [cx - 3.6, y + 2]]), ink).paint(poly([[cx - 3.6, y - 0.3], [cx + 3.6, y - 0.3], [cx + 3, y + 1.4], [cx - 3, y + 1.4]]), teeth)
+    for (let x = -3; x <= 3; x += 1.5) p.hair([[cx + x, y - 0.4], [cx + x, y + 1.4]], '#4a3c30')
+    p.hair([[cx - 3.4, y + 0.6], [cx + 3.4, y + 0.6]], '#2a1c1a')
   }
   if (style === 'teeth') {
-    p.paint(poly([[cx - 6, y - 2], [cx + 6, y - 2], [cx + 6, y + 2.5], [cx - 6, y + 2.5]]), ink).paint(poly([[cx - 5, y - 1], [cx + 5, y - 1], [cx + 5, y + 1.6], [cx - 5, y + 1.6]]), teeth)
-    for (let x = -4; x <= 4; x += 2) p.line(cx + x, y - 1, cx + x, y + 1, '#8f8468')
-    p.line(cx - 5, y, cx + 5, y, '#b5a988')
-  }
-  if (style === 'missing') {
-    p.paint(poly([[cx - 6, y - 1.5], [cx + 6, y - 1.5], [cx + 4, y + 3.5], [cx - 4, y + 3.5]]), ink)
-    for (const x of [-4, -3, 1, 4]) p.line(cx + x, y - 1, cx + x, y + 1, teeth)
+    p.paint(poly([[cx - 6, y - 2], [cx + 6, y - 2], [cx + 5.6, y + 2.8], [cx - 5.6, y + 2.8]]), ink)
+    for (let x = -5; x <= 4; x += 1.5) {
+      p.paint(poly([[cx + x, y - 1.6], [cx + x + 1.4, y - 1.6], [cx + x + 0.7, y + 0.9]]), teeth).paint(poly([[cx + x + 0.7, y + 2.4], [cx + x + 2, y + 2.4], [cx + x + 1.4, y]]), '#a39476')
+    }
   }
   if (style === 'fangs') {
-    p.path([[cx - 5, y - 1], [cx - 3, y], [cx + 3, y], [cx + 5, y - 2]], ink)
-    for (const s of [-1, 1]) p.paint(poly([[cx + s * 3 - 1.2, y], [cx + s * 3 + 1.2, y], [cx + s * 3, y + 4]]), teeth)
+    p.path([[cx - 5, y - 0.6], [cx - 3, y], [cx + 3, y], [cx + 5, y - 0.6]], ink)
+    for (const s of [-1, 1]) p.paint(poly([[cx + s * 2.8 - 0.9, y], [cx + s * 2.8 + 0.9, y], [cx + s * 2.8, y + 4]]), '#e6dcc0').speck(cx + s * 2.8, y + 4, '#8f2b29').speck(cx + s * 2.8, y + 4.6, '#8f2b29')
   }
+}
+/** Blood that splashed and ran. points: [x, y, how far it ran]. */
+export const gore = (p, points) => {
+  for (const [x, y, run = 4] of points) {
+    p.stain(any(ell(x, y, 1.6, 1.2), stroke([[x, y, 0.8], [x + 0.4, y + run, 0.3]]), ell(x + 2.4, y - 1, 0.7, 0.6), ell(x - 2, y + 1.4, 0.6, 0.5)), C.crimson, -0.04)
+  }
+  return p
 }
 
 /* ── Hair ───────────────────────────────────────────────────── */

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { buildLegs, buildRelief, cardById, disposeShapes, loadArt, plan, standIn } from './figures.js'
-import { themeOf } from './themes.js'
+import { buildLegs, buildRelief, cardById, disposeShapes, heroCard, loadArt, plan, standIn } from './figures.js'
+import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -29,12 +29,14 @@ const DISPOSE_AFTER = 30000
 const IDLE_FRAME_LIGHT = 1000 / 20
 const MEASURE_MS = 100 // how often the cards' places are read
 const COVER_MS = 1000 // how often it is asked whether a panel covers a card
-const KEEP_RELIEFS = 12 // pictures in relief kept for the next unit of the same card (least recently used go first)
+const KEEP_RELIEFS = 14 // pictures in relief kept for the next unit of the same card (least recently used go first)
 const BIG_PREVIEW = 150 // px of height from which a preview gets the finer relief
 const TILT = 0.38 // the board is seen from a little above
 // A figure on the field: its size by the card's width, where its feet stand and how far above the
 // card it may reach, so that it stays off the lane above (both by the card's height)
 const FIGURE = { width: 1.1, max: 165, feet: 0.59, over: 0.2 }
+// A hero on their altar (.hero-holo): its size by the altar's width and height, where the base rests
+const HERO = { width: 1.16, height: 0.84, max: 300, feet: 0.9 }
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 
@@ -389,6 +391,42 @@ function bakeOrnament(kind) {
   return merged
 }
 
+/* ── The sigil that opens behind a hero who casts: the mark of each school, cut like a rune ── */
+function drawSigil(school) {
+  const S = 256, { color, core } = SCHOOLS[school]
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = S
+  const g = canvas.getContext('2d')
+  g.translate(S / 2, S / 2)
+  g.lineJoin = 'miter'
+  const line = (pts, width, style, close = false) => { g.lineWidth = width; g.strokeStyle = style; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); g.stroke() }
+  const at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r]
+  const shape = (n, r, turn = -Math.PI / 2, jump = 1) => Array.from({ length: n }, (_, i) => at(turn + (i * jump * Math.PI * 2) / n, r))
+  // A broken wheel of blades, not a plain ring
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8, big = i % 4 === 0
+    line([at(a - 0.15, 106), at(a, big ? 126 : 112), at(a + 0.15, 106)], 5, color)
+    line([at(a - 0.15, 96), at(a + 0.15, 96)], 3, color)
+    // A rune in each gap, always the same for each school
+    const k = (n) => hash(i * 7 + n + school.length * 13) - 0.5
+    line([at(a + 0.2 + k(1) * 0.1, 92), at(a + 0.2 + k(2) * 0.12, 82), at(a + 0.2 + k(3) * 0.14, 74)], 3, core)
+  }
+  const mark = {
+    fire: () => { for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; line([at(a, 18), at(a + 0.28, 42), at(a, 68), at(a - 0.2, 40)], 5, color, true) } },
+    ice: () => { for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; line([[0, 0], at(a, 68)], 5, color); line([at(a - 0.34, 50), at(a, 36), at(a + 0.34, 50)], 4, core) } },
+    lightning: () => { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.4; line([[0, 0], at(a + 0.3, 26), at(a - 0.16, 34), at(a + 0.1, 68)], 6, color) } },
+    holy: () => { line([[0, -68], [0, 68]], 9, color); line([[-40, -20], [40, -20]], 9, color); line(shape(4, 52, 0), 3, core, true) },
+    nature: () => { for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5 - Math.PI / 2; line([[0, 0], at(a, 68)], 4, core); line([at(a, 24), at(a - 0.3, 48), at(a, 70), at(a + 0.3, 48)], 5, color, true) } },
+    shadow: () => { line(shape(7, 66, -Math.PI / 2, 3), 4, color, true); line([[-34, 0], [0, -18], [34, 0], [0, 18]], 5, core, true); line([[0, -14], [0, 14]], 7, core) },
+    arcane: () => { line(shape(3, 66), 5, color, true); line(shape(3, 66, Math.PI / 2), 5, color, true); line(shape(6, 30), 3, core, true) },
+  }[school]
+  mark()
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.generateMipmaps = false
+  texture.minFilter = THREE.LinearFilter
+  return texture
+}
+
 const SHOTS_IN_FLIGHT = 8
 const BURSTS = 8
 
@@ -615,7 +653,7 @@ export class HologramStage {
 
   /** The relief's grain: the finer one only for a big preview on a device that keeps up. */
   stepFor(entry) {
-    return this.level === 0 && entry.spot && entry.H > BIG_PREVIEW ? 1 : 2
+    return this.level === 0 && ((entry.spot && entry.H > BIG_PREVIEW) || entry.card.hero) ? 1 : 2
   }
 
   /* ── Finding the units on screen ── */
@@ -627,11 +665,18 @@ export class HologramStage {
     const coverCheck = now0 - (this.coverAt || 0) >= COVER_MS
     if (coverCheck) this.coverAt = now0
     let topZ = BASE_Z
-    const nodes = document.querySelectorAll('.card.card-field[data-card-id], .holo-spot[data-holo-card]')
+    const nodes = document.querySelectorAll('.card.card-field[data-card-id], .holo-spot[data-holo-card], .hero-holo[data-holo-hero]')
     for (const el of nodes) {
       const spot = el.classList.contains('holo-spot')
+      const hero = el.dataset.holoHero // 'player1' or 'player2'
       let key, cardId, side, skin, frame
-      if (spot) {
+      if (hero) {
+        cardId = el.dataset.holoArt
+        key = `c:hero:${hero}`
+        side = hero === 'player1' ? 'mine' : 'theirs'
+        skin = looks[side]?.skin || null
+        frame = looks[side]?.frame || null
+      } else if (spot) {
         if (!this.spotKeys.has(el)) this.spotKeys.set(el, `s:${++this.spotCount}`)
         key = this.spotKeys.get(el)
         cardId = el.dataset.holoCard
@@ -647,10 +692,10 @@ export class HologramStage {
       }
       if (seen.has(key)) continue
       // Every unit on the field has a figure; one the catalog does not know gets its side's recruit
-      const card = cardById(cardId) || (spot ? null : standIn(cardId, side))
+      const card = hero ? heroCard(cardId) : cardById(cardId) || (spot ? null : standIn(cardId, side))
       if (!card || card.kind === 'spell') continue
       seen.add(key)
-      const themeKey = `${side}|${skin}|${frame}`
+      const themeKey = `${side}|${skin}|${frame}${hero ? `|${cardId}` : ''}`
       let entry = this.entries.get(key)
       if (entry && (entry.themeKey !== themeKey || entry.state === 'out')) {
         const keepShown = entry.state !== 'out'
@@ -703,10 +748,11 @@ export class HologramStage {
     const theme = themeOf({ side, skin, frame })
     const p = plan(card)
     const tint = new THREE.Color(theme.tint)
+    const own = tint.clone() // the body's: a hero who casts takes on the colour of the spell
     const glow = new THREE.Color(theme.glow)
     const ringColor = new THREE.Color(theme.ring)
     const u = {
-      uTint: { value: tint }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
+      uTint: { value: own }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
       uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
       uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
@@ -802,10 +848,10 @@ export class HologramStage {
       bust.position.y = hip - (p.legs === 'none' ? 0 : relief.height * 0.04)
       bust.frustumCulled = false
       body.add(bust)
-      const scale = p.size * (p.legs === 'none' ? 1.15 : 1)
+      const scale = p.size * (p.legs === 'none' && !p.hero ? 1.15 : 1)
       body.scale.setScalar(scale)
       const top = (hip + relief.height) * scale
-      entry.rig = { body, bust, legs, robe, hip: hip * scale, top, floats: p.legs === 'none' }
+      entry.rig = { body, bust, legs, robe, hip: hip * scale, top, floats: p.legs === 'none' && !p.hero }
       if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
       const show = () => {
         if (this.entries.get(entry.key) !== entry || !entry.group) return
@@ -831,15 +877,15 @@ export class HologramStage {
     if (cached) { done(cached); return }
     loadArt(p.art, p.fallbackArt).then(art => {
       if (!art || !this.renderer) { if (!art) this.note(`no picture for ${entry.card.id}`); return }
-      done(this.relief(id, art, step))
+      done(this.relief(id, art, step, p.width))
     })
   }
 
   /** The picture `art` in relief at `step`, made once and shared by every unit of that card. */
-  relief(id, art, step) {
+  relief(id, art, step, width) {
     let shared = this.reliefs.get(id)
     if (shared) return shared
-    const relief = buildRelief(art, step)
+    const relief = buildRelief(art, step, width)
     const canvas = document.createElement('canvas')
     canvas.width = art.w; canvas.height = art.h
     canvas.getContext('2d').putImageData(art.color, 0, 0)
@@ -962,6 +1008,7 @@ export class HologramStage {
     entry.basics.forEach(b => b.mat.dispose())
     entry.lineMat.dispose()
     entry.ornament?.column?.dispose()
+    entry.sigil?.material.dispose()
     if (entry.particles) { entry.particles.geo.dispose(); entry.particles.mat.dispose() }
     this.release(entry.shared)
     entry.shared = null
@@ -1045,6 +1092,70 @@ export class HologramStage {
     return true
   }
 
+  /**
+   * A hero casts. key: 'player1' | 'player2'; school: see SCHOOLS; to: [{ x, y }] on screen, or none
+   * for a spell of their own side; duration: when it lands (ms); flies: whether the stage draws what
+   * flies (false: the board's films do, from `release` on); strike: they go in person.
+   * Returns when it leaves the hand, in ms, or null if there is no hologram to show it.
+   */
+  cast({ key, school = 'arcane', to = [], duration = 500, flies = false, heal = false, strike = false }) {
+    if (!this.awake || this.off || this.down || this.reduced) return null
+    const entry = this.entries.get(`c:hero:${key}`)
+    if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered || entry.action) return null
+    const look = SCHOOLS[school] || SCHOOLS.arcane
+    const now = performance.now(), D = Math.max(150, duration)
+    const targets = to.slice(0, 3).map(p => ({ x: p.x, y: -p.y }))
+    // With nobody to aim at, towards the other side
+    const aim = targets[0] || { x: entry.x, y: entry.y + (key === 'player1' ? 200 : -200) }
+    const flight = strike ? 0 : clamp(D * 0.55, 80, 460)
+    const dx = entry.x - aim.x, dy = entry.y - aim.y, len = Math.hypot(dx, dy) || 1
+    entry.action = {
+      style: strike ? 'melee' : entry.plan.style, hero: true, start: now, D, to: aim, targets, flight, fired: false, heal, school, look, flies, tail: 650,
+      stop: { x: aim.x + (dx / len) * entry.H * 0.4, y: aim.y + (dy / len) * entry.H * 0.4 },
+    }
+    if (!strike) { this.sigil(entry, school); this.gather(entry, look) }
+    this.kick()
+    return D - flight
+  }
+
+  /** A hero is hurt (or healed) now. */
+  hurt(key, heal = false) {
+    const entry = this.entries.get(`c:hero:${key}`)
+    if (!entry || !entry.ready || entry.state === 'out') return
+    entry.hit = { at: performance.now(), heal }
+    this.kick()
+  }
+
+  /** The mark of the school, standing behind the hero; it opens and goes out with the gesture (see pose). */
+  sigil(entry, school) {
+    const id = `sigil|${school}`
+    if (!this.tiles.has(id)) this.tiles.set(id, drawSigil(school))
+    if (!entry.sigil) {
+      // Same kind of material as the tile's: no other shader to compile
+      const mat = new THREE.MeshBasicMaterial({ map: this.tiles.get(id), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+      entry.sigil = new THREE.Mesh(this.tileGeo, mat)
+      entry.sigil.position.set(0, 0.62, -0.34)
+      entry.tilt.add(entry.sigil)
+    }
+    entry.sigil.material.map = this.tiles.get(id)
+    entry.sigil.visible = true
+  }
+
+  /** What the spell is made of comes in from around the hero. */
+  gather(entry, look) {
+    const b = this.takeBurst(entry, 14, false, look)
+    if (!b) return
+    b.mode = 'gather'
+    const cx = entry.x, cy = entry.y + entry.H * 0.62
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + hash(i) * 0.5, r = entry.H * (0.7 + hash(i * 3) * 0.35)
+      b.pos.set([cx + Math.cos(a) * r, cy + Math.sin(a) * r, 140], i * 3)
+      b.vel.set([(-Math.cos(a + 0.35) * r) / 165, (-Math.sin(a + 0.35) * r) / 165, 0], i * 3)
+      b.alpha[i] = 1
+      b.scale[i] = 0.7 + hash(i * 5) * 0.7
+    }
+  }
+
   /* ── The loop ── */
   kick() {
     if (this.raf || !this.awake || !this.renderer || document.hidden || this.down) return
@@ -1106,6 +1217,11 @@ export class HologramStage {
           entry.cardTop = -(r.top + r.height * 0.3)
           // A preview grown big enough deserves the finer relief (and back again)
           if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)
+        } else if (entry.card.hero) {
+          entry.homeX = r.left + r.width / 2
+          entry.homeY = -(r.top + r.height * HERO.feet)
+          entry.H = clamp(Math.min(r.width * HERO.width, (r.height * HERO.height) / (Math.cos(TILT) * (entry.rig?.top || 1))), 40, HERO.max)
+          entry.cardTop = -(r.top + r.height * 0.7)
         } else {
           entry.homeX = r.left + r.width / 2
           entry.homeY = -(r.top + r.height * FIGURE.feet)
@@ -1157,7 +1273,8 @@ export class HologramStage {
     const rig = entry.rig
     const ph = entry.phase
     let x = entry.homeX, y = entry.homeY, hop = 0
-    let yaw = idle ? Math.sin(t * 0.45 + ph) * 0.42 : 0.35
+    // A hero watches the field more than they turn
+    let yaw = idle ? Math.sin(t * 0.45 + ph) * (entry.card.hero ? 0.26 : 0.42) : entry.card.hero ? 0.15 : 0.35
     let bend = idle ? Math.sin(t * 1.3 + ph) * 0.04 : 0
     let twist = idle ? Math.sin(t * 0.8 + ph * 2) * 0.08 : 0
     let sx = 1, sy = 1, step = 0, charge = 0
@@ -1237,7 +1354,8 @@ export class HologramStage {
         if (e < release) {
           const k = ease(e / Math.max(1, release))
           yaw = lerp(yaw, target, Math.min(1, k * 2))
-          if (a.style === 'bow') { twist = -0.5 * k; bend = -0.14 * k; sy = 1 - 0.05 * k }
+          if (a.style === 'bow') { twist = -0.5 * k; bend = -0.14 * k; sy = 1 - 0.05 * k; if (a.hero) charge = k * 0.6 }
+          else if (a.style === 'slam') { bend = -0.44 * k; hop += 0.2 * k; charge = k; sy = 1 + 0.1 * k; sx = 1 - 0.06 * k; twist = -0.25 * k }
           else { bend = -0.32 * k; hop += 0.14 * k; charge = k; sy = 1 + 0.06 * k; sx = 1 - 0.04 * k }
           if (rig.floats) { bend = -0.4 * k; sy = 1 - 0.1 * k; sx = 1 + 0.08 * k }
         } else {
@@ -1246,21 +1364,45 @@ export class HologramStage {
             entry.group.updateMatrixWorld(true)
             const from = new THREE.Vector3(0, rig.top * 0.72, 0.1)
             entry.tilt.localToWorld(from)
-            this.fire(entry, from, a)
+            if (a.hero) this.letGo(entry, from, a)
+            else this.fire(entry, from, a)
           }
-          const k = (e - release) / Math.max(1, D + 300 - release)
+          const k = (e - release) / Math.max(1, D + (a.tail || 300) - release)
           const snap = out(Math.min(1, k * 4))
           yaw = lerp(target, yaw, ease(Math.max(0, k * 1.4 - 0.4)))
           if (a.style === 'bow') { twist = lerp(-0.5, 0.18, snap) * (1 - ease(k)); bend = lerp(-0.14, -0.26, snap) * (1 - ease(k)) }
-          else { bend = lerp(-0.32, 0.38, snap) * (1 - ease(k)); hop += 0.14 * (1 - ease(k)); charge = 1 - snap; sy = 1 + 0.12 * (1 - snap) }
+          else if (a.style === 'slam') {
+            // Down with the whole body, and the ground answers
+            bend = lerp(-0.44, 0.6, snap) * (1 - ease(k)); twist = lerp(-0.25, 0.3, snap) * (1 - ease(k)); hop += 0.2 * (1 - snap)
+            sy = 1 - 0.16 * Math.sin(Math.min(1, k * 2.4) * Math.PI); sx = 1 + 0.1 * Math.sin(Math.min(1, k * 2.4) * Math.PI); charge = 1 - ease(k)
+          } else { bend = lerp(-0.32, 0.38, snap) * (1 - ease(k)); hop += 0.14 * (1 - ease(k)); charge = 1 - snap; sy = 1 + 0.12 * (1 - snap) }
           if (rig.floats) { bend = lerp(-0.4, 0.45, snap) * (1 - ease(k)); sx = 1 - 0.08 * (1 - snap); sy = 1 + 0.12 * (1 - snap) }
           if (k >= 1) entry.action = null
         }
       }
     }
 
-    // Hit: a flash, a jolt backwards, a squash, a shake
     let shake = 0
+    if (a?.school) {
+      // Each school takes the body its own way
+      if (a.school === 'lightning') charge *= 0.55 + 0.45 * Math.sign(Math.sin(now / 21))
+      else if (a.school === 'ice') shake += Math.sin(now / 13) * charge * entry.H * 0.012
+      else if (a.school === 'shadow') { sx *= 1 - 0.1 * charge; sy *= 1 + 0.05 * charge }
+      else if (a.school === 'holy') hop += 0.08 * charge
+      else if (a.school === 'fire') sy *= 1 + 0.025 * Math.sin(now / 34) * charge
+      entry.u.uTint.value.copy(entry.tint).lerp(this.schoolColor(a.look), Math.min(1, charge * 1.2))
+    }
+    if (entry.sigil?.visible) {
+      const s = entry.sigil, e = a ? now - a.start : Infinity
+      const open = a ? out(Math.min(1, e / Math.max(120, a.D - a.flight))) : 0
+      const gone = a ? clamp((e - a.D) / (a.tail || 300), 0, 1) : 1
+      s.material.opacity = open * (1 - gone) * 0.9
+      s.scale.setScalar((0.5 + 0.8 * open) * (1 + gone * 0.35))
+      s.rotation.z = now / 900
+      if (!a || gone >= 1) { s.visible = false; entry.u.uTint.value.copy(entry.tint) }
+    }
+
+    // Hit: a flash, a jolt backwards, a squash, a shake
     if (entry.hit) {
       const p = (now - entry.hit.at) / HIT
       if (p >= 0 && p < 1) {
@@ -1268,7 +1410,7 @@ export class HologramStage {
         if (entry.hit.heal) { entry.u.uFlash.value = 0; charge = Math.max(charge, k); sy *= 1 + 0.05 * k }
         else {
           entry.u.uFlash.value = p < 0.18 ? 0.85 : k * 0.4
-          shake = Math.sin(p * 46) * k * entry.H * 0.045
+          shake += Math.sin(p * 46) * k * entry.H * 0.045
           bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * k
           sy *= 1 - 0.12 * k; sx *= 1 + 0.08 * k
         }
@@ -1399,20 +1541,31 @@ export class HologramStage {
     return s
   }
 
+  schoolColor(look) {
+    return ((this.schoolColors ||= {})[look.color] ||= new THREE.Color(look.color))
+  }
+
+  /** The spell leaves the hero: the burst at the hand, the ground under a slam, and what flies. */
+  letGo(entry, from, a) {
+    this.burst(from.x, from.y, entry, 'impact', a.heal, a.look)
+    if (a.style === 'slam') for (const s of [-1, 1]) this.burst(entry.homeX + s * entry.H * 0.3, entry.homeY, entry, 'impact', a.heal, a.look)
+    if (a.flies) for (const to of a.targets) this.fire(entry, from, { ...a, to })
+  }
+
   fire(entry, from, a) {
     const theme = entry.theme
     const isArrow = a.style === 'bow'
     // The look's own shape, when there is a look; else what the unit throws
-    const sprite = a.heal ? 'leaf' : SKIN_SPRITE[theme.particles] || entry.plan.shotSprite
-    const color = new THREE.Color(a.heal ? '#7affa0' : theme.particles ? theme.tint : entry.plan.shotColor)
-    const core = new THREE.Color(theme.glow)
+    const sprite = a.look ? a.look.sprite : a.heal ? 'leaf' : SKIN_SPRITE[theme.particles] || entry.plan.shotSprite
+    const color = new THREE.Color(a.look ? a.look.color : a.heal ? '#7affa0' : theme.particles ? theme.tint : entry.plan.shotColor)
+    const core = new THREE.Color(a.look ? a.look.core : theme.glow)
     const s = this.shot(isArrow ? 'arrow' : 'bolt', sprite, color, core)
     if (!s) return
     const now = performance.now()
     Object.assign(s, {
       active: true, start: now, end: now + a.flight, from: { x: from.x, y: from.y }, to: { ...a.to },
       arc: Math.min(120, Math.hypot(a.to.x - from.x, a.to.y - from.y) * (isArrow ? 0.2 : 0.12)),
-      entry, sprite, heal: a.heal, H: entry.H, history: [],
+      entry, sprite, heal: a.heal, look: a.look || null, H: entry.H, history: [],
     })
     s.group.scale.setScalar(entry.H * 0.42)
     s.trail.mat.uniforms.uSize.value = entry.H * (isArrow ? 0.12 : 0.24)
@@ -1440,8 +1593,8 @@ export class HologramStage {
   }
 
   /** Where a blow or a shot lands: sprites of the look burst out. */
-  burst(x, y, entry, mode = 'impact', heal = false) {
-    const b = this.takeBurst(entry, 14, heal)
+  burst(x, y, entry, mode = 'impact', heal = false, look = null) {
+    const b = this.takeBurst(entry, 14, heal, look)
     if (!b) return
     b.mode = mode
     for (let i = 0; i < 14; i++) {
@@ -1454,7 +1607,7 @@ export class HologramStage {
     }
   }
 
-  takeBurst(entry, n, heal = false) {
+  takeBurst(entry, n, heal = false, look = null) {
     if (!this.scene) return null
     let b = this.bursts.find(v => !v.active)
     if (!b) {
@@ -1465,9 +1618,9 @@ export class HologramStage {
       this.bursts.push(b)
     }
     const theme = entry.theme
-    b.mat.uniforms.uCell.value = CELL[heal ? 'leaf' : SKIN_SPRITE[theme.particles] || 'spark']
-    b.mat.uniforms.uColor.value = new THREE.Color(heal ? '#7affa0' : theme.tint)
-    b.mat.uniforms.uCore.value = new THREE.Color(theme.glow)
+    b.mat.uniforms.uCell.value = CELL[look ? look.sprite : heal ? 'leaf' : SKIN_SPRITE[theme.particles] || 'spark']
+    b.mat.uniforms.uColor.value = new THREE.Color(look ? look.color : heal ? '#7affa0' : theme.tint)
+    b.mat.uniforms.uCore.value = new THREE.Color(look ? look.core : theme.glow)
     b.mat.uniforms.uSize.value = entry.H * 0.2
     b.geo.setDrawRange(0, n)
     b.start = performance.now()
@@ -1484,7 +1637,7 @@ export class HologramStage {
         s.active = false
         s.group.visible = false
         s.trail.points.visible = false
-        this.burst(s.to.x, s.to.y, s.entry, 'impact', s.heal)
+        this.burst(s.to.x, s.to.y, s.entry, 'impact', s.heal, s.look)
         continue
       }
       const k = Math.max(0, p)

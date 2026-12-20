@@ -1,13 +1,20 @@
-import { C, CX, any, batWings, beard, blob, body, bones, book, both, bow, but, card, crown, ell, face, flame, hair, hand, helmet, hood, longHair, mirror, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, strands, stroke, sword, wings } from './card-kit.mjs'
+import { C, CX, any, batWings, beard, blob, body, bones, book, both, bow, but, card, crown, ell, face, flame, gore, hair, hand, helmet, hood, longHair, mirror, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, strands, stroke, sword, wings } from './card-kit.mjs'
 
 const INK = '#0d080c'
 const cross = (x, y, w, h, k = 1.5) => any(poly([[x - k, y], [x + k, y], [x + k, y + h], [x - k, y + h]]), poly([[x - w, y + h * 0.28], [x + w, y + h * 0.28], [x + w, y + h * 0.28 + k * 2], [x - w, y + h * 0.28 + k * 2]]))
-/** A round eye, for whoever is not a person: a little smaller and duller than it was drawn (see TONE in card-kit). */
-const eye = (p, x, y, size, color, { look = 0, white = '#d8ccb0', slit = false } = {}) => {
-  const r = size > 2.6 ? size * 0.82 : size
-  p.paint(ell(x, y, r + 1, r + 0.8), INK).paint(ell(x, y, r, r - 0.2), white)
-  if (slit) return p.paint(ell(x + look, y, r * 0.3, r * 0.85), INK)
-  return p.paint(ell(x + look, y + 0.3, r * 0.5, r * 0.5), color).paint(ell(x + look, y + 0.3, r * 0.24, r * 0.24), INK).dot(x + look - r * 0.3, y - r * 0.3, '#ffffff')
+/** The eye of whoever is not a person: yellowed, veined, sunk in the dark under a heavy lid. */
+const eye = (p, x, y, size, color, { look = 0, white = '#b5a06a', slit = false } = {}) => {
+  const r = size > 2.6 ? size * 0.74 : size * 0.85, s = x < CX ? -1 : 1
+  p.darken(ell(x, y, r + 2.4, r + 1.8), 0.5).paint(ell(x, y, r + 0.9, r + 0.5), INK)
+  if (r < 1.9) return p.paint(ell(x, y, r, r - 0.2), color || '#c03a2a').speck(x - 0.5, y - 0.5, '#ffd9c0').glow(x, y, r * 3, color || '#c03a2a', 0.4)
+  // The lid falls towards the middle of the face
+  const lid = (a) => y - r * 0.42 - (a - x) * s * 0.4
+  const seen = (shape) => both(shape, (a, b) => b > lid(a))
+  p.paint(seen(ell(x, y, r, r - 0.1)), white)
+  for (const k of [-0.5, 0.2, 0.8]) p.hair([[x + Math.cos(k) * r * 0.95, y + Math.sin(k) * r * 0.8], [x + Math.cos(k) * r * 0.5, y + Math.sin(k + 0.3) * r * 0.5]], '#7a2a20')
+  p.hair([[x - r, lid(x - r)], [x + r, lid(x + r)]], '#050305')
+  if (slit) return p.paint(seen(ell(x + look, y, r * 0.26, r * 0.95)), INK).glow(x, y, r * 2, white, 0.25)
+  return p.paint(seen(ell(x + look, y + 0.2, r * 0.5, r * 0.56)), color).paint(seen(ell(x + look, y + 0.2, r * 0.22, r * 0.34)), INK).speck(x + look - r * 0.25, y - 0.2, '#ffffff')
 }
 const tusk = (p, x, y, h, lean = 0) => p.add({ shape: poly([[x - 1.8, y], [x + 1.8, y], [x + lean, y - h]]), colors: C.bone, round: 1.5, light: 0.12, shadow: 0.3 })
 const horns = (p, colors, { y = 20, out = 13, up = 14 } = {}) => {
@@ -37,6 +44,7 @@ export const DARK = {
     p.add({ shape: blob([[31, 32], [34, 32], [38, 38], [35, 41], [30, 40], [29, 37]]), colors: C.goblin, round: 3, light: 0.12 })
     p.add({ shape: stroke([[33, 46, 2.2], [62, 58, 2.6]]), colors: C.leather, round: 2, light: 0.2, relief: (x) => (Math.floor(x) % 8 === 0 ? -2 : 0) })
     p.paint(ell(61.5, 58, 1.6, 2), INK)
+    gore(p, [[48, 50, 6]])
     hand(p, 43, 52, C.goblin)
     hand(p, 27, 50, C.goblin, 3)
     for (const [x, y] of [[57, 49], [60, 46], [52, 47], [61, 66], [55, 66]]) p.dot(x, y, '#c8f0e0').dot(x + 1, y, '#7ab8a0')
@@ -55,8 +63,7 @@ export const DARK = {
     for (const x of [22, 26, 37]) p.line(x, 42 - (x % 3), x + 3, 45 - (x % 3), '#1d2a12')
     p.add({ shape: poly([[46, 48], [54, 48], [54, 72], [46, 72]]), colors: C.bone, round: 3, light: 0.06, relief: strands(1.6, 4, 1.5, 4) })
     flame(p, 50, 45, 1.2)
-    // The candle is afraid
-    p.dot(48, 55, INK).dot(51, 55, INK).dot(48, 54, INK).dot(51, 54, INK).paint(ell(50, 60, 1.3, 1.6), INK)
+    gore(p, [[28, 46, 9], [40, 40, 5], [24, 56, 8]])
     hand(p, 50, 74, C.goblin, 4)
   }, [50, 42, '#ffa83a', 0.5]),
 
@@ -88,10 +95,9 @@ export const DARK = {
     for (const [x, y, r] of [[21, 27, 2], [28, 25, 2.2], [36, 25, 2.2], [43, 27, 2]]) eye(p, x, y, r, '#c02a3a')
     for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 9, 29, 1.3], [CX + s * 3, 31, 1.3]]), colors: C.black, round: 1 }).add({ shape: stroke([[CX + s * 3, 45, 1.8], [CX + s * 4, 50, 1.4], [CX + s * 1.5, 54, 0.5]]), colors: C.bone, round: 1.5, light: 0.1 })
     p.path([[28, 43], [31, 42], [33, 42], [36, 43]], INK)
-    // The hair bun of an offended lady
-    p.add({ shape: ell(CX, 11, 6, 6), colors: C.grey, round: 5, relief: strands(1.5, 3, 3, 5) }).line(22, 6, 42, 15, '#d8c070')
-    p.add({ shape: poly([[46, 62], [60, 60], [62, 80], [48, 82]]), colors: C.bone, round: 2, light: 0.1 })
-    for (const y of [65, 69, 73, 77]) p.line(50, y, 58, y - 1, '#8c2a30')
+    // What it left of the last one
+    for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 6, 51, 2.2], [CX + s * 9, 58, 1.8], [CX + s * 3, 65, 0.5]]), colors: C.bone, round: 1.5, light: 0.06 })
+    gore(p, [[27, 63, 8], [37, 62, 10], [31, 58, 4]])
   }),
 
   // Counts to two
@@ -104,13 +110,13 @@ export const DARK = {
     for (const x of [28, 32, 36]) p.paint(poly([[x - 1.6, 43], [x + 1.6, 43], [x, 46]]), '#f0e6c8')
     tusk(p, 24, 49, 9, -1)
     tusk(p, 40, 49, 9, 1)
-    // The fuse
-    p.add({ shape: stroke([[CX, 18, 2.6], [30, 10, 2], [36, 6, 1.4]]), colors: C.black, round: 2, relief: (x, y) => (Math.floor(x + y) % 3 ? 0 : -1) })
-    flame(p, 38, 6, 1.1)
-    for (const s of [-1, 1]) p.paint(any(ell(CX + s * 20, 26, 2.6, 2), ell(CX + s * 23, 21, 2, 1.6)), '#d8c8b0')
+    // Iron through the brow, and the axe that put it there in others
+    for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 9, 20, 3.4], [CX + s * 17, 12, 2.6], [CX + s * 16, 2, 0.6]]), colors: C.iron, round: 3, light: 0.06 })
+    p.add({ shape: poly([[19, 19], [45, 19], [44, 23.5], [20, 23.5]]), colors: C.iron, round: 2, light: 0.04, drop: [0, 2] })
     pole(p, 54, 96, 50, 58, C.leather, 2)
     p.add({ shape: blob([[46, 46], [57, 48], [64, 58], [60, 70], [52, 66], [46, 62]]), colors: C.iron, round: 4, light: 0.12, drop: [1, 4] })
     hand(p, 53, 80, C.goblin, 5)
+    gore(p, [[29, 47, 8], [36, 49, 12], [55, 52, 6], [59, 60, 5]])
   }, [38, 10, '#ff8a2a', 0.5]),
 
   // Writes down your last words before you say them
@@ -118,15 +124,14 @@ export const DARK = {
     p.add({ shape: blob([[CX, 40], [46, 50], [52, 74], [50, 98], [14, 98], [12, 74], [18, 50]]), colors: C.soot, round: 10, relief: strands(2.4, 2.6, 12, 5) })
     p.add({ shape: blob([[CX, 12], [44, 18], [47, 32], [42, 46], [CX, 50], [22, 46], [17, 32], [20, 18]]), colors: C.soot, round: 8, relief: strands(2, 2, 5, 9), light: 0.06, drop: [1, 3] })
     for (const [a, b, c, d] of [[28, 13, 22, 5], [32, 12, 32, 3], [36, 13, 42, 6]]) p.add({ shape: stroke([[a, b, 2], [c, d, 0.5]]), colors: C.soot, round: 1.5, light: 0.1 })
-    eye(p, 25, 28, 4.6, '#c8a020', { look: 1.6 })
-    eye(p, 39, 28, 4.6, '#c8a020', { look: -1.6 })
-    for (const x of [25, 39]) p.paint(but(ell(x, 28, 7, 6.6), ell(x, 28, 5.8, 5.4)), '#d9b04a')
-    p.line(31, 28, 33, 28, '#d9b04a')
-    p.add({ shape: blob([[28, 34], [36, 34], [37, 40], [33, 52], [29, 40]]), colors: C.brass, round: 4, light: -0.06 }).line(30, 41, 35, 41, INK)
+    eye(p, 25, 28, 5.4, '#e03a20', { look: 0.6 })
+    eye(p, 39, 28, 5.4, '#e03a20', { look: -0.6 })
+    p.add({ shape: blob([[28, 34], [36, 34], [37, 40], [33, 52], [29, 40]]), colors: C.iron, round: 4, light: 0.02 }).line(30, 41, 35, 41, INK)
     book(p, 25, 77, C.blood, 14)
     for (const y of [73, 76, 79]) p.line(15, y, 22, y + 1, '#5a1a20')
     p.add({ shape: stroke([[36, 82, 0.8], [44, 68, 2.6], [54, 50, 0.8]]), colors: C.white, round: 2, relief: strands(1, 1, 3, 4) })
     p.add({ shape: blob([[38, 76], [46, 70], [54, 72], [52, 84], [42, 84]]), colors: C.soot, round: 3, relief: strands(1.6, 2, 6, 4), light: 0.06 })
+    gore(p, [[33, 49, 8], [31, 46, 3], [20, 76, 5]])
   }),
 
   // The kiss is free
@@ -247,8 +252,9 @@ export const DARK = {
       p.add({ shape: poly([[x - 3.4, 43 + Math.abs(i - 2.5) * 0.4], [x + 3.4, 43 + Math.abs(i - 2.5) * 0.4], [x, 54]]), colors: C.bone, round: 2, light: 0.08, shadow: 0 })
       if (i !== 2 && i !== 3) p.add({ shape: poly([[x - 3, 78 - Math.abs(i - 2.5) * 3], [x + 3, 78 - Math.abs(i - 2.5) * 3], [x, 68 - Math.abs(i - 2.5) * 3]]), colors: C.bone, round: 2, light: 0.04, shadow: 0 })
     }
-    // What is left of the door
-    p.add({ shape: poly([[27, 50], [42, 48], [44, 68], [38, 65], [34, 70], [29, 66]]), colors: C.leather, round: 2, light: 0.14, relief: (x) => (Math.floor(x) % 5 === 0 ? -2 : 0) }).line(28, 55, 42, 53, '#8a8d90').dot(40, 60, '#ffd45a').dot(40, 61, '#c08a2a')
+    // Those who came in before
+    for (const [x, y, s] of [[26, 58, 0.42], [39, 55, 0.5]]) bones(p, { cx: x, cy: y, s, lights: null })
+    gore(p, [[20, 46, 14], [36, 46, 10], [46, 45, 16], [30, 76, 10]])
   }, [32, 60, '#d8402a', 0.35]),
 
   // Toxic, but calls it honesty
@@ -261,12 +267,15 @@ export const DARK = {
       eye(p, CX + s * 6, 40, 4, '#7a3a8a', { look: -s })
       p.add({ shape: both(ell(CX + s * 6, 40, 5, 4.6), (x, y) => y < 39.5), colors: C.bone, round: 2, light: -0.14, shadow: 0 }).line(CX + s * 6 - 4, 40, CX + s * 6 + 4, 40, INK)
     }
-    p.path([[27, 50], [31, 51], [35, 50], [38, 48]], INK)
-    moustache(p, C.grass, { w: 9, y: 47 })
+    p.paint(blob([[23, 47], [32, 45.500], [41, 47], [38, 54], [32, 56], [26, 54]]), '#14060a')
+    for (const x of [25.5, 29, 32.5, 36, 39]) p.paint(poly([[x - 1.3, 46.4], [x + 1.3, 46.4], [x, 50.6]]), '#cdbf9c').paint(poly([[x - 0.4, 54.6], [x + 1.8, 54.6], [x + 0.8, 51]]), '#a39476')
     pole(p, 53, 96, 51, 48, C.leather, 2)
     p.add({ shape: ell(51, 48, 8, 4), colors: C.plum, round: 3, light: 0.12 })
     hand(p, 52, 74, C.bone, 4)
     for (const [x, y] of [[10, 44], [7, 54], [15, 60], [56, 60], [12, 72], [20, 66]]) p.dot(x, y, '#b8ff6a').glow(x, y, 4, '#8aff4a', 0.5)
+    // Roots through the flesh, and the rot running down
+    for (const pts of [[[21, 32], [24, 38], [22, 46]], [[43, 32], [41, 37], [44, 45]], [[32, 31], [31, 35], [33, 38]]]) p.hair(pts, '#2a1c1a').hair(pts.map(([x, y]) => [x + 0.5, y]), '#4a3028')
+    gore(p, [[18, 30, 9], [47, 30, 7], [30, 55, 9]])
   }, [32, 40, '#a0e04a', 0.25]),
 
   // Seven people, and none agrees about dinner
@@ -274,52 +283,52 @@ export const DARK = {
     body(p, C.leather, { w: 27 })
     for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 9, 46, 2.2], [CX + s * 15, 45, 3]]), colors: C.iron, round: 2, light: 0.14 })
     face(p, { skin: C.corpse, w: 14, top: 10, jaw: 13, chin: 52, cy: 31, eyes: null, brows: null, mouth: 'frown', nose: 1.6, ears: false })
-    p.stain((x, y) => x > 34 + noise(1, y / 4, 3) * 4 && y < 36 && y > 8 && p.ramps[Math.floor(y) * 64 + Math.floor(x)] === C.corpse, C.blush)
-    p.stain((x, y) => x < 30 && y > 37 && p.ramps[Math.floor(y) * 64 + Math.floor(x)] === C.corpse, C.ash)
+    p.stain((x, y) => x > 34 + noise(1, y / 4, 3) * 4 && y < 36 && y > 8 && p.rampAt(x, y) === C.corpse, C.rot)
+    p.stain((x, y) => x < 30 && y > 37 && p.rampAt(x, y) === C.corpse, C.ash)
     eye(p, 25.5, 30, 4.8, '#4a8ab0', { look: -1.8 })
     eye(p, 39, 31, 3.2, '#8a5a2a', { look: 1 })
-    p.add({ shape: stroke([[20, 24, 1.8], [30, 24, 1.8]]), colors: C.black, round: 1.5 }).add({ shape: stroke([[35, 25, 1.2], [43, 22, 1]]), colors: C.red, round: 1.5 })
+    p.add({ shape: stroke([[20, 24, 1.8], [30, 24, 1.8]]), colors: C.black, round: 1.5 }).add({ shape: stroke([[35, 25, 1.2], [43, 22, 1]]), colors: C.black, round: 1.5 })
     hair(p, C.black, [[17, 24], [17, 10], [24, 5], [40, 5], [47, 10], [47, 22], [43, 14], [37, 18], [32, 13], [26, 18], [21, 14]])
     const stitch = (pts) => { p.path(pts, '#1a1014'); for (const [x, y] of pts) p.line(x - 1.6, y, x + 1.6, y, '#1a1014') }
     stitch([[35, 18], [36, 22], [35, 26], [36, 30], [35, 35]])
     for (const x of [20, 23, 26, 29]) p.line(x, 36, x, 39, '#1a1014')
     p.line(18, 37, 31, 38, '#1a1014')
-    for (const [x, y, c] of [[14, 66, C.goblin], [48, 72, C.blue], [30, 78, C.plum]]) {
+    for (const [x, y, c] of [[14, 66, C.corpse], [48, 72, C.blush], [30, 78, C.rot]]) {
       p.add({ shape: poly([[x - 7, y - 5], [x + 6, y - 6], [x + 7, y + 6], [x - 6, y + 7]]), colors: c, round: 2, shadow: 0.2, light: 0.04 })
       for (const k of [-4, 0, 4]) p.line(x + k, y - 7, x + k, y - 4, '#e0d4b4').line(x + k, y + 5, x + k, y + 8, '#e0d4b4')
     }
+    gore(p, [[35, 36, 8], [24, 39, 5], [48, 66, 7]])
   }),
 
   // Not allowed to torture without supervision
   17: () => card('hell', p => {
-    body(p, C.white, { w: 18 })
-    p.add({ shape: poly([[29, 52], [35, 52], [37, 74], [32, 80], [27, 74]]), colors: C.black, round: 2, light: 0.08 })
+    body(p, C.night, { w: 20 })
+    plate(p, C.iron, C.crimson, { w: 17, size: 9 })
+    p.add({ shape: cross(CX, 92, 7, -24, 1.6), colors: C.crimson, round: 1.5, light: 0.16 })
     neck(p, C.crimson, 4)
     horns(p, C.soot, { out: 14, up: 13 })
-    face(p, { skin: C.crimson, w: 12, jaw: 7, eyes: 'wide', color: '#e0a020', brows: 'sad', brow: C.black, mouth: 'grin', nose: 1.3, ears: false })
+    face(p, { skin: C.crimson, w: 12, jaw: 8, eyes: 'glow', color: '#e0a020', brows: 'sad', brow: C.black, mouth: 'grin', nose: 1.3, ears: false })
     for (const s of [-1, 1]) p.add({ shape: poly([[CX + s * 11, 30], [CX + s * 21, 25], [CX + s * 12, 38]]), colors: C.crimson, round: 2 })
     hair(p, C.black, [[22, 22], [26, 14], [32, 17], [38, 14], [42, 22], [36, 20], [32, 24], [28, 20]])
-    p.add({ shape: poly([[29, 49], [35, 49], [33.5, 55], [32, 57], [30.500, 55]]), colors: C.black, round: 2 })
     pole(p, 12, 96, 12, 34, C.iron, 1.4)
     p.add({ shape: any(stroke([[12, 36, 1.2], [12, 18, 0.8]]), stroke([[6, 30, 1.2], [6, 20, 0.8]]), stroke([[18, 30, 1.2], [18, 20, 0.8]]), stroke([[6, 30, 1.2], [18, 30, 1.2]])), colors: C.iron, round: 1.5, light: 0.18 })
     hand(p, 12, 68, C.crimson, 4)
+    gore(p, [[12, 24, 8], [18, 23, 5], [6, 24, 6]])
   }),
 
   // Dead for six centuries, thinks it is the flu
   18: () => card('night', p => {
-    body(p, C.blue, { w: 22 })
+    body(p, C.night, { w: 24 })
+    plate(p, C.soot, C.steel, { w: 20, size: 11 })
     bones(p, { cy: 30, lights: '#7ad8ff' })
-    crown(p, C.iron, { y: 15, w: 11, h: 8, gems: '#5ac8ff' })
-    p.add({ shape: ell(CX, 36, 3.4, 3), colors: C.crimson, round: 3, light: 0.16 })
-    p.paint(blob([[33, 39], [35, 42], [33.5, 45], [32, 42]]), '#a8f0c0')
-    // Scarf
-    p.add({ shape: blob([[CX, 45], [46, 46], [49, 53], [44, 59], [CX, 60], [20, 59], [15, 53], [18, 46]]), colors: C.crimson, round: 5, relief: (x) => (Math.floor(x / 3) % 2 ? 1.4 : -0.6), drop: [1, 4] })
-    p.add({ shape: poly([[20, 56], [30, 57], [28, 84], [18, 82]]), colors: C.crimson, round: 3, relief: (x, y) => (Math.floor(y / 4) % 2 ? 1.4 : -0.8) })
+    crown(p, C.steel, { y: 15, w: 11.5, h: 11, gems: '#5ac8ff' })
+    // Ribs of steel at the throat, and the cold that comes out of them
+    for (const s of [-1, 1]) for (const y of [48, 52]) p.add({ shape: stroke([[CX + s * 2, y + 2, 1.8], [CX + s * 10, y, 1.8], [CX + s * 15, y - 5, 0.6]]), colors: C.steel, round: 2, light: 0.04 })
+    p.glow(CX, 60, 18, '#5ac8ff', 0.6).paint(poly([[CX, 55], [34.5, 61], [CX, 68], [29.5, 61]]), '#9ae4ff')
     // A grimoire, held in a hand of bone
     p.add({ shape: poly([[38, 66], [56, 64], [57, 82], [39, 84]]), colors: C.blue, round: 2, light: 0.08, drop: [1, 3] }).line(47, 65, 48, 83, '#0d1626')
     p.paint(ell(47.5, 74, 2.2, 2.2), '#5ac8ff').glow(47.5, 74, 8, '#6ac8ff', 0.5)
     hand(p, 40, 77, C.bone, 3.6)
-    p.add({ shape: stroke([[26, 41, 0.9], [14, 37, 0.9]]), colors: C.white, round: 1, light: 0.2 }).paint(ell(13, 36.5, 1.6, 1.6), '#e03a3a')
   }, [32, 30, '#6ac8ff', 0.4]),
 
   // Carries his own tombstone, to make the most of the trip
@@ -345,12 +354,13 @@ export const DARK = {
     for (const [x, y] of stalks) eye(p, x, y, 3, '#3a9a5a', { look: (CX - x) / 20 })
     p.paint(ell(CX, 40, 14.5, 12), INK)
     p.add({ shape: ell(CX, 40, 13.4, 10.8), colors: C.white, round: 10, light: 0.16, shadow: 0 })
-    p.add({ shape: ell(CX, 40, 7.4, 7.6), colors: C.goblin, round: 5, light: 0.16, shadow: 0, relief: (x, y) => Math.sin(Math.atan2(y - 40, x - 32) * 14) }).paint(ell(CX, 40, 3.4, 4.4), INK).paint(ell(29, 37, 1.8, 1.6), '#ffffff')
-    for (const [a, b, c, d] of [[19, 41, 23, 39], [20, 45, 24, 44], [45, 41, 41, 39], [43, 46, 40, 44]]) p.line(a, b, c, d, '#c0485a')
-    p.add({ shape: both(ell(CX, 40, 15.4, 13), (x, y) => y < 32.5), colors: C.plum, round: 3, light: 0.06 })
-    for (let i = -3; i <= 3; i++) p.line(CX + i * 4, 31, CX + i * 5, 26, INK)
-    p.paint(blob([[18, 60], [32, 58], [46, 60], [42, 66], [32, 68], [22, 66]]), '#d0405a').path([[18, 60], [25, 62], [32, 61], [39, 62], [46, 60]], '#5a0f20').line(27, 59.5, 35, 59.5, '#f090a0')
-    for (const [x, a] of [[17, -2], [32, 0], [47, 2]]) p.add({ shape: poly([[x - 5 + a, 76], [x + 5 + a, 75], [x + 6, 92], [x - 4, 93]]), colors: C.blood, round: 2, light: 0.14 }).paint(ell(x + a * 0.5 + 0.5, 84, 2.4, 2.4), '#efc85c')
+    p.add({ shape: ell(CX, 40, 7.4, 7.6), colors: C.goblin, round: 5, light: 0.16, shadow: 0, relief: (x, y) => Math.sin(Math.atan2(y - 40, x - 32) * 14) }).paint(ell(CX, 40, 1.8, 6.6), INK).paint(ell(29, 37, 1.8, 1.6), '#ffffff')
+    for (let i = 0; i < 14; i++) { const a = i * 0.45 + 0.2; p.hair([[CX + Math.cos(a) * 13, 40 + Math.sin(a) * 10.4], [CX + Math.cos(a + 0.12) * 10.5, 40 + Math.sin(a + 0.12) * 8.6], [CX + Math.cos(a) * 8, 40 + Math.sin(a) * 7.6]], '#9a2a3a') }
+    p.add({ shape: both(ell(CX, 40, 15.4, 13), (x, y) => y < 34.5 - Math.abs(x - CX) * 0.14), colors: C.plum, round: 3, light: 0.06 })
+    p.paint(blob([[12, 57], [32, 55.5], [52, 57], [44, 67], [32, 70], [20, 67]]), '#14050b')
+    for (let i = 0; i < 9; i++) { const x = 16 + i * 4; p.add({ shape: poly([[x - 1.8, 56.6], [x + 1.8, 56.6], [x, 62.6]]), colors: C.bone, round: 1.2, light: 0.04, shadow: 0 }).add({ shape: poly([[x - 1.6, 69 - Math.abs(i - 4) * 1.2], [x + 1.8, 69 - Math.abs(i - 4) * 1.2], [x + 1, 63.4]]), colors: C.bone, round: 1.2, light: -0.04, shadow: 0 }) }
+    for (const [x, y, d] of [[18, 70, -6], [27, 72, -2], [38, 72, 3], [47, 69, 7]]) p.add({ shape: stroke([[x, y - 4, 2.6], [x + d, y + 12, 1.8], [x + d * 0.4, y + 24, 0.7]]), colors: C.plum, round: 2, light: -0.02 })
+    gore(p, [[24, 64, 10], [40, 65, 12]])
   }, [32, 40, '#b07aff', 0.3]),
 
   // By day decoration, by night the tithe
@@ -373,18 +383,15 @@ export const DARK = {
     p.add({ shape: mirror(poly([[CX, 62], [22, 46], [8, 22], [5, 60], [10, 90], [CX, 90]]), CX), colors: C.crimson, round: 6, light: -0.04 })
     body(p, C.soot, { w: 19 })
     p.add({ shape: poly([[25, 52], [39, 52], [35, 74], [32, 78], [29, 74]]), colors: C.white, round: 3 })
-    p.add({ shape: any(poly([[32, 55], [25, 51], [25, 59]]), poly([[32, 55], [39, 51], [39, 59]])), colors: C.crimson, round: 2, light: 0.1 })
     neck(p, C.ash, 5)
     face(p, { skin: C.pale, w: 12, jaw: 8.5, top: 12, eyes: 'sleepy', color: '#d02a2a', brows: 'evil', brow: C.black, mouth: 'fangs', nose: 1.5 })
     for (const s of [-1, 1]) p.add({ shape: poly([[CX + s * 11, 30], [CX + s * 18, 21], [CX + s * 13, 38]]), colors: C.pale, round: 2 })
     for (const s of [-1, 1]) hair(p, C.black, [[CX + s * 11, 22], [CX + s * 14, 24], [CX + s * 13, 34], [CX + s * 11, 34]])
-    // Six long strands across the dome
-    for (let i = 0; i < 6; i++) p.path([[20 + i * 0.4, 25 - i], [24 + i, 17 - i * 0.7], [32 + i, 13 - i * 0.2 + i * 0.6], [42, 17 + i * 0.6], [45, 22 + i * 0.5]], i % 2 ? '#4a4860' : '#14121c')
-    p.add({ shape: any(poly([[47, 58], [61, 56], [62, 60], [48, 62]]), ...[0, 1, 2, 3, 4, 5].map(i => stroke([[48.5 + i * 2.4, 61, 0.7], [49 + i * 2.4, 67, 0.6]]))), colors: C.brass, round: 1.5, light: 0.14 })
-    hand(p, 50, 64, C.pale, 4)
-    p.paint(but(ell(13, 66, 8, 10), ell(13, 66, 6.4, 8.4)), '#e0b050').paint(ell(13, 66, 6.4, 8.4), '#3a5060').line(9, 69, 16, 60, '#9ac0c8').line(11, 71, 18, 63, '#6a909c')
-    p.add({ shape: stroke([[13, 77, 1.6], [13, 88, 1.8]]), colors: C.brass, round: 2 })
-    hand(p, 13, 82, C.pale, 3.6)
+    hair(p, C.black, [[20, 24], [20, 14], [26, 8], [32, 13], [38, 8], [44, 14], [44, 24], [39, 17], [32, 20], [25, 17]])
+    // What he drinks
+    p.add({ shape: any(both(ell(13, 64, 7, 9), (x, y) => y > 62), stroke([[13, 72, 1.2], [13, 83, 1.2]]), ell(13, 85, 5, 1.8)), colors: C.steel, round: 3, light: 0.06 }).paint(ell(13, 62.5, 6, 1.6), '#8c1a22').paint(ell(11, 62.2, 2, 0.6), '#d8503a')
+    hand(p, 13, 77, C.pale, 3.6)
+    gore(p, [[16, 64, 9], [34, 46, 5]])
   }, [32, 30, '#c8506a', 0.3]),
 
   // It is not fire: it is reflux
@@ -405,10 +412,10 @@ export const DARK = {
     p.glow(32, 51, 20, '#ff7a24', 0.6)
     flame(p, 25, 60, 0.9)
     flame(p, 38, 63, 1.1)
-    // One claw on the stomach
+    // A claw that has just closed on somebody
     p.add({ shape: stroke([[52, 92, 5], [44, 80, 4], [36, 76, 3]]), colors: C.soot, round: 4, light: 0.1 })
     for (const k of [-3, 0, 3]) p.paint(poly([[34, 75 + k], [34, 77 + k], [29, 77 + k]]), '#f0e6c8')
-    for (const [x, y] of [[14, 48], [51, 44], [12, 40]]) p.paint(but(ell(x, y, 2.4, 2.4), ell(x, y, 1.4, 1.4)), '#b8da5a')
+    gore(p, [[33, 76, 10], [30, 79, 7], [41, 84, 6]])
   }, [32, 50, '#ff7a24', 0.4]),
 
   // When it falls, it will be on top
@@ -426,8 +433,7 @@ export const DARK = {
     p.glow(30, 72, 12, '#4aff8a', 0.5)
     for (const [x, y, r] of [[57, 36, 4], [6, 40, 3], [60, 20, 2.4], [4, 22, 2]]) p.add({ shape: poly([[x - r, y - r * 0.6], [x + r * 0.5, y - r], [x + r, y + r * 0.5], [x - r * 0.4, y + r]]), colors: C.stone, round: 2, light: 0.08 })
     for (const [x, y] of [[24, 9], [44, 13], [50, 46]]) p.add({ shape: ell(x, y, 5, 2.6), colors: C.grass, round: 2, light: 0.1, relief: strands(1.4, 1.4, 3, 4) })
-    // The mayor has been told
-    p.add({ shape: poly([[40, 74], [56, 72], [57, 82], [41, 84]]), colors: C.leather, round: 2, light: 0.2 }).line(48, 75, 48, 79, '#d03a2a').dot(48, 81, '#d03a2a').line(49, 75, 49, 79, '#d03a2a').dot(49, 81, '#d03a2a')
+    gore(p, [[12, 64, 12], [50, 62, 14], [25, 88, 6]])
   }),
 
   // Three heads, three opinions, one hunger
@@ -459,16 +465,16 @@ export const DARK = {
     neck(p, C.blush, 4)
     face(p, { skin: C.pale, w: 11, eyes: 'angry', color: '#b03040', brows: 'one', brow: C.blond, mouth: 'smirk', nose: 1 })
     hair(p, C.blond, [[19, 36], [17, 24], [23, 13], [36, 11], [46, 20], [45, 36], [42, 26], [34, 28], [27, 20], [22, 28]])
-    // The halo, bent and unlit
+    // The halo, broken and unlit
     p.add({ shape: but(ell(42, 8, 12, 3.8), ell(42, 8, 9.4, 2)), colors: C.iron, round: 1.5, light: 0.1 }).line(30, 10, 34, 14, '#6a6d78')
     for (const [x, y] of [[50, 12], [54, 5]]) p.dot(x, y, '#ffe07a')
-    // Harp
-    p.add({ shape: any(stroke([[10, 90, 2.4], [8, 56, 2.2], [14, 49, 2.8]]), stroke([[14, 49, 2.6], [22, 56, 2], [32, 53, 2.6]]), stroke([[32, 54, 2.2], [28, 76, 2], [10, 92, 2.6]])), colors: C.brass, round: 2.4, light: 0.1, drop: [1, 3] })
-    for (const [x, a, b] of [[14, 53, 86], [18, 56, 83], [22, 58, 79], [26, 57, 75]]) p.line(x, a, x, b, '#e8dcb4')
-    hand(p, 31, 68, C.pale, 4)
-    // Box with his things
-    p.add({ shape: poly([[40, 70], [60, 70], [60, 92], [40, 92]]), colors: C.leather, round: 3, light: 0.12 }).line(40, 75, 60, 75, '#3a2214')
-    p.add({ shape: stroke([[46, 70, 1.2], [44, 60, 1.6]]), colors: C.white, round: 1.5 }).add({ shape: ell(53, 66, 3, 5), colors: C.grass, round: 2, light: 0.14 })
+    // The sword that was blessed once
+    sword(p, 14, 74, 26, 24, { w: 3, colors: C.soot, hilt: C.iron })
+    hand(p, 13, 78, C.pale, 4)
+    gore(p, [[22, 40, 8], [24, 32, 6], [18, 58, 6]])
+    p.hair([[40, 58], [37, 70], [41, 82]], '#8f2b29')
+    plate(p, C.soot, C.iron, { w: 17, size: 9 })
+    for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 17, 54, 2.4], [CX + s * 24, 42, 0.5]]), colors: C.iron, round: 2, light: 0.1 })
   }),
 
   // A thousand years reigning, a thousand and two complaining
@@ -530,20 +536,18 @@ export const DARK = {
   // Have you eaten? Then eat some more
   30: () => card('hell', p => {
     body(p, C.night, { w: 25 })
-    p.add({ shape: poly([[21, 58], [43, 58], [48, 98], [16, 98]]), colors: C.white, round: 4, relief: (x) => Math.sin(x / 1.8) })
-    p.add({ shape: ell(CX, 7, 9, 8), colors: C.grey, round: 6, relief: strands(1.5, 3, 3, 5), light: 0.06 })
-    horns(p, C.soot, { y: 20, out: 18, up: 14 })
+    p.add({ shape: poly([[25, 56], [39, 56], [46, 98], [18, 98]]), colors: C.blood, round: 4, relief: (x) => Math.sin(x / 1.8) })
+    horns(p, C.soot, { y: 20, out: 21, up: 20 })
     face(p, { w: 14, jaw: 12, top: 15, chin: 51, skin: C.blush, eyes: 'glow', color: '#ff4a6a', brows: 'up', brow: C.white, mouth: 'grin', nose: 1.8, cheeks: 2, wrinkles: 0.4 })
-    for (const s of [-1, 1]) p.paint(but(ell(CX + s * 5.6, 33, 5.4, 5), ell(CX + s * 5.6, 33, 4.4, 4)), '#d9b04a')
     hair(p, C.grey, [[17, 32], [16, 20], [24, 12], [40, 12], [48, 20], [47, 32], [43, 24], [36, 20], [28, 20], [21, 24]])
     p.add({ shape: both(ell(CX, 78, 17, 12), (x, y) => y > 74), colors: C.bone, round: 5, light: 0.06, drop: [1, 4] })
     p.add({ shape: ell(CX, 74, 17, 3.8), colors: C.bone, round: 2, light: 0.18 })
-    p.paint(ell(CX, 74, 14, 2.4), '#5a1c6a').paint(ell(28, 73.6, 4, 0.9), '#b060d0')
-    // The soup looks back
-    for (const x of [35, 41]) eye(p, x, 72, 2, '#c02a3a')
-    p.add({ shape: stroke([[22, 73, 1.6], [20, 66, 1.4], [23, 62, 0.6]]), colors: C.plum, round: 1.5, light: 0.16 })
+    p.paint(ell(CX, 74, 14, 2.4), '#5a0f16').paint(ell(28, 73.6, 4, 0.9), '#b0302a')
+    crown(p, C.iron, { y: 17, w: 13, h: 9, gems: '#c02a4a' })
+    for (const [x, y, s] of [[15, 88, 0.4], [32, 91, 0.45], [49, 88, 0.4]]) bones(p, { cx: x, cy: y, s, lights: null })
     for (const s of [-1, 1]) hand(p, CX + s * 18, 78, C.blush, 4.6)
     p.glow(32, 72, 14, '#b04aff', 0.12)
+    gore(p, [[20, 75, 9], [44, 76, 12]])
   }, [32, 30, '#b04aff', 0.4]),
   /* ── The cards added in December 2026 ─────────────────────── */
 
@@ -597,16 +601,18 @@ export const DARK = {
     for (const s of [-1, 1]) p.add({ shape: poly([[CX + s * 13, 24], [CX + s * 16, 3], [CX + s * 4, 16]]), colors: C.fur, round: 2, light: 0.04, drop: [1, 2] })
     p.add({ shape: blob([[CX, 13], [44, 18], [48, 32], [44, 46], [CX, 52], [20, 46], [16, 32], [20, 18]]), colors: C.fur, round: 8, relief: strands(2, 0.8, 8, 5), drop: [1, 3] })
     p.add({ shape: blob([[25, 36], [39, 36], [42, 47], [CX, 55], [22, 47]]), colors: C.grey, round: 5, light: 0.04, drop: [1, 3] })
-    p.paint(ell(CX, 39, 3, 2), '#120a0c').dot(CX - 1, 38, '#5a5560')
-    p.line(25, 49, 39, 49, '#120a0c')
+    p.paint(poly([[CX - 2.6, 37.6], [CX + 2.6, 37.6], [CX, 41]]), '#120a0c')
+    p.paint(blob([[23, 46], [32, 44], [41, 46], [39, 54], [32, 57], [25, 54]]), '#1a060a')
+    for (const x of [25, 28.5, 32, 35.5, 39]) p.paint(poly([[x - 1.3, 45.4], [x + 1.3, 45.4], [x, 49.6]]), '#d8ccac').paint(poly([[x - 1, 55], [x + 1, 55], [x, 51.6]]), '#a39476')
     for (const s of [-1, 1]) {
-      p.paint(poly([[CX + s * 4 - 1, 49], [CX + s * 4 + 1, 49], [CX + s * 4, 53]]), '#f0e6c8')
+      p.paint(poly([[CX + s * 5 - 1.6, 45], [CX + s * 5 + 1.6, 45], [CX + s * 5, 53]]), '#f0e6c8')
       p.paint(poly([[CX + s * 10, 29], [CX + s * 4, 31], [CX + s * 9, 33]]), '#ffd45a').glow(CX + s * 7, 31, 7, '#ffd45a', 0.6)
     }
     for (const s of [-1, 1]) {
       hand(p, CX + s * 18, 78, C.grey, 5)
       for (const k of [-2, 0, 2]) p.paint(poly([[CX + s * 18 + k - 0.8, 82], [CX + s * 18 + k + 0.8, 82], [CX + s * 18 + k, 86]]), '#e8e0c8')
     }
+    gore(p, [[29, 54, 10], [36, 55, 7], [14, 82, 4], [50, 82, 5]])
   }, [50, 12, '#cfd8ff', 0.3]),
 
   // No one has seen her face; those who have do not discuss it

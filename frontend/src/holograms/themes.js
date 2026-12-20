@@ -43,6 +43,20 @@ export const FRAME_THEME = {
   frame_fundador: { ring: '#5aa8ff', ornament: 'arc' },
 }
 
+/*
+ * The schools of magic (soundContext.js names them the same): the colours a hero takes on while they
+ * cast, and what the spell is made of (the shapes of the atlas in stage.js).
+ */
+export const SCHOOLS = {
+  fire: { color: '#ff6a1a', core: '#ffe6a0', sprite: 'flame' },
+  ice: { color: '#6ac8ff', core: '#f0fbff', sprite: 'snow' },
+  lightning: { color: '#8ab8ff', core: '#ffffff', sprite: 'spark' },
+  holy: { color: '#ffd25a', core: '#fffbe8', sprite: 'ray' },
+  nature: { color: '#6ade5a', core: '#f0ffb8', sprite: 'leaf' },
+  shadow: { color: '#9a3aff', core: '#ffb0e0', sprite: 'void' },
+  arcane: { color: '#c07aff', core: '#f4e0ff', sprite: 'star' },
+}
+
 /** The look of one hologram: its side's colour, then the hero look, then the frame. */
 export function themeOf({ side = 'mine', skin = null, frame = null } = {}) {
   const look = SKIN_THEME[skin] || null

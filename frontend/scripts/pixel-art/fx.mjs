@@ -1,7 +1,8 @@
-import { hex, noise } from './engine.mjs'
+import { DENSITY as S, hex, noise } from './engine.mjs'
 
 /*
  * The animations of the board. Each one is a film: its pictures side by side, all the same size.
+ * Written in their own units and drawn DENSITY times finer, like the pictures (engine.mjs).
  * No relief here: light and smoke are flat tones that break up into pixels as they go out.
  */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5)
@@ -20,33 +21,44 @@ const STORM = ramp('#1a2450', '#3a5ab0', '#78a8ee', '#c4e4ff', '#ffffff')
 const MANA = ramp('#4a1608', '#97380e', '#dc6a1c', '#fbb35a', '#fff0c8')
 const STEEL = ramp('#1c2028', '#454c58', '#7c858e', '#b8bfbe', '#f2f4ea')
 const BONE = ramp('#29222a', '#7f6f5b', '#c0ae86', '#e6d9b2', '#fffbe8')
+const ROT = ramp('#0e1614', '#25382f', '#4e6a52', '#8a9c74', '#cfd2a4')
 const GHOST = ramp('#12302c', '#25655a', '#4ab08e', '#9ae8bc', '#f0fff0')
 
 class Film {
   constructor(w, h) {
     this.w = w
     this.h = h
-    this.data = Buffer.alloc(w * h * 4)
+    this.pw = w * S
+    this.ph = h * S
+    this.data = Buffer.alloc(this.pw * this.ph * 4)
   }
 
+  /** One real pixel. */
+  pixel(px, py, color) {
+    if (px >= 0 && py >= 0 && px < this.pw && py < this.ph) this.data.set([...(typeof color === 'string' ? hex(color) : color), 255], (py * this.pw + px) * 4)
+    return this
+  }
   set(x, y, color) {
-    const px = Math.floor(x), py = Math.floor(y)
-    if (px >= 0 && py >= 0 && px < this.w && py < this.h) this.data.set([...(typeof color === 'string' ? hex(color) : color), 255], (py * this.w + px) * 4)
+    const px = Math.floor(x * S), py = Math.floor(y * S)
+    for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) this.pixel(px + a, py + b, color)
     return this
   }
   /** fn: (x, y) → 0, nothing, to 1, the lightest tone. */
   field(colors, fn, dither = 0.7) {
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      const v = fn(x + 0.5, y + 0.5)
+    for (let y = 0; y < this.ph; y++) for (let x = 0; x < this.pw; x++) {
+      const v = fn((x + 0.5) / S, (y + 0.5) / S)
       if (!(v > 0)) continue
       const tone = Math.floor(v * colors.length + BAYER[(y % 4) * 4 + (x % 4)] * dither)
-      if (tone >= 0) this.set(x, y, colors[Math.min(colors.length - 1, tone)])
+      if (tone >= 0) this.pixel(x, y, colors[Math.min(colors.length - 1, tone)])
     }
     return this
   }
   line(x1, y1, x2, y2, color, width = 1) {
-    const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1))
-    for (let i = 0; i <= n; i++) for (let a = 0; a < width; a++) for (let b = 0; b < width; b++) this.set(x1 + ((x2 - x1) * i) / n + a - (width - 1) / 2, y1 + ((y2 - y1) * i) / n + b - (width - 1) / 2, color)
+    const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1) * S), wide = Math.max(1, Math.round(width * S))
+    for (let i = 0; i <= n; i++) {
+      const px = Math.floor((x1 + ((x2 - x1) * i) / n - (width - 1) / 2) * S), py = Math.floor((y1 + ((y2 - y1) * i) / n - (width - 1) / 2) * S)
+      for (let a = 0; a < wide; a++) for (let b = 0; b < wide; b++) this.pixel(px + a, py + b, color)
+    }
     return this
   }
   path(points, color, width) {
@@ -62,34 +74,54 @@ class Film {
   }
   /** A four-pointed glint. */
   glint(x, y, r, colors) {
-    for (let k = Math.round(r); k >= 0; k--) {
-      const c = colors[Math.max(0, colors.length - 1 - Math.floor((k / (r + 1)) * 3))]
-      this.set(x + k, y, c).set(x - k, y, c).set(x, y + k, c).set(x, y - k, c)
+    const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, n = Math.ceil((r + 1) * S)
+    for (let b = -n; b < n; b++) for (let a = -n; a < n; a++) {
+      const px = Math.round(cx * S) + a, py = Math.round(cy * S) + b
+      const dx = Math.abs((px + 0.5) / S - cx), dy = Math.abs((py + 0.5) / S - cy), far = Math.max(dx, dy)
+      // Arms that get thinner up to a point
+      if (far > r + 0.6 || Math.min(dx, dy) > 0.62 * (1 - far / (r + 0.7)) + 0.12) continue
+      this.pixel(px, py, colors[Math.max(0, colors.length - 1 - Math.floor((far / (r + 1)) * 3))])
     }
     return this
   }
   /** Dark contour around everything that was drawn. */
   outline(color = '#0b070b') {
-    const full = (x, y) => x >= 0 && y >= 0 && x < this.w && y < this.h && before[(y * this.w + x) * 4 + 3]
+    const full = (x, y) => x >= 0 && y >= 0 && x < this.pw && y < this.ph && before[(y * this.pw + x) * 4 + 3]
     const before = Buffer.from(this.data)
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!full(x, y) && (full(x + 1, y) || full(x - 1, y) || full(x, y + 1) || full(x, y - 1))) this.set(x, y, color)
+    for (let y = 0; y < this.ph; y++) for (let x = 0; x < this.pw; x++) if (!full(x, y) && (full(x + 1, y) || full(x - 1, y) || full(x, y + 1) || full(x, y - 1))) this.pixel(x, y, color)
     return this
   }
 }
 
-const SKULL = [
-  '..bbbbbbb..',
-  '.bwwwwwwbb.',
-  'bwwwwwwwwbb',
-  'bwddwwwddbb',
-  'bwddwwwddbb',
-  'bwwwwdwwwbb',
-  '.bwwddwwbb.',
-  '..bwwwwbb..',
-  '..bdbdbdb..',
-  '...b.b.b...',
-]
-const bone = { b: '#7f6f5b', w: '#e6d9b2', d: '#140b10' }
+/**
+ * A skull lit from the left, about 22 wide around (cx, cy): heavy brow, sunken slanted sockets, broken
+ * nose, long teeth. `gape` opens the jaw; `fire` is the colour that burns deep in the sockets.
+ */
+function skull(f, cx, cy, colors, { gape = 0, fire = null } = {}) {
+  const oval = (x, y, w, h) => Math.hypot(x / w, y / h)
+  f.field(colors, (a, b) => {
+    const x = a - cx, y = b - cy, side = Math.abs(x)
+    const dome = oval(x, y + 2.5, 10.4, 9.4), cheeks = oval(x, y + 0.5, 8.6, 8.2), jaw = oval(x, y - 7.4 - gape, 5.8, 4.6)
+    const teeth = side < 4.9 && y > 4.6 && y < 7.6
+    const chin = jaw < 1 && y > 7.4 + gape
+    if (!(dome < 1 && y < 1) && !(cheeks < 1 && y < 5.4 && side < 8.6 - Math.max(0, y) * 0.75) && !teeth && !chin) return 0
+    if (teeth && (Math.abs((side * 0.62 + 0.5) % 1 - 0.5) > 0.36 || y > 7.5 - (Math.floor(side * 0.62 + 0.5) % 2) * 0.9)) return 0.04
+    if (chin && y < 9.4 + gape && Math.abs((side * 0.62) % 1 - 0.5) > 0.36) return 0.04
+    // Sockets that slant down towards the nose, under a brow that hangs over them
+    const ex = side - 4.1, ey = y + 0.4 - ex * -0.28
+    if (oval(ex, ey, 3.1, 2.7) < 1 && y > -2.6 + side * -0.12) return 0.04
+    if (y > 1.6 && y < 4.6 && side < (y - 1.2) * 0.5) return 0.04
+    const crack = Math.abs(x - 4 - Math.sin(y * 1.7) * 0.9) < 0.35 && y < -4
+    if (crack) return 0.1
+    const round = 1 - dome * 0.5 - (x + 5) * 0.035 - Math.max(0, y) * 0.03
+    const brow = y > -4.6 && y < -2.4 && side > 1 && side < 8 ? 0.16 : 0
+    const hollow = y > 2 && side > 4.6 ? 0.28 : 0
+    return clamp(round * 0.92 + brow - hollow + (noise(a / 1.6, b / 1.6, 4) - 0.5) * 0.16, 0.12, 0.99)
+  })
+  if (fire) for (const k of [-1, 1]) f.set(cx + k * 4 - 0.5, cy + 0.1, fire).pixel(Math.floor((cx + k * 4) * S), Math.floor((cy - 0.6) * S), fire)
+}
+const ASHES = ramp('#141218', '#2a2730', '#4a4650', '#716c74', '#a09aa0')
+const CURSED = ramp('#1c0407', '#54141a', '#94504a', '#d0a08a', '#f4dcc0')
 const CROSS = ['.w.', 'www', '.w.']
 
 /** Specks thrown out from a point: [angle, speed, size], always the same ones. */
@@ -180,7 +212,7 @@ const FILMS = {
     ring(f, GHOST, 28, 72, 5 + ease(t * 1.5) * 18, 2, 0.9 - t * 0.8, 0.3)
     // The soul comes back up
     const y = 62 - ease(t * 1.2) * 42
-    if (t < 0.86) f.stamp(17, y - 5, SKULL, i % 2 || t < 0.6 ? { b: '#4ab08e', w: '#d8ffe8', d: '#12302c' } : { b: '#25655a', w: '#9ae8bc', d: '#12302c' }, 2)
+    if (t < 0.86) skull(f, 28, y + 5, GHOST, { gape: 1 + t * 3, fire: i % 2 ? '#f0fff0' : '#9ae8bc' })
   }],
   shield: [56, 64, 11, 20, (f, t, i) => {
     const s = [0.5, 0.86, 1.1, 1, 1, 1, 1, 1, 1, 1, 1][i], gone = clamp((t - 0.62) / 0.38)
@@ -291,14 +323,14 @@ const FILMS = {
       const a = -2.6 + k * 0.5, d = ease(t) * (15 + k * 3), x = 32 + Math.cos(a) * d, y = 44 + Math.sin(a) * d + t * t * 46
       if (t < 0.8) f.line(x - Math.cos(i + k) * 3, y - Math.sin(i + k) * 3, x + Math.cos(i + k) * 3, y + Math.sin(i + k) * 3, '#c0ae86', 2)
     }
-    if (t > 0.12 && t < 0.9) f.stamp(21, 36 - ease(t) * 30, SKULL, t > 0.7 ? { b: i % 2 ? '#4a4650' : null, w: '#a09aa0', d: '#141218' } : bone, 2)
+    if (t > 0.12 && t < 0.9) skull(f, 32, 46 - ease(t) * 30, t > 0.7 ? ASHES : BONE, { gape: ease(t) * 3 })
   }],
   curse: [64, 72, 13, 20, (f, t, i) => {
     f.field(BLOOD, (x, y) => {
       const r = 9 + ease(t * 1.6) * 20, d = Math.hypot(x - 32, y - 38) / r + (noise(x / 5, y / 5 + t * 6, 3) - 0.5)
       return d < 1 && d > t * 0.9 && left(x, y, t, 0.4) ? (1.2 - d) * (1 - t * 0.6) : 0
     })
-    if (t < 0.8) f.stamp(21, 30 - ease(t * 1.4) * 8, SKULL, i % 3 === 2 ? { b: '#6a1016', w: '#ff9a78', d: '#2a0608' } : { b: '#6a1016', w: '#f0d0b0', d: '#4d0c10' }, 2)
+    if (t < 0.8) skull(f, 32, 40 - ease(t * 1.4) * 8, t > 0.62 ? BLOOD : CURSED, { gape: ease(t * 1.6) * 1.6, fire: i % 3 === 2 ? '#ff9a78' : '#dc4a34' })
     burst(f, BLOOD, t, { x: 32, y: 38, n: 10, reach: 32, fall: 12, seed: 5 })
   }],
   storm: [64, 112, 10, 22, (f, t, i) => {
@@ -319,14 +351,27 @@ const FILMS = {
   // Dead hands out of the ground: up, a grip, and down again (Mãos da Cripta)
   hands: [64, 72, 13, 18, (f, t, i) => {
     const up = [0.25, 0.6, 0.9, 1, 1, 1, 1, 1, 0.9, 0.7, 0.45, 0.2, 0.05][i], grip = i < 4 ? 0 : i < 9 ? 1 : 0.5
-    for (const [x, tall, lean, tones] of [[14, 34, 1, GHOST], [50, 38, -1, GHOST], [33, 52, i % 2 ? 1 : -1, BONE]]) {
+    for (const [x, tall, lean, tones] of [[14, 34, 1, ROT], [50, 38, -1, ROT], [33, 52, i % 2 ? 1 : -1, BONE]]) {
       const top = 66 - tall * up
-      f.line(x - lean * 3, 68, x, top, tones[1], 5).line(x - lean * 3, 68, x, top, tones[2], 3)
+      // Two bones in the forearm, rags of flesh on them, and long jointed fingers that end in claws
+      f.line(x - lean * 4 - 1.6, 70, x - 1.8, top + 2, tones[1], 2.5).line(x - lean * 4 - 2, 70, x - 2.2, top + 2, tones[3], 1)
+      f.line(x - lean * 4 + 2, 70, x + 1.6, top + 2, tones[0], 2.5).line(x - lean * 4 + 1.6, 70, x + 1.2, top + 2, tones[2], 1)
+      for (const at of [9, 17, 25]) if (tall * up > at + 6) f.line(x - 2.4, top + at, x + 2 - (at % 3), top + at + 3.5, tones[0], 1.5)
+      f.field(tones, (a, b) => {
+        const d = Math.hypot((a - x) / 3.6, (b - top + 0.5) / 3.8)
+        return d < 1 ? 0.78 - d * 0.35 - (a - x) * 0.05 - (Math.abs(((a - x) * 0.55 + 9.5) % 1 - 0.5) > 0.38 ? 0.35 : 0) : 0
+      })
       for (let k = -2; k <= 2; k++) { // the fingers open on the way up and close on whoever is there
-        const ox = x + k * 3 + lean * grip * 2, oy = top - 6 - grip * 2, ex = ox + k * 1.6 * (1 - grip) + lean * 4 * grip, ey = top - 12 + Math.abs(k) * 1.5 + grip * 10
-        f.line(x + k * 1.4, top, ox, oy, tones[2], 2).line(ox, oy, ex, ey, tones[3], 2)
+        const thumb = k === -2 * (lean || 1), long = thumb ? 0.7 : 1 - Math.abs(k) * 0.09
+        const ax = x + k * 1.5, ay = top - 2 + (thumb ? 1.5 : 0)
+        const bx = ax + k * 1.7 * (1 - grip * 0.35) + lean * grip * 1.5, by = ay - 6.5 * long
+        const cx = bx + k * 1.1 * (1 - grip) + lean * grip * 4.6, cy = by - 5.5 * long * (1 - grip * 0.75)
+        const dx = cx + lean * grip * 1.8 - k * 0.5 * (1 - grip), dy = cy - 5 * long * (1 - grip) + grip * 5.5
+        f.line(ax, ay, bx, by, tones[1], 2).line(bx, by, cx, cy, tones[1], 2)
+        f.line(ax - 0.3, ay, bx - 0.3, by, tones[3], 1).line(bx - 0.3, by, cx - 0.3, cy, tones[2], 1)
+        f.line(cx, cy, dx, dy, tones[0], 1.5).line(cx, cy, dx, dy, tones[3], 0.5)
+        f.set(bx - 0.3, by - 0.3, tones[4]).set(cx - 0.3, cy - 0.3, tones[3])
       }
-      f.line(x - 3, top, x + 3, top, tones[3], 4)
     }
     f.outline()
     f.field(DUST, (x, y) => {

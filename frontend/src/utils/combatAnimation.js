@@ -2,17 +2,21 @@ import { gsap } from 'gsap'
 import { unitsOf } from './rules.js'
 import { BOW_DRAW, drawBow, headbutt, reducedMotion, targetKey } from './heroMotion.js'
 import { holograms } from '../holograms/index.js'
+import { schoolOfPower, schoolOfSpell } from './soundContext.js'
 
 /*
  * What a move looks like, whoever makes it. Each function returns the payload of
  * INITIATE_ANIMATION, to be completed with the callbackAction that applies the result.
  */
 export const heroElement = (playerKey) => document.querySelector(`[data-hero="${playerKey}"]`)
+/** Where a hero stands: their hologram on the altar, when it is there, or their portrait. */
+export const heroSpot = (playerKey) => (holograms.hasHero(playerKey) && document.querySelector(`[data-hero-stage="${playerKey}"]`)) || heroElement(playerKey)
+const rectOf = (el) => (el.dataset?.hero ? heroSpot(el.dataset.hero) : el).getBoundingClientRect()
 export const cardElement = (cardId) => document.querySelector(`[data-card-id="${cardId}"]`)
 
 export function attackAnimation(attacker, attackerEl, targetEl) {
   const startRect = attackerEl.getBoundingClientRect()
-  const endRect = targetEl.getBoundingClientRect()
+  const endRect = rectOf(targetEl)
   const damage = attacker.attack || 1
 
   const targets = [targetKey(targetEl)]
@@ -69,7 +73,7 @@ export function healAnimation(amount, healerEl, targetEl) {
   return {
     holo: healerId && holograms.has(healerId) ? { kind: 'heal', attackerId: healerId, targetId: targetEl.dataset?.cardId || null } : null,
     startRect: healerEl.getBoundingClientRect(),
-    endRect: targetEl.getBoundingClientRect(),
+    endRect: rectOf(targetEl),
     duration: 1000,
     damage: -amount, // negative for heal
     projectile: 'healglow',
@@ -88,18 +92,21 @@ export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'frost', '
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   const { effect } = power
-  const endRect = targetEl.getBoundingClientRect()
+  const endRect = rectOf(targetEl)
   const duration = effect === 'strike' ? 400 : 800
+  // With a hologram on the altar, it is the hologram that casts (AnimationLayer)
+  const casts = holograms.hasHero(playerKey) && !reducedMotion()
   // Each hero's own gesture: Godofredo goes in person, Robinaldo draws the bow first
-  if (effect === 'strike') headbutt(playerKey, endRect, duration)
-  const drawing = effect === 'double_shot' && !reducedMotion()
+  if (effect === 'strike' && !casts) headbutt(playerKey, endRect, duration)
+  const drawing = effect === 'double_shot' && !reducedMotion() && !casts
   if (drawing) drawBow(playerKey, endRect)
   return {
-    startRect: heroElement(playerKey).getBoundingClientRect(),
+    startRect: heroSpot(playerKey).getBoundingClientRect(),
     endRect,
-    secondRect: secondEl?.getBoundingClientRect(),
+    secondRect: secondEl ? rectOf(secondEl) : undefined,
     duration,
     launchDelay: drawing ? BOW_DRAW : 0,
+    heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect), strike: effect === 'strike' } : null,
     targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
     projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',

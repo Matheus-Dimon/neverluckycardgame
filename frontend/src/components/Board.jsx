@@ -33,6 +33,7 @@ import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
 import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
+import HeroStage from './HeroStage.jsx'
 import TurnTimer from './TurnTimer.jsx'
 import HoloNotice from './HoloNotice.jsx'
 import NextDraws from './NextDraws.jsx'
@@ -66,7 +67,7 @@ export default function Board({ onLogout }) {
     return () => { spellFX.setLook('player1', null); spellFX.setLook('player2', null) }
   }, [mySkin, looks.myRarity, looks.theirs.skin, looks.theirRarity])
   // The 3D holograms over the units: what each side wears gives them their light and their effects
-  useHolograms(true)
+  const holoOn = useHolograms(true)
   React.useEffect(() => {
     holograms.setLooks({
       mine: { skin: mySkin, frame: looks.mine.frame || null },
@@ -540,7 +541,7 @@ export default function Board({ onLogout }) {
       {/* Language Switcher - Only show during tutorial mode */}
       {tutorialMode && <LanguageButton className="corner-top" />}
 
-      <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'}>
+      <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'} data-holo={holoOn ? 'on' : undefined}>
       <AmbientFX />
       {!tutorialMode && !gameOver && <NextDraws player={player1} deckIds={state.selectedDeckCards} />}
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
@@ -573,6 +574,9 @@ export default function Board({ onLogout }) {
           <PassiveList ids={player2.passiveSkills} />
         </div>
 
+        <div className="field-row">
+          <HeroStage playerKey="player2" hp={player2.hp} onClick={() => onTargetClick(null, true, 'player2')} isTargetable={isPlayer2HeroTargetable()}
+            portrait={skinPortrait(looks.theirs.skin, theirPortrait)} />
         <div className="lanes-vertical">
           <BattlefieldLane
             cards={player2.field.ranged}
@@ -597,6 +601,7 @@ export default function Board({ onLogout }) {
             choosingTarget={choosingTarget}
           />
         </div>
+        </div>
       </div>
 
       <div className="board-divider">
@@ -605,6 +610,9 @@ export default function Board({ onLogout }) {
 
       <div className="board-section board-bottom" data-board={looks.mine.board || undefined} data-frame={looks.mine.frame || undefined}>
         <BoardFX board={looks.mine.board} />
+        <div className="field-row">
+          <HeroStage playerKey="player1" hp={player1.hp} onClick={() => onTargetClick(null, true, 'player1')}
+            portrait={challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)} />
         <div className="lanes-vertical">
           <BattlefieldLane
             cards={player1.field.melee}
@@ -628,6 +636,7 @@ export default function Board({ onLogout }) {
             selectedOwner={selectedOwner}
             choosingTarget={choosingTarget}
           />
+        </div>
         </div>
 
         <div className={`hero-area ${getTutorialHighlightClass('hero')}`}>

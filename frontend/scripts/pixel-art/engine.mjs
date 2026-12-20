@@ -4,7 +4,12 @@ import { deflateSync } from 'node:zlib'
  * Pixel art sculpted by code. Each layer is a flat shape that is inflated into a relief, lit from
  * the upper left and only at the end reduced to the few colours of its ramp, with dithering. The
  * shadows are almost black and a cold light outlines the side that is in the dark.
+ *
+ * Drawings are written in their own units (a card is 64 x 90) and come out DENSITY times finer: the
+ * shapes, the reliefs and the light are worked out at each real pixel, so more pixels is more detail.
  */
+
+export const DENSITY = 2
 
 export const INK = [9, 7, 13]
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16 - 0.5)
@@ -31,7 +36,17 @@ export function noise(x, y, seed = 1) {
 
 /* ── Shapes: functions (x, y) → inside? ─────────────────────── */
 export const ell = (cx, cy, rx, ry) => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
-export const poly = (points) => (x, y) => {
+/** The box around some points [x, y, radius]: most pixels are told apart by it alone. */
+const bounds = (points) => {
+  const box = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [x, y, r = 0] of points) {
+    box[0] = Math.min(box[0], x - r); box[1] = Math.min(box[1], y - r)
+    box[2] = Math.max(box[2], x + r); box[3] = Math.max(box[3], y + r)
+  }
+  return box
+}
+export const poly = (points, [x1, y1, x2, y2] = bounds(points)) => (x, y) => {
+  if (x < x1 || x > x2 || y < y1 || y > y2) return false
   let inside = false
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const [xi, yi] = points[i], [xj, yj] = points[j]
@@ -53,7 +68,8 @@ export const blob = (points, steps = 8) => {
   return poly(out)
 }
 /** A line that gets thinner from one end to the other. points: [x, y, radius]. */
-export const stroke = (points) => (x, y) => {
+export const stroke = (points, [x1, y1, x2, y2] = bounds(points)) => (x, y) => {
+  if (x < x1 || x > x2 || y < y1 || y > y2) return false
   for (let i = 0; i + 1 < points.length; i++) {
     const [x1, y1, r1] = points[i], [x2, y2, r2] = points[i + 1]
     const dx = x2 - x1, dy = y2 - y1
@@ -67,21 +83,48 @@ export const both = (a, b) => (x, y) => a(x, y) && b(x, y)
 export const but = (a, b) => (x, y) => a(x, y) && !b(x, y)
 export const mirror = (shape, cx) => any(shape, (x, y) => shape(2 * cx - x, y))
 
+/** Worn surfaces: pores, grime and a few scratches, a little above or below the light of the place. */
+const grit = (x, y) => {
+  const scratch = noise((x + y * 0.5) / 0.7, (y - x * 0.35) / 11, 31)
+  return (noise(x * 1.3, y * 1.3, 21) - 0.5) * 0.13 + (noise(x / 5, y / 5, 23) - 0.5) * 0.12 + (scratch > 0.9 ? -0.13 : 0)
+}
+/** The look of everything: less colour, deeper darks, a colder shadow. */
+const grade = ([r, g, b]) => {
+  const lum = r * 0.3 + g * 0.59 + b * 0.11
+  const t = lum / 255, k = 0.8 + 0.28 * Math.min(1, t * 1.6)
+  return [r, g, b].map((v, c) => (lum + (v - lum) * 0.88) * k + (1 - t) * [-1, 0, 3][c])
+}
+
 export class Picture {
-  constructor(w, h) {
+  /** w, h: in the units of the drawing; the pixels are pw x ph. */
+  constructor(w, h, density = DENSITY) {
     this.w = w
     this.h = h
-    this.level = new Float32Array(w * h) // brightness, 0 to 1
-    this.ramps = new Array(w * h).fill(null) // null: transparent
-    this.fixed = new Array(w * h).fill(null) // pixels with a colour of their own
+    this.s = density
+    this.pw = w * density
+    this.ph = h * density
+    const size = this.pw * this.ph
+    this.level = new Float32Array(size) // brightness, 0 to 1
+    this.ramps = new Array(size).fill(null) // null: transparent
+    this.fixed = new Array(size).fill(null) // pixels with a colour of their own
     this.glows = []
     // How far each pixel stands out (for the 3D holograms): each shape sits on what is under it and
     // bulges with its own relief, the same that shades it. Does not change the colours.
-    this.depth = new Float32Array(w * h)
+    this.depth = new Float32Array(size)
   }
 
+  /** fn: (x, y, index of the pixel), for each pixel inside; x and y in the units of the drawing. */
   each(shape, fn) {
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (shape(x + 0.5, y + 0.5)) fn(x, y, y * this.w + x)
+    const { s, pw, ph } = this
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const ux = (x + 0.5) / s, uy = (y + 0.5) / s
+      if (shape(ux, uy)) fn(ux - 0.5 / s, uy - 0.5 / s, y * pw + x)
+    }
+  }
+  /** The ramp painted at a point, or null. */
+  rampAt(x, y) {
+    const px = Math.floor(x * this.s), py = Math.floor(y * this.s)
+    return px >= 0 && py >= 0 && px < this.pw && py < this.ph ? this.ramps[py * this.pw + px] : null
   }
 
   /**
@@ -91,7 +134,7 @@ export class Picture {
    * below; shade: (x, y) → multiplies the brightness.
    */
   add({ shape, colors, round = 8, depth = 1, bumps = [], relief, light = 0, contrast = 1, flat = null, shadow = 0.6, shade, drop = [3, 4] }) {
-    const { w, h } = this
+    const { s, pw: w, ph: h } = this
     const mask = new Uint8Array(w * h)
     this.each(shape, (x, y, i) => { mask[i] = 1 })
 
@@ -101,32 +144,38 @@ export class Picture {
         const i = y * w + x
         if (mask[i] || !this.ramps[i]) continue
         let near = 0
-        for (let k = 1; k <= 4; k++) {
+        for (let k = 1; k <= 4 * s; k++) {
           const sx = Math.round(x - (drop[0] * k) / 3), sy = Math.round(y - (drop[1] * k) / 3)
-          if (sx >= 0 && sy >= 0 && sx < w && mask[sy * w + sx]) near = Math.max(near, 1 - (k - 1) / 4)
+          if (sx >= 0 && sy >= 0 && sx < w && mask[sy * w + sx]) { near = 1 - (k - 1) / (4 * s); break }
         }
-        if (near) this.level[i] *= 1 - shadow * near
+        if (near) this.level[i] *= 1 - Math.min(0.95, shadow * 1.12) * near
       }
     }
 
     // Distance to the edge → a rounded border
     const dist = new Float32Array(w * h)
-    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? (y >= h ? round : 0) : dist[y * w + x])
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? (y >= h ? round * s : 0) : dist[y * w + x])
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x]) {
       dist[y * w + x] = Math.min(at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.4, at(x + 1, y - 1) + 1.4)
     }
     for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) if (mask[y * w + x]) {
       dist[y * w + x] = Math.min(dist[y * w + x], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.4, at(x - 1, y + 1) + 1.4)
     }
+    // In the units of the drawing, at a pixel
+    const heights = new Float32Array(w * h).fill(NaN)
     const height = (x, y) => {
       const cx = clamp(x, 0, w - 1), cy = clamp(y, 0, h - 1)
-      const t = clamp(dist[cy * w + cx] / round)
+      const inside = cx === x && cy === y, i = cy * w + cx
+      if (inside && !Number.isNaN(heights[i])) return heights[i]
+      const t = clamp(dist[i] / s / round), ux = x / s, uy = y / s
       let z = Math.sqrt(1 - (1 - t) ** 2) * round * depth
       for (const [bx, by, rx, ry, high] of bumps) {
-        const d = ((x + 0.5 - bx) / rx) ** 2 + ((y + 0.5 - by) / ry) ** 2
+        const d = ((ux + 0.5 / s - bx) / rx) ** 2 + ((uy + 0.5 / s - by) / ry) ** 2
         if (d < 6) z += high * Math.exp(-d)
       }
-      return relief ? z + relief(x, y) : z
+      if (relief) z += relief(ux, uy)
+      if (inside) heights[i] = z
+      return z
     }
 
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -134,13 +183,16 @@ export class Picture {
       if (!mask[i]) continue
       let value = flat
       if (value === null) {
-        const nx = -(height(x + 1, y) - height(x - 1, y)) / 2, ny = -(height(x, y + 1) - height(x, y - 1)) / 2
+        const nx = (-(height(x + 1, y) - height(x - 1, y)) * s) / 2, ny = (-(height(x, y + 1) - height(x, y - 1)) * s) / 2
         const size = Math.hypot(nx, ny, 1)
         // Light from the upper left, a little in front
         value = 0.1 + 0.95 * Math.max(0, (nx * -0.62 + ny * -0.5 + 0.6) / size)
       }
       value = (value - 0.5) * contrast + 0.5 + light
-      if (shade) value *= shade(x, y)
+      if (shade) value *= shade(x / s, y / s)
+      if (flat === null) value += grit(x / s, y / s) * Math.min(1, value * 2)
+      // A dark line where one thing lies on another
+      if (shadow && this.ramps[i] && dist[i] <= 1) value *= 0.55
       this.depth[i] = (this.ramps[i] ? this.depth[i] : 0) + 0.4 + Math.max(0, Math.min(10, height(x, y))) * 0.45
       this.level[i] = value
       this.ramps[i] = colors
@@ -165,12 +217,28 @@ export class Picture {
   }
 
   dot(x, y, color) {
-    const px = Math.round(x), py = Math.round(y)
-    if (px >= 0 && py >= 0 && px < this.w && py < this.h) this.fixed[py * this.w + px] = typeof color === 'string' ? hex(color) : color
+    const { s, pw, ph } = this
+    const px = Math.round(x * s), py = Math.round(y * s), c = typeof color === 'string' ? hex(color) : color
+    for (let b = py; b < py + s; b++) for (let a = px; a < px + s; a++) if (a >= 0 && b >= 0 && a < pw && b < ph) this.fixed[b * pw + a] = c
+    return this
+  }
+  /** One real pixel: the finest detail there is. */
+  speck(x, y, color) {
+    const px = Math.floor(x * this.s), py = Math.floor(y * this.s)
+    if (px >= 0 && py >= 0 && px < this.pw && py < this.ph) this.fixed[py * this.pw + px] = typeof color === 'string' ? hex(color) : color
+    return this
+  }
+  /** A line as thin as a real pixel: scars, cracks, strings. */
+  hair(points, color) {
+    for (let k = 0; k + 1 < points.length; k++) {
+      const [x1, y1] = points[k], [x2, y2] = points[k + 1]
+      const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1) * this.s
+      for (let i = 0; i <= n; i++) this.speck(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n, color)
+    }
     return this
   }
   line(x1, y1, x2, y2, color) {
-    const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1)
+    const n = Math.ceil(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1) * this.s)
     for (let i = 0; i <= n; i++) this.dot(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n, color)
     return this
   }
@@ -200,12 +268,13 @@ export class Picture {
   /** Cold light on the outline that faces right. */
   rim(color = '#4f6f8f', width = 1, power = 0.75) {
     const c = hex(color)
-    const empty = (x, y) => x >= this.w || (x >= 0 && y >= 0 && y < this.h && !this.ramps[y * this.w + x])
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      const i = y * this.w + x
+    const { s, pw, ph } = this
+    const empty = (x, y) => x >= pw || (x >= 0 && y >= 0 && y < ph && !this.ramps[y * pw + x])
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const i = y * pw + x
       if (!this.ramps[i] || empty(x + 1, y)) continue
-      for (let k = 2; k <= width + 1; k++) {
-        if (x + k < this.w && empty(x + k, y) && hash(x, y, 7) < power + 0.25) { this.fixed[i] = c; break }
+      for (let k = 2; k <= width * s + 1; k++) {
+        if (x + k < pw && empty(x + k, y) && hash(x, y, 7) < (power + 0.25) * (k > 2 ? 0.6 : 1)) { this.fixed[i] = c; break }
       }
     }
     return this
@@ -213,7 +282,7 @@ export class Picture {
 
   /** RGBA bytes. outline: a dark contour where the drawing ends. */
   render({ dither = 0.6, outline = true } = {}) {
-    const { w, h } = this
+    const { s, pw: w, ph: h } = this
     const out = Buffer.alloc(w * h * 4)
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x
@@ -227,13 +296,13 @@ export class Picture {
       const step = clamp(Math.round(tone + BAYER[(y % 4) * 4 + (x % 4)] * dither), 0, (colors?.length || 1) - 1)
       let color = this.fixed[i] || (edge ? INK : colors[step])
       for (const [gx, gy, r, tint, power] of this.glows) {
-        const d = Math.hypot(x - gx, y - gy) / r
+        const d = Math.hypot(x / s - gx, y / s - gy) / r
         if (d >= 1) continue
         // In steps, like everything else
         const k = Math.round(((1 - d) ** 2 * power + BAYER[(y % 4) * 4 + (x % 4)] * 0.1) * 8) / 8
         if (k > 0) color = color.map((v, c) => v + (tint[c] - v * 0.25) * k)
       }
-      color.forEach((v, c) => { out[i * 4 + c] = clamp(Math.round(v), 0, 255) })
+      grade(color).forEach((v, c) => { out[i * 4 + c] = clamp(Math.round(v), 0, 255) })
       out[i * 4 + 3] = 255
     }
     return out

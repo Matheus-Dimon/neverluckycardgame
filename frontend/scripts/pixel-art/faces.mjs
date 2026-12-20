@@ -78,37 +78,37 @@ export function face(p, {
   })
   if (tired) for (const s of [-1, 1]) p.darken(ell(cx + s * 7.5, cy + 3, 5, 2), 1 - 0.35 * tired)
 
-  // Eyes
+  // Eyes: almond-shaped, sunk in their sockets, the upper lid cutting the iris
   for (const s of [-1, 1]) {
     const ex = cx + s * 7.5
     if (eyes.hidden === s || eyes.hidden === 'both') continue
     const open = eyes.shut ? 0 : m.open
-    const dark = skin[0], lid = skin[2]
-    for (let x = -4; x <= 4; x++) p.dot(ex + x, cy - open + (Math.abs(x) >= 3 ? 1 : 0) + (open ? 0 : 1), dark)
-    if (!open) continue
-    for (let y = 1 - open; y <= 1; y++) for (let x = -3; x <= 3; x++) {
-      if (Math.abs(x) === 3 && y !== 0 && open < 3) continue
-      const white = s < 0 ? [186, 170, 150] : [128, 114, 110]
-      p.dot(ex + x, cy + y, eyes.blind ? [196, 200, 196] : eyes.black ? [14, 10, 16] : white)
+    const dark = skin[0]
+    p.darken(ell(ex, cy - 0.5, 5.6, 3.8), s < 0 ? 0.66 : 0.52)
+    if (!open) { p.path([[ex - 4, cy + 0.5], [ex - 1.5, cy + 1.4], [ex + 1.5, cy + 1.4], [ex + 4, cy + 0.5]], dark); continue }
+    const tall = [0, 1.7, 2.1, 2.9][open], tilt = mood === 'angry' ? 0.3 : open === 3 ? 0 : 0.1
+    const lid = (x) => cy - tall * 0.62 - (x - ex) * s * tilt
+    const inside = (shape) => both(shape, (x, y) => y > lid(x))
+    p.paint(ell(ex, cy + 0.2, 4.9, tall + 0.8), '#0d080c')
+    p.paint(inside(ell(ex, cy + 0.2, 4.2, tall)), eyes.blind ? '#c4c8c4' : eyes.black ? '#0e0a10' : s < 0 ? '#bdae98' : '#857a74')
+    if (!eyes.blind) {
+      p.paint(inside(ell(ex, cy + 0.2, 1.9, 2.1)), eyes.color)
+      if (eyes.glow) p.paint(inside(ell(ex, cy + 0.2, 0.9, 1)), '#fffbe0').glow(ex, cy, 8, eyes.color, 0.75)
+      else p.paint(inside(ell(ex, cy + 0.2, 0.85, 1.1)), '#080509').paint(ell(ex - 0.9, cy - 0.5, 0.5, 0.45), s < 0 ? '#f0e8d6' : '#aaa8a8')
     }
-    for (let y = 1 - open; y <= 1; y++) {
-      if (eyes.blind) continue
-      for (const x of [-1, 0, 1]) p.dot(ex + x, cy + y, eyes.color)
-      if (!eyes.glow) p.dot(ex, cy + Math.min(0, y), [8, 6, 10])
-    }
-    if (!eyes.blind && !eyes.glow) p.dot(ex - 1, cy - open + 1, s < 0 ? [240, 232, 214] : [170, 168, 168])
-    for (let x = -2; x <= 3; x++) p.dot(ex + x * s, cy + 2, lid)
-    if (eyes.glow) p.glow(ex, cy, 8, eyes.color, 0.75).dot(ex, cy, '#fffbe0')
+    p.hair([[ex - 4.6, lid(ex - 4.6) + 0.7], [ex - 2, lid(ex - 2)], [ex + 2, lid(ex + 2)], [ex + 4.6, lid(ex + 4.6) + 0.7]], dark).hair([[ex - 4, lid(ex - 4) + 0.2], [ex + 4, lid(ex + 4) + 0.2]], dark)
+    p.hair([[ex - 3.4, cy + tall + 1], [ex, cy + tall + 1.6], [ex + 3.4, cy + tall + 1]], skin[1])
   }
 
-  // Eyebrows
+  // Eyebrows: hairs, not a bar
   if (brow) for (const s of [-1, 1]) {
-    for (let k = 0; k <= 8; k++) {
+    for (let k = 0; k <= 8; k += 0.5) {
       const t = k / 8
-      const y = cy - 5 + m.inner * (1 - t) + m.outer * t - Math.sin(t * Math.PI) * 1.2 - (m.lopsided && s > 0 ? 2 : 0)
-      for (let j = 0; j < (k > 6 ? 1 : thick); j++) p.dot(cx + s * (3 + k), y + j, brow)
+      const y = cy - 4.6 + m.inner * (1 - t) + m.outer * t - Math.sin(t * Math.PI) * 1.2 - (m.lopsided && s > 0 ? 1.5 : 0)
+      const h = thick * (k > 6 ? 0.6 : 1) * (0.8 + noise(k * 1.7, s + 2, 5) * 0.5)
+      p.hair([[cx + s * (3 + k), y + h], [cx + s * (3.8 + k), y]], brow)
     }
-    if (mood === 'angry') p.dot(cx + s * 1, cy - 4, skin[1]).dot(cx + s * 1, cy - 5, skin[1])
+    if (mood === 'angry') p.hair([[cx + s * 1.2, cy - 6], [cx + s * 1.6, cy - 2.6]], skin[0]).hair([[cx + s * 2.2, cy - 6.4], [cx + s * 2.4, cy - 4]], skin[1])
   }
 
   // Mouth

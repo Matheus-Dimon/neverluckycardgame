@@ -76,8 +76,8 @@ const GOLD_DARK = [93, 69, 25]
 
 const portrait = readPng(join(root, 'src', 'images', 'pixel', 'retrato-guerreiro.png'))
 const rock = readPng(join(root, 'src', 'images', 'stone', 'pedra.png'))
-// First frame (96 wide), the square around the face and helmet
-const FACE = { x: 0, y: 6, size: 96 }
+// First frame (192 real pixels wide), the square around the face and helmet
+const FACE = { x: 0, y: 12, size: 192 }
 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
 
