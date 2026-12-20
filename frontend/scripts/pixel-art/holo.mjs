@@ -10,27 +10,41 @@ import { png } from './engine.mjs'
 import * as kit from './card-kit.mjs'
 import { LIGHT } from './cards-light.mjs'
 import { DARK } from './cards-dark.mjs'
-import { HEROES } from './heroes.mjs'
+import { HEROES, KITS } from './heroes.mjs'
 import { CAST } from './cast.mjs'
 import { MONSTERS } from './monsters.mjs'
+import { GAIT } from './limbs.mjs'
+import { HERO_STANCE, stanceOf, wholeCard, wholeHero } from './lower.mjs'
 
 export const DEPTH_SCALE = 18 // depth units that make white
 
 const out = fileURLToPath(new URL('../../public/holo/', import.meta.url))
 mkdirSync(out, { recursive: true })
-const wanted = process.argv[2] // "npm run holo-art heroes": only those
+const wanted = process.argv.slice(2) // "npm run holo-art -- heroes p1_023": only those
+const asked = (name) => !wanted.length || wanted.includes(name) || wanted.includes(name.startsWith('hero-') ? 'heroes' : name.slice(0, 2))
+const gaits = {}
 let most = 0
-for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) {
-  if (wanted !== 'heroes') for (const [n, draw] of Object.entries(deck)) {
-    draw()
-    write(`${side}_${n.padStart(3, '0')}`, kit.lastFront)
-  }
+kit.forHologram.on = true
+for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) for (const [n, draw] of Object.entries(deck)) {
+  const name = `${side}_${n.padStart(3, '0')}`, stance = stanceOf(side, n)
+  if (stance) gaits[name] = GAIT[stance[0]]
+  if (!asked(name)) continue
+  draw()
+  write(name, stance ? wholeCard(kit.lastFront, stance) : kit.lastFront)
 }
 const portraits = { ...Object.fromEntries(Object.entries({ ...CAST, ...HEROES }).map(([who, [draw]]) => [who, () => draw('calm')])), ...MONSTERS }
 for (const [who, draw] of Object.entries(portraits)) {
+  const name = `hero-${who}`, stance = HERO_STANCE[who]
+  gaits[name] = GAIT[stance[0]]
+  if (!asked(name)) continue
   const p = draw()
-  write(`hero-${who}`, { color: p.render({ dither: 0.45 }), depth: p.depth, w: p.pw, h: p.ph }, 1.5)
+  write(name, wholeHero({ color: p.render({ dither: 0.45 }), depth: p.depth, ramps: p.ramps, level: p.level, w: p.pw, h: p.ph, s: p.s }, stance, KITS[who]), 1.5)
 }
+// How each one moves from the waist down, for the game (figures.js)
+writeFileSync(fileURLToPath(new URL('../../src/holograms/gaits.js', import.meta.url)), [
+  '// Made by "npm run holo-art" (scripts/pixel-art/limbs.mjs): how each figure moves from the waist down.',
+  'export const GAITS = {', ...Object.entries(gaits).map(([name, gait]) => `  '${name}': '${gait}',`), '}', '',
+].join('\n'))
 
 /** reach: how many times deeper than a card's figure the picture goes. */
 function write(name, { color, depth, w: W, h: H }, reach = 1) {

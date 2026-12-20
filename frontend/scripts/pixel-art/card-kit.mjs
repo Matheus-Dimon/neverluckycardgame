@@ -81,8 +81,10 @@ const TONE = {
   nose: 0.66,
 }
 
-/** The figure of the last card drawn, apart from its place: colours (RGBA) and depth. */
+/** The figure of the last card drawn, apart from its place: colours (RGBA), depth, and what lower.mjs needs to continue it. */
 export let lastFront = null
+/** While drawing for the holograms: what hides the body (a wall, a heap of gold) stays out. */
+export const forHologram = { on: false }
 
 /** A card: its place, dimmed around the edges, and whoever `draw` draws in front of it. */
 export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
@@ -96,7 +98,10 @@ export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
   const front = new Picture(W, H)
   draw(front)
   // What the 3D hologram of the card is made of: whoever is drawn, without the place (see holo.mjs)
-  lastFront = { color: front.render({ dither: 0.45 }), depth: Float32Array.from(front.depth), w: front.pw, h: front.ph }
+  lastFront = {
+    color: front.render({ dither: 0.45 }), depth: Float32Array.from(front.depth), w: front.pw, h: front.ph,
+    s: front.s, ramps: front.ramps, level: Float32Array.from(front.level), poles: front.poles,
+  }
   front.darken((x, y) => y > 54, (x, y) => 1 - (y - 54) / 52)
   front.rim('#ffd9a0', 1, 0.35)
   back.glows.push(...front.glows)
@@ -287,7 +292,10 @@ export const sword = (p, x1, y1, x2, y2, { w = 2.6, colors = C.steel, hilt = C.g
   p.add({ shape: stroke([[x1 - dy * 6, y1 + dx * 6, 1.6], [x1 + dy * 6, y1 - dx * 6, 1.6]]), colors: hilt, round: 2, light: 0.1 })
   return p.add({ shape: any(stroke([[x1, y1, 1.5], [x1 - dx * 7, y1 - dy * 7, 1.5]]), ell(x1 - dx * 8, y1 - dy * 8, 2, 2)), colors: hilt, round: 2 })
 }
-export const pole = (p, x1, y1, x2, y2, colors = C.leather, r = 1.5) => p.add({ shape: stroke([[x1, y1, r], [x2, y2, r]]), colors, round: 2, light: 0.1, shadow: 0.4 })
+export const pole = (p, x1, y1, x2, y2, colors = C.leather, r = 1.5) => {
+  (p.poles ||= []).push([x1, y1, x2, y2, colors, r]) // the ones the card cuts go on to the ground in the hologram
+  return p.add({ shape: stroke([[x1, y1, r], [x2, y2, r]]), colors, round: 2, light: 0.1, shadow: 0.4 })
+}
 export const bow = (p, x, y, h, { colors = C.leather, s = -1, arrow = true, string = '#d8ccac' } = {}) => {
   p.add({ shape: stroke([[x - s * 3, y - h, 0.8], [x + s * 3, y - h * 0.55, 1.8], [x + s * 5, y, 2], [x + s * 3, y + h * 0.55, 1.8], [x - s * 3, y + h, 0.8]]), colors, round: 2, light: 0.14 })
   p.path([[x - s * 3, y - h], [x - s * (arrow ? 9 : 3), y], [x - s * 3, y + h]], string)

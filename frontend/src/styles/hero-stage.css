@@ -35,7 +35,8 @@
 .hero-altar::before { inset: 0 10% 45%; clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); }
 .hero-altar::after { inset: 52% 0 0; }
 .hero-holo { position: absolute; inset: 0; pointer-events: none; }
-.hero-stage-picture { position: absolute; left: 50%; bottom: 13%; width: auto; max-width: 96%; height: 80%; transform: translateX(-50%); pointer-events: none; }
+/* The picture holds the colours on its left half and the depth on the right one (scripts/pixel-art/holo.mjs) */
+.hero-stage-picture { position: absolute; left: 50%; bottom: 9%; height: 84%; aspect-ratio: 136 / 232; background: 0 0 / 200% 100% no-repeat; image-rendering: pixelated; transform: translateX(-50%); pointer-events: none; }
 
 @media (orientation: portrait) and (max-width: 600px) { .hero-stage { flex-basis: 58px; } }
 @media (orientation: landscape) and (max-height: 560px) { .hero-stage { flex-basis: clamp(58px, 10vw, 104px); } }

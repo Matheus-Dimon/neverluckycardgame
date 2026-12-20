@@ -1,4 +1,4 @@
-import { C, CX, any, batWings, beard, blob, body, book, both, bow, but, card, crown, ell, face, flame, gore, hair, halo, hand, helmet, hood, kite, longHair, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, shield, strands, stroke, sword, vanish, wings } from './card-kit.mjs'
+import { C, CX, any, batWings, beard, blob, body, book, both, bow, but, card, crown, ell, face, flame, forHologram, gore, hair, halo, hand, helmet, hood, kite, longHair, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, shield, strands, stroke, sword, vanish, wings } from './card-kit.mjs'
 
 const star = (x, y, r) => any(poly([[x, y - r], [x + r * 0.35, y], [x, y + r], [x - r * 0.35, y]]), poly([[x - r, y], [x, y - r * 0.35], [x + r, y], [x, y + r * 0.35]]))
 const cross = (x, y, w, h, k = 1.5) => any(poly([[x - k, y], [x + k, y], [x + k, y + h], [x - k, y + h]]), poly([[x - w, y + h * 0.28], [x + w, y + h * 0.28], [x + w, y + h * 0.28 + k * 2], [x - w, y + h * 0.28 + k * 2]]))
@@ -95,7 +95,9 @@ export const LIGHT = {
     pole(p, 53, 92, 49, 52, C.leather, 2)
     p.add({ shape: poly([[36, 50], [60, 48], [61, 60], [38, 62]]), colors: C.iron, round: 4, light: 0.12, drop: [2, 4] })
     hand(p, 52, 77, C.dark, 4.4)
-    p.add({ shape: any(poly([[2, 72], [30, 72], [28, 78], [20, 80], [20, 90], [8, 90], [8, 80]]), poly([[0, 72], [8, 72], [8, 78]])), colors: C.steel, round: 4, drop: [1, 4] })
+    if (!forHologram.on) {
+      p.add({ shape: any(poly([[2, 72], [30, 72], [28, 78], [20, 80], [20, 90], [8, 90], [8, 80]]), poly([[0, 72], [8, 72], [8, 78]])), colors: C.steel, round: 4, drop: [1, 4] })
+    }
     for (const [x, y] of [[12, 67], [17, 63], [23, 68], [20, 60], [9, 62]]) p.dot(x, y, '#ffc94a').glow(x, y, 4, '#ff8a2a', 0.6)
   }, [14, 66, '#ff8a2a', 0.5]),
 
@@ -294,7 +296,9 @@ export const LIGHT = {
     for (const pts of [[[14, 50], [20, 58], [14, 62], [22, 74]], [[52, 46], [46, 56], [53, 60], [44, 74]]]) {
       p.path(pts, '#fff7c8').path(pts.map(([x, y]) => [x + 1, y]), '#8ad0ff').glow(pts[1][0], pts[1][1], 14, '#7ac8ff', 0.8)
     }
-    p.add({ shape: blob([[8, 88], [10, 76], [20, 72], [30, 76], [42, 71], [54, 76], [58, 88], [56, 96], [8, 96]]), colors: C.soot, round: 6, light: 0.14 })
+    if (!forHologram.on) {
+      p.add({ shape: blob([[8, 88], [10, 76], [20, 72], [30, 76], [42, 71], [54, 76], [58, 88], [56, 96], [8, 96]]), colors: C.soot, round: 6, light: 0.14 })
+    }
     for (const s of [-1, 1]) hand(p, CX + s * 17, 75, C.pale, 3.8)
   }, [32, 30, '#7ac0ff', 0.5]),
 
@@ -339,12 +343,14 @@ export const LIGHT = {
       p.paint(poly([[CX + s * 7, 48], [CX + s * 4, 49], [CX + s * 5.5, 52.5]]), '#f2e8c8')
     }
     p.path([[22, 46], [27, 49], [37, 49], [42, 46]], '#1a0a0c')
-    p.add({ shape: blob([[-4, 84], [12, 76], [32, 72], [52, 76], [68, 84], [68, 99], [-4, 99]]), colors: C.brass, round: 6, light: 0.02, relief: (x, y) => noise(x / 2, y / 1.6, 4) * 3 })
-    for (let i = 0; i < 34; i++) {
-      const x = noise(i, 1, 5) * 60 + 2
-      p.add({ shape: ell(x, 90 - noise(i, 4, 3) * (20 - Math.abs(x - 32) * 0.3), 3, 2.2), colors: C.brass, round: 1.5, light: 0.14, shadow: 0.4 })
+    if (!forHologram.on) {
+      p.add({ shape: blob([[-4, 84], [12, 76], [32, 72], [52, 76], [68, 84], [68, 99], [-4, 99]]), colors: C.brass, round: 6, light: 0.02, relief: (x, y) => noise(x / 2, y / 1.6, 4) * 3 })
+      for (let i = 0; i < 34; i++) {
+        const x = noise(i, 1, 5) * 60 + 2
+        p.add({ shape: ell(x, 90 - noise(i, 4, 3) * (20 - Math.abs(x - 32) * 0.3), 3, 2.2), colors: C.brass, round: 1.5, light: 0.14, shadow: 0.4 })
+      }
+      for (const x of [14, 48]) p.add({ shape: poly([[x - 5, 63], [x + 4, 62], [x + 6, 76], [x - 4, 77]]), colors: C.blood, round: 2, light: 0.16 }).paint(star(x, 70, 3), '#efc85c')
     }
-    for (const x of [14, 48]) p.add({ shape: poly([[x - 5, 63], [x + 4, 62], [x + 6, 76], [x - 4, 77]]), colors: C.blood, round: 2, light: 0.16 }).paint(star(x, 70, 3), '#efc85c')
     gore(p, [[27, 50, 8], [38, 51, 6]])
   }, [32, 80, '#ffc24a', 0.5]),
 
@@ -727,8 +733,10 @@ export const LIGHT = {
     neck(p, C.blush, 4)
     face(p, { w: 10.5, eyes: 'angry', color: '#4f8a4a', brows: 'flat', brow: C.red, mouth: 'flat', nose: 0.9 })
     bow(p, 52, 48, 46, { colors: C.leather, s: -1 })
-    for (let x = 0; x < 64; x += 16) p.add({ shape: poly([[x, 70], [x + 11, 70], [x + 11, 62], [x, 62]]), colors: C.stone, round: 2, light: 0.04, drop: [1, 3] })
-    p.add({ shape: (x, y) => y >= 70, colors: C.stone, round: 2, light: -0.06, relief: (x, y) => ((Math.floor(x / 8) + Math.floor(y / 6)) % 2 ? 0.6 : -0.6) })
+    if (!forHologram.on) {
+      for (let x = 0; x < 64; x += 16) p.add({ shape: poly([[x, 70], [x + 11, 70], [x + 11, 62], [x, 62]]), colors: C.stone, round: 2, light: 0.04, drop: [1, 3] })
+      p.add({ shape: (x, y) => y >= 70, colors: C.stone, round: 2, light: -0.06, relief: (x, y) => ((Math.floor(x / 8) + Math.floor(y / 6)) % 2 ? 0.6 : -0.6) })
+    }
   }),
 
   // Nobody goes through. Nobody goes through quickly

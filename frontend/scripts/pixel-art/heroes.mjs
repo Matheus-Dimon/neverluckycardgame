@@ -175,6 +175,8 @@ function arqueiro(mood, k = ARCHER) {
 }
 
 const MOODS = ['calm', 'smug', 'happy', 'angry', 'surprised']
+/** The colours of the skins, for the rest of their bodies (lower.mjs). */
+export const KITS = { 'guerreiro-solar': WARRIOR_SOLAR, 'mago-astral': MAGE_ASTRAL, 'arqueiro-esmeralda': ARCHER_EMERALD }
 export const HEROES = {
   guerreiro: [guerreiro, MOODS], mago: [mago, MOODS], arqueiro: [arqueiro, MOODS],
   // The legendary skins: see SKIN_PORTRAIT in src/utils/cosmetics.js

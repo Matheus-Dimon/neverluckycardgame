@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
+import { GAITS } from './gaits.js'
 
 /*
  * The bodies of the holograms: the card's own art, in relief. The pixel art engine draws each card's
@@ -8,7 +9,9 @@ import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
  * along the silhouette — coloured by the picture itself (pixel for pixel, no smoothing). Each card's
  * picture is a few KB, fetched only when its unit is on the field, and shared by every copy of it.
  *
- * People stand on legs drawn in their own colours (a robe for clerics and casters); creatures float.
+ * The pictures are whole bodies: what the card cuts at the waist goes on below it, on legs, under a robe
+ * or in a tail (scripts/pixel-art/lower.mjs). It is one mesh: the vertex shader of stage.js walks the legs,
+ * swings the cloth and sways the tail, from the hip down, as each one's GAIT says.
  */
 
 /* ── The card behind a unit ─────────────────────────────────── */
@@ -53,7 +56,6 @@ const HERO_STYLE = { guerreiro: 'slam', vitor: 'slam', barao: 'slam', orc: 'slam
 
 /* ── How a card fights ─────────────────────────────────────── */
 const CREATURES = new Set(['beast', 'bug', 'dragon', 'bird', 'slime', 'rock', 'horse'])
-const ROBED = new Set(['magic', 'choir', 'thunder', 'fire'])
 const CASTERS = new Set(['magic', 'thunder', 'fire', 'choir'])
 
 /*
@@ -73,7 +75,7 @@ export function plan(card) {
   if (card?.hero) {
     return {
       hero: true, voice: 'man', style: HERO_STYLE[card.portrait.split('-')[0]] || 'cast', shot: 'magic', shotColor: SHOTS.magic.color, shotSprite: SHOTS.magic.sprite,
-      legs: 'none', creature: false, size: 1, width: HERO_WIDTH, art: heroUrl(card.portrait), fallbackArt: heroUrl('guerreiro'),
+      gait: GAITS[`hero-${card.portrait}`] || 'legs', size: HERO_SIZE, grain: 1.5, art: heroUrl(card.portrait), fallbackArt: heroUrl('guerreiro'),
     }
   }
   const voice = card?.voice || 'man'
@@ -93,11 +95,11 @@ export function plan(card) {
     else if (voice === 'undead') shot = 'curse'
     else if (!creature) { style = 'bow'; shot = 'arrow' }
   }
-  const legs = creature ? 'none' : (isCleric || ROBED.has(voice)) ? 'robe' : 'legs'
+  const gait = GAITS[String(card?.id || '').slice(0, 6)] || 'legs'
   const size = { kid: 0.84, goblin: 0.82, orc: 1.1, troll: 1.14, dragon: 1.12, rock: 1.1, slime: 0.86, bug: 0.95 }[voice] || 1
   const fallbackArt = fallbackOf(card)
   const art = artUrl(String(card?.id || '').slice(0, 6)) || fallbackArt
-  return { voice, style, shot, shotColor: SHOTS[shot].color, shotSprite: SHOTS[shot].sprite, legs, creature, size, art, fallbackArt }
+  return { voice, style, shot, shotColor: SHOTS[shot].color, shotSprite: SHOTS[shot].sprite, gait, size, art, fallbackArt }
 }
 
 /* ── The picture: colours and depth, read once per card ─────── */
@@ -152,21 +154,25 @@ function fetchArt(url) {
   })
 }
 
-/* How wide each picture is, in the units of a figure (a figure is about 1 tall) */
-const CARD_WIDTH = 0.56
-const HERO_WIDTH = 0.82
 /* The pictures have two pixels for each unit they are drawn in (DENSITY, scripts/pixel-art/engine.mjs) */
 const DENSITY = 2
+/* A pixel of them, in the units of a figure (a whole figure is about 1.3 tall) */
+const PX = 0.56 / (64 * DENSITY)
+/* The heroes are drawn larger than the cards' figures: this brings them to the same height */
+const HERO_SIZE = 0.64
+/* Where the hip is, in pixels from the top of the picture: the height of a card, or of a portrait and a trunk */
+const CARD_HIP = 90 * DENSITY
+const HERO_HIP = 150 * DENSITY
 
 /**
  * The relief of a picture. step: 1 (a corner for each unit of the drawing) or 2 (half: lighter). The
  * colours are always the whole picture's, pixel for pixel, and so is the silhouette, since the fragments
- * outside it are thrown away. Built in the art's pixels, then scaled to `width`, with the origin at the
- * middle of its lower edge. Also returns where its pixels are, for the shatter.
+ * outside it are thrown away. The origin is at the middle of its lower edge, between the feet. Also
+ * returns where its pixels are, for the shatter, and how high the hip is (0: nothing below it).
  */
-export function buildRelief(art, grain = 1, width = CARD_WIDTH) {
+export function buildRelief(art, grain = 1, hero = false) {
   const { w, h, color, depth } = art
-  const PX = width / w, step = grain * DENSITY
+  const step = grain * DENSITY
   const cw = Math.ceil(w / step), ch = Math.ceil(h / step)
   const solid = new Uint8Array(cw * ch)
   const cellDepth = new Float32Array(cw * ch)
@@ -245,68 +251,5 @@ export function buildRelief(art, grain = 1, width = CARD_WIDTH) {
     if (color.data[i * 4 + 3] < 128) continue
     shatter.push([(x - w / 2) * PX, (h - y) * PX, zFront(depth[i]) * PX, color.data[i * 4] / 255, color.data[i * 4 + 1] / 255, color.data[i * 4 + 2] / 255])
   }
-  // The colours of the lowest rows: the legs (or the robe) are dressed in them
-  const bottom = (from, to) => {
-    const sum = [0, 0, 0]
-    let n = 0
-    for (let y = Math.floor(h * from); y < Math.floor(h * to); y++) for (let x = Math.floor(w * 0.3); x < Math.floor(w * 0.7); x++) {
-      const i = y * w + x
-      if (color.data[i * 4 + 3] < 128) continue
-      for (let c = 0; c < 3; c++) sum[c] += color.data[i * 4 + c]
-      n++
-    }
-    return n ? new THREE.Color(sum[0] / n / 255, sum[1] / n / 255, sum[2] / n / 255) : new THREE.Color('#556070')
-  }
-  // How wide the figure is at its lower edge: the legs stand under it
-  let left = w, right = 0
-  for (let x = 0; x < w; x++) if (color.data[((h - 2) * w + x) * 4 + 3] >= 128) { left = Math.min(left, x); right = Math.max(right, x) }
-  return {
-    geometry, shatter, height: h * PX, width: w * PX,
-    hipWidth: right > left ? (right - left) * PX : w * PX * 0.5,
-    clothes: bottom(0.82, 0.98), boots: bottom(0.6, 0.75),
-  }
-}
-
-/* ── Legs, or a robe, under the relief ──────────────────────── */
-let legShapes = null
-const shapes = () => (legShapes ||= {
-  box: new THREE.BoxGeometry(1, 1, 1),
-  cone: new THREE.CylinderGeometry(0.5, 1, 1, 8, 1, true),
-})
-export function disposeShapes() {
-  if (!legShapes) return
-  Object.values(legShapes).forEach(g => g.dispose())
-  legShapes = null
-}
-
-/**
- * What the relief stands on. mats: { clothes, boots }. Returns the leg pivots (at the hip) and
- * how tall it is: the relief goes on top.
- */
-export function buildLegs(root, mats, relief, kind) {
-  const s = shapes()
-  const hip = 0.3
-  const width = Math.min(relief.hipWidth, relief.width * 0.62)
-  if (kind === 'robe') {
-    const robe = new THREE.Mesh(s.cone, mats.clothes)
-    robe.scale.set(width * 0.55, hip, width * 0.3)
-    robe.position.y = hip / 2
-    root.add(robe)
-    return { legs: [], hip, robe }
-  }
-  const legs = []
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Group()
-    leg.position.set(side * width * 0.22, hip, 0)
-    const thigh = new THREE.Mesh(s.box, mats.clothes)
-    thigh.scale.set(width * 0.26, hip * 0.78, 0.085)
-    thigh.position.y = -hip * 0.39
-    const boot = new THREE.Mesh(s.box, mats.boots)
-    boot.scale.set(width * 0.3, hip * 0.24, 0.13)
-    boot.position.set(0, -hip * 0.88, 0.02)
-    leg.add(thigh, boot)
-    root.add(leg)
-    legs.push(leg)
-  }
-  return { legs, hip }
+  return { geometry, shatter, height: h * PX, hip: Math.max(0, h - (hero ? HERO_HIP : CARD_HIP)) * PX }
 }

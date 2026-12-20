@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { buildLegs, buildRelief, cardById, disposeShapes, heroCard, loadArt, plan, standIn } from './figures.js'
+import { buildRelief, cardById, heroCard, loadArt, plan, standIn } from './figures.js'
 import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
@@ -12,7 +12,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * The figures are the cards' art in relief (figures.js). They move like puppets brought to life:
  * the whole relief bends, twists, squashes and stretches in the vertex shader, following the
  * principles of animation — anticipation before each blow, a short freeze when it lands (hit-stop),
- * follow-through and a sway that lags behind (secondary motion), arcs when they leap.
+ * follow-through and a sway that lags behind (secondary motion), arcs when they leap. From the hip down
+ * the same shader walks the legs, swings the robes and sways the tails (GAIT below).
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
@@ -34,9 +35,17 @@ const BIG_PREVIEW = 150 // px of height from which a preview gets the finer reli
 const TILT = 0.38 // the board is seen from a little above
 // A figure on the field: its size by the card's width, where its feet stand and how far above the
 // card it may reach, so that it stays off the lane above (both by the card's height)
-const FIGURE = { width: 1.1, max: 165, feet: 0.59, over: 0.2 }
+const FIGURE = { width: 1.1, max: 165, feet: 0.64, over: 0.27 }
 // A hero on their altar (.hero-holo): its size by the altar's width and height, where the base rests
-const HERO = { width: 1.16, height: 0.84, max: 300, feet: 0.9 }
+const HERO = { width: 1.5, height: 0.87, max: 300, feet: 0.91 }
+/*
+ * From the hip down, by gait (gaits.js): how much of the stride the figure takes, how far its cloth or its
+ * tail sways, and how far a tail beside the legs wags (in the units of a figure).
+ */
+const GAIT = {
+  legs: { stride: 1, sway: 0, wag: 0 }, tailed: { stride: 0.8, sway: 0, wag: 0.035 }, robe: { stride: 0.35, sway: 0.01, wag: 0 },
+  tail: { stride: 0, sway: 0.03, wag: 0 }, float: { stride: 0, sway: 0.045, wag: 0 }, whole: { stride: 0, sway: 0, wag: 0 },
+}
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 
@@ -55,6 +64,11 @@ uniform float uSway;
 uniform float uBreath;
 uniform float uExtrude;
 uniform float uTop;
+uniform float uHip;
+uniform float uStride;
+uniform float uDrift;
+uniform float uLimp;
+uniform float uWag;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -63,8 +77,18 @@ void main() {
   vec3 p = position;
   vec3 n = normal;
 #ifdef DEFORM
-  float h = clamp(p.y / uTop, 0.0, 1.0);
+  float h = clamp((p.y - uHip) / (uTop - uHip), 0.0, 1.0);
   p.z *= uExtrude;
+  // Below the hip: how far down (0 to 1), the leg it belongs to, and the tail beside them
+  float low = uHip > 0.0 ? clamp((uHip - p.y) / uHip, 0.0, 1.0) : 0.0;
+  float beside = step(0.0001, uWag) * smoothstep(0.19, 0.28, p.x);
+  float q = uStride * sign(p.x) * smoothstep(0.01, 0.05, abs(p.x)) * (1.0 - beside) * smoothstep(0.1, 0.5, low);
+  float drop = uHip * low;
+  p.z += sin(q) * drop;
+  p.y += (1.0 - cos(q)) * drop + max(0.0, -q) * 0.3 * drop * low; // the leg behind bends and leaves the ground
+  p.x += sin(uDrift + low * 3.4) * (uLimp * low * low + uWag * beside * low);
+  p.z += cos(uDrift * 0.8 + low * 3.0) * (uLimp * low * low + uWag * beside * low) * 0.8;
+  p.y -= uHip;
   p.x *= 1.0 + uBreath * sin(h * 3.1416);
   float a = uBend * h;
   float ca = cos(a), sa = sin(a);
@@ -75,6 +99,7 @@ void main() {
   p = vec3(p.x * ct + p.z * st, p.y, -p.x * st + p.z * ct);
   n = vec3(n.x * ct + n.z * st, n.y, -n.x * st + n.z * ct);
   p.x += uSway * h * h;
+  p.y += uHip;
 #endif
   vUv = uv;
   vLocal = position;
@@ -152,7 +177,7 @@ void main() {
   } else if (mode == 5) {
     // Smoke: the lower part frays into smoke that rises
     float f = noise(vec2(q.x * 24.0, q.y * 24.0 - uTime * 1.3));
-    float low = 1.0 - clamp(q.y / (uTop * 0.45), 0.0, 1.0);
+    float low = 1.0 - clamp(q.y / (uTop * 0.3), 0.0, 1.0);
     if (f < low * 0.8) discard;
     c = mix(c, vec3(0.62, 0.55, 0.72), low * 0.6) + vec3(1.0, 0.55, 0.2) * rim * 0.35;
   } else if (mode == 6) {
@@ -573,7 +598,6 @@ export class HologramStage {
     }
     this.atlas?.dispose()
     this.atlas = null
-    disposeShapes()
     if (this.renderer) {
       this.canvas.removeEventListener('webglcontextlost', this.onLost)
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored)
@@ -756,6 +780,7 @@ export class HologramStage {
       uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
       uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
+      uHip: { value: 0 }, uStride: { value: 0 }, uDrift: { value: 0 }, uLimp: { value: 0 }, uWag: { value: 0 },
     }
     const group = new THREE.Group()
     const tilt = new THREE.Group()
@@ -832,26 +857,25 @@ export class HologramStage {
       const { relief, texture } = shared
       const u = entry.u
       u.uTop.value = relief.height
-      const figure = (defines, color) => new THREE.ShaderMaterial({
-        uniforms: { ...u, uMap: { value: texture }, uColor: { value: color || new THREE.Color('#888888') } },
-        defines, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true,
+      const gait = GAIT[p.gait] || GAIT.legs
+      u.uHip.value = relief.hip
+      u.uLimp.value = gait.sway
+      u.uWag.value = gait.wag
+      const reliefMat = new THREE.ShaderMaterial({
+        uniforms: { ...u, uMap: { value: texture }, uColor: { value: new THREE.Color('#888888') } },
+        defines: { USE_MAP: '', DEFORM: '' }, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true,
       })
-      const reliefMat = figure({ USE_MAP: '', DEFORM: '' })
-      const clothes = figure({}, relief.clothes.clone().multiplyScalar(0.9))
-      const boots = figure({}, relief.boots.clone().multiplyScalar(0.7))
-      entry.mats.push(reliefMat, clothes, boots)
+      entry.mats.push(reliefMat)
       const body = new THREE.Group()
       entry.root.add(body)
-      let hip = 0, legs = [], robe = null
-      if (p.legs !== 'none') ({ legs, hip, robe } = buildLegs(body, { clothes, boots }, relief, p.legs))
       const bust = new THREE.Mesh(relief.geometry, reliefMat)
-      bust.position.y = hip - (p.legs === 'none' ? 0 : relief.height * 0.04)
       bust.frustumCulled = false
       body.add(bust)
-      const scale = p.size * (p.legs === 'none' && !p.hero ? 1.15 : 1)
+      const floats = p.gait === 'float' || p.gait === 'whole'
+      const scale = p.size * (p.gait === 'whole' ? 1.15 : 1)
       body.scale.setScalar(scale)
-      const top = (hip + relief.height) * scale
-      entry.rig = { body, bust, legs, robe, hip: hip * scale, top, floats: p.legs === 'none' && !p.hero }
+      const top = relief.height * scale
+      entry.rig = { body, bust, gait, top, floats: floats && !p.hero }
       if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
       const show = () => {
         if (this.entries.get(entry.key) !== entry || !entry.group) return
@@ -877,15 +901,15 @@ export class HologramStage {
     if (cached) { done(cached); return }
     loadArt(p.art, p.fallbackArt).then(art => {
       if (!art || !this.renderer) { if (!art) this.note(`no picture for ${entry.card.id}`); return }
-      done(this.relief(id, art, step, p.width))
+      done(this.relief(id, art, step, p))
     })
   }
 
   /** The picture `art` in relief at `step`, made once and shared by every unit of that card. */
-  relief(id, art, step, width) {
+  relief(id, art, step, plan) {
     let shared = this.reliefs.get(id)
     if (shared) return shared
-    const relief = buildRelief(art, step, width)
+    const relief = buildRelief(art, step * (plan.grain || 1), plan.hero)
     const canvas = document.createElement('canvas')
     canvas.width = art.w; canvas.height = art.h
     canvas.getContext('2d').putImageData(art.color, 0, 0)
@@ -911,7 +935,7 @@ export class HologramStage {
       if (!p || !this.awake || this.off) return
       loadArt(p.art, p.fallbackArt).then(art => {
         const id = `${p.art}|2`
-        if (art && this.awake && !this.reliefs.has(id) && this.reliefs.size < KEEP_RELIEFS) idle(() => { if (this.awake) this.relief(id, art, 2); next() })
+        if (art && this.awake && !this.reliefs.has(id) && this.reliefs.size < KEEP_RELIEFS) idle(() => { if (this.awake) this.relief(id, art, 2, p); next() })
         else idle(next)
       })
     }
@@ -1434,10 +1458,10 @@ export class HologramStage {
     u.uSway.value = entry.sway + (idle ? Math.sin(t * 1.7 + ph) * 0.006 : 0)
     u.uBreath.value = breath
     u.uCharge.value = charge
-    if (rig.legs?.length) {
-      const swing = step ? Math.sin(now / 55) * 0.8 : 0
-      rig.legs.forEach((leg, i) => { leg.rotation.x += ((i ? swing : -swing) - leg.rotation.x) * 0.5 })
-    }
+    // The stride while it runs, and the cloth and the tail, that never stop
+    const swing = step && rig.gait.stride ? Math.sin(now / 55) * 0.75 * rig.gait.stride : 0
+    u.uStride.value += (swing - u.uStride.value) * 0.5
+    u.uDrift.value = idle ? t * 1.7 + ph : ph
   }
 
   /** The frame's ornament and the look's particles. */
