@@ -430,18 +430,24 @@
    borda. Agora cada uma tem o seu ornamento (a silhueta), o seu caminho, o seu ritmo e a sua
    temperatura, para se distinguirem mesmo sem a cor:
 
-   Bronze            rebites            um reflexo que cruza de lado       de vez em quando
-   Ferro Velho       cantoneiras        uma linha de varredura que desce   rara; faísca ao passar o mouse e ao atacar
-   Obsidiana         facetas            luz aos saltos, em diagonais       em estalos; veios do centro para fora
-   Lanterna          chamas nos cantos  dois vaga-lumes sem rumo           irregular
-   Incandescente     brasa no pé        brasas e onda de calor que sobem   contínuo
-   Coroa de Cinzas   coroa no topo      cinza que cai, rubi que pulsa      lento
-   Solar             sol no topo        raios que se abrem do sol          pulso lento
-   Fundador          arabescos e selo   luz que percorre a borda           um lado por vez; o selo carimba
+   Bronze            rebites            um reflexo que cruza; o brilho      duas marteladas e uma pausa
+                                        salta de rebite em rebite
+   Ferro Velho       cantoneiras        uma varredura que desce; faísca     aperta, solta e solta faísca
+   Obsidiana         facetas            luz aos saltos, em diagonais;       em estalos
+                                        veios que racham a borda
+   Lanterna          chamas nos cantos  dois vaga-lumes sem rumo            irregular, como fogo ao vento
+   Incandescente     brasa no pé        brasas e onda de calor que sobem    fole: puxa devagar, sopra forte
+   Coroa de Cinzas   coroa no topo      cinza que cai, rubi que pulsa       um coração: duas batidas
+   Solar             sol no topo        raios que se abrem do sol           uma respiração larga
+   Fundador          arabescos e selo   luz que percorre a borda            um lado por vez; o selo pulsa
+
+   Desde 20 de dezembro de 2026 as oito pulsam o tempo todo: o brilho de fora, o ornamento e o efeito
+   próprio de uma mesma moldura seguem o mesmo compasso. As cartas de uma fileira não batem juntas
+   (--beat). Ao entrar e ao atacar, o brilho estoura.
 
    As camadas, só com transform e opacity:
-   .fx-rim > i    a luz, recortada na borda         .fx-glow       o brilho de fora (só em três)
-   ::after        o ornamento, parado               .nlc-frame-fx  o efeito próprio de cada uma
+   .fx-rim > i    a luz, recortada na borda         .fx-glow       o brilho de fora
+   ::after        o ornamento                       .nlc-frame-fx  o efeito próprio de cada uma
    ============================================================ */
 .fx-rim, .fx-glow, .nlc-frame-fx { display: none; }
 
@@ -492,18 +498,28 @@
 /* O ornamento: sob os números, o selo da classe e os efeitos */
 [data-frame^="frame_"] .nlc-frame::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; }
 
-/* O brilho de fora: parado em quem já se mexe bastante; só Lanterna, Coroa e Solar respiram */
+/* O brilho de fora: uma sombra fraca, parada, e outra maior que bate no compasso da moldura */
 :is([data-frame="frame_ferro_velho"], [data-frame="frame_obsidiana"], [data-frame="frame_lanterna"], [data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_solar"], [data-frame="frame_fundador"]) .nlc-frame {
   box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.6) var(--rim-in, transparent),
     0 0 calc(var(--u) * 6) var(--glow), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
 }
-:is([data-frame="frame_lanterna"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_solar"]) .nlc-frame > .fx-glow {
+[data-frame^="frame_"] .nlc-frame > .fx-glow {
   display: block;
   box-shadow: 0 0 calc(var(--u) * 18) calc(var(--u) * 3) var(--glow);
 }
+/* Cada carta da fileira no seu tempo */
+[data-frame^="frame_"] .card:nth-child(3n + 2) { --beat: -0.9s; }
+[data-frame^="frame_"] .card:nth-child(3n) { --beat: -1.7s; }
+/* Ao entrar e ao atacar o brilho estoura por cima do pulso, que segue depois: a classe fica na carta o
+   turno inteiro (dois nomes, para um não calar o outro) */
+[data-frame^="frame_"] .card.unit-summoned .nlc-frame > .fx-glow { animation: var(--pulse), fx-glow-burst-in 0.7s ease-out; }
+[data-frame^="frame_"] .card.unit-attacked .nlc-frame > .fx-glow { animation: var(--pulse), fx-glow-burst-hit 0.7s ease-out; }
+@keyframes fx-glow-burst-in { 0% { opacity: 0; transform: scale(0.9); } 25% { opacity: 1; transform: scale(1.07); } 100% { opacity: 0.3; transform: scale(1); } }
+@keyframes fx-glow-burst-hit { 0% { opacity: 0; transform: scale(0.9); } 25% { opacity: 1; transform: scale(1.07); } 100% { opacity: 0.3; transform: scale(1); } }
 
 /* ── Bronze (comum): martelado, com rebites; um reflexo quente cruza de vez em quando ── */
 [data-frame="frame_bronze"] .nlc-frame {
+  --glow: rgba(255, 168, 80, 0.5);
   border-color: #2a1606;
   background-blend-mode: normal;
   background:
@@ -512,6 +528,7 @@
     linear-gradient(160deg, #d39a5a, #8a5428 40%, #4a2a12 75%, #2e180a);
 }
 [data-frame="frame_bronze"] .nlc-frame::after {
+  animation: fx-rivets 3.2s ease-out var(--beat, 0s) infinite;
   --rivet: radial-gradient(circle at 42% 38%, #ffe2b4 0 18%, #b87a3c 40%, #3a2210 62%, transparent 66%);
   background-image: var(--rivet), var(--rivet), var(--rivet), var(--rivet), var(--rivet), var(--rivet), var(--rivet), var(--rivet);
   background-position: 0 0, 50% 0, 100% 0, 0 50%, 100% 50%, 0 100%, 50% 100%, 100% 100%;
@@ -522,9 +539,27 @@
   width: 40%;
   background: linear-gradient(90deg, transparent, rgba(255, 226, 170, 0.85) 50%, transparent);
   transform: translateX(-110%);
-  animation: fx-bronze-pass 7.5s ease-in-out infinite;
+  animation: fx-bronze-pass 3.2s ease-in-out var(--beat, 0s) infinite;
 }
-@keyframes fx-bronze-pass { 0%, 70% { transform: translateX(-110%); } 92%, 100% { transform: translateX(260%); } }
+@keyframes fx-bronze-pass { 0%, 34% { transform: translateX(-110%); } 88%, 100% { transform: translateX(260%); } }
+/* Duas marteladas: o metal acende em cada uma e esfria */
+[data-frame="frame_bronze"] .nlc-frame > .fx-glow { --pulse: fx-hammer 3.2s ease-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-hammer { 0%, 100% { opacity: 0.1; } 5% { opacity: 0.9; } 16% { opacity: 0.25; } 21% { opacity: 1; } 60% { opacity: 0.15; } }
+@keyframes fx-rivets { 0%, 100% { opacity: 0.82; transform: scale(1); } 5% { opacity: 1; transform: scale(1.03); } 16% { opacity: 0.9; transform: scale(1); } 21% { opacity: 1; transform: scale(1.045); } 45% { opacity: 0.85; transform: scale(1); } }
+/* Um brilho salta de rebite em rebite, de canto a canto */
+[data-frame="frame_bronze"] .nlc-frame-fx { display: block; position: absolute; z-index: 2; inset: 0; pointer-events: none; animation: fx-rivet-hop 3.2s steps(1, end) var(--beat, 0s) infinite; }
+[data-frame="frame_bronze"] .nlc-frame-fx::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * -5);
+  top: calc(var(--u) * -5);
+  width: calc(var(--u) * 17);
+  height: calc(var(--u) * 17);
+  background: linear-gradient(90deg, transparent, #fff3d0 50%, transparent) 50% 50% / 100% 10% no-repeat, linear-gradient(0deg, transparent, #fff3d0 50%, transparent) 50% 50% / 10% 100% no-repeat, radial-gradient(circle, #fff 0 10%, rgba(255, 210, 140, 0.6) 26%, transparent 50%);
+  animation: fx-glint 0.8s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes fx-rivet-hop { 0% { transform: translate(0, 0); } 25% { transform: translate(calc(100% - var(--u) * 7), calc(100% - var(--u) * 7)); } 50% { transform: translate(calc(100% - var(--u) * 7), 0); } 75% { transform: translate(0, calc(100% - var(--u) * 7)); } }
+@keyframes fx-glint { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(40deg); } }
 
 /* ── Ferro Velho (rara): escovado, com ferrugem e cantoneiras; a varredura fria desce e some ── */
 [data-frame="frame_ferro_velho"] .nlc-frame {
@@ -540,6 +575,7 @@
 }
 /* Cantoneiras de ferro: um L em cada canto */
 [data-frame="frame_ferro_velho"] .nlc-frame::after {
+  animation: fx-clamp 4.2s cubic-bezier(0.3, 0, 0.2, 1) var(--beat, 0s) infinite;
   --plate: linear-gradient(#b8b2a6, #6a645a);
   --h: 26% calc(var(--u) * 4);
   --v: calc(var(--u) * 4) 20%;
@@ -555,10 +591,14 @@
   height: 14%;
   background: linear-gradient(180deg, transparent, rgba(156, 196, 255, 0.35) 70%, #fff 88% 96%, transparent 96%);
   transform: translateY(-110%);
-  animation: fx-iron-scan 9s linear infinite;
+  animation: fx-iron-scan 4.2s linear var(--beat, 0s) infinite;
 }
-@keyframes fx-iron-scan { 0%, 66% { transform: translateY(-110%); } 92%, 100% { transform: translateY(730%); } }
-/* A faísca: curta, só ao passar o mouse e depois de atacar (dois nomes, para uma não calar a outra) */
+@keyframes fx-iron-scan { 0%, 30% { transform: translateY(-110%); } 82%, 100% { transform: translateY(730%); } }
+/* As cantoneiras apertam o ferro: o brilho frio sobe com a força e cai quando soltam */
+[data-frame="frame_ferro_velho"] .nlc-frame > .fx-glow { --pulse: fx-strain 4.2s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-clamp { 0%, 30%, 100% { transform: scale(1.035); } 8% { transform: scale(0.985); } 12% { transform: scale(1); } 16%, 22% { transform: scale(0.98); } }
+@keyframes fx-strain { 0%, 100% { opacity: 0.15; } 8% { opacity: 0.8; } 12% { opacity: 0.45; } 18% { opacity: 1; } 32% { opacity: 0.2; } 60% { opacity: 0.6; } }
+/* A faísca: quando as cantoneiras apertam, ao passar o mouse e depois de atacar (cada uma com o seu nome, para uma não calar a outra) */
 [data-frame="frame_ferro_velho"] .nlc-frame-fx {
   --dash: linear-gradient(90deg, transparent, #fff 60%, #ffd9a0);
   display: block;
@@ -576,13 +616,16 @@
   opacity: 0;
   pointer-events: none;
 }
-[data-frame="frame_ferro_velho"] .card.unit-attacked .nlc-frame-fx { animation: fx-iron-spark-hit 0.42s ease-out; }
-[data-frame="frame_ferro_velho"] .card:hover .nlc-frame-fx { animation: fx-iron-spark 0.42s ease-out; }
+[data-frame="frame_ferro_velho"] .nlc-frame-fx { --pulse: fx-iron-spark-rest 4.2s ease-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-iron-spark-rest { 0%, 15% { opacity: 0; transform: translate(-40%, 30%) rotate(-24deg) scale(0.4); } 18% { opacity: 1; } 27%, 100% { opacity: 0; transform: translate(25%, -15%) rotate(-24deg) scale(1.15); } }
+[data-frame="frame_ferro_velho"] .card.unit-attacked .nlc-frame-fx { animation: var(--pulse), fx-iron-spark-hit 0.42s ease-out; }
+[data-frame="frame_ferro_velho"] .card:hover .nlc-frame-fx { animation: var(--pulse), fx-iron-spark 0.42s ease-out; }
 @keyframes fx-iron-spark { 0% { opacity: 0; transform: translate(-40%, 30%) rotate(-24deg) scale(0.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(25%, -15%) rotate(-24deg) scale(1.15); } }
 @keyframes fx-iron-spark-hit { 0% { opacity: 0; transform: translate(-40%, 30%) rotate(-24deg) scale(0.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(25%, -15%) rotate(-24deg) scale(1.15); } }
 
 /* ── Obsidiana (épica): vidro facetado; a luz salta de faceta em faceta, em linha reta ── */
 [data-frame="frame_obsidiana"] .nlc-frame {
+  --cracks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 150' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M55 75L40 52 46 34 22 14 18 0M55 75l22-18-4-20 24-16 13-14M55 75l-26 12-8 22-21 10M55 75l12 28-8 20 14 27M55 75l30 6 8 20 17 8' stroke='%239a4cff' stroke-width='3'/%3E%3Cpath d='M55 75L40 52 46 34 22 14 18 0M55 75l22-18-4-20 24-16 13-14M55 75l-26 12-8 22-21 10M55 75l12 28-8 20 14 27M55 75l30 6 8 20 17 8' stroke='%23ffe8ff' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E");
   --glow: rgba(170, 100, 255, 0.6);
   border-color: #000;
   background-blend-mode: normal;
@@ -596,6 +639,7 @@
 }
 /* Cantos lapidados: uma faceta de vidro em cada um */
 [data-frame="frame_obsidiana"] .nlc-frame::after {
+  animation: fx-cut 2.9s steps(1, end) var(--beat, 0s) infinite;
   --facet: 0 38%, #e6c8ff 38% 43%, rgba(120, 70, 180, 0.55) 43% 50%, transparent 50%;
   background-image:
     linear-gradient(135deg, #24163a var(--facet)), linear-gradient(225deg, #4a3266 var(--facet)),
@@ -607,7 +651,7 @@
 [data-frame="frame_obsidiana"] .nlc-frame > .fx-rim > i {
   background: linear-gradient(118deg, transparent 40%, #b26cff 40% 45%, #fff 45% 48%, transparent 48% 53%, rgba(178, 108, 255, 0.8) 53% 55%, transparent 55%);
   transform: translateX(-75%);
-  animation: fx-facet 4.6s steps(7, end) infinite;
+  animation: fx-facet 2.9s steps(7, end) var(--beat, 0s) infinite;
 }
 [data-frame="frame_obsidiana"] .nlc-frame > .fx-rim > i::before {
   content: '';
@@ -615,14 +659,21 @@
   inset: 0;
   background: linear-gradient(62deg, transparent 44%, rgba(255, 224, 255, 0.9) 44% 47%, transparent 47%);
 }
-@keyframes fx-facet { 0% { transform: translateX(-75%); } 55%, 100% { transform: translateX(75%); } }
+@keyframes fx-facet { 0% { transform: translateX(-75%); } 72%, 100% { transform: translateX(75%); } }
+/* O vidro estala: os cantos e o brilho mudam de uma vez, sem passagem */
+[data-frame="frame_obsidiana"] .nlc-frame > .fx-glow { --pulse: fx-crackle 2.9s steps(1, end) var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-crackle { 0% { opacity: 0.2; } 10% { opacity: 0.9; } 16% { opacity: 0.35; } 24% { opacity: 1; } 34% { opacity: 0.5; } 52% { opacity: 0.85; } 60% { opacity: 0.25; } 78% { opacity: 0.65; } 84% { opacity: 0.2; } }
+@keyframes fx-cut { 0% { opacity: 0.8; transform: scale(1); } 10% { opacity: 1; transform: scale(1.03); } 16% { opacity: 0.85; transform: scale(1); } 24% { opacity: 1; transform: scale(1.05); } 34% { opacity: 0.85; transform: scale(1.01); } 52% { opacity: 1; transform: scale(1.03); } 60% { opacity: 0.8; transform: scale(1); } }
+/* Os veios racham a borda em repouso (só nela: o recorte é o da .fx-rim) */
+[data-frame="frame_obsidiana"] .nlc-frame > .fx-rim::after { content: ''; position: absolute; inset: 0; background: var(--cracks) 0 0 / 100% 100% no-repeat; animation: fx-veins-rest 2.9s ease-out var(--beat, 0s) infinite; }
+@keyframes fx-veins-rest { 0%, 8% { opacity: 0; transform: scale(0.82); } 24% { opacity: 1; transform: scale(1); } 60% { opacity: 0.75; } 100% { opacity: 0; transform: scale(1); } }
 /* Veios roxos que acendem do centro para fora, ao entrar, ao atacar e sob o ponteiro */
 [data-frame="frame_obsidiana"] .nlc-frame-fx {
   display: block;
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 150' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M55 75L40 52 46 34 22 14 18 0M55 75l22-18-4-20 24-16 13-14M55 75l-26 12-8 22-21 10M55 75l12 28-8 20 14 27M55 75l30 6 8 20 17 8' stroke='%239a4cff' stroke-width='3'/%3E%3Cpath d='M55 75L40 52 46 34 22 14 18 0M55 75l22-18-4-20 24-16 13-14M55 75l-26 12-8 22-21 10M55 75l12 28-8 20 14 27M55 75l30 6 8 20 17 8' stroke='%23ffe8ff' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  background: var(--cracks) 0 0 / 100% 100% no-repeat;
   opacity: 0;
   pointer-events: none;
 }
@@ -645,8 +696,10 @@
     linear-gradient(170deg, #c89a50, #7a5422 50%, #3a2410);
 }
 [data-frame="frame_lanterna"] .nlc-frame > .fx-rim { display: none; }
-[data-frame="frame_lanterna"] .nlc-frame > .fx-glow { animation: fx-lantern-glow 5.7s ease-in-out infinite; }
-@keyframes fx-lantern-glow { 0%, 100% { opacity: 0.25; } 18% { opacity: 0.9; } 27% { opacity: 0.45; } 52% { opacity: 0.8; } 61% { opacity: 0.1; } 83% { opacity: 0.65; } }
+[data-frame="frame_lanterna"] .nlc-frame > .fx-glow { --pulse: fx-lantern-glow 3.3s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-lantern-glow { 0%, 100% { opacity: 0.3; } 18% { opacity: 1; } 27% { opacity: 0.45; } 52% { opacity: 0.95; } 61% { opacity: 0.15; } 83% { opacity: 0.75; } }
+/* As chamas dos cantos dançam: crescem para fora e tombam de lado */
+@keyframes fx-lantern-flames { 0%, 100% { opacity: 0.75; transform: scale(0.98, 0.97); } 18% { opacity: 1; transform: scale(1.06, 1.08) skewX(-1.4deg); } 27% { opacity: 0.8; transform: scale(1, 1.02) skewX(0.8deg); } 52% { opacity: 1; transform: scale(1.04, 1.09) skewX(1.6deg); } 61% { opacity: 0.6; transform: scale(0.97, 0.96); } 83% { opacity: 0.95; transform: scale(1.05, 1.05) skewX(-1deg); } }
 [data-frame="frame_lanterna"] .nlc-frame::after {
   --flame: #f4fff0, #7dffcb 35%, rgba(30, 200, 140, 0.4) 60%, transparent;
   background:
@@ -654,7 +707,7 @@
     radial-gradient(calc(var(--u) * 9) calc(var(--u) * 14) at 100% 0, var(--flame)),
     radial-gradient(calc(var(--u) * 9) calc(var(--u) * 14) at 0 100%, var(--flame)),
     radial-gradient(calc(var(--u) * 9) calc(var(--u) * 14) at 100% 100%, var(--flame));
-  animation: fx-flicker 1.4s steps(1, end) infinite;
+  animation: fx-lantern-flames 3.3s ease-in-out var(--beat, 0s) infinite;
 }
 [data-frame="frame_lanterna"] .nlc-frame-fx { display: block; position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 [data-frame="frame_lanterna"] .nlc-frame-fx::before,
@@ -667,9 +720,9 @@
   height: calc(var(--u) * 9);
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0 14%, #a8ffdc 26%, rgba(80, 255, 180, 0.35) 45%, transparent 70%);
-  animation: fx-wander 11.3s ease-in-out infinite;
+  animation: fx-wander 7.1s ease-in-out var(--beat, 0s) infinite;
 }
-[data-frame="frame_lanterna"] .nlc-frame-fx::after { left: 78%; top: 16%; animation: fx-wander-far 8.9s ease-in-out infinite; }
+[data-frame="frame_lanterna"] .nlc-frame-fx::after { left: 78%; top: 16%; animation: fx-wander-far 5.3s ease-in-out var(--beat, 0s) infinite; }
 @keyframes fx-wander {
   0%, 100% { opacity: 0; transform: translate(0, 0); }
   9% { opacity: 1; }
@@ -704,6 +757,8 @@
 }
 /* O pé em brasa: um rasgo de lava irregular na base */
 [data-frame="frame_cinzas"] .nlc-frame::after {
+  animation: fx-lava 2.4s ease-in-out var(--beat, 0s) infinite;
+  transform-origin: 50% 100%;
   top: auto;
   bottom: calc(var(--u) * -3);
   height: calc(var(--u) * 15);
@@ -716,9 +771,13 @@
   height: 46%;
   background: linear-gradient(0deg, transparent, rgba(255, 120, 30, 0.55) 40%, rgba(255, 224, 150, 0.85) 62%, transparent);
   transform: translateY(230%);
-  animation: fx-heat-wave 4.4s ease-in infinite;
+  animation: fx-heat-wave 2.4s ease-in var(--beat, 0s) infinite;
 }
 @keyframes fx-heat-wave { from { transform: translateY(230%); } to { transform: translateY(-110%); } }
+/* O fole: puxa o ar devagar, sopra, e a brasa do pé sobe com o brilho */
+[data-frame="frame_cinzas"] .nlc-frame > .fx-glow { --pulse: fx-bellows 2.4s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-bellows { 0%, 100% { opacity: 0.2; transform: scale(1); } 38% { opacity: 0.4; } 55% { opacity: 1; transform: scale(1.03); } 70% { opacity: 0.75; } }
+@keyframes fx-lava { 0%, 100% { opacity: 0.85; transform: scaleY(0.8); } 22% { transform: scaleY(1.02) skewX(2deg); } 38% { transform: scaleY(0.92); } 55% { opacity: 1; transform: scaleY(1.5) skewX(-3deg); } 74% { transform: scaleY(1.12) skewX(2deg); } }
 /* As brasas: duas fitas, cada uma com o seu passo; a metade de baixo repete a de cima */
 [data-frame="frame_cinzas"] .nlc-frame-fx::before,
 [data-frame="frame_cinzas"] .nlc-frame-fx::after {
@@ -733,13 +792,13 @@
     radial-gradient(circle at 2.5% 14%, var(--spark)), radial-gradient(circle at 97.5% 37%, var(--spark)),
     radial-gradient(circle at 3.5% 61%, var(--spark)), radial-gradient(circle at 96.5% 88%, var(--spark));
   background-size: 100% 50%;
-  animation: fx-embers-up 5.2s linear infinite;
+  animation: fx-embers-up 3.1s linear infinite;
 }
 [data-frame="frame_cinzas"] .nlc-frame-fx::after {
   background-image:
     radial-gradient(circle at 97% 9%, var(--spark)), radial-gradient(circle at 3% 43%, var(--spark)),
     radial-gradient(circle at 98% 72%, var(--spark));
-  animation-duration: 3.4s;
+  animation-duration: 1.9s;
 }
 @keyframes fx-embers-up { to { transform: translateY(-50%); } }
 
@@ -752,10 +811,11 @@
     var(--veins) 0 0 / calc(var(--u) * 34) calc(var(--u) * 34),
     radial-gradient(60% 18% at 50% 0%, rgba(240, 188, 58, 0.45), transparent 75%),
     linear-gradient(170deg, #a59e94, #4a4540 46%, #1c1916);
-  --glow-speed: 6.4s;
 }
 /* A coroa: cinco pontas acima da carta */
 [data-frame="frame_coroa_cinzas"] .nlc-frame::after {
+  animation: fx-crown 2.6s ease-in-out var(--beat, 0s) infinite;
+  transform-origin: 50% 100%;
   inset: auto;
   top: calc(var(--u) * -11);
   left: 20%;
@@ -778,9 +838,13 @@
   background: radial-gradient(circle at 40% 34%, #ffd0d4 0 10%, #ff2a4a 34%, #7a0a1c 68%);
   clip-path: polygon(50% 0, 92% 28%, 92% 72%, 50% 100%, 8% 72%, 8% 28%);
   pointer-events: none;
-  animation: fx-ruby 6.4s ease-in-out infinite;
+  animation: fx-ruby 2.6s ease-in-out var(--beat, 0s) infinite;
 }
-@keyframes fx-ruby { 0%, 100% { opacity: 0.72; transform: scale(0.88); } 50% { opacity: 1; transform: scale(1.12); } }
+/* Um coração: duas batidas e o descanso, no rubi, na coroa e no brilho */
+@keyframes fx-ruby { 0%, 56%, 100% { opacity: 0.75; transform: scale(0.9); } 12% { opacity: 1; transform: scale(1.28); } 22% { opacity: 0.85; transform: scale(0.98); } 34% { opacity: 1; transform: scale(1.18); } }
+[data-frame="frame_coroa_cinzas"] .nlc-frame > .fx-glow { --pulse: fx-heartbeat 2.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-heartbeat { 0%, 100% { opacity: 0.2; transform: scale(1); } 12% { opacity: 1; transform: scale(1.04); } 22% { opacity: 0.45; transform: scale(1.01); } 34% { opacity: 0.85; transform: scale(1.03); } 60% { opacity: 0.25; transform: scale(1); } }
+@keyframes fx-crown { 0%, 56%, 100% { transform: translateY(0) scale(1); } 12% { transform: translateY(-5%) scale(1.06, 1.14); } 22% { transform: translateY(0) scale(1.01); } 34% { transform: translateY(-3%) scale(1.04, 1.09); } }
 [data-frame="frame_coroa_cinzas"] .nlc-frame > .fx-rim > i {
   --flake: #e8dfd2 0 calc(var(--u) * 0.9), rgba(150, 140, 130, 0.8) calc(var(--u) * 1.3), transparent calc(var(--u) * 1.9);
   height: 200%;
@@ -790,7 +854,7 @@
     radial-gradient(circle at 4% 83%, var(--flake));
   background-size: 100% 50%;
   transform: translateY(-50%);
-  animation: fx-ash-down 11s linear infinite;
+  animation: fx-ash-down 6s linear infinite;
 }
 @keyframes fx-ash-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 
@@ -803,10 +867,11 @@
     repeating-conic-gradient(from 0deg at 50% 0, rgba(255, 255, 230, 0.34) 0 3deg, transparent 3deg 12deg),
     radial-gradient(circle at 50% 0, rgba(255, 250, 215, 0.8), transparent 70%),
     linear-gradient(165deg, #fff0b0, #f0bc3a 35%, #c88a22 65%, #6b4d16);
-  --glow-speed: 5.2s;
 }
 /* O sol nascendo no alto da moldura */
 [data-frame="frame_solar"] .nlc-frame::after {
+  animation: fx-sunrise 3.4s ease-in-out var(--beat, 0s) infinite;
+  transform-origin: 50% 100%;
   inset: auto;
   top: calc(var(--u) * -12);
   left: 50%;
@@ -831,16 +896,19 @@
   -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 92%);
   mask: radial-gradient(closest-side, #000 30%, transparent 92%);
   pointer-events: none;
-  animation: fx-sunburst 5.2s ease-in-out infinite;
+  animation: fx-sunburst 3.4s ease-in-out var(--beat, 0s) infinite;
 }
-@keyframes fx-sunburst { 0%, 100% { opacity: 0.15; transform: scale(0.5); } 50% { opacity: 0.85; transform: scale(1); } }
+@keyframes fx-sunburst { 0%, 100% { opacity: 0.3; transform: scale(0.6); } 45% { opacity: 1; transform: scale(1.12); } 70% { opacity: 0.8; transform: scale(1); } }
+[data-frame="frame_solar"] .nlc-frame > .fx-glow { --pulse: fx-sun-breath 3.4s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-sun-breath { 0%, 100% { opacity: 0.3; transform: scale(1); } 45% { opacity: 1; transform: scale(1.045); } }
+@keyframes fx-sunrise { 0%, 100% { transform: scale(0.94); } 45% { transform: scale(1.2); } 70% { transform: scale(1.1); } }
 /* O calor que desce do sol pela borda, no mesmo pulso */
 [data-frame="frame_solar"] .nlc-frame > .fx-rim > i {
   background: radial-gradient(85% 75% at 50% 0, #fff, rgba(255, 240, 170, 0.7) 40%, transparent);
   opacity: 0.2;
-  animation: fx-sun-heat 5.2s ease-in-out infinite;
+  animation: fx-sun-heat 3.4s ease-in-out var(--beat, 0s) infinite;
 }
-@keyframes fx-sun-heat { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
+@keyframes fx-sun-heat { 0%, 100% { opacity: 0.2; } 45% { opacity: 1; } }
 
 /* ── Fundador (lendária): filigrana de ouro e selo de safira ── */
 [data-frame="frame_fundador"] .nlc-frame {
@@ -854,6 +922,7 @@
 }
 /* Arabescos: um canto desenhado, espelhado nos outros três */
 [data-frame="frame_fundador"] .nlc-frame::after {
+  animation: fx-arabesque 2.6s ease-in-out var(--beat, 0s) infinite;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 150' preserveAspectRatio='none'%3E%3Cg id='a' fill='none' stroke-linecap='round'%3E%3Cg id='b'%3E%3Cpath d='M2 40C2 22 8 20 11 25c2 4-4 6-5 2M40 2C22 2 20 8 25 11c4 2 6-4 2-5M3 3c8 1 12 5 13 13' stroke='%233a2604' stroke-width='3.4'/%3E%3Cpath d='M2 40C2 22 8 20 11 25c2 4-4 6-5 2M40 2C22 2 20 8 25 11c4 2 6-4 2-5M3 3c8 1 12 5 13 13' stroke='%23ffeeb4' stroke-width='1.6'/%3E%3C/g%3E%3Cuse href='%23b' transform='matrix(-1 0 0 1 110 0)'/%3E%3C/g%3E%3Cuse href='%23a' transform='matrix(1 0 0 -1 0 150)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 /* A luz percorre a borda: um lado por vez, com uma pausa em cada canto */
@@ -861,7 +930,7 @@
   left: -50%;
   top: -50%;
   background: radial-gradient(circle calc(var(--u) * 26), #fff 0 12%, #8cc4ff 38%, rgba(90, 168, 255, 0.4) 62%, transparent);
-  animation: fx-filigree 8.4s ease-in-out infinite;
+  animation: fx-filigree 5.2s ease-in-out var(--beat, 0s) infinite;
 }
 @keyframes fx-filigree {
   0%, 4% { transform: translate(0, 0); }
@@ -870,7 +939,10 @@
   69%, 74% { transform: translate(0, 100%); }
   96%, 100% { transform: translate(0, 0); }
 }
-/* O selo de safira: fica no alto e carimba ao entrar e ao atacar */
+[data-frame="frame_fundador"] .nlc-frame > .fx-glow { --pulse: fx-royal 2.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-royal { 0%, 100% { opacity: 0.2; } 30% { opacity: 0.95; } 55% { opacity: 0.55; } 70% { opacity: 0.7; } }
+@keyframes fx-arabesque { 0%, 100% { opacity: 0.8; transform: scale(1); } 30% { opacity: 1; transform: scale(1.035); } 55% { transform: scale(1.01); } }
+/* O selo de safira: pulsa no alto, e carimba ao entrar e ao atacar */
 [data-frame="frame_fundador"] .nlc-frame-fx {
   display: block;
   position: absolute;
@@ -887,9 +959,11 @@
     radial-gradient(circle at 40% 32%, #bfe0ff, #2f7fe0 34%, #123a80 54%, #2b1d05 55% 58%, #ffe9a8 60% 64%, #a87820 68%);
   pointer-events: none;
 }
-[data-frame="frame_fundador"] .card.unit-summoned .nlc-frame-fx { animation: fx-seal-in 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
-[data-frame="frame_fundador"] .card.unit-attacked .nlc-frame-fx { animation: fx-seal-hit 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
-[data-frame="frame_fundador"] .card:hover .nlc-frame-fx { animation: fx-seal-touch 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
+[data-frame="frame_fundador"] .nlc-frame-fx { --pulse: fx-seal-rest 2.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-seal-rest { 0%, 100% { transform: scale(0.94); } 30% { transform: scale(1.16) rotate(4deg); } 55% { transform: scale(1.02) rotate(0deg); } }
+[data-frame="frame_fundador"] .card.unit-summoned .nlc-frame-fx { animation: var(--pulse), fx-seal-in 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
+[data-frame="frame_fundador"] .card.unit-attacked .nlc-frame-fx { animation: var(--pulse), fx-seal-hit 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
+[data-frame="frame_fundador"] .card:hover .nlc-frame-fx { animation: var(--pulse), fx-seal-touch 0.55s cubic-bezier(0.5, 0, 0.9, 0.5); }
 @keyframes fx-seal-in { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 @keyframes fx-seal-hit { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 @keyframes fx-seal-touch { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
@@ -1114,7 +1188,7 @@
   [data-frame^="frame_"] .nlc-frame, [data-frame^="frame_"] .nlc-frame::before, [data-frame^="frame_"] .nlc-frame::after,
   .shop-item, .shop-item::before, .shop-item::after, .founder-pack, .founder-pack::before, .founder-pack::after,
   .skin-peek, .skin-peek::before, .skin-peek::after, .shop-item-text h4, .founder-text h3,
-  .hero .hero-img, .preview-skin .portrait, .hero::after, .fx-rim > i, .fx-glow {
+  .hero .hero-img, .preview-skin .portrait, .hero::after, .fx-rim > i, .fx-rim::after, .fx-glow {
     animation: none !important;
   }
   .shop-item:hover { transform: none; }
