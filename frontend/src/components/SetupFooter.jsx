@@ -10,7 +10,8 @@ export default function SetupFooter({ step, ready, missingLabel, confirmLabel, c
   const { state, dispatch } = useContext(GameContext)
   const { t } = useLanguage()
   const { confirmed, sending } = step
-  const enabled = ready && !confirmed && !sending
+  // In the tutorial it waits for the lesson of the screen to end
+  const enabled = ready && !confirmed && !sending && state.tutorialSetup?.confirm !== false
 
   return (
     <div className="setup-footer">

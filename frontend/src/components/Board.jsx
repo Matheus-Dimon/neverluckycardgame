@@ -21,7 +21,6 @@ import Icon from './icons.jsx'
 import LanguageButton from './LanguageButton.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
-import ImmersiveTutorial from './ImmersiveTutorial.jsx'
 import { HERO_IMAGES, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
 import { POWERS_WITH_DAMAGE, attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
@@ -764,14 +763,6 @@ export default function Board({ onLogout }) {
 
     {!tutorialMode && panel === 'help' && <InstructionsPanel onClose={() => setPanel(null)} />}
     {!tutorialMode && panel === 'log' && <GameLog log={gameLog} onClose={() => setPanel(null)} />}
-
-    {tutorialMode && (
-      <ImmersiveTutorial
-        isOpen={tutorialMode}
-        onClose={onLogout}
-        onFinishTutorial={onLogout}
-      />
-    )}
   </div>
   )
 }

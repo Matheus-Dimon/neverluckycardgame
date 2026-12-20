@@ -9,6 +9,7 @@ import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
+import LanguageButton from '../components/LanguageButton'
 import { MusicProvider, SoundToggle } from '../components/BackgroundMusic'
 import StartMenu from './StartMenu'
 import ChallengePage from './ChallengePage'
@@ -31,6 +32,7 @@ const Board = lazy(() => import('../components/Board'))
 const ShopPage = lazy(() => import('./ShopPage'))
 const StoryPage = lazy(() => import('./StoryPage'))
 const TurnResult = lazy(() => import('./TurnResult'))
+const ImmersiveTutorial = lazy(() => import('../components/ImmersiveTutorial'))
 const CombatFXCanvas = lazy(() => import('../components/CombatFX'))
 // The screens that draw combat effects or the looks' light; elsewhere there is no canvas (nor WebGL context) for them
 const FX_SCREENS = new Set(['BOARD', 'TURN_CHOICE', 'TURN_RESULT', 'SHOP'])
@@ -204,6 +206,9 @@ function InnerApp({ tutorialMode, currentUser, onLogout }) {
         </motion.div>
       </AnimatePresence>
       {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas /></Suspense>}
+      {/* Over the board and, afterwards, over the setup screens */}
+      {state.tutorialMode && <Suspense fallback={null}><ImmersiveTutorial onLeave={onLogout} /></Suspense>}
+      {state.tutorialSetup && <LanguageButton className="corner-top" />}
       {/* The board has its own, among its other buttons */}
       {key !== 'BOARD' && <SoundToggle className="corner-sound" />}
     </MusicProvider>

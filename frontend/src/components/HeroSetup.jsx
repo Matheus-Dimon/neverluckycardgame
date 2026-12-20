@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { HEROES } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -20,12 +20,18 @@ export default function HeroSetup() {
   const step = useSetupStep('Hero')
   const { selectedHero, challenge } = state
   // The talents of each hero, kept on this device; the tree opens over the chosen hero
-  const [builds, setBuilds] = useState(loadBuilds)
+  const [saved] = useState(loadBuilds)
+  // The tutorial starts from an empty tree, and keeps what is made there only for who had none
+  const lesson = !!state.tutorialSetup
+  const [builds, setBuilds] = useState(lesson ? {} : saved)
   const [treeOf, setTreeOf] = useState(null)
   const changeBuild = (heroId, build) => {
-    saveBuild(heroId, build)
+    if (!lesson || !spent(heroId, saved[heroId] || {})) saveBuild(heroId, build)
     setBuilds(all => ({ ...all, [heroId]: build }))
   }
+  useEffect(() => {
+    if (lesson) dispatch({ type: 'TUTORIAL_NOTE', payload: { tree: !!treeOf, build: builds[selectedHero] || {} } })
+  }, [lesson, treeOf, builds, selectedHero, dispatch])
 
   const handleNext = () => {
     if (step.online) step.confirm(() => gameAPI.selectHero(state.gameId, selectedHero, encodeBuild(builds[selectedHero])), t('setup.heroError'))

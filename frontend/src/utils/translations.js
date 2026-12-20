@@ -56,6 +56,7 @@ const translations = {
       start: "Iniciar Tutorial",
       next: "Próximo",
       skip: "Pular tutorial inteiro",
+      toSetup: "Já sei lutar: ir direto montar um setup",
       chapter: "Capítulo {{chapter}} / {{total}}",
       lessons: "{{count}} lições · {{progress}}% concluído",
       startChapter: "Iniciar Capítulo",
@@ -64,8 +65,8 @@ const translations = {
       leave: "Sair",
       leaveTitle: "Sair do tutorial",
       done: "Tutorial Concluído!",
-      doneDetails: "Você aprendeu tudo: mana, unidades, combate, efeitos especiais, heróis, poderes e habilidades passivas.",
-      doneMotto: "zero sorte, pura habilidade. Boa sorte não existe aqui.",
+      doneDetails: "Você já sabe lutar e montar um setup do zero. Este foi o seu:",
+      howToPlay: "Para jogar: entre na sua conta, escolha \"{{duel}}\" e depois \"{{create}}\". São as mesmas quatro telas, na mesma ordem.",
       toMenu: "Ir para o Menu"
     },
 
@@ -620,6 +621,7 @@ const translations = {
       start: "Start Tutorial",
       next: "Next",
       skip: "Skip the whole tutorial",
+      toSetup: "I can fight already: go straight to making a setup",
       chapter: "Chapter {{chapter}} / {{total}}",
       lessons: "{{count}} lessons · {{progress}}% complete",
       startChapter: "Start Chapter",
@@ -628,8 +630,8 @@ const translations = {
       leave: "Leave",
       leaveTitle: "Leave the tutorial",
       done: "Tutorial Complete!",
-      doneDetails: "You have learned it all: mana, units, combat, special effects, heroes, powers and passive skills.",
-      doneMotto: "zero luck, pure skill. There is no good luck here.",
+      doneDetails: "You can fight and make a setup from scratch. This was yours:",
+      howToPlay: "To play: log in, choose \"{{duel}}\" and then \"{{create}}\". It is the same four screens, in the same order.",
       toMenu: "Go to the Menu"
     },
 

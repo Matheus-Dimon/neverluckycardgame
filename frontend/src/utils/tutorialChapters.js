@@ -1,5 +1,8 @@
+import { CHOSEN_POWERS, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS } from './constants.js'
+import { SETUP_CHAPTERS } from './tutorialSetup.js'
+
 /*
- * The tutorial, chapter by chapter. A 'read' step is only an explanation; a 'do' one waits for the
+ * The tutorial, chapter by chapter: first a fight, then the setup (tutorialSetup.js). A 'read' step is only an explanation; a 'do' one waits for the
  * player to make the move in watchFor. highlights: selectors of what the step talks about.
  * Every text is { pt, en }.
  */
@@ -157,8 +160,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Poderes do Herói', en: 'Hero Powers' },
         text: {
-          pt: 'Ao montar o deck você escolhe um herói, que traz um poder só dele, e mais 2 de 8 poderes. Cada um custa mana e pode ser usado uma vez por turno. Neste treino você tem apenas o Fireblast.',
-          en: 'When building a deck you choose a hero, who brings a power of their own, and 2 more out of 8 powers. Each one costs mana and can be used once per turn. In this training you only have Fireblast.',
+          pt: `Ao montar o setup você escolhe um herói, que traz um poder só dele, e mais ${CHOSEN_POWERS} de ${HERO_POWER_OPTIONS.P1.length} poderes. Cada um custa mana e pode ser usado uma vez por turno. Neste treino você tem apenas um.`,
+          en: `When making your setup you choose a hero, who brings a power of their own, and ${CHOSEN_POWERS} more out of ${HERO_POWER_OPTIONS.P1.length} powers. Each one costs mana and can be used once per turn. In this training you only have one.`,
         },
         highlights: ['.hero-powers-container'],
       },
@@ -192,8 +195,8 @@ export const CHAPTERS = [
         type: 'read',
         title: { pt: 'Habilidades Passivas', en: 'Passive Skills' },
         text: {
-          pt: 'Antes de cada partida você escolhe 3 de 10 passivas, que valem o jogo inteiro: +1 de ataque para as suas unidades, +12 de vida para o herói, cartas caras mais baratas e outras.',
-          en: 'Before each match you choose 3 out of 10 passives, which last the whole game: +1 attack for your units, +12 life for your hero, cheaper expensive cards and more.',
+          pt: `Antes de cada partida você escolhe 3 de ${HERO_PASSIVE_OPTIONS.P1.length} passivas, que valem o jogo inteiro: +1 de ataque para as suas unidades, +12 de vida para o herói, cartas caras mais baratas e outras.`,
+          en: `Before each match you choose 3 out of ${HERO_PASSIVE_OPTIONS.P1.length} passives, which last the whole game: +1 attack for your units, +12 life for your hero, cheaper expensive cards and more.`,
         },
         highlights: [],
       },
@@ -210,8 +213,8 @@ export const CHAPTERS = [
         type: 'do',
         title: { pt: 'Finalize o Turno', en: 'End the Turn' },
         text: {
-          pt: 'Para concluir o tutorial, clique em "Finalizar Turno". Você já sabe o essencial: agora é duelar de verdade.',
-          en: 'To finish the tutorial, click "End Turn". You know the essentials: now it is time for a real duel.',
+          pt: 'Você já sabe lutar. Clique em "Finalizar Turno" para encerrar o treino: a seguir você monta o seu primeiro setup.',
+          en: 'You know how to fight. Click "End Turn" to close the training: next you put your first setup together.',
         },
         hint: { pt: 'Clique em "Finalizar Turno"', en: 'Click "End Turn"' },
         watchFor: 'END_TURN',
@@ -219,4 +222,8 @@ export const CHAPTERS = [
       },
     ],
   },
+  ...SETUP_CHAPTERS,
 ]
+
+/** Where the fight ends and the setup begins. */
+export const SETUP_CHAPTER = CHAPTERS.findIndex(chapter => chapter.setup)

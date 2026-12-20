@@ -94,6 +94,8 @@ const initialState = {
   soundEnabled: true,
   gameLog: [],
   tutorialMode: false,
+  // The tutorial on the setup screens: { confirm (their last button works), tree (open), build, ready }
+  tutorialSetup: null,
   tutorialStep: 0,
   tutorialHighlights: [],
   tutorialMessage: null,
@@ -838,7 +840,7 @@ export function reducer(state=initialState, action){
   switch(action.type){
 
     case 'GO_TO_START_MENU': {
-      return { ...state, gamePhase: 'START_MENU', tutorialMode: false, challenge: null };
+      return { ...state, gamePhase: 'START_MENU', tutorialMode: false, tutorialSetup: null, challenge: null };
     }
 
     case 'GO_TO_FRIENDS': {
@@ -846,7 +848,7 @@ export function reducer(state=initialState, action){
     }
 
     case 'GO_TO_LOGIN': {
-      return { ...state, gamePhase: 'LOGIN_PAGE', tutorialMode: false };
+      return { ...state, gamePhase: 'LOGIN_PAGE', tutorialMode: false, tutorialSetup: null };
     }
 
     case 'GO_TO_PASSIVE_SKILLS': {
@@ -1828,6 +1830,21 @@ export function reducer(state=initialState, action){
         tutorialHighlights: ['hand', 'battlefield', 'hero', 'mana'],
         tutorialUILock: { enabledElements: ['hand', 'board', 'mana'], disabledElements: [] }
       }
+    }
+
+    // From the training fight (or straight away) to the real setup screens, with nothing chosen
+    case 'START_TUTORIAL_SETUP': {
+      return {
+        ...initialState,
+        gamePhase: 'PASSIVE_SKILLS',
+        isNewLoadout: true,
+        tutorialMode: true,
+        tutorialSetup: { confirm: false, tree: false, build: {}, ready: false },
+      }
+    }
+
+    case 'TUTORIAL_NOTE': {
+      return state.tutorialSetup ? { ...state, tutorialSetup: { ...state.tutorialSetup, ...action.payload } } : state
     }
 
     case 'ADVANCE_TUTORIAL': {

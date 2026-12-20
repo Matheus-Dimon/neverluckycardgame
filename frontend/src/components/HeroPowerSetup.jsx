@@ -49,7 +49,9 @@ export default function HeroPowerSetup() {
   }
 
   const handleStart = () => {
-    if (presetEdit) {
+    if (state.tutorialSetup) {
+      dispatch({ type: 'TUTORIAL_NOTE', payload: { ready: true } })
+    } else if (presetEdit) {
       savePreset()
     } else if (step.online) {
       step.confirm(
@@ -104,7 +106,7 @@ export default function HeroPowerSetup() {
             />
           </div>
         </div>
-      ) : (
+      ) : !state.tutorialSetup && (
         <SavePresetPanel />
       )}
 
