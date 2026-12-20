@@ -36,7 +36,7 @@ const SPELL_SCHOOL = {
 export const schoolOfSpell = (cardId) => SPELL_SCHOOL[String(cardId).slice(0, 6)] || 'arcane'
 
 /** The school of a hero power, by what it does. */
-const POWER_SCHOOL = { damage: 'fire', heal_target: 'holy', heal: 'holy', frost: 'ice', destroy: 'shadow', drain: 'shadow', damage_all_enemies: 'lightning', empower: 'holy' }
+const POWER_SCHOOL = { damage: 'fire', heal_target: 'holy', heal: 'holy', frost: 'ice', destroy: 'shadow', drain: 'shadow', damage_all_enemies: 'lightning', empower: 'holy', revive_last: 'holy' }
 export const schoolOfPower = (effect) => POWER_SCHOOL[effect] || 'arcane'
 
 /** The school of the bolt a unit throws, by its voice. */

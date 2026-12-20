@@ -93,10 +93,10 @@ export const HERO_POWER_OPTIONS = {
       name: "Ressurreição",
       cost: 1,
       requiresTarget: false,
-      effect: "draw_from_graveyard",
+      effect: "revive_last",
       amount: 1,
       icon: 'tomb',
-      description: "Retorna a unidade mais antiga do cemitério para sua mão"
+      description: "Ressuscita no campo a sua última unidade morta"
     },
     {
       id: "p1_storage",
@@ -220,10 +220,10 @@ export const HERO_POWER_OPTIONS = {
       name: "Ressurreição",
       cost: 1,
       requiresTarget: false,
-      effect: "draw_from_graveyard",
+      effect: "revive_last",
       amount: 1,
       icon: 'tomb',
-      description: "Retorna a unidade mais antiga do cemitério para sua mão"
+      description: "Ressuscita no campo a sua última unidade morta"
     },
     {
       id: "p2_storage",

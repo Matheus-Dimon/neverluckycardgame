@@ -179,7 +179,7 @@ class MatchRulesTest {
     }
 
     @Test
-    void resurrectionBringsBackTheOldestDeadUnitWhole() {
+    void resurrectionBringsBackToTheFieldTheLastDeadUnitWhole() {
         // Dies in the opposite order of the ids, which is the order H2 would return by itself
         String second = onEnemyField("p1_011"), first = onEnemyField("p1_004"); // 5/5 and 4/3
         String a = onMyField(ARCHER), b = onMyField("p1_011");
@@ -189,9 +189,19 @@ class MatchRulesTest {
         arrange((p1, p2) -> p2.setMana(5));
 
         GameDTO after = games.useHeroPower(game, "player2", "p1_resurrect", null, null, null, bia);
-        CardDTO revived = last(after.getPlayer2State().getHand());
-        assertThat(revived.getUniqueId()).isEqualTo(first);
-        assertThat(revived.getDefense()).isEqualTo(3);
+        CardDTO revived = last(after.getPlayer2State().getRangedField());
+        assertThat(revived.getCardId()).isEqualTo("p1_011");
+        assertThat(revived.getDefense()).isEqualTo(card("p1_011").getDefense());
+        assertThat(revived.getCanAttack()).isFalse();
+        assertThat(after.getPlayer2State().getGraveyardSize()).as("only the first to die is left").isEqualTo(1);
+    }
+
+    @Test
+    void resurrectionWithNobodyDeadIsRefusedAndCostsNothing() {
+        end("player1");
+        arrange((p1, p2) -> p2.setMana(5));
+        assertRefused(() -> games.useHeroPower(game, "player2", "p1_resurrect", null, null, null, bia), "No unit to bring back");
+        assertThat(games.getGame(game).getPlayer2State().getMana()).isEqualTo(5);
     }
 
     @Test

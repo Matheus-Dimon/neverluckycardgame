@@ -22,7 +22,7 @@ const SNEEZE_LANDS = SNEEZE_AT / 1000 + 0.28
 /** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
 const CRUMBLE_AT = 0.55
 /** The powers drawn here, not by AnimationLayer. */
-const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana']
+const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana']
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
@@ -199,7 +199,7 @@ function compare(state, before, now) {
       if (effect === 'draw' && hero) combatFX.play('draw', hero.x, hero.y)
       if ((effect === 'mana_boost' || effect === 'max_mana') && hero) combatFX.play('mana', hero.x, hero.y)
       if (effect === 'max_mana' && hero) combatFX.play('buff', hero.x, hero.y, { delay: 0.25 })
-      if (effect === 'draw_from_graveyard' && hero) combatFX.play('revive', hero.x, hero.y, { at: 0.75 })
+      if ((effect === 'draw_from_graveyard' || effect === 'revive_last') && hero) combatFX.play('revive', hero.x, hero.y, { at: 0.75 })
       if (effect === 'drain' && hero) combatFX.play('drain', hero.x, hero.y)
       if (effect === 'charge_melee') {
         player.field.melee.forEach((unit, i) => {

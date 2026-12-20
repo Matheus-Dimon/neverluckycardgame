@@ -41,6 +41,7 @@ const POWER = {
   mana_boost: 'powerMana',
   max_mana: 'powerMana',
   draw_from_graveyard: 'powerRevive',
+  revive_last: 'powerRevive',
   buff_all: 'cryBuff',
   drain: 'lifesteal',
   summon: 'powerSummon',

@@ -199,6 +199,17 @@ final class MatchRules {
         return field(ps).stream().min(Comparator.comparingInt((Card c) -> -c.getAttack()).thenComparingInt(c -> -c.getDefense()));
     }
 
+    /** The last unit of the player to have died. Tokens and spells do not come back. */
+    static Optional<Card> lastFallen(PlayerState ps) {
+        return ps.getGraveyard().stream()
+                .filter(c -> !c.isSpell() && !CardCatalogService.isToken(c.getCardId()))
+                .reduce((before, after) -> after);
+    }
+
+    static List<Card> laneOf(PlayerState ps, Card card) {
+        return card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
+    }
+
     /**
      * Back on the field, as printed, the `count` fallen units that cost most (the first to fall on a
      * tie), while their lanes have room. Tokens and spells stay where they are.
@@ -209,8 +220,7 @@ final class MatchRules {
                 .sorted(Comparator.comparingInt((Card c) -> -CardCatalogService.costOf(c)))
                 .limit(count).toList();
         for (Card card : fallen) {
-            List<Card> lane = card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
-            if (lane.size() >= MAX_LANE_SIZE) continue;
+            if (laneOf(ps, card).size() >= MAX_LANE_SIZE) continue;
             ps.getGraveyard().remove(card);
             summon(ps, card.getCardId(), 1, game);
         }
@@ -292,14 +302,11 @@ final class MatchRules {
                 if (through > 0) damageHero(opp, through);
             }
             case "resurrect" -> {
-                // No luck involved: always the unit that has been in the graveyard the longest
-                ps.getGraveyard().stream().filter(c -> !c.isSpell()).findFirst().ifPresent(revived -> {
-                    ps.getGraveyard().remove(revived);
-                    revived.setCanAttack(false);
-                    revived.setImmuneFirstTurn(false);
-                    revived.setTurnPlayed(-1);
-                    place(revived, ps.getHand(), game);
-                });
+                // No luck involved: always the last unit to have died. Refused, and not spent, without one
+                Card fallen = lastFallen(ps).orElseThrow(() -> new IllegalStateException("No unit to bring back"));
+                if (laneOf(ps, fallen).size() >= MAX_LANE_SIZE) throw new IllegalStateException("The lane is full");
+                ps.getGraveyard().remove(fallen);
+                summon(ps, fallen.getCardId(), 1, game);
             }
             default -> throw new IllegalArgumentException("Unknown hero power: " + powerId);
         }

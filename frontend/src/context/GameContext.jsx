@@ -13,7 +13,7 @@ import { weakened } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
-import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, isFrozen, isImmune, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
+import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, canRevive, isFrozen, isImmune, lastFallen, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
@@ -283,6 +283,12 @@ function gainLife(state, playerKey, player, amount) {
   return {...player, hp: Math.max(player.hp, Math.min(limit, player.hp + amount))}
 }
 
+/** Back on the field, as it was dealt, with whatever it lost in battle whole again. */
+function revive(state, key, unit) {
+  const player = { ...state[key], graveyard: state[key].graveyard.filter(c => c.id !== unit.id) }
+  return summon({ ...state, [key]: player }, key, catalogCard(baseId(unit)) ? asDealt(unit) : unit)
+}
+
 /** Back on the field, as printed, the fallen units that cost most: MatchRules.raise. */
 function raiseFallen(state, key, count) {
   const printed = (c) => catalogCard(baseId(c)) ? asDealt(c) : c
@@ -291,8 +297,7 @@ function raiseFallen(state, key, count) {
   let next = state
   for (const unit of fallen) {
     if (next[key].field[unit.type.lane].length >= MAX_LANE_SIZE) continue
-    next = { ...next, [key]: { ...next[key], graveyard: next[key].graveyard.filter(c => c.id !== unit.id) } }
-    next = summon(next, key, printed(unit))
+    next = revive(next, key, unit)
   }
   return next
 }
@@ -781,6 +786,12 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       return {...state, [playerKey]: player}
     }
 
+    // Ressurreição: the last unit to have died stands up again. Without one, or without room, nothing is spent
+    case 'revive_last': {
+      if (!canRevive(player)) return state
+      return revive({...state, [playerKey]: player}, playerKey, lastFallen(player))
+    }
+
     // Poderes que só os rivais do Desafio e da História têm
     case 'drain': {
       const drained = applyDamageToHero(opponent, power.amount)
@@ -926,6 +937,8 @@ export function reducer(state=initialState, action){
     }
 
     case 'GO_TO_PRESETS': {
+      // A deck made because the ranked queue asked for one: back to the queue
+      if (state.presetEdit?.ranked) return { ...initialState, gamePhase: 'RANKED' };
       return { ...state, gamePhase: 'PRESETS' };
     }
 
@@ -947,11 +960,11 @@ export function reducer(state=initialState, action){
 
     case 'EDIT_PRESET': {
       // Só o espaço é obrigatório: sem o resto, começa um deck salvo novo
-      const { slot, name = '', hero = null, passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
+      const { slot, name = '', ranked = false, hero = null, passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
       return {
         ...state,
         gamePhase: 'PASSIVE_SKILLS',
-        presetEdit: { slot, name },
+        presetEdit: { slot, name, ranked },
         selectedHero: hero,
         heroChosen: false,
         selectedPassiveSkills: passiveSkills,
@@ -2210,6 +2223,9 @@ export function GameProvider({children}){
               break
             case 'drain':
               score += oppHp <= power.amount ? 10 : aiHp < 20 ? 5 : 3
+              break
+            case 'revive_last':
+              score += canRevive(aiField) ? 5 : -10
               break
             case 'empower':
               score += hasAiMinions ? 5 : -10

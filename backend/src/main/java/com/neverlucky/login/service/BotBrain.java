@@ -238,7 +238,10 @@ final class BotBrain {
                             moves.add(new Power(power, first, false, hittable.get(j).getUniqueId()));
                     }
                 }
-                case "resurrect" -> { if (!me.getGraveyard().isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "resurrect" -> {
+                    if (MatchRules.lastFallen(me).filter(c -> MatchRules.laneOf(me, c).size() < MAX_LANE_SIZE).isPresent())
+                        moves.add(new Power(power, null, null, null));
+                }
                 case "draw" -> { if (!me.getDeck().isEmpty()) moves.add(new Power(power, null, null, null)); }
                 case "charge" -> {
                     if (me.getMeleeField().stream().anyMatch(c -> !Boolean.TRUE.equals(c.getCanAttack())))

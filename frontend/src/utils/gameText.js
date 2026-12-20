@@ -90,7 +90,7 @@ const ENGLISH = {
   'Ressurreição': 'Resurrection',
   'Armazenamento': 'Storage',
   'Ganha # de mana máxima (até 10)': 'Gains # max mana (up to 10)',
-  'Retorna a unidade mais antiga do cemitério para sua mão': 'Returns the oldest unit in the graveyard to your hand',
+  'Ressuscita no campo a sua última unidade morta': 'Brings your last dead unit back to the field',
 
   /* ── Passives ──────────────────────────────────────────── */
   'Vigor Inabalável': 'Unshakable Vigor',

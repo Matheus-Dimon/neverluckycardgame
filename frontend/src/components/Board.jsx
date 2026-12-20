@@ -25,7 +25,7 @@ import { HERO_IMAGES, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
 import { POWERS_WITH_DAMAGE, attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName, spellPower } from '../utils/helpers.js'
-import { MAX_LANE_SIZE, attackObstacle, spellTargets, unitsOf } from '../utils/rules.js'
+import { MAX_LANE_SIZE, attackObstacle, canRevive, spellTargets, unitsOf } from '../utils/rules.js'
 import { isSpell, spellTarget } from '../utils/cards.js'
 import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
@@ -658,7 +658,9 @@ export default function Board({ onLogout }) {
           <HeroPowerBadge
             powers={player1.heroPowers.map(p => ({ ...p, cost: heroPowerCost(player1, p) }))}
             onClick={onHeroPowerClick}
-            disabledProps={{ disabled: turn !== 1, mana: player1.mana, usedHeroPowers: player1.usedHeroPowers }}
+            disabledProps={{ disabled: turn !== 1, mana: player1.mana, usedHeroPowers: player1.usedHeroPowers,
+              // Online the graveyard stays on the server, which refuses it without spending anything
+              blocked: (power) => power.effect === 'revive_last' && !isMultiplayer && !canRevive(player1) }}
           />
           <PassiveList ids={player1.passiveSkills} />
         </div>

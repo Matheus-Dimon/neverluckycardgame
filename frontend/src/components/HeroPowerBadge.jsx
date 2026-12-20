@@ -32,7 +32,7 @@ export default function HeroPowerBadge({ powers = [], onClick, disabledProps = {
 
   if (!powers || powers.length === 0) return null
 
-  const { disabled = false, mana = 0, usedHeroPowers = [] } = disabledProps
+  const { disabled = false, mana = 0, usedHeroPowers = [], blocked } = disabledProps
   const use = onClick && ((powerId) => {
     setRecentlyClicked(true)
     onClick(powerId)
@@ -48,7 +48,7 @@ export default function HeroPowerBadge({ powers = [], onClick, disabledProps = {
             key={power.id || idx}
             power={power}
             used={used}
-            disabled={disabled || power.cost > mana || used || recentlyClicked}
+            disabled={disabled || power.cost > mana || used || recentlyClicked || !!blocked?.(power)}
             onClick={use}
           />
         )

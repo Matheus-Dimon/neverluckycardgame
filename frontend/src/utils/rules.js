@@ -46,6 +46,15 @@ export const isFrozen = (card) => !!card.effects?.some(e => e?.effect === 'FROZE
 /** The catalog id of a card in play: "p1_012" for "p1_012_1734..._7". */
 export const baseId = (card) => card.cardId || String(card.id).slice(0, 6)
 
+/** The last unit of the player to have died, as MatchRules.lastFallen: tokens and spells do not come back. */
+export const lastFallen = (player) => (player.graveyard || []).findLast(c => c.kind !== 'spell' && !/_t\d/.test(baseId(c) + String(c.id))) || null
+
+/** Whether Ressurreição has somebody to bring back, and room for them. */
+export function canRevive(player) {
+  const fallen = lastFallen(player)
+  return !!fallen && player.field[fallen.type.lane].length < MAX_LANE_SIZE
+}
+
 /**
  * Who a spell of `key` can be aimed at now: [{ cardId } | { hero: 'player1' | 'player2' }].
  * Empty when there is nobody; null when the spell is aimed at nobody (see spellTarget in cards.js).
