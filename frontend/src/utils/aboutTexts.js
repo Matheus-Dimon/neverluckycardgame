@@ -21,7 +21,7 @@ export const ABOUT = {
       ] },
       { title: 'Onde jogar', body: [
         'Duelo contra o computador, História, Desafio e Calabouço (uma expedição andar por andar, com um só herói).',
-        'Online: partida com um amigo e ranqueada, com 40 segundos por turno. Durante o beta, quando não aparece oponente em 30 segundos, a ranqueada pode pôr você contra um bot.',
+        'Online: partida com um amigo e ranqueada, com 60 segundos por turno. Durante o beta, quando não aparece oponente em 30 segundos, a ranqueada pode pôr você contra um bot.',
         'O tutorial ensina a lutar e a montar o primeiro deck, e não pede conta.',
       ] },
       { title: 'Perguntas diretas', body: [
@@ -50,7 +50,7 @@ export const ABOUT = {
       ] },
       { title: 'Where to play', body: [
         'Duel against the computer, Story, Challenge and Dungeon (a run floor by floor, with a single hero).',
-        'Online: a match with a friend, and ranked, with 40 seconds a turn. During the beta, when no opponent shows up in 30 seconds, ranked may put you against a bot.',
+        'Online: a match with a friend, and ranked, with 60 seconds a turn. During the beta, when no opponent shows up in 30 seconds, ranked may put you against a bot.',
         'The tutorial teaches how to fight and how to build the first deck, and asks for no account.',
       ] },
       { title: 'Straight questions', body: [

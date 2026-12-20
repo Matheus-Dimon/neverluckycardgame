@@ -23,7 +23,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The 40 seconds of each turn and the bots of the ranked queue, on stored matches. The clock that
+ * The 60 seconds of each turn and the bots of the ranked queue, on stored matches. The clock that
  * does both by itself is off in the tests (src/test/resources/application.properties): here the
  * time is moved by hand.
  */
@@ -55,8 +55,8 @@ class TurnTimeAndBotsTest {
     void aTurnThatRunsOutPassesToTheOtherWithTimeOfItsOwn() {
         Long game = start(ana, bia);
         GameDTO before = games.getGame(game);
-        assertThat(before.getTurnSeconds()).isEqualTo(40);
-        assertThat(before.getTurnEndsAt()).isBetween(before.getServerTime() + 38_000, before.getServerTime() + 40_000);
+        assertThat(before.getTurnSeconds()).isEqualTo(60);
+        assertThat(before.getTurnEndsAt()).isBetween(before.getServerTime() + 58_000, before.getServerTime() + 60_000);
         assertThat(games.timeOutTurn(game)).as("there is still time").isFalse();
 
         late(game);

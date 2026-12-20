@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext'
  * The time left in the turn of an online match. The server passes the turn when it runs out;
  * this only shows it. endsAt is already on this device's clock (see multiplayerView).
  */
-export default function TurnTimer({ endsAt, total = 40, mine }) {
+export default function TurnTimer({ endsAt, total = 60, mine }) {
   const { t } = useLanguage()
   const [now, setNow] = useState(() => Date.now())
 

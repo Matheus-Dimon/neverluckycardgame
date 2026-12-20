@@ -54,7 +54,7 @@ public class GameService {
     /** In a ranked match, how long somebody can take before the other may claim the victory. */
     static final Duration MAX_INACTIVITY = Duration.ofMinutes(2);
     /** Each turn of an online match; the screens get it in GameDTO.turnSeconds. */
-    static final Duration TURN_TIME = Duration.ofSeconds(40);
+    static final Duration TURN_TIME = Duration.ofSeconds(60);
     /** A move sent at the last second still arrives before the turn is passed for the player. */
     static final Duration TURN_GRACE = Duration.ofSeconds(2);
     /** Turns in a row that run out of time: whoever lets this many pass has left and loses. */
@@ -781,15 +781,15 @@ public class GameService {
 
         if (game.getPlayer1() != null) {
             dto.setPlayer1Id(game.getPlayer1().getId());
-            dto.setPlayer1Username(game.getPlayer1().getUsername());
+            dto.setPlayer1Username(game.getPlayer1().getPublicName());
         }
         if (game.getPlayer2() != null) {
             dto.setPlayer2Id(game.getPlayer2().getId());
-            dto.setPlayer2Username(game.getPlayer2().getUsername());
+            dto.setPlayer2Username(game.getPlayer2().getPublicName());
         }
         if (game.getInvitedUser() != null) {
             dto.setInvitedUserId(game.getInvitedUser().getId());
-            dto.setInvitedUsername(game.getInvitedUser().getUsername());
+            dto.setInvitedUsername(game.getInvitedUser().getPublicName());
         }
 
         boolean viewerIsP1 = viewerId != null && game.getPlayer1() != null
