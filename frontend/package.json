@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "pixel-art": "node scripts/pixel-art/build.mjs",
     "holo-art": "node scripts/pixel-art/holo.mjs",
+    "sounds": "node scripts/sound/build.mjs",
     "stone": "node scripts/stone/build.mjs",
     "test": "node --test",
     "android:icons": "node scripts/android/icons.mjs",

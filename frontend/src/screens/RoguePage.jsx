@@ -132,7 +132,7 @@ export default function RoguePage() {
               <h3>{t(run.reward.boons.some(id => boonOf(id)?.kind === 'relic') ? 'rogue.relicTitle' : 'rogue.boonTitle')}<small>{t('rogue.step', { step: 1 })}</small></h3>
               <div className="rogue-offers">
                 {run.reward.boons.map(boonOf).filter(Boolean).map(boon => (
-                  <button key={boon.id} type="button" className={`rogue-offer panel-flat is-${boon.kind}`} onClick={() => setRun(takeBoon(run, boon.id))}>
+                  <button key={boon.id} type="button" data-sfx={boon.kind === 'relic' ? 'reward' : 'equip'} className={`rogue-offer panel-flat is-${boon.kind}`} onClick={() => setRun(takeBoon(run, boon.id))}>
                     <em>{t(`rogue.kinds.${boon.kind}`)}</em>
                     <Icon name={boon.icon} />
                     <strong>{tr(boon.name)}</strong>

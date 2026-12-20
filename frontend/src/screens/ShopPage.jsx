@@ -17,6 +17,7 @@ import { monetization, useMonetization } from '../utils/monetization'
 import { adsProvider } from '../ads/provider'
 import { trialOffer } from '../ads/adRules'
 import { analytics } from '../utils/analytics'
+import { sfx } from '../utils/sfx'
 import { TYPE_ORDER, cosmetics, formatPrice, regionCurrency, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
 import { HoloSpot } from '../holograms/index.js'
@@ -51,6 +52,7 @@ export default function ShopPage() {
   const peekTimer = useRef(null)
 
   useEffect(() => {
+    sfx.load('reward')
     cosmetics.loadCatalog().catch(err => setError(serverMessage(err)))
     cosmetics.loadMine().catch(err => setError(serverMessage(err)))
     monetization.load()
@@ -137,6 +139,7 @@ export default function ShopPage() {
     await cosmetics.loadMine()
     await monetization.load()
     setNotice(t('trial.granted'))
+    sfx.play('reward')
   }
 
   const tryItem = async (item) => {
@@ -177,6 +180,7 @@ export default function ShopPage() {
     try {
       if (on) await cosmetics.equip(item.id)
       else await cosmetics.unequip(item.slot)
+      sfx.play(on ? 'equip' : 'deselect')
     } catch (err) {
       setError(serverMessage(err))
     } finally {

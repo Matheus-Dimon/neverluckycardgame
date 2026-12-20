@@ -6,6 +6,7 @@ import Icon from '../components/icons'
 import CosmeticPreview from '../components/CosmeticPreview'
 import Checkout from '../components/Checkout'
 import { seasonAPI, shopAPI } from '../utils/api'
+import { sfx } from '../utils/sfx'
 import { cosmetics, formatPrice, itemOf, useCosmetics } from '../utils/cosmetics'
 import { canSellHere } from '../native/platform'
 import '../styles/presets.css'
@@ -32,6 +33,7 @@ export default function SeasonPage() {
 
   useEffect(() => {
     load()
+    sfx.load('reward')
     cosmetics.loadCatalog().catch(() => {})
     shopAPI.products().then(setShop).catch(() => {})
   }, [])
@@ -41,6 +43,7 @@ export default function SeasonPage() {
     setError('')
     try {
       setSeason(await seasonAPI.claim())
+      sfx.play('reward')
       await cosmetics.loadMine()
     } catch (err) {
       setError(serverMessage(err))

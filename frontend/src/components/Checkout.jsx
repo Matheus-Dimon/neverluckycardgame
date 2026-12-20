@@ -7,6 +7,7 @@ import { onResume } from '../native/platform'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
 import { monetization } from '../utils/monetization'
+import { sfx } from '../utils/sfx'
 import Icon from './icons'
 
 const OPEN = ['CREATED', 'PENDING']
@@ -80,6 +81,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
 
   useEffect(() => {
     if (order?.status !== 'PAID') return
+    sfx.play('purchase')
     cosmetics.loadMine().catch(() => {})
     monetization.load()
     onPaid?.()

@@ -2,7 +2,7 @@
 // refuses what a real one would (a value that is not a number, a ramp to zero).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
 const started = []
@@ -34,26 +34,38 @@ class Context {
     const data = Array.from({ length: channels }, () => new Float32Array(length))
     return { sampleRate, getChannelData: (i) => data[i] }
   }
-  async decodeAudioData() { return this.createBuffer(1, 8000, 8000) }
+  async decodeAudioData() { return { ...this.createBuffer(1, 8000, 8000), duration: 1 } }
 }
 
 const listeners = {}
 globalThis.window = Object.assign(globalThis.window || {}, { AudioContext: Context, addEventListener: (name, fn) => { listeners[name] = fn }, innerWidth: 1000, innerHeight: 800 })
 globalThis.document ||= { addEventListener() {}, querySelector: () => null }
-globalThis.fetch = async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })
+const folder = new URL('../public/sfx/', import.meta.url)
+const manifest = JSON.parse(readFileSync(new URL('manifest.json', folder), 'utf8'))
+const fetched = []
+globalThis.fetch = async (url) => {
+  fetched.push(url)
+  return { ok: existsSync(new URL(url.replace('/sfx/', ''), folder)), json: async () => manifest, arrayBuffer: async () => new ArrayBuffer(8) }
+}
 const errors = []
 const { error } = console
 console.error = (...args) => { errors.push(args.map(String).join(' ')); error(...args) }
 
 const game = await load(`
-  export { sfx, installInterfaceSounds } from './utils/sfx.js'
+  export { sfx, playSfx, installInterfaceSounds } from './utils/sfx.js'
+  export { RECIPES, CONTEXTS } from './utils/sfxRecipes.js'
   export { strikeSounds } from './hooks/useMatchSounds.js'
   export * from './utils/soundContext.js'
   export * as cards from './utils/cards.js'
 `)
 game.installInterfaceSounds()
+assert.equal(fetched.length, 0) // nothing before the first touch
 listeners.pointerdown()
-await new Promise(done => setTimeout(done, 20)) // the file is "decoded"
+const settled = () => new Promise(done => setTimeout(done, 50)) // the files are "decoded"
+await settled()
+const first = [...fetched]
+game.sfx.load('magic', 'creature', 'reward')
+await settled()
 
 // Each one in a moment of its own, as if the others had long ended
 let clock = 0
@@ -105,4 +117,65 @@ test('a strike sounds without a board, without a target and without a duration',
     { startRect: rect, endRect: rect, projectile: 'spark', heroPowerEffect: 'spell_curse', spellCardId: 'p2_044_1_2', caster: 'player1', targets: ['card:x'] },
   ]) alone(() => { game.strikeSounds.launch(animation); game.strikeSounds.impact(animation) })
   assert.deepEqual(errors, [])
+})
+
+test('the first touch brings only the interface and the heart of the battle, the rest when asked, each once', () => {
+  const groupOf = (url) => manifest.families[url.slice(5).replace(/-\d+\.\w+$/, '')]?.group
+  assert.deepEqual([...new Set(first.filter(url => !url.endsWith('.json')).map(groupOf))].sort(), ['battle', 'ui'])
+  assert.equal(new Set(fetched).size, fetched.length)
+})
+
+test('the manifest is the one of the recipes: every event covered, the frequent ones with at least three takes', () => {
+  assert.deepEqual(Object.keys(manifest.events), Object.keys(game.RECIPES), 'run npm run sounds')
+  for (const [event, recipe] of Object.entries(game.RECIPES)) {
+    const layers = new Set(game.CONTEXTS.flatMap(about => recipe(about).map(({ take }) => take)))
+    assert.deepEqual([...layers].sort(), [...manifest.events[event]].sort(), event)
+    for (const take of layers) assert.ok(manifest.families[take], `${event}: ${take}`)
+  }
+  for (const [name, { files }] of Object.entries(manifest.families)) {
+    if (!['bottle', 'arcane-swell', 'door'].includes(name)) assert.ok(files.length >= 3, name)
+  }
+})
+
+test('every file has its two formats and its origin in LICENSES.md, from the allowed packs, within 3 MB', () => {
+  const licences = readFileSync(new URL('LICENSES.md', folder), 'utf8')
+  const rows = [...licences.matchAll(/^\| ([a-z-]+-\d\d) \| ([^|]+) \| ([^|]+) \| (\S+) \| CC0 1\.0 \| ([^|]+) \|$/gm)]
+  const listed = new Set(rows.map(row => row[1]))
+  const files = readdirSync(folder).filter(file => /\.(ogg|mp3)$/.test(file))
+  assert.deepEqual(new Set(files.map(file => file.slice(0, -4))), listed)
+  assert.equal(files.length, listed.size * 2)
+  assert.deepEqual(new Set(Object.values(manifest.families).flatMap(family => family.files)), listed)
+  for (const row of rows) assert.match(row[4], /^https:\/\/(kenney\.nl\/assets\/(rpg-audio|impact-sounds|interface-sounds|ui-audio)|opengameart\.org\/content\/(rpg-sound-pack|80-cc0-rpg-sfx))$/)
+  const size = files.reduce((sum, file) => sum + statSync(new URL(file, folder)).size, 0)
+  assert.ok(size <= 3e6, `${size} bytes`)
+})
+
+test('every named spell has a sound of its own, unlike any other', () => {
+  // The rows of the two catalogs, in the order they are written: ten spells in each
+  const source = readFileSync(new URL('../src/utils/cards.js', import.meta.url), 'utf8')
+  const numbers = [...source.matchAll(/^ *\[(\d+), 'SPELL'/gm)].map(m => m[1].padStart(3, '0'))
+  const spells = new Set(numbers.map((n, i) => `p${i < numbers.length / 2 ? 1 : 2}_${n}`))
+  assert.equal(spells.size, 20)
+  const seen = new Set()
+  for (const id of spells) {
+    const recipe = game.RECIPES[`spell.${id}`]
+    assert.ok(recipe, id)
+    seen.add(JSON.stringify(recipe({})))
+  }
+  assert.equal(seen.size, 20)
+})
+
+test('the same event told twice at once is heard once', () => {
+  const real = performance.now.bind(performance)
+  const now = real() + 1e9
+  context.currentTime += 600
+  performance.now = () => now
+  try {
+    started.length = 0
+    game.playSfx('heal')
+    const once = started.length
+    game.playSfx('heal')
+    assert.ok(once > 0)
+    assert.equal(started.length, once)
+  } finally { performance.now = real }
 })

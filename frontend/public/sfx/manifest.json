@@ -1,0 +1,1277 @@
+{
+ "families": {
+  "ui-hover": {
+   "group": "ui",
+   "files": [
+    "ui-hover-01",
+    "ui-hover-02",
+    "ui-hover-03"
+   ]
+  },
+  "ui-click": {
+   "group": "ui",
+   "files": [
+    "ui-click-01",
+    "ui-click-02",
+    "ui-click-03",
+    "ui-click-04"
+   ]
+  },
+  "ui-back": {
+   "group": "ui",
+   "files": [
+    "ui-back-01",
+    "ui-back-02",
+    "ui-back-03"
+   ]
+  },
+  "ui-error": {
+   "group": "ui",
+   "files": [
+    "ui-error-01",
+    "ui-error-02",
+    "ui-error-03"
+   ]
+  },
+  "ui-confirm": {
+   "group": "ui",
+   "files": [
+    "ui-confirm-01",
+    "ui-confirm-02",
+    "ui-confirm-03",
+    "ui-confirm-04"
+   ]
+  },
+  "card-slide": {
+   "group": "ui",
+   "files": [
+    "card-slide-01",
+    "card-slide-02",
+    "card-slide-03",
+    "card-slide-04"
+   ]
+  },
+  "card-place": {
+   "group": "battle",
+   "files": [
+    "card-place-01",
+    "card-place-02",
+    "card-place-03",
+    "card-place-04"
+   ]
+  },
+  "deck-shuffle": {
+   "group": "battle",
+   "files": [
+    "deck-shuffle-01",
+    "deck-shuffle-02",
+    "deck-shuffle-03"
+   ]
+  },
+  "blade-draw": {
+   "group": "battle",
+   "files": [
+    "blade-draw-01",
+    "blade-draw-02",
+    "blade-draw-03",
+    "blade-draw-04",
+    "blade-draw-05"
+   ]
+  },
+  "blade-swoosh": {
+   "group": "battle",
+   "files": [
+    "blade-swoosh-01",
+    "blade-swoosh-02",
+    "blade-swoosh-03",
+    "blade-swoosh-04",
+    "blade-swoosh-05"
+   ]
+  },
+  "weapon-swing": {
+   "group": "battle",
+   "files": [
+    "weapon-swing-01",
+    "weapon-swing-02",
+    "weapon-swing-03"
+   ]
+  },
+  "arrow-draw": {
+   "group": "battle",
+   "files": [
+    "arrow-draw-01",
+    "arrow-draw-02",
+    "arrow-draw-03"
+   ]
+  },
+  "arrow-release": {
+   "group": "battle",
+   "files": [
+    "arrow-release-01",
+    "arrow-release-02",
+    "arrow-release-03"
+   ]
+  },
+  "arrow-flight": {
+   "group": "battle",
+   "files": [
+    "arrow-flight-01",
+    "arrow-flight-02",
+    "arrow-flight-03"
+   ]
+  },
+  "melee-hit": {
+   "group": "battle",
+   "files": [
+    "melee-hit-01",
+    "melee-hit-02",
+    "melee-hit-03",
+    "melee-hit-04",
+    "melee-hit-05"
+   ]
+  },
+  "hit-metal": {
+   "group": "battle",
+   "files": [
+    "hit-metal-01",
+    "hit-metal-02",
+    "hit-metal-03",
+    "hit-metal-04",
+    "hit-metal-05"
+   ]
+  },
+  "hit-stone": {
+   "group": "battle",
+   "files": [
+    "hit-stone-01",
+    "hit-stone-02",
+    "hit-stone-03",
+    "hit-stone-04"
+   ]
+  },
+  "hit-wood": {
+   "group": "battle",
+   "files": [
+    "hit-wood-01",
+    "hit-wood-02",
+    "hit-wood-03",
+    "hit-wood-04",
+    "hit-wood-05"
+   ]
+  },
+  "hit-bone": {
+   "group": "battle",
+   "files": [
+    "hit-bone-01",
+    "hit-bone-02",
+    "hit-bone-03",
+    "hit-bone-04"
+   ]
+  },
+  "hit-leather": {
+   "group": "battle",
+   "files": [
+    "hit-leather-01",
+    "hit-leather-02",
+    "hit-leather-03",
+    "hit-leather-04"
+   ]
+  },
+  "hit-slime": {
+   "group": "battle",
+   "files": [
+    "hit-slime-01",
+    "hit-slime-02",
+    "hit-slime-03",
+    "hit-slime-04",
+    "hit-slime-05"
+   ]
+  },
+  "hit-crystal": {
+   "group": "battle",
+   "files": [
+    "hit-crystal-01",
+    "hit-crystal-02",
+    "hit-crystal-03",
+    "hit-crystal-04"
+   ]
+  },
+  "impact-heavy": {
+   "group": "battle",
+   "files": [
+    "impact-heavy-01",
+    "impact-heavy-02",
+    "impact-heavy-03",
+    "impact-heavy-04"
+   ]
+  },
+  "impact-deep": {
+   "group": "battle",
+   "files": [
+    "impact-deep-01",
+    "impact-deep-02",
+    "impact-deep-03",
+    "impact-deep-04"
+   ]
+  },
+  "stone-break": {
+   "group": "battle",
+   "files": [
+    "stone-break-01",
+    "stone-break-02",
+    "stone-break-03"
+   ]
+  },
+  "wood-break": {
+   "group": "battle",
+   "files": [
+    "wood-break-01",
+    "wood-break-02",
+    "wood-break-03"
+   ]
+  },
+  "armor-move": {
+   "group": "battle",
+   "files": [
+    "armor-move-01",
+    "armor-move-02",
+    "armor-move-03",
+    "armor-move-04"
+   ]
+  },
+  "metal-lock": {
+   "group": "battle",
+   "files": [
+    "metal-lock-01",
+    "metal-lock-02",
+    "metal-lock-03"
+   ]
+  },
+  "cloth-move": {
+   "group": "battle",
+   "files": [
+    "cloth-move-01",
+    "cloth-move-02",
+    "cloth-move-03",
+    "cloth-move-04"
+   ]
+  },
+  "step": {
+   "group": "battle",
+   "files": [
+    "step-01",
+    "step-02",
+    "step-03",
+    "step-04",
+    "step-05"
+   ]
+  },
+  "creak": {
+   "group": "battle",
+   "files": [
+    "creak-01",
+    "creak-02",
+    "creak-03"
+   ]
+  },
+  "heal-magic": {
+   "group": "battle",
+   "files": [
+    "heal-magic-01",
+    "heal-magic-02",
+    "heal-magic-03"
+   ]
+  },
+  "sparkle": {
+   "group": "battle",
+   "files": [
+    "sparkle-01",
+    "sparkle-02",
+    "sparkle-03",
+    "sparkle-04"
+   ]
+  },
+  "chime": {
+   "group": "battle",
+   "files": [
+    "chime-01",
+    "chime-02",
+    "chime-03"
+   ]
+  },
+  "toll": {
+   "group": "battle",
+   "files": [
+    "toll-01",
+    "toll-02",
+    "toll-03"
+   ]
+  },
+  "fire-cast": {
+   "group": "magic",
+   "files": [
+    "fire-cast-01",
+    "fire-cast-02",
+    "fire-cast-03"
+   ]
+  },
+  "fire-burst": {
+   "group": "magic",
+   "files": [
+    "fire-burst-01",
+    "fire-burst-02",
+    "fire-burst-03"
+   ]
+  },
+  "ice-crack": {
+   "group": "magic",
+   "files": [
+    "ice-crack-01",
+    "ice-crack-02",
+    "ice-crack-03",
+    "ice-crack-04"
+   ]
+  },
+  "arcane-cast": {
+   "group": "magic",
+   "files": [
+    "arcane-cast-01",
+    "arcane-cast-02",
+    "arcane-cast-03"
+   ]
+  },
+  "arcane-swell": {
+   "group": "magic",
+   "files": [
+    "arcane-swell-01"
+   ]
+  },
+  "dark-cast": {
+   "group": "magic",
+   "files": [
+    "dark-cast-01",
+    "dark-cast-02",
+    "dark-cast-03"
+   ]
+  },
+  "dark-voice": {
+   "group": "magic",
+   "files": [
+    "dark-voice-01",
+    "dark-voice-02",
+    "dark-voice-03"
+   ]
+  },
+  "wind": {
+   "group": "magic",
+   "files": [
+    "wind-01",
+    "wind-02",
+    "wind-03"
+   ]
+  },
+  "rumble": {
+   "group": "magic",
+   "files": [
+    "rumble-01",
+    "rumble-02",
+    "rumble-03"
+   ]
+  },
+  "crackle": {
+   "group": "magic",
+   "files": [
+    "crackle-01",
+    "crackle-02",
+    "crackle-03"
+   ]
+  },
+  "bubble": {
+   "group": "magic",
+   "files": [
+    "bubble-01",
+    "bubble-02",
+    "bubble-03"
+   ]
+  },
+  "bottle": {
+   "group": "magic",
+   "files": [
+    "bottle-01"
+   ]
+  },
+  "beast": {
+   "group": "creature",
+   "files": [
+    "beast-01",
+    "beast-02",
+    "beast-03",
+    "beast-04",
+    "beast-05"
+   ]
+  },
+  "roar": {
+   "group": "creature",
+   "files": [
+    "roar-01",
+    "roar-02",
+    "roar-03"
+   ]
+  },
+  "ogre": {
+   "group": "creature",
+   "files": [
+    "ogre-01",
+    "ogre-02",
+    "ogre-03",
+    "ogre-04"
+   ]
+  },
+  "giant": {
+   "group": "creature",
+   "files": [
+    "giant-01",
+    "giant-02",
+    "giant-03",
+    "giant-04"
+   ]
+  },
+  "shade": {
+   "group": "creature",
+   "files": [
+    "shade-01",
+    "shade-02",
+    "shade-03",
+    "shade-04"
+   ]
+  },
+  "ooze": {
+   "group": "creature",
+   "files": [
+    "ooze-01",
+    "ooze-02",
+    "ooze-03",
+    "ooze-04"
+   ]
+  },
+  "insect": {
+   "group": "creature",
+   "files": [
+    "insect-01",
+    "insect-02",
+    "insect-03"
+   ]
+  },
+  "goblin": {
+   "group": "creature",
+   "files": [
+    "goblin-01",
+    "goblin-02",
+    "goblin-03"
+   ]
+  },
+  "bird": {
+   "group": "creature",
+   "files": [
+    "bird-01",
+    "bird-02",
+    "bird-03"
+   ]
+  },
+  "coin": {
+   "group": "reward",
+   "files": [
+    "coin-01",
+    "coin-02",
+    "coin-03",
+    "coin-04"
+   ]
+  },
+  "coin-pour": {
+   "group": "reward",
+   "files": [
+    "coin-pour-01",
+    "coin-pour-02",
+    "coin-pour-03"
+   ]
+  },
+  "door": {
+   "group": "reward",
+   "files": [
+    "door-01",
+    "door-02"
+   ]
+  }
+ },
+ "events": {
+  "hover": [
+   "ui-hover"
+  ],
+  "stone": [
+   "ui-click"
+  ],
+  "back": [
+   "ui-back"
+  ],
+  "error": [
+   "ui-error"
+  ],
+  "select": [
+   "card-slide",
+   "ui-click"
+  ],
+  "deselect": [
+   "card-slide"
+  ],
+  "page": [
+   "card-slide"
+  ],
+  "aim": [
+   "blade-draw"
+  ],
+  "invite": [
+   "hit-wood",
+   "chime"
+  ],
+  "matched": [
+   "creak",
+   "impact-heavy",
+   "toll"
+  ],
+  "equip": [
+   "armor-move",
+   "metal-lock",
+   "ui-confirm"
+  ],
+  "reward": [
+   "metal-lock",
+   "creak",
+   "coin",
+   "sparkle",
+   "chime"
+  ],
+  "purchase": [
+   "coin",
+   "coin-pour",
+   "impact-heavy",
+   "toll",
+   "sparkle"
+  ],
+  "dice": [
+   "ui-click",
+   "hit-bone"
+  ],
+  "dicePlain": [
+   "hit-bone",
+   "ui-confirm"
+  ],
+  "diceWon": [
+   "hit-bone",
+   "coin",
+   "sparkle"
+  ],
+  "diceLost": [
+   "hit-bone",
+   "toll"
+  ],
+  "luck": [
+   "coin-pour",
+   "hit-bone",
+   "chime"
+  ],
+  "draw": [
+   "card-slide"
+  ],
+  "deal": [
+   "deck-shuffle",
+   "card-slide"
+  ],
+  "playWarrior": [
+   "card-place",
+   "step",
+   "armor-move"
+  ],
+  "playArcher": [
+   "card-place",
+   "arrow-draw"
+  ],
+  "playCleric": [
+   "card-place",
+   "cloth-move",
+   "sparkle"
+  ],
+  "legendary": [
+   "blade-draw",
+   "impact-heavy",
+   "toll",
+   "sparkle"
+  ],
+  "cryDamage": [
+   "fire-burst",
+   "impact-heavy",
+   "stone-break"
+  ],
+  "cryHeal": [
+   "heal-magic",
+   "sparkle"
+  ],
+  "cryDraw": [
+   "card-slide"
+  ],
+  "cryBuff": [
+   "blade-draw",
+   "armor-move",
+   "impact-deep",
+   "sparkle"
+  ],
+  "charge": [
+   "step",
+   "blade-swoosh"
+  ],
+  "taunt": [
+   "hit-metal",
+   "impact-deep"
+  ],
+  "meleeSwing": [
+   "weapon-swing",
+   "blade-swoosh"
+  ],
+  "meleeHit": [
+   "melee-hit",
+   "hit-metal",
+   "impact-deep",
+   "impact-heavy",
+   "armor-move",
+   "hit-stone",
+   "stone-break",
+   "hit-bone",
+   "hit-slime",
+   "ooze",
+   "hit-crystal",
+   "sparkle",
+   "hit-leather",
+   "cloth-move"
+  ],
+  "counter": [
+   "hit-metal",
+   "blade-swoosh"
+  ],
+  "bowShot": [
+   "arrow-draw",
+   "arrow-release",
+   "weapon-swing",
+   "arrow-flight"
+  ],
+  "arrowHit": [
+   "hit-wood",
+   "impact-deep",
+   "hit-metal",
+   "melee-hit",
+   "impact-heavy",
+   "armor-move",
+   "hit-stone",
+   "stone-break",
+   "hit-bone",
+   "hit-slime",
+   "ooze",
+   "hit-crystal",
+   "sparkle",
+   "hit-leather",
+   "cloth-move"
+  ],
+  "stoneThrow": [
+   "weapon-swing",
+   "cloth-move"
+  ],
+  "stoneHit": [
+   "hit-stone",
+   "impact-deep",
+   "hit-metal",
+   "melee-hit",
+   "impact-heavy",
+   "armor-move",
+   "stone-break",
+   "hit-bone",
+   "hit-slime",
+   "ooze",
+   "hit-crystal",
+   "sparkle",
+   "hit-leather",
+   "cloth-move"
+  ],
+  "healCast": [
+   "heal-magic"
+  ],
+  "heal": [
+   "heal-magic",
+   "sparkle"
+  ],
+  "heroHit": [
+   "melee-hit",
+   "impact-deep",
+   "impact-heavy",
+   "stone-break"
+  ],
+  "armorHit": [
+   "hit-metal",
+   "melee-hit",
+   "armor-move"
+  ],
+  "lifesteal": [
+   "hit-slime",
+   "bubble",
+   "sparkle"
+  ],
+  "immune": [
+   "hit-crystal",
+   "hit-metal"
+  ],
+  "death": [
+   "impact-deep",
+   "wood-break",
+   "stone-break",
+   "cloth-move"
+  ],
+  "deathLegendary": [
+   "impact-heavy",
+   "impact-deep",
+   "stone-break",
+   "toll"
+  ],
+  "deathrattle": [
+   "hit-bone",
+   "dark-voice"
+  ],
+  "powerArmor": [
+   "armor-move",
+   "hit-metal",
+   "metal-lock"
+  ],
+  "powerDraw": [
+   "card-slide"
+  ],
+  "powerCharge": [
+   "blade-draw",
+   "step"
+  ],
+  "powerStorm": [
+   "crackle",
+   "rumble",
+   "impact-heavy"
+  ],
+  "powerMana": [
+   "hit-crystal"
+  ],
+  "powerRevive": [
+   "creak",
+   "stone-break",
+   "dark-voice"
+  ],
+  "powerSummon": [
+   "stone-break",
+   "impact-heavy",
+   "step"
+  ],
+  "powerDestroy": [
+   "toll",
+   "impact-heavy",
+   "stone-break"
+  ],
+  "freeze": [
+   "ice-crack",
+   "hit-crystal"
+  ],
+  "bounce": [
+   "wind",
+   "weapon-swing",
+   "card-slide"
+  ],
+  "areaArrows": [
+   "arrow-flight",
+   "hit-wood",
+   "impact-deep"
+  ],
+  "areaHands": [
+   "stone-break",
+   "impact-heavy",
+   "hit-bone",
+   "shade"
+  ],
+  "areaSun": [
+   "arcane-swell",
+   "fire-burst",
+   "impact-heavy",
+   "toll"
+  ],
+  "areaBlizzard": [
+   "wind",
+   "ice-crack"
+  ],
+  "areaMist": [
+   "wind",
+   "bubble",
+   "hit-slime"
+  ],
+  "cast.fire": [
+   "fire-cast",
+   "crackle"
+  ],
+  "cast.ice": [
+   "wind",
+   "ice-crack",
+   "sparkle"
+  ],
+  "cast.lightning": [
+   "crackle"
+  ],
+  "cast.holy": [
+   "heal-magic",
+   "chime"
+  ],
+  "cast.shadow": [
+   "dark-cast",
+   "dark-voice"
+  ],
+  "cast.arcane": [
+   "arcane-cast",
+   "hit-crystal"
+  ],
+  "cast.nature": [
+   "cloth-move",
+   "creak"
+  ],
+  "fly.fire": [
+   "fire-cast"
+  ],
+  "fly.ice": [
+   "arrow-flight",
+   "ice-crack"
+  ],
+  "fly.lightning": [
+   "crackle"
+  ],
+  "fly.holy": [
+   "sparkle"
+  ],
+  "fly.shadow": [
+   "wind"
+  ],
+  "fly.arcane": [
+   "arrow-flight",
+   "sparkle"
+  ],
+  "fly.nature": [
+   "arrow-flight",
+   "cloth-move"
+  ],
+  "hit.fire": [
+   "fire-burst",
+   "impact-heavy",
+   "crackle",
+   "rumble"
+  ],
+  "hit.ice": [
+   "hit-crystal",
+   "melee-hit",
+   "ice-crack",
+   "impact-heavy",
+   "rumble"
+  ],
+  "hit.lightning": [
+   "crackle",
+   "hit-wood",
+   "rumble",
+   "impact-heavy"
+  ],
+  "hit.holy": [
+   "chime",
+   "impact-heavy",
+   "sparkle",
+   "rumble"
+  ],
+  "hit.shadow": [
+   "impact-heavy",
+   "dark-cast",
+   "shade",
+   "rumble"
+  ],
+  "hit.arcane": [
+   "arcane-cast",
+   "hit-crystal",
+   "melee-hit",
+   "impact-heavy",
+   "rumble"
+  ],
+  "hit.nature": [
+   "hit-wood",
+   "hit-slime",
+   "impact-deep",
+   "impact-heavy",
+   "rumble"
+  ],
+  "sign.warrior": [
+   "hit-wood",
+   "hit-metal",
+   "impact-heavy"
+  ],
+  "sign.mage": [
+   "arcane-cast",
+   "weapon-swing",
+   "wind",
+   "sparkle"
+  ],
+  "sign.archer": [
+   "arrow-draw",
+   "arrow-release",
+   "arrow-flight"
+  ],
+  "trim.warrior": [
+   "chime"
+  ],
+  "trim.mage": [
+   "sparkle"
+  ],
+  "trim.archer": [
+   "cloth-move",
+   "bird"
+  ],
+  "endTurn": [
+   "hit-stone",
+   "impact-deep"
+  ],
+  "myTurn": [
+   "blade-draw",
+   "impact-deep",
+   "chime"
+  ],
+  "surrender": [
+   "hit-metal",
+   "hit-leather"
+  ],
+  "victory": [
+   "impact-heavy",
+   "toll",
+   "blade-draw",
+   "arcane-swell",
+   "coin-pour",
+   "chime",
+   "sparkle"
+  ],
+  "defeat": [
+   "toll",
+   "impact-deep",
+   "stone-break",
+   "door"
+  ],
+  "voice.old": [
+   "cloth-move",
+   "hit-wood"
+  ],
+  "fall.old": [
+   "cloth-move",
+   "hit-wood"
+  ],
+  "voice.kid": [
+   "cloth-move",
+   "step"
+  ],
+  "fall.kid": [
+   "cloth-move",
+   "step"
+  ],
+  "voice.man": [
+   "armor-move",
+   "step"
+  ],
+  "fall.man": [
+   "armor-move",
+   "step"
+  ],
+  "voice.woman": [
+   "cloth-move",
+   "armor-move"
+  ],
+  "fall.woman": [
+   "cloth-move",
+   "armor-move"
+  ],
+  "voice.horn": [
+   "metal-lock",
+   "armor-move",
+   "step"
+  ],
+  "fall.horn": [
+   "metal-lock",
+   "armor-move",
+   "step"
+  ],
+  "voice.fire": [
+   "fire-cast"
+  ],
+  "fall.fire": [
+   "fire-cast"
+  ],
+  "voice.horse": [
+   "step",
+   "armor-move"
+  ],
+  "fall.horse": [
+   "step",
+   "armor-move"
+  ],
+  "voice.magic": [
+   "arcane-cast",
+   "sparkle"
+  ],
+  "fall.magic": [
+   "arcane-cast",
+   "sparkle"
+  ],
+  "voice.iron": [
+   "armor-move",
+   "hit-metal"
+  ],
+  "fall.iron": [
+   "armor-move",
+   "hit-metal"
+  ],
+  "voice.thunder": [
+   "crackle",
+   "rumble"
+  ],
+  "fall.thunder": [
+   "crackle",
+   "rumble"
+  ],
+  "voice.choir": [
+   "heal-magic",
+   "chime"
+  ],
+  "fall.choir": [
+   "heal-magic",
+   "chime"
+  ],
+  "voice.dragon": [
+   "roar",
+   "impact-deep"
+  ],
+  "fall.dragon": [
+   "roar",
+   "impact-deep"
+  ],
+  "voice.bird": [
+   "cloth-move",
+   "bird"
+  ],
+  "fall.bird": [
+   "cloth-move",
+   "bird"
+  ],
+  "voice.bones": [
+   "hit-bone"
+  ],
+  "fall.bones": [
+   "hit-bone"
+  ],
+  "voice.goblin": [
+   "goblin"
+  ],
+  "fall.goblin": [
+   "goblin"
+  ],
+  "voice.undead": [
+   "shade"
+  ],
+  "fall.undead": [
+   "shade"
+  ],
+  "voice.bug": [
+   "insect"
+  ],
+  "fall.bug": [
+   "insect"
+  ],
+  "voice.orc": [
+   "ogre"
+  ],
+  "fall.orc": [
+   "ogre"
+  ],
+  "voice.slime": [
+   "ooze"
+  ],
+  "fall.slime": [
+   "ooze"
+  ],
+  "voice.beast": [
+   "beast"
+  ],
+  "fall.beast": [
+   "beast"
+  ],
+  "voice.troll": [
+   "giant"
+  ],
+  "fall.troll": [
+   "giant"
+  ],
+  "voice.rock": [
+   "stone-break",
+   "impact-deep"
+  ],
+  "fall.rock": [
+   "stone-break",
+   "impact-deep"
+  ],
+  "effort.dragon": [
+   "roar"
+  ],
+  "hurt.dragon": [
+   "roar"
+  ],
+  "effort.goblin": [
+   "goblin"
+  ],
+  "hurt.goblin": [
+   "goblin"
+  ],
+  "effort.undead": [
+   "shade"
+  ],
+  "hurt.undead": [
+   "shade"
+  ],
+  "effort.bug": [
+   "insect"
+  ],
+  "hurt.bug": [
+   "insect"
+  ],
+  "effort.orc": [
+   "ogre"
+  ],
+  "hurt.orc": [
+   "ogre"
+  ],
+  "effort.slime": [
+   "ooze"
+  ],
+  "hurt.slime": [
+   "ooze"
+  ],
+  "effort.beast": [
+   "beast"
+  ],
+  "hurt.beast": [
+   "beast"
+  ],
+  "effort.troll": [
+   "giant"
+  ],
+  "hurt.troll": [
+   "giant"
+  ],
+  "effort.bones": [
+   "hit-bone"
+  ],
+  "hurt.bones": [
+   "hit-bone"
+  ],
+  "effort.rock": [
+   "hit-stone"
+  ],
+  "hurt.rock": [
+   "hit-stone"
+  ],
+  "effort.iron": [
+   "armor-move"
+  ],
+  "hurt.iron": [
+   "armor-move"
+  ],
+  "spell.p1_041": [
+   "card-slide",
+   "sparkle"
+  ],
+  "spell.p1_042": [
+   "arrow-release",
+   "arrow-flight",
+   "chime"
+  ],
+  "spell.p1_043": [
+   "hit-metal"
+  ],
+  "spell.p1_044": [
+   "blade-draw",
+   "hit-metal",
+   "impact-deep"
+  ],
+  "spell.p1_045": [
+   "hit-wood",
+   "crackle"
+  ],
+  "spell.p1_046": [
+   "toll",
+   "heal-magic"
+  ],
+  "spell.p1_047": [
+   "metal-lock",
+   "hit-metal",
+   "step"
+  ],
+  "spell.p1_048": [
+   "toll",
+   "rumble"
+  ],
+  "spell.p1_056": [
+   "arrow-release"
+  ],
+  "spell.p1_057": [
+   "arcane-swell",
+   "toll",
+   "fire-cast"
+  ],
+  "spell.p2_041": [
+   "card-slide",
+   "dark-voice"
+  ],
+  "spell.p2_042": [
+   "cloth-move",
+   "ice-crack"
+  ],
+  "spell.p2_043": [
+   "hit-slime",
+   "bubble"
+  ],
+  "spell.p2_044": [
+   "dark-voice",
+   "wind"
+  ],
+  "spell.p2_045": [
+   "armor-move",
+   "dark-voice",
+   "metal-lock"
+  ],
+  "spell.p2_046": [
+   "wind",
+   "ice-crack"
+  ],
+  "spell.p2_047": [
+   "stone-break",
+   "hit-bone"
+  ],
+  "spell.p2_048": [
+   "toll",
+   "dark-voice"
+  ],
+  "spell.p2_056": [
+   "bottle",
+   "bubble"
+  ],
+  "spell.p2_057": [
+   "stone-break",
+   "shade",
+   "hit-wood"
+  ]
+ }
+}

@@ -56,6 +56,8 @@ const SPELL = {
 // Over a whole field, by school
 const AREA = { ice: 'areaBlizzard', holy: 'areaSun', lightning: 'powerStorm' }
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
+/** The gesture of one spell, by name, over the sound of its school. */
+const signatureOfSpell = (cardId) => `spell.${String(cardId).slice(0, 6)}`
 const SILENT = ['SPELL_FACE', 'SPELL_SELF'] // the hero they hurt already sounds
 const FLIGHT = {
   arrow: ['bowShot', 'arrowHit'],
@@ -120,6 +122,7 @@ export const strikeSounds = {
     const time = (animation.duration || 800) / 1000
     const attacker = unitOf(animation.attackerId)
     sfx.play(cast, from)
+    if (animation.spellCardId) sfx.play(signatureOfSpell(animation.spellCardId), { ...from, delay: 0.05 })
     if (fly) sfx.play(fly, { ...from, panTo: to.pan, time })
     if (attacker) sfx.cry('effort', attacker.voice, { ...from, delay: 0.04 })
     if (animation.powerId && !animation.spellCardId) sign(animation.powerId, animation.caster)
@@ -160,7 +163,10 @@ function compare(before, after) {
     strike.spell = null
     const school = schoolOfSpell(spell.cardId)
     const rival = spell.player === 'player1' ? 'player2' : 'player1'
-    if (!flew) sfx.play(`cast.${school}`, heroPlace(spell.player))
+    if (!flew) {
+      sfx.play(`cast.${school}`, { ...heroPlace(spell.player), volume: 0.7 })
+      sfx.play(signatureOfSpell(spell.cardId), { ...heroPlace(spell.player), delay: 0.05 })
+    }
     const power = spell.mana >= 5 ? 2 : 1
     for (const effect of spell.effects) {
       if (SILENT.includes(effect) || (flew && ['SPELL_DAMAGE', 'SPELL_STRIKE', 'SPELL_HEAL'].includes(effect))) continue
@@ -209,10 +215,10 @@ function compare(before, after) {
       const place = unitPlace(unit.id, key)
       sfx.play(PLAYED[unit.type?.name] || 'playWarrior', place)
       // Each creature says something of its own as it lands; the enemy's a little further away
-      if (arrivals++ < 2) sfx.voice(unit.voice, false, { ...place, delay: 0.12, gain: 0.8 })
+      if (arrivals++ < 2) sfx.voice(unit.voice, false, { ...place, delay: 0.12, volume: 0.8 })
       if (isLegendary(unit)) sfx.play('legendary', { delay: 0.08 })
       for (const { type, effect } of unit.effects || []) {
-        if (effect === 'TAUNT') sfx.play('taunt', { delay: 0.18, gain: 0.7 })
+        if (effect === 'TAUNT') sfx.play('taunt', { delay: 0.18, volume: 0.7 })
         else if (effect === 'CHARGE') sfx.play('charge', { delay: 0.15 })
         else if (type === 'BATTLECRY' && BATTLECRY[effect]) {
           sfx.play(BATTLECRY[effect], { delay: 0.26 })
@@ -225,8 +231,8 @@ function compare(before, after) {
     for (const unit of oldUnits.values()) {
       hurt[key] = true
       const place = unitPlace(unit.id, key)
-      if (deaths < 4) sfx.play('death', { ...place, delay: 0.1 + deaths * 0.09 })
-      if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: 0.05 + deaths * 0.15, gain: 0.7 })
+      if (deaths < 4) sfx.play(isLegendary(unit) ? 'deathLegendary' : 'death', { ...place, delay: 0.1 + deaths * 0.09 })
+      if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: 0.05 + deaths * 0.15, volume: 0.7 })
       if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: 0.34 })
       if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('powerDestroy', { ...place, delay: 0.3 })
       if (has(unit, 'DEATH_REBORN')) sfx.play('powerRevive', { ...place, delay: 0.4 })
@@ -234,7 +240,7 @@ function compare(before, after) {
     }
 
     // The hero
-    if (is.hp < was.hp) sfx.play('heroHit', { ...heroPlace(key), power: band(was.hp - is.hp), gain: Math.min(1.1, 0.6 + (was.hp - is.hp) / 16) })
+    if (is.hp < was.hp) sfx.play('heroHit', { ...heroPlace(key), power: band(was.hp - is.hp), volume: Math.min(1.1, 0.6 + (was.hp - is.hp) / 16) })
     else if (is.armor < was.armor) sfx.play('armorHit', heroPlace(key))
     if (is.hp > was.hp && !healing && !used.length && !spell) sfx.play(hit ? 'lifesteal' : 'cryHeal', { delay: 0.16 })
 
@@ -242,7 +248,7 @@ function compare(before, after) {
     const drawn = is.hand.length - was.hand.length
     if (drawn > 0 && !drew) {
       for (let i = 0; i < Math.min(drawn, 3); i++) {
-        sfx.play('draw', { delay: 0.3 + i * 0.12, gain: key === 'player1' ? 1 : 0.4 })
+        sfx.play('draw', { delay: 0.3 + i * 0.12, volume: key === 'player1' ? 1 : 0.4 })
       }
     }
   }
@@ -259,6 +265,8 @@ function compare(before, after) {
 export default function useMatchSounds(state) {
   const { player1, player2, turn, gameOver, winner, selectedCardId, targeting, gameId, lastSpell } = state
   const previous = useRef(null)
+
+  useEffect(() => { sfx.load('battle', 'magic', 'creature', 'reward') }, [])
 
   useEffect(() => {
     const now = { player1, player2, turn, gameOver, winner, gameId, lastSpell }
