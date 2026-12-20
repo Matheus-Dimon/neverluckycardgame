@@ -273,7 +273,7 @@ export const HERO_POWER_OPTIONS = {
 }
 
 /*
- * Os heróis. O poder de cada um se soma aos 3 escolhidos na montagem; a última fileira da árvore de
+ * Os heróis. O poder de cada um se soma aos 3 escolhidos na montagem; a quarta fileira da árvore de
  * talentos (talents.js) o troca por altPower. As mesmas regras estão no GameService do backend. portrait: o desenho em scripts/pixel-art/heroes.mjs.
  *
  * strike: só em unidades; a corpo a corpo revida no herói. double_shot: dois alvos diferentes.

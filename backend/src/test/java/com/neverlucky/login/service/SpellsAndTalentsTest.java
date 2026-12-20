@@ -218,4 +218,51 @@ class SpellsAndTalentsTest {
         assertThat(MatchRules.field(enemy)).isEmpty();
         assertThat(enemy.getHp()).isEqualTo(30 - (5 - 2)); // 4 + 1 of the talent, 2 taken by the goblin
     }
+
+    @Test
+    void theThreePathsAndTheirCrossroads() {
+        // One talent of each crossroads, and the last row only for who has five points in its path
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_hide:3", "w_tower:1", "w_hunt:1"))).isFalse();
+        List<String> host = new ArrayList<>(TalentTree.defaultBuild(Hero.WARRIOR));
+        host.remove("w_warlord:1");
+        assertThat(TalentTree.valid(Hero.WARRIOR, host)).isTrue();
+        host.add("w_colossus:1");
+        assertThat(TalentTree.valid(Hero.WARRIOR, host)).isFalse();
+    }
+
+    @Test
+    void whatTheNewTalentsGiveInAMatch() {
+        // The mage's scrolls, veil and archmage: armor for each spell; more maximum mana and a new turn's armor elsewhere
+        me.setHero(Hero.MAGE);
+        me.setTalents(TalentTree.defaultBuild(Hero.MAGE));
+        cast("p1_045", onField(enemy, "p1_016"), false);
+        assertThat(me.getArmor()).isEqualTo(3);
+
+        enemy.setHero(Hero.WARRIOR);
+        enemy.setTalents(new ArrayList<>(List.of("w_hide:3", "w_iron:1", "w_tower:2", "w_mend:1", "w_bulwark:2", "w_oath:1", "w_wall:1", "w_ranks:1", "w_colossus:1")));
+        assertThat(TalentTree.valid(Hero.WARRIOR, enemy.getTalents())).isTrue();
+        MatchRules.endTurn(game, "player1");
+        assertThat(enemy.getArmor()).isEqualTo(2);
+
+        PlayerState host = player();
+        host.setHero(Hero.WARRIOR);
+        host.setMaxMana(1);
+        host.setTalents(TalentTree.defaultBuild(Hero.WARRIOR));
+        MatchRules.applyStartingTalents(host);
+        assertThat(host.getMaxMana()).isEqualTo(2);
+        assertThat(host.getMana()).isEqualTo(2);
+    }
+
+    @Test
+    void thePredatorPaysLessAndHealsWithItsPowers() {
+        me.setHero(Hero.ARCHER);
+        me.setHp(20);
+        int full = MatchRules.powerCost("hero_archer_pierce", me);
+        me.setTalents(new ArrayList<>(List.of("a_leech:2", "a_trail:1", "a_barb:1", "a_snare:1", "a_watch:1", "a_swift:1", "a_true:1", "a_kit:1", "a_pierce:1", "a_light:2", "a_apex:1")));
+        assertThat(TalentTree.valid(Hero.ARCHER, me.getTalents())).isTrue();
+        assertThat(MatchRules.powerCost("hero_archer_pierce", me)).isEqualTo(full - 1);
+        Card goblin = onField(enemy, "p2_031");
+        MatchRules.heroPower(game, "player1", "hero_archer_pierce", goblin.getUniqueId(), false, null);
+        assertThat(me.getHp()).isEqualTo(23);
+    }
 }

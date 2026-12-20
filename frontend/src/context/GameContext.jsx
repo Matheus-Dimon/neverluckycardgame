@@ -194,15 +194,15 @@ function asUnit(card, player, turnCount) {
   // The talents and the passives of 18 December 2026; mirrored in MatchRules.talentsAndPassives
   const t = player.talents || {}
   const melee = lane === 'melee', fighter = !card.healValue
-  // The improvements of the Dungeon for the big units and for the small ones (boons.js), by printed cost
-  const printed = t.bigHp || t.smallHp ? catalogCard(baseId(card))?.mana ?? card.mana : 0
+  // For the big units and for the small ones (talents, and the improvements of the Dungeon), by printed cost
+  const printed = t.bigHp || t.smallHp || t.bigAtk || t.smallAtk ? catalogCard(baseId(card))?.mana ?? card.mana : 0
   const size = printed >= BIG ? { hp: t.bigHp || 0, atk: t.bigAtk || 0 } : printed && printed <= SMALL ? { hp: t.smallHp || 0, atk: t.smallAtk || 0 } : { hp: 0, atk: 0 }
   const charges = effects.includes('CHARGE') || (melee && hasPassive(player, 'charge_melee'))
   const taunts = effects.includes('TAUNT')
   return {
     ...card,
     defense: card.defense + hero.defense + size.hp + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0)
-      + (t.unitHp || 0) + (melee ? t.meleeHp || 0 : 0) + (taunts && hasPassive(player, 'taunt_guard') ? PASSIVE.guard : 0),
+      + (t.unitHp || 0) + (melee ? t.meleeHp || 0 : 0) + (taunts ? (hasPassive(player, 'taunt_guard') ? PASSIVE.guard : 0) + (t.tauntHp || 0) : 0),
     attack: card.attack + hero.attack + (hasPassive(player, 'atk_boost') ? PASSIVE.fury : 0)
       + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0)
       + (fighter ? size.atk + (t.unitAtk || 0) + (melee ? t.meleeAtk || 0 : t.rangedAtk || 0) : 0)
@@ -567,6 +567,10 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
       default: break
     }
   }
+  // What the talents give for each spell, once it has done its own work
+  const { spellArmor = 0, spellHeal = 0 } = next[key].talents || {}
+  if (next[key].hp > 0 && spellArmor) next = gainArmor(next, key, spellArmor)
+  if (next[key].hp > 0 && spellHeal) next = { ...next, [key]: gainLife(next, key, next[key], spellHeal) }
   return next
 }
 
@@ -612,8 +616,9 @@ function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, sec
   if (hasUsedPower(state[playerKey], power)) return state
   const next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
   if (next === state) return state
-  const player = next[playerKey]
-  return {...next, [playerKey]: {...player, usedHeroPowers: [...(player.usedHeroPowers || []), power.id]}}
+  const used = next[playerKey]
+  const healed = used.hp > 0 && used.talents?.powerHeal ? gainLife(next, playerKey, used, used.talents.powerHeal) : used
+  return {...next, [playerKey]: {...healed, usedHeroPowers: [...(used.usedHeroPowers || []), power.id]}}
 }
 
 function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targetIsHero = false, secondTargetId = null) {
@@ -819,12 +824,13 @@ function predictMove(state, move) {
   return told ? addGameLogEntry(next, told) : next
 }
 
-/** The life and armor the talents add at the start of a match (stats: see talentStats). */
+/** The life, armor and mana the talents add at the start of a match (stats: see talentStats). */
 function withTalents(player, strict) {
   const t = player.talents
   if (!t) return player
   const armor = (player.armor || 0) + t.armor
-  return {...player, hp: player.hp + t.heroHp, armor: strict ? Math.min(MAX_ARMOR, armor) : armor}
+  const mana = Math.min(MAX_MANA, player.maxMana + (t.startMana || 0))
+  return {...player, hp: player.hp + t.heroHp, armor: strict ? Math.min(MAX_ARMOR, armor) : armor, mana, maxMana: mana}
 }
 
 /* ------------------- REDUCER ------------------- */
@@ -1134,8 +1140,7 @@ export function reducer(state=initialState, action){
           deck: state.selectedDeckCards, build,
         })
         const fullHp = p1.hp + run.bonusHp
-        const mana = Math.min(MAX_MANA, p1.maxMana + (talents.startMana || 0))
-        me = { ...p1, hp: Math.max(1, fullHp - run.wounds), mana, maxMana: mana, deck: p1.deck.map(card => forgedCard(card, run.forged)) }
+        me = { ...p1, hp: Math.max(1, fullHp - run.wounds), deck: p1.deck.map(card => forgedCard(card, run.forged)) }
         challenge = { ...rogue, run, fullHp }
       }
 
@@ -1638,7 +1643,7 @@ export function reducer(state=initialState, action){
       const rival = state.challenge && nextTurn === 2 ? rivalIn(state.challenge) : null
       const { growth, maxMana } = rival || { growth: 1, maxMana: 10 }
       const perTurn = (gain) => (rival?.passives || []).reduce((sum, p) => sum + (p.perTurn?.[gain] || 0), 0)
-      next.armor = Math.min(Math.max(MAX_ARMOR, next.armor), next.armor + perTurn('armor'))
+      next.armor = Math.min(Math.max(MAX_ARMOR, next.armor), next.armor + perTurn('armor') + (next.talents?.turnArmor || 0))
       next.maxMana = Math.min((next.maxMana || 0) + growth, maxMana)
       next.mana = next.maxMana
       next.usedHeroPowers = []

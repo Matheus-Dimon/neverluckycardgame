@@ -26,7 +26,7 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
             Map.entry("hero_warrior",   new HeroPower(2, 6, true)),
             Map.entry("hero_mage",      new HeroPower(3, 3, false)),
             Map.entry("hero_archer",    new HeroPower(2, 3, true)),
-            // The heroes' other abilities (Hero.altPowerId), from the last row of the talent tree
+            // The heroes' other abilities (Hero.altPowerId), from the fourth row of the talent tree
             Map.entry("hero_warrior_cry",   new HeroPower(3, 1, false)),
             Map.entry("hero_mage_frost",    new HeroPower(2, 3, true)),
             Map.entry("hero_archer_pierce", new HeroPower(2, 4, true)));

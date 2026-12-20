@@ -36,6 +36,9 @@ final class MatchRules {
         next.setMana(newMax);
         next.setUsedHeroPowers(new ArrayList<>());
 
+        if (talent(next, TalentTree.Kind.TURN_ARMOR) > 0)
+            next.setArmor(Math.min(MAX_ARMOR, next.getArmor() + talent(next, TalentTree.Kind.TURN_ARMOR)));
+
         draw(next, 1, game);
 
         int currentTurn = game.getTurnCount();
@@ -114,9 +117,9 @@ final class MatchRules {
         return new Acted(heals, amount);
     }
 
-    /** The mana a hero power costs this player, passives included. */
+    /** The mana a hero power costs this player, passives and talents included. */
     static int powerCost(String powerId, PlayerState ps) {
-        int cost = HeroPower.of(powerId).cost();
+        int cost = Math.max(0, HeroPower.of(powerId).cost() - talent(ps, TalentTree.Kind.POWER_DISCOUNT));
         return hasPassive(ps, "passive_hero_power_cheap", "passive_hero_power_cheap_p2") ? Math.max(0, cost - 1) : cost;
     }
 
@@ -144,6 +147,7 @@ final class MatchRules {
         int amount = power.amount() + (HeroPower.dealsDamage(powerId) ? powerDamage(ps) : 0);
         applyHeroPower(powerId, amount, ps, opp, game, targetId, targetIsHero, secondTargetId);
         ps.getUsedHeroPowers().add(powerId);
+        if (ps.getHp() > 0 && talent(ps, TalentTree.Kind.POWER_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.POWER_HEAL));
         return power;
     }
 
@@ -620,6 +624,14 @@ final class MatchRules {
         card.setImmuneFirstTurn(card.hasImmunity());
     }
 
+    /** Printed mana from which a unit is big, and up to which it is small (boons.js). */
+    static final int BIG = 7, SMALL = 2;
+
+    /** What the player's talents add up to, of one kind. */
+    static int talent(PlayerState ps, TalentTree.Kind kind) {
+        return TalentTree.total(ps.getHero(), ps.getTalents(), kind);
+    }
+
     /** What the hero's talent tree adds to each unit of theirs (TalentTree). */
     static void talentsOnCard(Card card, PlayerState ps) {
         Hero hero = ps.getHero();
@@ -627,21 +639,32 @@ final class MatchRules {
         if (hero == null || talents == null || talents.isEmpty()) return;
         boolean melee = card.getLane() == Card.Lane.MELEE;
         boolean healer = card.getHealValue() != null && card.getHealValue() > 0;
+        int printed = CardCatalogService.costOf(card);
+        boolean big = printed >= BIG, small = printed > 0 && printed <= SMALL;
         int hp = TalentTree.total(hero, talents, TalentTree.Kind.UNIT_HP)
-                + (melee ? TalentTree.total(hero, talents, TalentTree.Kind.MELEE_HP) : 0);
+                + (melee ? TalentTree.total(hero, talents, TalentTree.Kind.MELEE_HP) : 0)
+                + (card.hasTaunt() ? TalentTree.total(hero, talents, TalentTree.Kind.TAUNT_HP) : 0)
+                + (big ? TalentTree.total(hero, talents, TalentTree.Kind.BIG_HP) : 0)
+                + (small ? TalentTree.total(hero, talents, TalentTree.Kind.SMALL_HP) : 0);
         card.setDefense(card.getDefense() + hp);
         if (healer) {
             card.setHealValue(card.getHealValue() + TalentTree.total(hero, talents, TalentTree.Kind.HEAL_BONUS));
         } else {
             card.setAttack(card.getAttack() + TalentTree.total(hero, talents, TalentTree.Kind.UNIT_ATK)
-                    + TalentTree.total(hero, talents, melee ? TalentTree.Kind.MELEE_ATK : TalentTree.Kind.RANGED_ATK));
+                    + TalentTree.total(hero, talents, melee ? TalentTree.Kind.MELEE_ATK : TalentTree.Kind.RANGED_ATK)
+                    + (big ? TalentTree.total(hero, talents, TalentTree.Kind.BIG_ATK) : 0)
+                    + (small ? TalentTree.total(hero, talents, TalentTree.Kind.SMALL_ATK) : 0));
         }
     }
 
-    /** The life and armor the talents add at the start of a match. */
+    /** The life, armor and mana the talents add at the start of a match. */
     static void applyStartingTalents(PlayerState ps) {
         ps.setHp(ps.getHp() + TalentTree.total(ps.getHero(), ps.getTalents(), TalentTree.Kind.HERO_HP));
         ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + TalentTree.total(ps.getHero(), ps.getTalents(), TalentTree.Kind.ARMOR)));
+        if (talent(ps, TalentTree.Kind.START_MANA) > 0) {
+            ps.setMaxMana(Math.min(10, ps.getMaxMana() + talent(ps, TalentTree.Kind.START_MANA)));
+            ps.setMana(ps.getMaxMana());
+        }
     }
 
     /** How much more damage the player's hero powers deal, to each target. */
@@ -808,6 +831,11 @@ final class MatchRules {
                 case "SPELL_SUMMON" -> summon(ps, tokenFor(spell.getCardId()), v, game);
                 default -> { }
             }
+        }
+        // What the talents give for each spell, once it has done its own work
+        if (ps.getHp() > 0) {
+            ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + talent(ps, TalentTree.Kind.SPELL_ARMOR)));
+            if (talent(ps, TalentTree.Kind.SPELL_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.SPELL_HEAL));
         }
     }
 

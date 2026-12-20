@@ -656,6 +656,7 @@ public class GameService {
         applyStartingTalents(ps);
         int cards = INITIAL_HAND;
         if (hasPassive(ps, "passive_card_draw", "passive_card_draw_p2")) cards += PASSIVE_CARDS;
+        cards += MatchRules.talent(ps, TalentTree.Kind.OPENING_CARDS);
         if (!playsFirst) cards++; // compensation for going second
         draw(ps, cards, game);
     }
