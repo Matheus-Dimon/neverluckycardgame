@@ -30,7 +30,9 @@ que é público.
 4. **Decidir o domínio próprio.** Ele é quase obrigatório para o AdSense e muda todos os links dos posts.
    É melhor decidir antes de publicar.
 5. **Escolher o nome de usuário** conferindo as quatro redes no mesmo dia (veja [redes.md](redes.md)).
-6. **Criar as contas**, uma de cada vez: Discord, Instagram, YouTube, X, TikTok.
+6. **Criar as contas**, uma de cada vez: Discord, Instagram, YouTube, Facebook, X, TikTok.
+   Use um e-mail só do jogo e uma senha diferente em cada uma, guardada num gerenciador de senhas, com
+   verificação em duas etapas. Senha que já foi escrita num chat não serve.
 7. **Mandar só os links públicos.** Eles entram em `frontend/src/config/links.js` e aparecem no jogo.
 8. Começar o [calendário](calendario.md). AdSense e Mercado Pago correm em paralelo.
 
@@ -38,7 +40,7 @@ que é público.
 
 | Item | Situação |
 |---|---|
-| Discord, Instagram, YouTube, X, TikTok | não criados; faltam os links públicos |
+| Discord, Instagram, YouTube, Facebook, X, TikTok | não criados; faltam os links públicos |
 | AdSense | não conectado; código pronto e desligado |
 | Mercado Pago (teste) | nunca testado com a API real; faltam as credenciais de teste no Render |
 | Artes, textos, calendário, roteiros | prontos |

@@ -32,7 +32,7 @@ export const EVENTS = {
 }
 
 /** The networks and the posts a link can name: 'bio' or the number of a post, p01 to p99. */
-export const SOURCES = ['discord', 'instagram', 'youtube', 'x', 'tiktok']
+export const SOURCES = ['discord', 'instagram', 'facebook', 'youtube', 'x', 'tiktok']
 export const POSTS = ['bio', ...Array.from({ length: 99 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`)]
 
 export const MODES = ['solo', 'story', 'challenge', 'friends', 'ranked', 'tutorial']

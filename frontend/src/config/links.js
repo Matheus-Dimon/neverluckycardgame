@@ -7,6 +7,7 @@
 export const COMMUNITY_LINKS = {
   discord: '',
   instagram: '',
+  facebook: '',
   youtube: '',
   x: '',
   tiktok: '',

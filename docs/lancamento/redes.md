@@ -1,4 +1,4 @@
-# As cinco redes: o que colar em cada uma
+# As seis redes: o que colar em cada uma
 
 ## Nome de usuário
 
@@ -24,7 +24,7 @@ Troque `REDE` e `POST`. `POST` é `bio` no perfil e `p01`, `p02`... nos posts, c
 https://neverluckycardgame.vercel.app/?utm_source=REDE&utm_medium=social&utm_campaign=beta&utm_content=POST
 ```
 
-`REDE` aceita `discord`, `instagram`, `youtube`, `x` e `tiktok`. O jogo conta a chegada (rede e post, sem dado
+`REDE` aceita `discord`, `instagram`, `facebook`, `youtube`, `x` e `tiktok`. O jogo conta a chegada (rede e post, sem dado
 pessoal) quando a medição está ligada; a consulta está em [OPERACAO.md](../OPERACAO.md). Se houver domínio próprio,
 troque o endereço antes de publicar.
 
@@ -243,6 +243,28 @@ Legendas:
 1. "Perdeu por azar ou jogou pior? Aqui só existe uma das duas. Link na bio."
 2. "Eu sei qual carta vem agora. Você também saberia. Link na bio."
 3. "Mesma vida, mesmo dano, outra presença. Qual você usaria?"
+
+---
+
+## 6. Facebook
+
+**Você faz:** com a conta do Instagram já criada, entre no seu Facebook pessoal > Páginas > Criar nova Página > nome
+`NeverLucky`, categoria Videogame. A Página não mostra quem a administra. Foto `perfil.png`, capa `capa-x.jpg`
+(confira o corte no celular). Depois, ligue a Página ao Instagram em Configurações > Contas vinculadas: os posts
+do Instagram podem sair nos dois, sem trabalho a mais.
+
+**Apresentação PT** (até 101)
+```text bio:101
+Card game sem sorteio na partida. Você decide a ordem do deck. Beta grátis no navegador.
+```
+**Apresentação EN**
+```text bio:101
+A card game with no luck inside the match. You set the draw order. Free browser beta.
+```
+**Link da Página:** rede `facebook`, post `bio`.
+
+**3 primeiros posts:** os mesmos do Instagram (`p01`, `p02`, `p03`), com o link no lugar de "Link na bio", porque no
+Facebook ele é clicável.
 
 ---
 

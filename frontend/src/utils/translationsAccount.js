@@ -104,6 +104,7 @@ export const ACCOUNT_TEXTS = {
       instagram: "Instagram",
       x: "X",
       youtube: "YouTube",
+      facebook: "Facebook",
       tiktok: "TikTok",
       support: "Apoie o jogo"
     },
@@ -229,6 +230,7 @@ export const ACCOUNT_TEXTS = {
       instagram: "Instagram",
       x: "X",
       youtube: "YouTube",
+      facebook: "Facebook",
       tiktok: "TikTok",
       support: "Support the game"
     },

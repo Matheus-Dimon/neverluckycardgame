@@ -71,13 +71,14 @@ class AnalyticsServiceTest {
 
     @Test
     void anArrivalCarriesOnlyAKnownNetworkAndPost() {
+        assertThat(analytics.record(new AnalyticsEventRequest("campaign_arrival", Map.of("source", "facebook", "post", "p01"), ID, null))).isTrue();
         assertThat(analytics.record(new AnalyticsEventRequest("campaign_arrival", Map.of("source", "tiktok", "post", "p07"), ID, null))).isTrue();
         assertThat(analytics.record(new AnalyticsEventRequest("campaign_arrival", Map.of("source", "discord", "post", "bio"), ID, null))).isTrue();
         for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("source", "ana"), Map.of("post", "p100"), Map.of("post", "ana@mail.com"))) {
             assertThatThrownBy(() -> analytics.record(new AnalyticsEventRequest("campaign_arrival", bad, ID, null)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
-        assertThat(events.count()).isEqualTo(2);
+        assertThat(events.count()).isEqualTo(3);
     }
 
     @Test

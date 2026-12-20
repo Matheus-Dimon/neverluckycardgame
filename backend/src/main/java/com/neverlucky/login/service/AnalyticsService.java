@@ -53,7 +53,7 @@ public class AnalyticsService {
             "result", Set.of("win", "loss"),
             "daysAway", Set.of("1", "2-7", "8-30", "30+"),
             "placement", Set.of("menu", "lobby", "profile", "shop", "collection"),
-            "source", Set.of("discord", "instagram", "youtube", "x", "tiktok"),
+            "source", Set.of("discord", "instagram", "facebook", "youtube", "x", "tiktok"),
             "post", posts(),
             "variant", Set.of("banner", "none", "hidden"),
             "minutes", Set.of("0-5", "5-15", "15-30", "30-60", "60+"));

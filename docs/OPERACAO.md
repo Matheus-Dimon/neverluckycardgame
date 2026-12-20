@@ -241,10 +241,16 @@ Código: `backend/src/main/java/com/neverlucky/login/payments/`. O provedor fica
 3. No Render: `PAYMENTS_PROVIDER=mercadopago`, `MERCADOPAGO_ACCESS_TOKEN=TEST-...`,
    `MERCADOPAGO_WEBHOOK_SECRET=...`, `BACKEND_PUBLIC_URL=https://neverlucky-backend-x0rh.onrender.com`,
    `SHOP_PURCHASES_ENABLED=true`, `ADMIN_USERNAMES=seu_usuario`.
+   As credenciais são digitadas só no Render. Nunca no chat, no repositório ou em arquivo.
+   Para conferir sem mostrar nenhuma delas, um aviso vazio e sem assinatura tem de ser recusado:
+   `curl -s -o /dev/null -w "%{http_code}" -X POST https://neverlucky-backend-x0rh.onrender.com/api/payments/webhook/mercadopago`
+   responde **401** com o Mercado Pago ligado e **404** com ele desligado (era 404 em 20/12/2026).
 4. Compre algo na loja. Pague o Pix com um usuário de teste do Mercado Pago (Suas integrações >
    Contas de teste). Confira: o pedido vira Pago, o item aparece em Minha coleção e, equipado, na
    partida. Em Conta > Abrir pedidos, o pedido aparece pelo número.
-5. Só depois disso troque para as credenciais de produção (`APP_USR-...`).
+5. Só depois disso troque para as credenciais de produção (`APP_USR-...`). Antes, cadastre uma chave Pix
+   **dentro da conta do Mercado Pago** (pode ser aleatória): é nela que o dinheiro entra. O jogo não
+   precisa saber a chave, e ela não vai em nenhuma variável.
 
 Sem conta no Mercado Pago ainda, dá para ver o fluxo inteiro com `PAYMENTS_PROVIDER=fake`: o "Pix"
 não cobra nada, a tela avisa que é teste, e em Conta > Abrir pedidos um administrador simula
