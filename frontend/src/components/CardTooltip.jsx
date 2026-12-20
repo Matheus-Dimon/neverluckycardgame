@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { GameContext } from '../context/GameContext.jsx'
 import { isSpell, spellTarget } from '../utils/cards.js'
 import { spellPower } from '../utils/helpers.js'
-import { unitsOf } from '../utils/rules.js'
+import { unitsOf, strongest } from '../utils/rules.js'
 import FloatingInfo from './FloatingInfo'
 import Icon, { EffectIcon } from './icons'
 
@@ -35,8 +35,10 @@ export default function CardTooltip({ card, anchor }) {
 
   // A unit with last words on the field: who they would hit, marked on the board as well
   const onField = owner && !spell && unitsOf(state[owner]).some(c => c.id === card.id)
-  const speaks = onField && card.effects?.some(e => e?.type === 'DEATHRATTLE')
-  const victim = speaks ? lastWordsTarget(state, owner) : null
+  const speaks = onField && card.effects?.some(e => e?.effect === 'DAMAGE_TARGET_ENEMY')
+  // A card still in the hand that strikes the strongest enemy as it arrives: who that is now
+  const strikes = owner && !onField && card.effects?.some(e => e?.effect === 'STRIKE_STRONGEST' || e?.effect === 'DESTROY_STRONGEST')
+  const victim = speaks ? lastWordsTarget(state, owner) : strikes ? strongest(state[owner === 'player1' ? 'player2' : 'player1']) : null
   useEffect(() => {
     if (!victim) return
     const el = document.querySelector(`.card-field[data-card-id="${victim.id}"]`)

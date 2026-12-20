@@ -2,13 +2,17 @@ import { CARD_OPTIONS } from './cards.js'
 import { rivalOf } from './challenge.js'
 import { TALENT_POINTS, fullTreePoints, validBuild } from './talents.js'
 import { rogueAPI } from './api.js'
+import { boonOffers, boonStats } from './boons.js'
 
 /*
  * The Dungeon, the roguelike mode. The player picks a hero, three powers, three passives, a deck
  * and a talent build, and goes down floor by floor against the Challenge's rivals:
  * - the life the hero loses stays lost from one floor to the next (REST heals part of it);
  * - each floor won gives TALENT_GROWTH talent points, until the whole tree can be filled;
- * - after each floor the player takes one of three rewards: a card for the deck, or rest / vigor;
+ * - after each floor the player chooses twice: first one of three improvements, for the hero, for the
+ *   units or of tactics (more mana to start with, more cards...), or a relic every five floors
+ *   (boons.js); then one spoil: a card, a unit of the deck forged stronger, rest, or a card less;
+ * - the rivals get tougher faster than in the Challenge, since the hero does too;
  * - the first defeat ends the run. Leaving a fight halfway counts as a defeat.
  * Nothing in it depends on luck, as everywhere in the game: the rivals and the rewards of each floor
  * are always the same, so the runs of two players can be compared in the ranking.
@@ -16,15 +20,23 @@ import { rogueAPI } from './api.js'
 
 export const TALENT_GROWTH = 1
 export const REST = 0.4 // of the life lost, healed after each victory
-export const VIGOR = 4 // more maximum life, a reward of the even floors
 export const MAX_DECK = 30
+export const MIN_DECK = 12 // no fewer cards than this can be left by throwing cards away
 export const MAX_COPIES = 3
-const RIVAL_LIFE = 0.8 // the rivals have this much of the Challenge's life: here the hero's wounds stay
+export const FORGE = 2 // attack (or healing) and life that each forging adds to a unit of the deck
+export const MAX_FORGE = 3 // how many times the same unit can be forged
+// The rivals have this much of the Challenge's life: less at first, since the hero's wounds stay, and
+// more each floor, to keep up with the improvements
+const RIVAL_LIFE = 0.8, RIVAL_GROWTH = 0.05, RIVAL_MOST = 1.6
+const rivalLife = (floor) => Math.min(RIVAL_MOST, RIVAL_LIFE + RIVAL_GROWTH * (floor - 1))
 
-/** The rival of a floor: the Challenge's, with less life. */
+/** How much of the life lost heals after each victory of this run. */
+export const restOf = (run) => Math.min(1, REST + (boonStats(run.boons).firstAid || 0))
+
+/** The rival of a floor: the Challenge's, with the life of that depth. */
 export function rogueRival(floor) {
   const rival = rivalOf(floor)
-  return { ...rival, hp: Math.round(rival.hp * RIVAL_LIFE), rogue: true }
+  return { ...rival, hp: Math.round(rival.hp * rivalLife(floor)), rogue: true }
 }
 
 /** The talent points of a run on a floor: the usual, then more each floor, up to the whole tree. */
@@ -33,27 +45,41 @@ export const talentPoints = (hero, floor) => Math.min(fullTreePoints(hero) || TA
 const POOL = [...CARD_OPTIONS.P1].sort((a, b) => a.id.localeCompare(b.id))
 const manaOf = (id) => POOL.find(c => c.id === id)?.mana ?? 99
 
+const isUnit = (id) => POOL.find(c => c.id === id)?.kind !== 'spell'
+
+/** The units of the deck that can still be forged, one entry each. */
+export const forgeable = (run) => [...new Set(run.deck)].filter(id => isUnit(id) && (run.forged?.[id] || 0) < MAX_FORGE)
+
 /**
- * What can be taken after winning a floor (always the same for the same floor and deck):
- * two cards of about the floor's strength, and rest (odd floors) or vigor (even floors).
+ * What can be chosen after winning a floor (always the same for the same floor and run):
+ * boons: three improvements, one to choose; then spoils, one to choose: two cards of about the
+ * floor's strength, forging a unit, and rest (odd floors) or throwing a card away (even ones).
  */
-export function rewardsOf(floor, deck) {
+export function rewardsOf(floor, run) {
+  const { deck } = run
   const top = Math.min(10, 2 + floor)
   const bottom = Math.max(1, top - 4)
   const copies = (id) => deck.filter(d => d === id).length
-  const fits = deck.length < MAX_DECK
   const candidates = POOL.filter(c => c.mana >= bottom && c.mana <= top && copies(c.id) < MAX_COPIES)
-  const offers = []
-  if (fits && candidates.length) {
+  const spoils = []
+  if (deck.length < MAX_DECK && candidates.length) {
     const first = candidates[(floor * 7) % candidates.length]
     let i = (floor * 13 + 3) % candidates.length
     if (candidates[i].id === first.id) i = (i + 1) % candidates.length
-    offers.push({ type: 'card', card: first.id })
-    if (candidates[i].id !== first.id) offers.push({ type: 'card', card: candidates[i].id })
+    spoils.push({ type: 'card', card: first.id })
+    if (candidates[i].id !== first.id) spoils.push({ type: 'card', card: candidates[i].id })
   }
-  offers.push(floor % 2 === 1 ? { type: 'rest' } : { type: 'vigor', amount: VIGOR })
-  if (offers.length < 3) offers.push(floor % 2 === 1 ? { type: 'vigor', amount: VIGOR } : { type: 'rest' })
-  return offers
+  if (forgeable(run).length) spoils.push({ type: 'forge' })
+  spoils.push(floor % 2 === 1 || deck.length <= MIN_DECK ? { type: 'rest' } : { type: 'purge' })
+  return { boons: boonOffers(floor, run.boons), spoils }
+}
+
+/** A card of the deck as the run has it: forged units are stronger. */
+export function forgedCard(card, forged) {
+  const times = card.kind === 'spell' ? 0 : forged?.[card.id] || 0
+  if (!times) return card
+  const more = FORGE * times
+  return { ...card, forge: times, defense: card.defense + more, ...(card.healValue ? { healValue: card.healValue + more } : { attack: card.attack + more }) }
 }
 
 /** The deck with a card more, where its cost puts it (the decks are not shuffled: the cheap come first). */
@@ -68,16 +94,23 @@ const key = () => `neverlucky.rogue.${localStorage.getItem('userId') || 'guest'}
 
 /**
  * run: { serverId, offline, hero, powers, passives, deck, build, floor (the one to face), score,
- *        wounds (life lost), bonusHp (vigor taken), fighting (a fight began and has not ended),
- *        reward (the offers waiting for a choice) | null, over }
+ *        wounds (life lost), bonusHp (maximum life of runs from before the improvements), boons (the
+ *        improvements and relics taken, in order), forged ({ card: times }), fighting (a fight began
+ *        and has not ended), reward ({ boons | null once chosen, spoils } waiting for a choice) | null, over }
  */
 export function loadRun() {
   try {
     const run = JSON.parse(localStorage.getItem(key()))
-    return run && run.hero && Array.isArray(run.deck) ? run : null
+    return run && run.hero && Array.isArray(run.deck) ? upToDate(run) : null
   } catch {
     return null
   }
+}
+/** A run saved before the improvements existed (20 December 2026) goes on, with nothing taken yet. */
+function upToDate(run) {
+  const now = { ...run, boons: run.boons || [], forged: run.forged || {} }
+  if (Array.isArray(run.reward)) now.reward = rewardsOf(Math.max(1, run.floor - 1), now)
+  return now
 }
 export function saveRun(run) {
   try {
@@ -90,18 +123,33 @@ export function saveRun(run) {
 /** A new run from what the player chose in the setup. */
 export const newRun = ({ hero, powers, passives, deck, build }) => ({
   serverId: null, offline: false, hero, powers, passives, deck, build: build || {},
-  floor: 1, score: 0, wounds: 0, bonusHp: 0, fighting: false, reward: null, over: false,
+  floor: 1, score: 0, wounds: 0, bonusHp: 0, boons: [], forged: {}, fighting: false, reward: null, over: false,
 })
 
-/** Takes one of the offers of the floor just won. */
-export function takeReward(given, index) {
+/** Takes one of the improvements offered on the floor just won: the first of the two choices. */
+export function takeBoon(given, id) {
   const run = loadRun() || given // what is saved: the account's answer may have come meanwhile
-  const offer = run.reward?.[index]
+  if (!run.reward?.boons?.includes(id)) return run
+  return saveRun({ ...run, boons: [...run.boons, id], reward: { ...run.reward, boons: null } })
+}
+
+/** Takes one of the spoils, the second choice. card: the one to forge or to throw away. */
+export function takeSpoil(given, index, card = null) {
+  const run = loadRun() || given
+  const offer = run.reward?.boons ? null : run.reward?.spoils[index]
   if (!offer) return run
   const next = { ...run, reward: null }
   if (offer.type === 'card' && run.deck.length < MAX_DECK) next.deck = withCard(run.deck, offer.card)
   if (offer.type === 'rest') next.wounds = 0
-  if (offer.type === 'vigor') next.bonusHp = run.bonusHp + offer.amount
+  if (offer.type === 'forge') {
+    if (!forgeable(run).includes(card)) return run
+    next.forged = { ...run.forged, [card]: (run.forged[card] || 0) + 1 }
+  }
+  if (offer.type === 'purge') {
+    const at = run.deck.indexOf(card)
+    if (at < 0 || run.deck.length <= MIN_DECK) return run
+    next.deck = run.deck.filter((_, i) => i !== at)
+  }
   return saveRun(next)
 }
 
@@ -123,8 +171,8 @@ export async function finishFloor(run, { won, life, rounds, fullHp }) {
     const lost = Math.max(0, fullHp - life)
     next = {
       ...run, fighting: false, floor: floor + 1,
-      wounds: Math.round(lost * (1 - REST)),
-      reward: rewardsOf(floor, run.deck),
+      wounds: Math.round(lost * (1 - restOf(run))),
+      reward: rewardsOf(floor, run),
     }
   } else {
     next = { ...run, fighting: false, over: true, reward: null }

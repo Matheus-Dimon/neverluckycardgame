@@ -3,7 +3,8 @@ import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost,
 import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
 import { AREA_DAMAGE, TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
 import { TALENT_POINTS, boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
-import { finishFloor, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
+import { finishFloor, forgedCard, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
+import { BIG, SMALL, withBoons } from '../utils/boons.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
 import { isPossible, planTurn, simpleAttack, worthCasting } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
@@ -12,7 +13,7 @@ import { weakened } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
-import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, isFrozen, isImmune, spellTargets, strictRules, unitsOf } from '../utils/rules.js'
+import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, isFrozen, isImmune, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
@@ -193,15 +194,18 @@ function asUnit(card, player, turnCount) {
   // The talents and the passives of 18 December 2026; mirrored in MatchRules.talentsAndPassives
   const t = player.talents || {}
   const melee = lane === 'melee', fighter = !card.healValue
+  // The improvements of the Dungeon for the big units and for the small ones (boons.js), by printed cost
+  const printed = t.bigHp || t.smallHp ? catalogCard(baseId(card))?.mana ?? card.mana : 0
+  const size = printed >= BIG ? { hp: t.bigHp || 0, atk: t.bigAtk || 0 } : printed && printed <= SMALL ? { hp: t.smallHp || 0, atk: t.smallAtk || 0 } : { hp: 0, atk: 0 }
   const charges = effects.includes('CHARGE') || (melee && hasPassive(player, 'charge_melee'))
   const taunts = effects.includes('TAUNT')
   return {
     ...card,
-    defense: card.defense + hero.defense + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0)
+    defense: card.defense + hero.defense + size.hp + (hasPassive(player, 'hp_boost') ? PASSIVE.vigor : 0)
       + (t.unitHp || 0) + (melee ? t.meleeHp || 0 : 0) + (taunts && hasPassive(player, 'taunt_guard') ? PASSIVE.guard : 0),
     attack: card.attack + hero.attack + (hasPassive(player, 'atk_boost') ? PASSIVE.fury : 0)
       + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0)
-      + (fighter ? (t.unitAtk || 0) + (melee ? t.meleeAtk || 0 : t.rangedAtk || 0) : 0)
+      + (fighter ? size.atk + (t.unitAtk || 0) + (melee ? t.meleeAtk || 0 : t.rangedAtk || 0) : 0)
       + (fighter && charges && hasPassive(player, 'charge_fury') ? PASSIVE.chargeFury : 0),
     ...(card.healValue ? { healValue: card.healValue + hero.heal + (t.healBonus || 0) } : {}),
     // IMPORTANTE: Immune não dá charge!
@@ -277,6 +281,48 @@ function gainLife(state, playerKey, player, amount) {
   return {...player, hp: Math.max(player.hp, Math.min(limit, player.hp + amount))}
 }
 
+/** Back on the field, as printed, the fallen units that cost most: MatchRules.raise. */
+function raiseFallen(state, key, count) {
+  const printed = (c) => catalogCard(baseId(c)) ? asDealt(c) : c
+  const fallen = (state[key].graveyard || []).filter(c => !isSpell(c) && !/_t\d/.test(baseId(c) + String(c.id)))
+    .sort((a, b) => printed(b).mana - printed(a).mana).slice(0, count)
+  let next = state
+  for (const unit of fallen) {
+    if (next[key].field[unit.type.lane].length >= MAX_LANE_SIZE) continue
+    next = { ...next, [key]: { ...next[key], graveyard: next[key].graveyard.filter(c => c.id !== unit.id) } }
+    next = summon(next, key, printed(unit))
+  }
+  return next
+}
+
+/**
+ * What the cards from 7 mana on do as they arrive (MatchRules.applyBattlecry); null for the others.
+ * They choose by themselves, always the same way, and reach immune units: nobody is aiming.
+ */
+function arrival(state, { effect, value }, key, card) {
+  const enemy = otherKey(key)
+  switch (effect) {
+    case 'STRIKE_STRONGEST':
+    case 'DESTROY_STRONGEST': {
+      const target = strongest(state[enemy])
+      return target ? hurtUnit(state, enemy, target.id, effect === 'DESTROY_STRONGEST' ? Infinity : value) : state
+    }
+    case 'FREEZE_ALL_ENEMIES': return { ...state, [enemy]: { ...state[enemy], field: mapField(state[enemy].field, freeze) } }
+    case 'DAMAGE_ENEMY_HERO': return hitHero(state, enemy, value)
+    case 'GAIN_ARMOR': return gainArmor(state, key, value)
+    case 'SUMMON_ALLIES': return summon(state, key, tokenOf(card.id), value)
+    case 'HEAL_ALL_ALLIES': return { ...state, [key]: { ...state[key], hp: state[key].hp + value,
+      field: mapField(state[key].field, c => c.id === card.id ? c : { ...c, defense: c.defense + value }) } }
+    case 'RAISE_FALLEN': return raiseFallen(state, key, value)
+    default: return null
+  }
+}
+
+function gainArmor(state, key, value) {
+  const armor = (state[key].armor || 0) + value
+  return { ...state, [key]: { ...state[key], armor: strictRules(state) ? Math.min(MAX_ARMOR, armor) : armor } }
+}
+
 function applyCardEffects(state, card, playerKey) {
   if (!card.effects || card.effects.length === 0) return state
   
@@ -284,7 +330,10 @@ function applyCardEffects(state, card, playerKey) {
   const opponentKey = playerKey === 'player1' ? 'player2' : 'player1'
   
   card.effects.forEach(effect => {
+    if (newState.gameOver) return
     if (effect.type === 'BATTLECRY' && effect.trigger === 'ON_PLAY') {
+      const bigger = arrival(newState, effect, playerKey, card)
+      if (bigger) { newState = bigger; return }
       if (effect.effect === 'DAMAGE_ALL_ENEMIES') {
         // As MatchRules.damageAll: the dead go to the graveyard, without last words
         newState = hurtAll(newState, opponentKey, effect.value)
@@ -380,10 +429,23 @@ function hurtUnit(state, key, unitId, amount) {
   const unit = unitsOf(state[key]).find(c => c.id === unitId)
   if (!unit) return state
   if (amount < unit.defense) return mapUnit(state, key, unitId, c => ({ ...c, defense: c.defense - amount }))
-  const next = { ...state, [key]: bury(state[key], unitId) }
-  const last = unit.effects?.find(e => e?.type === 'DEATHRATTLE')
-  if (!last) return next
+  let next = { ...state, [key]: bury(state[key], unitId) }
+  for (const last of unit.effects || []) if (last?.type === 'DEATHRATTLE') next = lastWords(next, key, unit, last)
+  return next
+}
+
+/** One of the last words of a unit of `key` that has just left the field: MatchRules.triggerDeathrattle. */
+function lastWords(next, key, unit, last) {
   const enemy = otherKey(key)
+  if (last.effect === 'DEATH_DAMAGE_ALL') return hurtAll(next, enemy, last.value)
+  if (last.effect === 'DEATH_SUMMON') return summon(next, key, tokenOf(unit.id), last.value)
+  if (last.effect === 'DEATH_REBORN') {
+    const owner = next[key], { lane } = unit.type
+    if (owner.field[lane].length >= MAX_LANE_SIZE) return next
+    const again = { ...unit, id: uid(baseId(unit) + '_'), defense: last.value, canAttack: false, immuneFirstTurn: false, turnPlayed: next.turnCount,
+      effects: unit.effects.filter(e => e !== last && e?.effect !== 'FROZEN') }
+    return { ...next, [key]: { ...owner, graveyard: owner.graveyard.filter(c => c.id !== unit.id), field: { ...owner.field, [lane]: [...owner.field[lane], again] } } }
+  }
   const targets = unitsOf(next[enemy])
   if (!targets.length) return hitHero(next, enemy, last.value)
   const weakest = targets.reduce((min, c) => c.defense < min.defense ? c : min, targets[0])
@@ -405,6 +467,11 @@ const withEffect = (unit, key) => unit.effects?.some(e => e?.effect === CARD_EFF
 
 const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2]
 const catalogCard = (id) => ALL_CARDS.find(c => c.id === id)
+/** A unit as the card it was in the hand: printed, and as the Dungeon's run forged it. */
+const asDealt = (unit) => {
+  const card = catalogCard(baseId(unit))
+  return card && unit.forge ? forgedCard(card, { [card.id]: unit.forge }) : card
+}
 
 /** Puts `count` copies of a card on the field of `key`, as long as its lane has room. */
 function summon(state, key, card, count = 1) {
@@ -457,11 +524,7 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
         next = targetIsHero ? { ...next, [key]: { ...next[key], hp: next[key].hp + v } }
           : mapUnit(next, key, targetCardId, c => ({ ...c, defense: c.defense + v }))
         break
-      case 'SPELL_ARMOR': {
-        const armor = (next[key].armor || 0) + v
-        next = { ...next, [key]: { ...next[key], armor: strictRules(next) ? Math.min(MAX_ARMOR, armor) : armor } }
-        break
-      }
+      case 'SPELL_ARMOR': next = gainArmor(next, key, v); break
       case 'SPELL_DRAW': next = { ...next, [key]: drawCards(next[key], v) }; break
       case 'SPELL_SELF': {
         const hp = Math.max(0, next[key].hp - v)
@@ -490,7 +553,7 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
       case 'SPELL_DESTROY': next = hurtUnit(next, enemy, targetCardId, Infinity); break
       case 'SPELL_BOUNCE': {
         const unit = unitsOf(next[enemy]).find(c => c.id === targetCardId)
-        const fresh = unit && catalogCard(baseId(unit))
+        const fresh = unit && asDealt(unit)
         if (!unit) break
         const owner = next[enemy]
         next = { ...next, [enemy]: {
@@ -1026,7 +1089,7 @@ export function reducer(state=initialState, action){
       const rogue = state.challenge?.rogue ? state.challenge : null
       const points = rogue?.run ? talentPoints(hero.id, rogue.level) : TALENT_POINTS
       const build = rogue?.run ? rogue.run.build : loadBuild(hero.id)
-      const talents = talentStats(hero.id, build, points)
+      const talents = withBoons(talentStats(hero.id, build, points), rogue?.run?.boons)
       const rivalBuild = rivalHero ? defaultBuild(rivalHero.id) : {}
       const rivalTalents = talentStats(rivalHero?.id, rivalBuild)
       const rival = state.challenge ? rivalIn(state.challenge) : {
@@ -1071,7 +1134,8 @@ export function reducer(state=initialState, action){
           deck: state.selectedDeckCards, build,
         })
         const fullHp = p1.hp + run.bonusHp
-        me = { ...p1, hp: Math.max(1, fullHp - run.wounds) }
+        const mana = Math.min(MAX_MANA, p1.maxMana + (talents.startMana || 0))
+        me = { ...p1, hp: Math.max(1, fullHp - run.wounds), mana, maxMana: mana, deck: p1.deck.map(card => forgedCard(card, run.forged)) }
         challenge = { ...rogue, run, fullHp }
       }
 
@@ -1094,7 +1158,7 @@ export function reducer(state=initialState, action){
       if (state.gamePhase !== 'TURN_CHOICE') return state // segundo clique, com a tela já saindo
       const { playsFirst } = action.payload
       const openingHand = (player, first) =>
-        drawCards(player, INITIAL_HAND + (hasPassive(player, 'card_draw') ? PASSIVE.cards : 0) + (first ? 0 : 1))
+        drawCards(player, INITIAL_HAND + (hasPassive(player, 'card_draw') ? PASSIVE.cards : 0) + (player.talents?.openingCards || 0) + (first ? 0 : 1))
 
       return {
         ...state,

@@ -1,3 +1,4 @@
+import { BIG } from './boons.js'
 import { heroOf, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA } from './constants.js'
 import { rivalIn } from './rivals.js'
 
@@ -43,7 +44,9 @@ export const hasPassive = (player, name) => !!player.passiveSkills?.some(id => i
  */
 export const cardCost = (player, card) => {
   const printed = card.printedMana ?? card.mana
-  return hasPassive(player, 'cheaper_minions') && card.kind !== 'spell' && printed >= PASSIVE.cheaperFrom ? printed - 1 : printed
+  if (card.kind === 'spell') return printed
+  const pact = printed >= BIG ? player.talents?.bigDiscount || 0 : 0 // an improvement of the Dungeon
+  return printed - (hasPassive(player, 'cheaper_minions') && printed >= PASSIVE.cheaperFrom ? 1 : 0) - pact
 }
 
 /** How much more damage the player's spells deal: the passive and the talents. */

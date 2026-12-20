@@ -120,7 +120,7 @@ class SpellsAndTalentsTest {
 
     @Test
     void destroyBounceAndSummon() {
-        Card titan = onField(enemy, "p1_024");
+        Card titan = onField(enemy, "p1_055");
         cast("p1_048", titan, false); // Ira Divina
         assertThat(MatchRules.field(enemy)).isEmpty();
 

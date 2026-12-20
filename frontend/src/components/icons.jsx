@@ -101,6 +101,18 @@ const EFFECTS = {
   BUFF_ALL_ALLIES: ['chevrons', 'defense'],
   DAMAGE_RANDOM_ENEMY: ['target', 'offense'],
   DAMAGE_TARGET_ENEMY: ['skull', 'offense'],
+  // Of the cards from 7 mana on
+  STRIKE_STRONGEST: ['target', 'offense'],
+  DESTROY_STRONGEST: ['skull', 'offense'],
+  DAMAGE_ENEMY_HERO: ['flame', 'offense'],
+  FREEZE_ALL_ENEMIES: ['snow', 'utility'],
+  GAIN_ARMOR: ['shield', 'defense'],
+  SUMMON_ALLIES: ['helm', 'defense'],
+  HEAL_ALL_ALLIES: ['cross', 'holy'],
+  RAISE_FALLEN: ['tomb', 'holy'],
+  DEATH_DAMAGE_ALL: ['burst', 'offense'],
+  DEATH_SUMMON: ['helm', 'defense'],
+  DEATH_REBORN: ['flame', 'holy'],
   FROZEN: ['snow', 'utility'],
   // Spells
   SPELL_DAMAGE: ['flame', 'offense'],

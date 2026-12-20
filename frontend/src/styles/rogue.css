@@ -12,3 +12,19 @@
 .rogue-offer-card { display: block; width: 100px; }
 .rogue-offer-card .card.card-hand { --card-h: 140px; --u: calc(140px / 176); }
 .rogue-rules { text-align: left; }
+.rogue-rewards h3 small { float: right; color: var(--parchment-dim); font: 400 13px var(--body-font, inherit); text-transform: none; letter-spacing: 0; }
+.rogue-offer em { color: var(--parchment-dim); font-size: 12px; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em; }
+.rogue-offer.is-hero > svg { color: #c0392b; }
+.rogue-offer.is-units > svg { color: var(--parchment, #d8c9a3); }
+.rogue-offer.is-tactics > svg { color: #6f9fd8; }
+.rogue-offer.is-relic { border-color: var(--gold); min-height: 190px; }
+.rogue-offer.is-relic > svg { color: var(--gold-light); font-size: 44px; }
+.rogue-taken { color: var(--gold-light) !important; }
+.rogue-boons { margin: 14px 0; padding: 14px 16px; }
+.rogue-boons h3 { margin: 0 0 10px; color: var(--gold-light); font: 700 15px var(--carved-font); text-transform: uppercase; letter-spacing: 0.06em; }
+.rogue-boons ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+.rogue-boon { display: flex; align-items: center; gap: 10px; }
+.rogue-boon > svg { flex: none; font-size: 24px; }
+.rogue-boon.is-relic > svg, .rogue-boon.is-relic strong { color: var(--gold-light); }
+.rogue-boon small { display: block; color: var(--parchment-dim); font-size: 13px; }
+.rogue-picker { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); max-height: 60vh; margin-bottom: 12px; overflow-y: auto; }

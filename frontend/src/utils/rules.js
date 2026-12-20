@@ -65,3 +65,9 @@ export function spellTargets(state, key, target) {
     default: return []
   }
 }
+
+/** The unit of `player` with most attack, as MatchRules.strongest: the more defense on a tie, then the first. */
+export function strongest(player) {
+  return unitsOf(player).reduce((max, c) => !max || (c.attack || 0) > (max.attack || 0)
+    || ((c.attack || 0) === (max.attack || 0) && c.defense > max.defense) ? c : max, null)
+}

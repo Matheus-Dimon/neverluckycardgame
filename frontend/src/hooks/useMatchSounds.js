@@ -23,6 +23,13 @@ const BATTLECRY = {
   HEAL_HERO: 'cryHeal',
   DRAW_CARD: 'cryDraw',
   BUFF_ALL_ALLIES: 'cryBuff',
+  STRIKE_STRONGEST: 'powerStorm',
+  DESTROY_STRONGEST: 'powerDestroy',
+  FREEZE_ALL_ENEMIES: 'areaBlizzard',
+  GAIN_ARMOR: 'powerArmor',
+  SUMMON_ALLIES: 'powerSummon',
+  HEAL_ALL_ALLIES: 'cryHeal',
+  RAISE_FALLEN: 'powerRevive',
 }
 // Powers without a target; the others have the sounds of their flight and impact
 const POWER = {
@@ -48,6 +55,7 @@ const SPELL = {
 }
 // Over a whole field, by school
 const AREA = { ice: 'areaBlizzard', holy: 'areaSun', lightning: 'powerStorm' }
+const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const SILENT = ['SPELL_FACE', 'SPELL_SELF'] // the hero they hurt already sounds
 const FLIGHT = {
   arrow: ['bowShot', 'arrowHit'],
@@ -220,6 +228,8 @@ function compare(before, after) {
       if (deaths < 4) sfx.play('death', { ...place, delay: 0.1 + deaths * 0.09 })
       if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: 0.05 + deaths * 0.15, gain: 0.7 })
       if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: 0.34 })
+      if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('powerDestroy', { ...place, delay: 0.3 })
+      if (has(unit, 'DEATH_REBORN')) sfx.play('powerRevive', { ...place, delay: 0.4 })
       deaths++
     }
 

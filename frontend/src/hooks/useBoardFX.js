@@ -3,7 +3,10 @@ import { combatFX } from '../components/CombatFX.jsx'
 import { spellFX } from '../components/SpellFX.js'
 import { heroOf } from '../utils/constants.js'
 import { SNEEZE_AT, reducedMotion, sneeze } from '../utils/heroMotion.js'
-import { unitsOf } from '../utils/rules.js'
+import { strongest, unitsOf } from '../utils/rules.js'
+import { heroSpot } from '../utils/combatAnimation.js'
+import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
+import { holograms } from '../holograms/index.js'
 
 /*
  * The animations of everything that changes on the board, in every mode. Like useMatchSounds, it
@@ -41,7 +44,7 @@ function restingPlace(el) {
 }
 const unitElement = (id) => document.querySelector(`.lane-cards [data-card-id="${id}"]`)
 const heroPlace = (key) => {
-  const el = document.querySelector(`[data-hero="${key}"]`)
+  const el = heroSpot(key)
   return el ? middle(el.getBoundingClientRect()) : null
 }
 
@@ -50,6 +53,7 @@ function snapshot(player) {
     hp: player.hp,
     armor: player.armor || 0,
     used: player.usedHeroPowers || [],
+    hand: new Set((player.hand || []).map(card => card.id)),
     units: new Map(unitsOf(player).map(unit => {
       const el = unitElement(unit.id)
       return [unit.id, { unit, place: el && restingPlace(el) }]
@@ -78,6 +82,9 @@ function areaSpell(spell, effect, before) {
   const enemy = PLAYERS.find(key => key !== spell.player)
   const there = (key, lane) => [...before[key].units.values()].filter(({ unit, place }) => place && (!lane || unit.type.lane === lane)).map(({ place }) => place)
   const lands = AREA_LANDS[effect]
+  // The hologram of whoever cast it strikes the pose and throws it at the lanes it falls on
+  const struckLanes = effect === 'SPELL_DAMAGE_RANGED' ? ['ranged'] : effect === 'SPELL_DAMAGE_MELEE' ? ['melee'] : ['melee', 'ranged']
+  holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), to: struckLanes.map(lane => laneBox(enemy, lane)).filter(Boolean), duration: lands * 1000, flies: true })
   if (effect === 'SPELL_DAMAGE_RANGED') {
     const box = laneBox(enemy, 'ranged')
     if (!box) return
@@ -106,6 +113,54 @@ function areaSpell(spell, effect, before) {
   }
 }
 
+/** What the cards from 7 mana on bring as they arrive, each in its own shape. The numbers show by themselves. */
+function arrivalFX(unit, place, key, before, state, delay) {
+  const enemy = PLAYERS.find(k => k !== key), foes = before[enemy].units
+  const at = delay + 0.22
+  if (has(unit, 'STRIKE_STRONGEST') || has(unit, 'DESTROY_STRONGEST')) {
+    // Who it fell on: the strongest of those that were there
+    const struck = strongest({ field: { melee: [...foes.values()].map(f => f.unit), ranged: [] } })
+    const to = struck && foes.get(struck.id)?.place
+    if (to && has(unit, 'DESTROY_STRONGEST')) {
+      combatFX.play('cast-trevas', to.x, to.y, { delay: at - 0.1 })
+      combatFX.play('explosion', to.x, to.y, { delay: at + 0.18 })
+      later(at + 0.18, () => combatFX.shake(14))
+    } else if (to) {
+      combatFX.play('storm', to.x, to.y + to.h * 0.35, { at: 0.86, delay: at })
+      later(at, () => combatFX.shake(9))
+    }
+  }
+  if (has(unit, 'DAMAGE_ALL_ENEMIES') && unit.mana >= 6) {
+    ;[...foes.values()].forEach((f, i) => f.place && combatFX.play('explosion', f.place.x, f.place.y, { delay: at + i * 0.05 }))
+    later(at, () => combatFX.shake(11))
+  }
+  if (has(unit, 'FREEZE_ALL_ENEMIES')) [...foes.values()].forEach((f, i) => f.place && combatFX.play('shock', f.place.x, f.place.y, { delay: at + i * 0.05 }))
+  const target = has(unit, 'DAMAGE_ENEMY_HERO') && heroPlace(enemy)
+  if (target && !reducedMotion()) later(at, () => combatFX.projectile(place, target, 'fireball', 380))
+  const own = heroPlace(key)
+  if (own && has(unit, 'GAIN_ARMOR')) combatFX.play('ward', own.x, own.y, { delay: at })
+  if (has(unit, 'RAISE_FALLEN')) {
+    for (const other of unitsOf(state[key])) {
+      const risen = other.id !== unit.id && !before[key].units.has(other.id) && unitElement(other.id)
+      if (!risen) continue
+      const there = restingPlace(risen)
+      combatFX.play('revive', there.x, there.y, { at: 0.75, delay: at })
+      combatFX.play('hands', there.x, there.y + there.h * 0.5, { at: 0.94, delay: at })
+    }
+  }
+}
+
+/** The last words that are more than a curse: the fall shakes the ground, or it stands up again. */
+function lastWordsFX(unit, place, key, before) {
+  const enemy = PLAYERS.find(k => k !== key)
+  if (has(unit, 'DEATH_DAMAGE_ALL')) {
+    combatFX.play('explosion', place.x, place.y, { delay: 0.2 })
+    ;[...before[enemy].units.values()].forEach((f, i) => f.place && combatFX.play('curse', f.place.x, f.place.y, { delay: 0.3 + i * 0.05 }))
+    later(0.2, () => combatFX.shake(14))
+  }
+  if (has(unit, 'DEATH_REBORN')) combatFX.play('revive', place.x, place.y, { at: 0.75, delay: 0.35 })
+}
+
 /** The unit cracks and turns to stone where it fell, and only then breaks apart and leaves. */
 function petrify(id, place) {
   const el = unitElement(id) // still on the field: AnimatePresence keeps it while it leaves
@@ -125,6 +180,8 @@ function compare(state, before, now) {
   const spell = state.lastSpell?.n !== before.spell ? state.lastSpell : null
   const area = spell?.effects.find(effect => AREA_LANDS[effect])
   if (area) areaSpell(spell, area, before)
+  // A spell with no target: the hero casts it where they stand (one that flew has its gesture already)
+  else if (spell) holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), duration: 320 })
 
   PLAYERS.forEach((key, side) => {
     const was = before[key], is = now[key], player = side ? theirs : mine
@@ -133,7 +190,9 @@ function compare(state, before, now) {
 
     // Powers without a target (the others fly from the hero, with AnimationLayer)
     const powers = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id)?.effect)
-    if (is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
+    const cast = powers.find(effect => UNTARGETED.includes(effect))
+    const shown = cast && holograms.cast({ key, school: schoolOfPower(cast), duration: 420, heal: cast === 'armor' }) !== null
+    if (!shown && is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
     for (const effect of powers) {
       // The light of the hero's look, for the powers that have no target (the others: AnimationLayer)
       if (hero && UNTARGETED.includes(effect)) spellFX.aura(key, hero.x, hero.y)
@@ -174,10 +233,16 @@ function compare(state, before, now) {
       if (is.units.has(id) || !place) continue
       petrify(id, place)
       if (unit.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.play('curse', place.x, place.y, { delay: 0.3 })
+      lastWordsFX(unit, place, key, before)
     }
 
     // Who came in, and what it brought
     let arrivals = 0
+    // Raised or reborn units do not do it again: only the one that came from the hand. Online, the
+    // opponent's hand is not known: whoever raises the others, else the first that came in
+    const entered = [...is.units].filter(([id]) => !was.units.has(id))
+    const played = (entered.find(([id]) => was.hand.has(id))
+      || (state.isMultiplayer && side && (entered.find(([, { unit }]) => has(unit, 'RAISE_FALLEN')) || entered[0])))?.[0]
     for (const [id, { unit, place }] of is.units) {
       if (was.units.has(id) || !place) continue
       const delay = arrivals++ * 0.08
@@ -187,6 +252,7 @@ function compare(state, before, now) {
       if (has(unit, 'TAUNT')) combatFX.play('shield', place.x, place.y, { delay: delay + 0.35 })
       if (has(unit, 'IMMUNE_FIRST_TURN')) combatFX.play('ward', place.x, place.y, { delay: delay + 0.45 })
       if (unit.canAttack) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: delay + 0.25 })
+      if (id === played) arrivalFX(unit, place, key, before, state, delay)
       if (has(unit, 'DRAW_CARD') && hero) combatFX.play('draw', hero.x, hero.y, { delay: delay + 0.4 })
     }
 
@@ -209,6 +275,7 @@ function compare(state, before, now) {
       number(hero, armor, 'armor', `hero:${key}`)
     }
     const life = is.hp - was.hp
+    if (life < 0 && !struck) holograms.hurt(key)
     if (life < 0 && number(hero, -life, 'damage', `hero:${key}`)) {
       if (powers.length === 0 && now[otherKey].used.length > before[otherKey].used.length) combatFX.play('curse', hero.x, hero.y)
       else if (!struck) combatFX.play('hit', hero.x, hero.y)

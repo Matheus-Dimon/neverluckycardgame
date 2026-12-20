@@ -165,20 +165,75 @@ final class MatchRules {
                 }
                 case "BATTLECRY_DRAW" -> draw(own, sizeOf(effect, BATTLECRY_DRAW), game);
                 case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
+                // From 7 mana on (20 December 2026). They choose by themselves, always the same way
+                case "BATTLECRY_STRIKE" -> strongest(opp).ifPresent(unit -> damageUnit(unit, sizeOf(effect, 0), opp, own, game));
+                case "BATTLECRY_EXECUTE" -> strongest(opp).ifPresent(unit -> {
+                    bury(unit, opp, game);
+                    triggerDeathrattle(unit, own, opp, game);
+                });
+                case "BATTLECRY_FREEZE_ALL" -> field(opp).forEach(MatchRules::freeze);
+                case "BATTLECRY_FACE" -> damageHero(opp, sizeOf(effect, 0));
+                case "BATTLECRY_ARMOR" -> own.setArmor(Math.min(MAX_ARMOR, own.getArmor() + sizeOf(effect, 0)));
+                case "BATTLECRY_SUMMON" -> summon(own, tokenFor(card.getCardId()), sizeOf(effect, 0), game);
+                case "BATTLECRY_HEAL_ALL" -> {
+                    int healed = sizeOf(effect, 0);
+                    own.setHp(own.getHp() + healed);
+                    for (Card ally : field(own))
+                        if (ally != card) ally.setDefense(ally.getDefense() + healed);
+                }
+                case "BATTLECRY_RAISE" -> raise(own, sizeOf(effect, 0), game);
                 default -> { /* passive effects handled inline */ }
             }
         }
     }
 
+    /**
+     * The unit with most attack (the more defense on a tie, then the first on the field, melee
+     * first). Like last words, it reaches immune units: nobody is aiming.
+     */
+    static Optional<Card> strongest(PlayerState ps) {
+        return field(ps).stream().min(Comparator.comparingInt((Card c) -> -c.getAttack()).thenComparingInt(c -> -c.getDefense()));
+    }
+
+    /**
+     * Back on the field, as printed, the `count` fallen units that cost most (the first to fall on a
+     * tie), while their lanes have room. Tokens and spells stay where they are.
+     */
+    static void raise(PlayerState ps, int count, Game game) {
+        List<Card> fallen = ps.getGraveyard().stream()
+                .filter(c -> !c.isSpell() && !CardCatalogService.isToken(c.getCardId()))
+                .sorted(Comparator.comparingInt((Card c) -> -CardCatalogService.costOf(c)))
+                .limit(count).toList();
+        for (Card card : fallen) {
+            List<Card> lane = card.getLane() == Card.Lane.MELEE ? ps.getMeleeField() : ps.getRangedField();
+            if (lane.size() >= MAX_LANE_SIZE) continue;
+            ps.getGraveyard().remove(card);
+            summon(ps, card.getCardId(), 1, game);
+        }
+    }
+
     /** "BATTLECRY_DRAW_2" is a BATTLECRY_DRAW. */
     static String kindOf(String effect) {
-        return effect.replaceFirst("_\\d+$", "");
+        return part(effect).kind();
+    }
+
+    /** An effect's name taken apart. The bot asks thousands of times a move, so each one is worked out once. */
+    private record Part(String kind, Integer size) {}
+    private static final Map<String, Part> PARTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Part part(String effect) {
+        Part known = PARTS.get(effect);
+        if (known != null) return known;
+        String kind = effect.replaceFirst("_\\d+$", "");
+        Part part = new Part(kind, kind.length() == effect.length() ? null : Integer.valueOf(effect.substring(kind.length() + 1)));
+        PARTS.put(effect, part);
+        return part;
     }
 
     /** How much the effect does: the number at its end, or `plain` when it has none. */
     static int sizeOf(String effect, int plain) {
-        String kind = kindOf(effect);
-        return kind.length() == effect.length() ? plain : Integer.parseInt(effect.substring(kind.length() + 1));
+        Integer size = part(effect).size();
+        return size == null ? plain : size;
     }
 
     static void buffField(List<Card> field, int atk, int def, String excludeId) {
@@ -272,20 +327,44 @@ final class MatchRules {
     }
 
     /**
-     * Deterministic deathrattle: hits the enemy unit with the lowest current defense, or the
+     * Last words, each in the order of the card: damage to every enemy unit, soldiers left behind, the
+     * unit itself back once, or the plain ones: they hit the enemy unit with the lowest current defense, or the
      * enemy hero if there is none. Ties broken by order in field (melee first, then ranged).
      * No randomness — same board state always produces the same target.
      */
     static void triggerDeathrattle(Card dead, PlayerState enemy, PlayerState owner, Game game) {
         if (dead.getEffects() == null) return;
-        Optional<String> effect = dead.getEffects().stream()
-                .filter(e -> kindOf(e).equals("DEATHRATTLE_DAMAGE")).findFirst();
-        if (effect.isEmpty()) return;
-        int damage = sizeOf(effect.get(), DEATHRATTLE_DAMAGE);
+        for (String effect : List.copyOf(dead.getEffects())) {
+            switch (kindOf(effect)) {
+                case "DEATHRATTLE_DAMAGE" -> {
+                    int damage = sizeOf(effect, DEATHRATTLE_DAMAGE);
+                    field(enemy).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
+                            target -> damageUnit(target, damage, enemy, owner, game),
+                            () -> damageHero(enemy, damage));
+                }
+                case "DEATHRATTLE_DAMAGE_ALL" -> damageAll(enemy, sizeOf(effect, 0), game);
+                case "DEATHRATTLE_SUMMON" -> summon(owner, tokenFor(dead.getCardId()), sizeOf(effect, 0), game);
+                case "DEATHRATTLE_REBORN" -> reborn(dead, effect, owner, game);
+                default -> { }
+            }
+        }
+    }
 
-        field(enemy).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
-                target -> damageUnit(target, damage, enemy, owner, game),
-                () -> damageHero(enemy, damage));
+    /** The fallen unit stands up again, once, with the attack it had and `effect`'s life. */
+    private static void reborn(Card dead, String effect, PlayerState owner, Game game) {
+        List<Card> lane = dead.getLane() == Card.Lane.MELEE ? owner.getMeleeField() : owner.getRangedField();
+        if (lane.size() >= MAX_LANE_SIZE) return;
+        owner.getGraveyard().remove(dead);
+        Card again = CardCatalogService.fresh(dead.getCardId(), game.getTurnCount());
+        again.setAttack(dead.getAttack());
+        again.setHealValue(dead.getHealValue());
+        again.setDefense(sizeOf(effect, 1));
+        List<String> effects = new ArrayList<>(dead.getEffects());
+        effects.remove(effect);
+        effects.remove("FROZEN");
+        again.setEffects(effects);
+        again.setTurnPlayed(game.getTurnCount());
+        place(again, lane, game);
     }
 
     static void damageHero(PlayerState hero, int amount) {
