@@ -357,11 +357,23 @@ class SpellFXEngine {
     if (look.legendary) this.rays(x, y, [main, second], { count: 8, length: 1.8, life: 0.7, delay: gather - 0.05 })
   }
 
-  /** What follows the projectile of a power, called at every step of its flight. */
-  trailAt(key, x, y) {
+  /**
+   * What follows the projectile of a power, called at every step of its flight.
+   * thin: an arrow's, a short wake of sparks instead of a ball of light (the archer shoots two at a time).
+   */
+  trailAt(key, x, y, thin = false) {
     const look = this.looks[key]
     if (!this.has(key)) return
     const { theme, power } = look
+    if (thin) {
+      this.emit({ shape: 'glow', color: theme.colors[0], x, y, px: 22, size: 1, end: 0.3, life: 0.14, alpha: 0.45, fadeIn: 0.01 })
+      const shape = pick(theme.shapes)
+      this.emit({
+        shape, color: pick(theme.colors), x: x + rand(-4, 4), y: y + rand(-4, 4), vx: rand(-25, 25), vy: rand(-25, 25),
+        ay: theme.fall * 0.5, drag: 0.2, px: shape === 'pixel' ? rand(3, 5) : rand(6, 11), size: 1, end: 0.1, spin: rand(-5, 5), life: rand(0.25, 0.45),
+      })
+      return
+    }
     this.emit({ shape: 'glow', color: theme.colors[0], x, y, px: 64, size: 0.9 + power * 0.25, end: 0.5, life: 0.16, fadeIn: 0.01 })
     for (let i = 0, n = Math.max(2, Math.round(2.2 * power * this.unit)); i < n; i++) {
       const shape = pick(theme.shapes)
@@ -375,12 +387,13 @@ class SpellFXEngine {
 
   /**
    * Where the power lands. heal: the light rises and soothes instead of exploding;
-   * scale: smaller for each of many targets; delay: in seconds.
+   * scale: smaller for each of many targets; delay: in seconds; thin: an arrow's, which lights only
+   * what it hits (no tint over the screen, no bursts around, fewer and shorter rays).
    */
-  impact(key, x, y, { heal = false, scale = 1, delay = 0 } = {}) {
+  impact(key, x, y, { heal = false, scale = 1, delay = 0, thin = false } = {}) {
     const look = this.looks[key]
     if (!this.has(key)) return
-    if (delay) { setTimeout(() => this.impact(key, x, y, { heal, scale }), delay * 1000); return }
+    if (delay) { setTimeout(() => this.impact(key, x, y, { heal, scale, thin }), delay * 1000); return }
     const { theme } = look
     const power = look.power * scale
     const [main, second] = theme.colors
@@ -414,7 +427,8 @@ class SpellFXEngine {
       })
     }
     this.motes(look, x, y, this.count(14, power), { delay: 0.1 })
-    if (look.legendary) {
+    if (look.legendary && thin) this.rays(x, y, [main, second], { count: 6, length: 1.5 * big, life: 0.5 })
+    else if (look.legendary) {
       this.rays(x, y, [main, second], { count: 12, length: 2.6 * big, life: 0.8 })
       // Two more bursts around the first, a moment later
       for (const [dx, dy, wait] of [[rand(-50, -25), rand(-40, 10), 0.14], [rand(25, 50), rand(-20, 30), 0.26]]) {
@@ -422,7 +436,7 @@ class SpellFXEngine {
         this.burst(look, x + dx, y + dy, this.count(14, look.power), { speed: [140, 340], life: [0.4, 0.8], delay: wait })
       }
     }
-    if (power >= 1.25) this.tint(main, look.legendary ? 0.2 : 0.11)
+    if (power >= 1.25 && !thin) this.tint(main, look.legendary ? 0.2 : 0.11)
   }
 
   /** Powers without a target: the light of the look rises around the hero. */

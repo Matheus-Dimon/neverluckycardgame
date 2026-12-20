@@ -73,7 +73,10 @@ export default function AnimationLayer({ animation, onComplete }) {
       for (const { x, y, key } of ends) {
         if (['destroy', 'spell_curse'].includes(animation.heroPowerEffect)) combatFX.play('curse', x, y, { scale: 1 })
         else combatFX.impact(x, y, impactKind)
-        if (caster) spellFX.impact(caster, x, y, { heal: isHeal, scale: ends.length > 1 ? 0.8 : 1 })
+        if (caster) spellFX.impact(caster, x, y, {
+          heal: isHeal, thin: projectile === 'arrow',
+          scale: ends.length > 1 ? (projectile === 'arrow' ? 0.5 : 0.8) : projectile === 'arrow' ? 0.75 : 1, // two arrows share the light of one blow
+        })
         if (key?.startsWith('hero:') && !shown) holograms.hurt(key.slice(5), isHeal)
         if (!isHeal) tremble(key, isFire || !projectile ? 6 : 4)
       }

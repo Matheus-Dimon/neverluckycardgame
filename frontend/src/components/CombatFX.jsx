@@ -48,6 +48,8 @@ const NAMED_MARK_MS = 6000
 // What each projectile leaves behind, and how often (ms)
 const TRAIL = { arrow: ['puff', 55], stone: ['puff', 45], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
 
+const ARROW_WAKE = 30 // ms between two sparks of the wake of a hero's arrow
+
 class CombatFXEngine {
   constructor() {
     this.app = null
@@ -263,12 +265,13 @@ class CombatFXEngine {
     // What is thrown goes over the board in a low arc; arrows and spells go straight
     const high = kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0
     const way = { t: 0 }
-    let last = 0
+    let last = 0, lit = 0
     const place = () => {
       if (head.destroyed) return
       head.position.set(this.snap(from.x + (to.x - from.x) * way.t), this.snap(from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high))
-      if (caster) spellFX.trailAt(caster, head.x, head.y)
       const now = performance.now()
+      if (caster && kind !== 'arrow') spellFX.trailAt(caster, head.x, head.y)
+      else if (caster && now - lit >= ARROW_WAKE) { lit = now; spellFX.trailAt(caster, head.x, head.y, true) }
       if (now - last < every) return
       last = now
       const spread = this.px * 3

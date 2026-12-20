@@ -118,7 +118,7 @@ export default function SkinPeek({ item, anchor }) {
       void unit.offsetWidth // restart the flash
       unit.classList.add('is-hit')
       const { x, y } = centre(unit)
-      spellFX.impact(KEY, x, y)
+      spellFX.impact(KEY, x, y, hero.id === 'ARCHER' ? { thin: true, scale: 0.75 } : {})
     }
     timers.push(setTimeout(play, FIRST_GESTURE))
     const loop = setInterval(play, EVERY)
