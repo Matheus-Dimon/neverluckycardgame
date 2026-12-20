@@ -193,6 +193,10 @@ export const CARD_TEXTS = {
   'Ensinou metade do reino a atirar. A outra metade foi alvo.': 'He taught half the kingdom to shoot. The other half were targets.',
   'Paladino Juramentado': 'Sworn Paladin',
   'Jurou proteger os fracos. Os fracos agradecem de longe.': 'He swore to protect the weak. The weak thank him from afar.',
+  'Chuva de Flechas': 'Rain of Arrows',
+  'A previsão era de sol. O capitão discordou.': 'The forecast was sunshine. The captain disagreed.',
+  'Sol do Juízo': 'Sun of Judgment',
+  'Nasce uma vez só. Para alguns, também é a última.': 'It rises only once. For some, it is also the last time.',
   'Recruta da Milícia': 'Militia Recruit',
   'Trouxe um forcado e muita coragem. O forcado ajuda mais.': 'He brought a pitchfork and plenty of courage. The pitchfork helps more.',
 
@@ -227,6 +231,10 @@ export const CARD_TEXTS = {
   'A última flecha dela sai depois que ela já se foi.': 'Her last arrow flies after she is already gone.',
   'Cavaleiro Vampírico': 'Vampiric Knight',
   'Jurou lealdade eterna. A eternidade ficou longa.': 'He swore eternal loyalty. Eternity turned out long.',
+  'Névoa Ácida': 'Acid Mist',
+  'Não escolhe lado. É a única coisa justa neste calabouço.': 'It takes no sides. It is the only fair thing in this dungeon.',
+  'Mãos da Cripta': 'Hands of the Crypt',
+  'Elas só querem companhia. E os seus tornozelos.': 'They only want company. And your ankles.',
   'Carniçal Erguido': 'Risen Ghoul',
   'Não lembra quem era. Lembra que estava com fome.': 'He does not remember who he was. He remembers he was hungry.',
 }

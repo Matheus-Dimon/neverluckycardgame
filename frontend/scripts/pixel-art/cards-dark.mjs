@@ -1,4 +1,4 @@
-import { C, CX, any, batWings, beard, blob, body, bones, book, both, bow, but, card, crown, ell, face, flame, hair, hand, helmet, hood, longHair, mirror, mitre, moustache, neck, noise, orb, plate, pole, poly, strands, stroke, sword, wings } from './card-kit.mjs'
+import { C, CX, any, batWings, beard, blob, body, bones, book, both, bow, but, card, crown, ell, face, flame, hair, hand, helmet, hood, longHair, mirror, mitre, moustache, neck, noise, orb, plate, pole, poly, ramp, strands, stroke, sword, wings } from './card-kit.mjs'
 
 const INK = '#0d080c'
 const cross = (x, y, w, h, k = 1.5) => any(poly([[x - k, y], [x + k, y], [x + k, y + h], [x - k, y + h]]), poly([[x - w, y + h * 0.28], [x + w, y + h * 0.28], [x + w, y + h * 0.28 + k * 2], [x - w, y + h * 0.28 + k * 2]]))
@@ -898,4 +898,46 @@ export const DARK = {
       for (const k of [-2, 0, 2]) p.paint(poly([[CX + s * 18 + k - 0.7, 76], [CX + s * 18 + k + 0.7, 76], [CX + s * 18 + k, 80]]), '#d8d0b0')
     }
   }, [CX, 30, '#c8d040', 0.3]),
+
+  /* ── 19 December 2026: area spells ── */
+
+  // It comes up from the drains and asks for nobody's side
+  56: () => card('lair', p => {
+    const ACID = ramp('#0c1a0c', '#1f3a14', '#3c661c', '#66962a', '#9cc840', '#d6f07a')
+    // A shield and a helmet already half gone
+    p.add({ shape: both(ell(16, 66, 11, 11), (x, y) => noise(x / 3, y / 3, 4) > 0.22 || y < 62), colors: C.iron, round: 4, light: 0.02, drop: [1, 3] })
+    p.add({ shape: ell(16, 66, 3, 3), colors: C.brass, round: 2 })
+    bones(p, { cx: 44, cy: 58, s: 0.72, colors: C.bone, lights: null, jaw: 1 })
+    for (const [x, y, rx, ry, l] of [[10, 22, 15, 8, -0.2], [52, 18, 17, 9, -0.16], [30, 33, 20, 9, 0], [6, 46, 13, 7, 0.02], [58, 42, 14, 8, 0.06], [32, 82, 34, 9, 0.02], [12, 78, 14, 7, 0.1], [52, 76, 15, 7, 0.12]]) {
+      p.add({ shape: (a, b) => ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2 < 0.72 + noise(a / 3.2, b / 2.6, x) * 0.5, colors: ACID, round: 5, light: l, shadow: 0, relief: (a, b) => noise(a / 3, b / 3, 7) * 2.4 })
+    }
+    for (const [x, y, r] of [[24, 22, 2.6], [40, 46, 2], [26, 52, 1.5], [54, 30, 1.6], [12, 34, 1.8], [35, 70, 2.2]]) p.add({ shape: but(ell(x, y, r, r), ell(x + 0.3, y + 0.3, r - 1, r - 1)), colors: ACID, round: 1, light: 0.34, shadow: 0 }).dot(x - r * 0.4, y - r * 0.5, '#f4ffd0')
+    for (const [x, y, h] of [[20, 74, 8], [38, 66, 7], [50, 66, 9]]) p.line(x, y, x, y + h, '#b4dc50').dot(x, y + h + 1, '#e8ff9a')
+    p.glow(32, 34, 30, '#9cd840', 0.45).glow(32, 80, 26, '#9cd840', 0.4)
+  }, [32, 44, '#a4e048', 0.4]),
+
+  // They only want company
+  57: () => card('grave', p => {
+    const ground = (x) => 72 - noise(x / 7, 5, 3) * 5
+    // reach: where the palm is; lean: where the fingers go; k: size
+    const claw = (x, y, lean, k, colors) => {
+      p.add({ shape: stroke([[x - lean * 5, 94, 4 * k], [x - lean, y + 12 * k, 2.8 * k], [x, y + 4 * k, 3 * k]]), colors, round: 3, light: -0.06, drop: [1, 3], relief: (a, b) => noise(a / 2, b / 5, 4) * 1.6 })
+      p.add({ shape: ell(x, y, 4.8 * k, 4.6 * k), colors, round: 3.5, light: 0.04 })
+      for (let f = -2; f <= 1; f++) {
+        const a = -Math.PI / 2 + f * 0.36 + lean * 0.12 + 0.18, r = (f === -2 || f === 1 ? 10.5 : 13) * k
+        const mx = x + Math.cos(a) * r * 0.62, my = y + Math.sin(a) * r * 0.75
+        p.add({ shape: stroke([[x + Math.cos(a) * 3 * k, y + Math.sin(a) * 3 * k, 1.5 * k], [mx, my, 1.35 * k], [mx + lean * 4 * k + Math.cos(a) * 2 * k, my - 3 * k, 0.7 * k]]), colors, round: 1.5, light: 0.12, shadow: 0.3 })
+        p.dot(mx + lean * 4 * k + Math.cos(a) * 2 * k, my - 4 * k, '#1a1410')
+      }
+      p.add({ shape: stroke([[x + lean * 3 * k, y + 1, 1.5 * k], [x + lean * 9 * k, y - 3 * k, 1.2 * k], [x + lean * 9.5 * k, y - 8 * k, 0.6 * k]]), colors, round: 1.5, light: 0.1, shadow: 0.3 })
+    }
+    claw(50, 40, -1, 0.75, C.corpse)
+    claw(12, 46, 1, 0.8, C.corpse)
+    claw(31, 32, 1, 1.15, C.corpse)
+    p.add({ shape: (x, y) => y > ground(x), colors: C.leather, round: 4, light: -0.18, relief: (x, y) => noise(x / 2, y / 2, 8) * 2.8, shadow: 0 })
+    claw(44, 64, -1, 0.95, C.bone)
+    claw(17, 68, 1, 0.9, C.corpse)
+    for (const [x, y] of [[26, 70], [34, 74], [54, 72], [8, 78], [40, 80]]) p.add({ shape: ell(x, y, 2.4, 1.8), colors: C.leather, round: 1.5, light: 0.08, shadow: 0.3 })
+    p.glow(31, 66, 30, '#7fe08a', 0.4)
+  }, [31, 42, '#8fe89a', 0.4]),
 }

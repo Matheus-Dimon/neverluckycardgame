@@ -75,6 +75,8 @@ public class CardCatalogService {
         add("p1_053", "Irmã da Misericórdia",    "CLERIC",    5,  0,  8,  5, "Rare",      "BATTLECRY_HEAL_TARGET_4");
         add("p1_054", "Mestre Balestreiro",      "ARCHER",    6,  6,  7,  0, "Rare",      "BATTLECRY_DAMAGE_ALL_1");
         add("p1_055", "Paladino Juramentado",    "WARRIOR",   8,  8,  9,  0, "Epic",      "TAUNT", "LIFESTEAL");
+        add("p1_056", "Chuva de Flechas",        "SPELL",     3,  0,  0,  0, "Common",    "SPELL_DAMAGE_RANGED_4", "SPELL_FACE_2");
+        add("p1_057", "Sol do Juízo",            "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_DAMAGE_ALL_5", "SPELL_FACE_2");
         // ── Player 2 cards ──
         add("p2_001", "Esqueleto Errante",       "WARRIOR",   1,  3,  3,  0, "Common",    "DEATHRATTLE_DAMAGE_1");
         add("p2_002", "Goblin da Zarabatana",    "ARCHER",    1,  3,  2,  0, "Common",    "LIFESTEAL");
@@ -131,6 +133,8 @@ public class CardCatalogService {
         add("p2_053", "Sacerdote do Lamento",    "CLERIC",    5,  0,  8,  5, "Rare",      "BATTLECRY_HEAL_TARGET_4");
         add("p2_054", "Atiradora Espectral",     "ARCHER",    6,  6,  7,  0, "Rare",      "DEATHRATTLE_DAMAGE_3");
         add("p2_055", "Cavaleiro Vampírico",     "WARRIOR",   8,  8,  9,  0, "Epic",      "TAUNT", "LIFESTEAL");
+        add("p2_056", "Névoa Ácida",             "SPELL",     3,  0,  0,  0, "Common",    "SPELL_DAMAGE_EVERYONE_3", "SPELL_DRAW_1");
+        add("p2_057", "Mãos da Cripta",          "SPELL",     4,  0,  0,  0, "Common",    "SPELL_DAMAGE_MELEE_6", "SPELL_ARMOR_2");
         // ── Tokens: brought by spells and powers, in no deck ──
         add("p1_t01", "Recruta da Milícia",      "WARRIOR",   1,  2,  2,  0, "Common");
         add("p2_t01", "Carniçal Erguido",        "WARRIOR",   1,  2,  2,  0, "Common");

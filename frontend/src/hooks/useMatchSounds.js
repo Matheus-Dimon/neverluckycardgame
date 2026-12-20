@@ -38,7 +38,7 @@ const POWER = {
 const SPELL = {
   SPELL_HEAL: 'cryHeal', SPELL_ARMOR: 'powerArmor', SPELL_DRAW: 'cryDraw', SPELL_BUFF: 'cryBuff',
   SPELL_RALLY: 'cryBuff', SPELL_GUARD: 'taunt', SPELL_SUMMON: 'powerSummon', SPELL_DESTROY: 'powerDestroy',
-  SPELL_DAMAGE_ALL: 'powerStorm', SPELL_DRAIN: 'lifesteal', SPELL_LIFESTEAL: 'lifesteal',
+  SPELL_DAMAGE_ALL: 'powerStorm', SPELL_DAMAGE_RANGED: 'areaArrows', SPELL_DAMAGE_MELEE: 'areaHands', SPELL_DAMAGE_EVERYONE: 'areaMist', SPELL_DRAIN: 'lifesteal', SPELL_LIFESTEAL: 'lifesteal',
 }
 const FLIGHT = {
   arrow: ['bowShot', 'arrowHit'],
@@ -66,12 +66,18 @@ export const strikeSounds = {
 const isLegendary = (card) => card.rarity?.toLowerCase() === 'legendary'
 
 function compare(before, after) {
+  // The spell just cast, by either side
+  const spell = after.lastSpell?.n !== before.lastSpell?.n ? after.lastSpell : null
+  if (spell) {
+    sfx.play('magicCast')
+    for (const effect of spell.effects) sfx.play(SPELL[effect] || 'magicHit', { delay: 0.25 })
+  }
   const hit = performance.now() - strike.at < STRIKE_MS ? strike.hit : null
   const healing = hit === 'heal'
   const hurt = { player1: false, player2: false }
   let deaths = 0
   let arrivals = 0
-  let drew = false
+  let drew = !!spell?.effects.includes('SPELL_DRAW')
 
   for (const key of ['player1', 'player2']) {
     const was = before[key], is = after[key]
@@ -84,17 +90,6 @@ function compare(before, after) {
       const { effect } = is.heroPowers?.find(power => power.id === id) || {}
       if (POWER[effect]) sfx.play(POWER[effect])
       if (['draw', 'draw_from_graveyard'].includes(effect)) drew = true
-    }
-
-    // The spells cast: they leave the hand without coming into play (only the own hand is seen)
-    const handNow = new Set(is.hand.map(card => card.id))
-    for (const card of was.hand) {
-      if (card.kind !== 'spell' || handNow.has(card.id)) continue
-      sfx.play('magicCast')
-      for (const { effect } of card.effects || []) {
-        sfx.play(SPELL[effect] || 'magicHit', { delay: 0.25 })
-        if (effect === 'SPELL_DRAW') drew = true
-      }
     }
 
     // Who came into play, and what it brought
@@ -152,11 +147,11 @@ function compare(before, after) {
 }
 
 export default function useMatchSounds(state) {
-  const { player1, player2, turn, gameOver, winner, selectedCardId, targeting, gameId } = state
+  const { player1, player2, turn, gameOver, winner, selectedCardId, targeting, gameId, lastSpell } = state
   const previous = useRef(null)
 
   useEffect(() => {
-    const now = { player1, player2, turn, gameOver, winner, gameId }
+    const now = { player1, player2, turn, gameOver, winner, gameId, lastSpell }
     const before = previous.current
     previous.current = now
     if (!before || before.gameId !== gameId) {

@@ -807,4 +807,37 @@ export const LIGHT = {
     p.add({ shape: stroke([[47, 24, 0.9], [53, 24, 0.9]]), colors: C.iron, round: 1 })
     hand(p, 50, 64, C.blush, 3.2)
   }),
+
+  /* ── 19 December 2026: area spells ── */
+
+  // Arrows from above, over the front line and into the back one
+  56: () => card('dusk', p => {
+    p.add({ shape: (x, y) => y > 74 - noise(x / 9, 4, 2) * 5, colors: C.moss, round: 3, light: -0.22, relief: (x, y) => noise(x / 3, y / 2, 5) * 2 })
+    const arrow = (x, y, k) => { // x, y: the point; k: its size
+      const dx = -0.42, dy = -0.91, long = 22 * k
+      p.line(x + dx * 4, y + dy * 4 - 12, x + dx * long * 1.7, y + dy * long * 1.7 - 12, '#f3c987')
+      p.add({ shape: stroke([[x + dx * 3, y + dy * 3, 0.9 * k], [x + dx * long, y + dy * long, 1.1 * k]]), colors: C.bone, round: 1, light: 0.2, shadow: 0.3 })
+      p.add({ shape: poly([[x, y], [x - 3.2 * k, y - 4.4 * k], [x + 1.6 * k, y - 6 * k]]), colors: C.steel, round: 1.5, light: 0.3, shadow: 0 })
+      const tx = x + dx * long, ty = y + dy * long
+      for (const s of [-1, 1]) p.add({ shape: poly([[tx + 0.8, ty + 5 * k], [tx + s * 3.4 * k, ty - 1 * k], [tx - 0.8, ty - 2 * k]]), colors: s < 0 ? C.white : C.crimson, round: 1, light: 0.14, shadow: 0 })
+    }
+    for (const [x, y, k] of [[14, 26, 0.6], [55, 22, 0.6], [36, 20, 0.6], [24, 44, 0.85], [58, 48, 0.85], [44, 62, 1.15], [17, 72, 1.15]]) arrow(x, y, k)
+    for (const [x, y] of [[44, 64], [17, 74]]) for (const s of [-1, 1]) p.line(x, y, x + s * 5, y - 3, '#d8b070').line(x, y, x + s * 3, y - 5, '#a8804a')
+  }, [30, 18, '#ffc46a', 0.5]),
+
+  // It rises behind whoever is being judged
+  57: () => card('dusk', p => {
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 + 0.08, r = i % 2 ? 62 : 44
+      p.add({ shape: poly([[CX + Math.cos(a - 0.07) * 17, 36 + Math.sin(a - 0.07) * 17], [CX + Math.cos(a) * r, 36 + Math.sin(a) * r], [CX + Math.cos(a + 0.07) * 17, 36 + Math.sin(a + 0.07) * 17]]), colors: ramp('#a8521c', '#e08a2c', '#f8c850', '#fff0a8'), round: 2, light: i % 2 ? 0.06 : -0.12, shadow: 0 })
+    }
+    p.add({ shape: ell(CX, 36, 17, 17), colors: C.gold, round: 4, light: 0.1, drop: [1, 3] })
+    p.add({ shape: ell(CX, 36, 13.5, 13.5), colors: ramp('#c8742a', '#efb040', '#fbe07a', '#fffbe0'), round: 12, light: 0.26, shadow: 0 })
+    // The judge: an eye, open
+    p.paint(blob([[CX - 9, 36], [CX, 31], [CX + 9, 36], [CX, 41]]), '#7a3414').paint(blob([[CX - 7, 36], [CX, 32.5], [CX + 7, 36], [CX, 39.5]]), '#fff6d0')
+    p.paint(ell(CX, 36, 2.8, 3), '#b4521c').paint(ell(CX, 36, 1.2, 2), '#2a0e08').dot(CX - 1, 35, '#ffffff')
+    p.add({ shape: (x, y) => y > 77 - noise(x / 7, 3, 6) * 6, colors: C.soot, round: 3, light: -0.2, shadow: 0 })
+    for (const [x, h] of [[12, 13], [22, 10], [45, 11], [54, 14]]) p.add({ shape: any(ell(x, 82 - h, 2.2, 2.4), poly([[x - 2.6, 84 - h], [x + 2.6, 84 - h], [x + 3.4, 90], [x - 3.4, 90]])), colors: C.soot, round: 2, light: -0.14, shadow: 0 })
+    p.glow(CX, 36, 34, '#ffdf80', 0.9)
+  }, [CX, 36, '#ffd060', 0.6]),
 }

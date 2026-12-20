@@ -8,7 +8,7 @@ import FloatingInfo from './FloatingInfo'
 import Icon, { EffectIcon } from './icons'
 
 // The spell effects that grow with spell power (as castSpell in GameContext and MatchRules.castSpell)
-const POWERED = new Set(['SPELL_DAMAGE', 'SPELL_STRIKE', 'SPELL_DAMAGE_ALL', 'SPELL_FACE', 'SPELL_DRAIN', 'SPELL_FREEZE'])
+const POWERED = new Set(['SPELL_DAMAGE', 'SPELL_STRIKE', 'SPELL_DAMAGE_ALL', 'SPELL_DAMAGE_RANGED', 'SPELL_DAMAGE_MELEE', 'SPELL_DAMAGE_EVERYONE', 'SPELL_FACE', 'SPELL_DRAIN', 'SPELL_FREEZE'])
 
 /** Whose card it is in the match on screen, if it is in one: 'player1', 'player2' or null. */
 function ownerOf(state, card) {

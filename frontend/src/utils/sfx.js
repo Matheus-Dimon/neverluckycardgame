@@ -334,6 +334,19 @@ const SOUNDS = {
   powerSummon: (s) => { rec(s, 'stones', { gain: 0.55 }); rec(s, SLAMS, { at: 0.3, gain: 0.6, rate: 0.75 }) },
   powerDestroy: (s) => { rec(s, 'spell2', { gain: 0.6, rate: 0.6 }); rec(s, 'explosion', { at: 0.15, gain: 0.5, rate: 0.6 }); low(s, 0, 49, 0.9, 0.5) },
 
+  /* Area spells: arrows on many, hands out of the ground, acid over both fields */
+  areaArrows: (s) => {
+    string(s, 0, 0.3, 164)
+    for (let i = 0; i < 4; i++) whoosh(s, i * 0.05, 0.34, 0.09, 2600, 1000)
+    for (let i = 0; i < 6; i++) rec(s, ['woodHit1', 'woodHit2', 'woodHit3'], { at: 0.26 + i * 0.055 + Math.random() * 0.02, gain: 0.55 - i * 0.05, rate: 0.95 + Math.random() * 0.25 })
+  },
+  areaHands: (s) => { rec(s, 'stones', { gain: 0.6, rate: 0.8 }); bones(s, 0.12, 0.6); rec(s, ['monster3', 'hurt1'], { at: 0.2, gain: 0.45, rate: 0.6 }); thud(s, 0.1, 0.4, 70) },
+  areaMist: (s) => {
+    air(s, { freq: 5200, to: 2400, q: 0.8, time: 1.1, gain: 0.12, attack: 0.18 })
+    rec(s, ['slime2', 'slime1'], { gain: 0.5, rate: 0.8 })
+    rec(s, 'slurp', { at: 0.4, gain: 0.35, rate: 0.7 })
+  },
+
   /* Match */
   endTurn: (s) => { rec(s, 'shove', { gain: 0.5 }); rec(s, ['stoneHit2'], { at: 0.18, gain: 0.45, rate: 0.8 }) },
   myTurn: (s) => { horn(s, 0, 110, 0.3, 0.3); horn(s, 0.2, 165, 0.8, 0.32); rec(s, 'bellSmall', { at: 0.2, gain: 0.25, rate: 0.8 }) },

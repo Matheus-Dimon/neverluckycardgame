@@ -1,6 +1,6 @@
-import { cardCost, heroPowerCost } from './helpers.js'
+import { cardCost, heroPowerCost, spellPower } from './helpers.js'
 import { MAX_LANE_SIZE, attackObstacle, isImmune, spellTargets, unitsOf } from './rules.js'
-import { isSpell, spellTarget } from './cards.js'
+import { AREA_DAMAGE, isSpell, spellTarget } from './cards.js'
 
 /*
  * The brain of the rivals of the Challenge and of the Story. It tries whole turns on a copy of the game, with the game's
@@ -105,6 +105,25 @@ export function simpleAttack(unit, state) {
     : unitsOf(enemy).filter(target => !attackObstacle(unit, target, enemy, state, true))
       .sort((a, b) => (unit.attack >= b.defense) - (unit.attack >= a.defense) || weakest(a, b))
   return { targetId: targets[0]?.id ?? null, targetIsHero: !targets.length }
+}
+
+/**
+ * Whether the AI without a plan should cast a spell now: one that hits many waits until it takes more
+ * from the enemy's field than from its own, or until what it deals to the hero wins the match.
+ */
+export function worthCasting(state, key, card) {
+  const area = card.effects.filter(e => AREA_DAMAGE[e.effect])
+  if (!area.length) return true
+  const power = spellPower(state[key]), enemy = state[other(key)]
+  const face = card.effects.filter(e => e.effect === 'SPELL_FACE').reduce((sum, e) => sum + e.value + power, 0)
+  if (face >= enemy.hp + (enemy.armor || 0)) return true
+  // What falls counts whole: it neither attacks nor heals any more
+  const loss = (player, who, damage) => (who ? (who === 'all' ? unitsOf(player) : player.field[who]) : [])
+    .reduce((sum, c) => sum + Math.min(damage, c.defense) + (c.defense <= damage ? c.attack || c.healValue || 0 : 0), 0)
+  return area.reduce((sum, { effect, value }) => {
+    const { enemy: theirs, own } = AREA_DAMAGE[effect]
+    return sum + loss(enemy, theirs, value + power) - loss(state[key], own, value + power)
+  }, 0) > 0
 }
 
 const WIN = 1e6

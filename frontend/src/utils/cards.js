@@ -1,7 +1,8 @@
 /*
  * The cards. Each side has, for every mana cost from 1 to 10, one warrior, one archer and one
  * cleric (numbers 1 to 30), ten more added in December 2026 (31 to 40), one for each cost, and
- * fifteen more from 18 December 2026 (41 to 55): eight spells and seven units.
+ * fifteen more from 18 December 2026 (41 to 55): eight spells and seven units, and two area spells
+ * of 19 December 2026 (56 and 57).
  * The same table is in the backend's CardCatalogService, which decides the online matches.
  *
  * ── What a unit is worth ────────────────────────────────────────────────────────────────────────
@@ -22,6 +23,14 @@
  *   Lifesteal to a unit 2.5 · +1/+1 to a unit 2 · +1/+1 to every ally 3 and 1 more · Taunt and +0/+1 to a melee unit 1 and 1
  *   a point · freezing a unit 2, every enemy unit 5.5 · destroying a unit 14.5 · sending one back 7 ·
  *   each 2/2 summoned 4.5 · each point of life the caster pays −¼ (life is a resource: Life Tap).
+ * Damage to part of the field, a point: the enemy back line 1.75 (it reaches the clerics and archers
+ * that melee cannot), the enemy front line 1.5 (the one anybody can reach), every unit of both sides
+ * 2 (less than the 2.5 of the enemy's alone, because it costs the caster's own units, but not much
+ * less: the caster chooses the moment, and casts it with the own field empty).
+ *   Chuva de Flechas 4 × 1.75 + 2 = 9 of 9 · Sol do Juízo 5 × 2.5 + 2 = 14.5 of 15 ·
+ *   Névoa Ácida 3 × 2 + 2.5 = 8.5 of 9 · Mãos da Cripta 6 × 1.5 + 2 = 11 of 11.
+ * Area damage reaches immune units, which are only safe from being aimed at, and whoever dies of it
+ * says no last words.
  *
  * ── Coherence ───────────────────────────────────────────────────────────────────────────────────
  * Each class does what its place on the field allows: warriors hold the line (Taunt, Charge),
@@ -64,6 +73,9 @@ const SPELLS = {
   SPELL_DAMAGE: spell('SPELL_DAMAGE', 'flame', 'enemy', v => `Causa ${v} de dano a um inimigo`),
   SPELL_STRIKE: spell('SPELL_STRIKE', 'target', 'enemyUnit', v => `Causa ${v} de dano a uma unidade inimiga`),
   SPELL_DAMAGE_ALL: spell('SPELL_DAMAGE_ALL', 'burst', null, v => `Causa ${v} de dano a todas as unidades inimigas`),
+  SPELL_DAMAGE_RANGED: spell('SPELL_DAMAGE_RANGED', 'rain', null, v => `Causa ${v} de dano a todas as unidades inimigas de longa distância`),
+  SPELL_DAMAGE_MELEE: spell('SPELL_DAMAGE_MELEE', 'hand', null, v => `Causa ${v} de dano a todas as unidades inimigas corpo a corpo`),
+  SPELL_DAMAGE_EVERYONE: spell('SPELL_DAMAGE_EVERYONE', 'skull', null, v => `Causa ${v} de dano a todas as unidades em campo, as suas também`),
   SPELL_FACE: spell('SPELL_FACE', 'flame', null, v => `Causa ${v} de dano ao herói inimigo`),
   SPELL_DRAIN: spell('SPELL_DRAIN', 'drop', null, v => `Causa ${v} de dano ao herói inimigo e cura ${v} do seu`),
   SPELL_HEAL: spell('SPELL_HEAL', 'cross', 'ally', v => `Cura ${v} de vida a um aliado`),
@@ -187,6 +199,9 @@ export const CARD_OPTIONS = {
     [53, 'CLERIC', 5, 5, 8, [heal(4)], 'woman', 'Irmã da Misericórdia', 'Não pergunta de que lado você está. Só onde dói.'],
     [54, 'ARCHER', 6, 6, 7, [hitAll(1)], 'man', 'Mestre Balestreiro', 'Ensinou metade do reino a atirar. A outra metade foi alvo.'],
     [55, 'WARRIOR', 8, 8, 9, [taunt, drain], 'choir', 'Paladino Juramentado', 'Jurou proteger os fracos. Os fracos agradecem de longe.'],
+    // Added on 19 December 2026: damage to part of the field
+    [56, 'SPELL', 3, 0, 0, [S('SPELL_DAMAGE_RANGED', 4), S('SPELL_FACE', 2)], 'magic', 'Chuva de Flechas', 'A previsão era de sol. O capitão discordou.'],
+    [57, 'SPELL', 6, 0, 0, [S('SPELL_DAMAGE_ALL', 5), S('SPELL_FACE', 2)], 'choir', 'Sol do Juízo', 'Nasce uma vez só. Para alguns, também é a última.'],
   ]),
   P2: deck('p2', [
     [1, 'WARRIOR', 1, 3, 3, [last(1)], 'bones', 'Esqueleto Errante', 'Perde a cabeça com facilidade. Depois a arremessa em você.'],
@@ -246,6 +261,9 @@ export const CARD_OPTIONS = {
     [53, 'CLERIC', 5, 5, 8, [heal(4)], 'undead', 'Sacerdote do Lamento', 'Chora por todos os mortos. Por isso nunca para.'],
     [54, 'ARCHER', 6, 6, 7, [last(3)], 'woman', 'Atiradora Espectral', 'A última flecha dela sai depois que ela já se foi.'],
     [55, 'WARRIOR', 8, 8, 9, [taunt, drain], 'undead', 'Cavaleiro Vampírico', 'Jurou lealdade eterna. A eternidade ficou longa.'],
+    // Added on 19 December 2026: damage to part of the field
+    [56, 'SPELL', 3, 0, 0, [S('SPELL_DAMAGE_EVERYONE', 3), S('SPELL_DRAW', 1)], 'slime', 'Névoa Ácida', 'Não escolhe lado. É a única coisa justa neste calabouço.'],
+    [57, 'SPELL', 4, 0, 0, [S('SPELL_DAMAGE_MELEE', 6), S('SPELL_ARMOR', 2)], 'undead', 'Mãos da Cripta', 'Elas só querem companhia. E os seus tornozelos.'],
   ]),
 }
 
@@ -256,6 +274,14 @@ export const TOKENS = {
 }
 /** The token of the side a card or power belongs to. */
 export const tokenOf = (id) => (id?.startsWith('p2_') ? TOKENS.P2 : TOKENS.P1)
+
+/** The spells' damage to many at once, and whom of each side it hits: 'all', one lane or null. */
+export const AREA_DAMAGE = {
+  SPELL_DAMAGE_ALL: { enemy: 'all', own: null },
+  SPELL_DAMAGE_RANGED: { enemy: 'ranged', own: null },
+  SPELL_DAMAGE_MELEE: { enemy: 'melee', own: null },
+  SPELL_DAMAGE_EVERYONE: { enemy: 'all', own: 'all' },
+}
 
 const TARGET_ORDER = ['allyMelee', 'allyFighter', 'allyUnit', 'ally', 'enemyUnit', 'enemy']
 /** Who a spell is aimed at (see SPELLS), or null when it is aimed at nobody. */

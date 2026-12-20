@@ -37,6 +37,7 @@ export default function InstructionsPanel({ onClose }) {
             <li>{t('instructions.sections.cardEffects.lifesteal')}</li>
             <li>{t('instructions.sections.cardEffects.battlecry')}</li>
             <li>{t('instructions.sections.cardEffects.deathrattle')}</li>
+            <li>{t('instructions.sections.cardEffects.area')}</li>
           </ul>
         </div>
 

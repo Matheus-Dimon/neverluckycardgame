@@ -316,6 +316,26 @@ const FILMS = {
     burst(f, STORM, t, { x: 32, y: 96, n: 10, reach: 30, seed: 7 })
   }],
 
+  // Dead hands out of the ground: up, a grip, and down again (Mãos da Cripta)
+  hands: [64, 72, 13, 18, (f, t, i) => {
+    const up = [0.25, 0.6, 0.9, 1, 1, 1, 1, 1, 0.9, 0.7, 0.45, 0.2, 0.05][i], grip = i < 4 ? 0 : i < 9 ? 1 : 0.5
+    for (const [x, tall, lean, tones] of [[14, 34, 1, GHOST], [50, 38, -1, GHOST], [33, 52, i % 2 ? 1 : -1, BONE]]) {
+      const top = 66 - tall * up
+      f.line(x - lean * 3, 68, x, top, tones[1], 5).line(x - lean * 3, 68, x, top, tones[2], 3)
+      for (let k = -2; k <= 2; k++) { // the fingers open on the way up and close on whoever is there
+        const ox = x + k * 3 + lean * grip * 2, oy = top - 6 - grip * 2, ex = ox + k * 1.6 * (1 - grip) + lean * 4 * grip, ey = top - 12 + Math.abs(k) * 1.5 + grip * 10
+        f.line(x + k * 1.4, top, ox, oy, tones[2], 2).line(ox, oy, ex, ey, tones[3], 2)
+      }
+      f.line(x - 3, top, x + 3, top, tones[3], 4)
+    }
+    f.outline()
+    f.field(DUST, (x, y) => {
+      const d = Math.hypot((x - 32) / 30, (y - 67) / (4 + ease(t) * 2)) + (noise(x / 3, y / 3 + t * 3, 6) - 0.5) * 0.7
+      return d < 1 && left(x, y, t, 0.6) ? 1.1 - d : 0
+    })
+    burst(f, DUST, t, { x: 32, y: 64, n: 10, reach: 24, fall: 14, seed: 12 })
+  }],
+
   // Arrivals
   summon: [80, 40, 10, 22, (f, t) => {
     f.field(DUST, (x, y) => {

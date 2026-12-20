@@ -23,6 +23,9 @@ const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'drain', 'charg
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
+/** When each area spell reaches whom it hits, in seconds: its wounds show then. */
+const AREA_LANDS = { SPELL_DAMAGE_RANGED: 0.28, SPELL_DAMAGE_MELEE: 0.2, SPELL_DAMAGE_EVERYONE: 0.3, SPELL_DAMAGE_ALL: 0.15 }
+
 const middle = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, h: rect.height })
 
 /** Where a card rests, leaving out the lunge or the entrance it may be in the middle of. */
@@ -61,6 +64,48 @@ function number(place, amount, kind, key, delay = 0) {
   return true
 }
 
+/** The part of the screen a lane takes, or (no lane) both lanes of a side. */
+function laneBox(key, lane) {
+  const rects = [...document.querySelectorAll(`.lane[data-player="${key}"]${lane ? `[data-lane="${lane}"]` : ''}`)].map(el => el.getBoundingClientRect())
+  if (!rects.length) return null
+  const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right))
+  const top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom))
+  return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top }
+}
+
+/** The area spells, each in its own shape, over whoever was there when it was cast. */
+function areaSpell(spell, effect, before) {
+  const enemy = PLAYERS.find(key => key !== spell.player)
+  const there = (key, lane) => [...before[key].units.values()].filter(({ unit, place }) => place && (!lane || unit.type.lane === lane)).map(({ place }) => place)
+  const lands = AREA_LANDS[effect]
+  if (effect === 'SPELL_DAMAGE_RANGED') {
+    const box = laneBox(enemy, 'ranged')
+    if (!box) return
+    spellFX.rain(box)
+    // Two arrows for each one hit, and a few on the empty ground
+    const marks = there(enemy, 'ranged').flatMap(p => [p, { ...p, x: p.x + p.h * 0.16 }])
+    for (let i = 0; i < 4; i++) marks.push({ x: box.x + box.w * (i / 3 - 0.5) * 0.8, y: box.y + box.h * 0.2 })
+    if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400)))
+    for (const p of there(enemy, 'ranged')) combatFX.play('hit', p.x, p.y, { delay: lands })
+  } else if (effect === 'SPELL_DAMAGE_MELEE') {
+    const places = there(enemy, 'melee'), box = laneBox(enemy, 'melee')
+    const spots = places.length ? places : box ? [-0.25, 0, 0.25].map(k => ({ x: box.x + box.w * k, y: box.y, h: box.h * 0.8 })) : []
+    spots.forEach((p, i) => combatFX.play('hands', p.x, p.y + p.h * 0.5, { at: 0.94, delay: i * 0.04 }))
+  } else if (effect === 'SPELL_DAMAGE_EVERYONE') {
+    for (const key of PLAYERS) {
+      const box = laneBox(key)
+      if (box) spellFX.mist(box)
+      there(key).forEach((p, i) => combatFX.play('curse', p.x, p.y, { delay: lands + i * 0.03 }))
+    }
+  } else if (spell.effects.includes('SPELL_FREEZE_ALL')) {
+    there(enemy).forEach((p, i) => combatFX.play('shock', p.x, p.y, { delay: lands + i * 0.04 }))
+  } else {
+    const box = laneBox(enemy)
+    if (box) spellFX.sun(box)
+    there(enemy).forEach((p, i) => combatFX.play('explosion', p.x, p.y, { delay: lands + i * 0.04 }))
+  }
+}
+
 /** The unit cracks and turns to stone where it fell, and only then breaks apart and leaves. */
 function petrify(id, place) {
   const el = unitElement(id) // still on the field: AnimatePresence keeps it while it leaves
@@ -76,6 +121,10 @@ function compare(state, before, now) {
   const struck = performance.now() - combatFX.struck < 600 // the last blow caused this
   const [mine, theirs] = PLAYERS.map(key => state[key])
   const lastWords = PLAYERS.some(key => [...before[key].units.values()].some(({ unit }) => !now[key].units.has(unit.id) && unit.effects?.some(e => e.type === 'DEATHRATTLE')))
+
+  const spell = state.lastSpell?.n !== before.spell ? state.lastSpell : null
+  const area = spell?.effects.find(effect => AREA_LANDS[effect])
+  if (area) areaSpell(spell, area, before)
 
   PLAYERS.forEach((key, side) => {
     const was = before[key], is = now[key], player = side ? theirs : mine
@@ -116,6 +165,7 @@ function compare(state, before, now) {
     const enemy = side ? mine : theirs
     const enemyStorm = now[otherKey].used.some(id => !before[otherKey].used.includes(id) && enemy.heroPowers?.find(p => p.id === id)?.effect === 'damage_all_enemies')
     // Zebedelfo's sneeze: its wounds show when it lands
+    const areaAt = area && !reducedMotion() ? AREA_LANDS[area] : 0
     const sneezedAt = now[otherKey].used.includes(SNEEZE_POWER) && !before[otherKey].used.includes(SNEEZE_POWER) && !reducedMotion() ? SNEEZE_LANDS : 0
     const wound = (place) => combatFX.play(lastWords ? 'curse' : 'hit', place.x, place.y)
 
@@ -147,7 +197,7 @@ function compare(state, before, now) {
       const life = unit.defense - old.defense
       const stronger = (unit.attack || 0) > (old.attack || 0) || (unit.healValue || 0) > (old.healValue || 0)
       if (stronger) combatFX.play('buff', place.x, place.y)
-      if (life < 0 && number(place, -life, 'damage', `card:${id}`, sneezedAt) && !enemyStorm) wound(place)
+      if (life < 0 && number(place, -life, 'damage', `card:${id}`, sneezedAt || areaAt) && !enemyStorm && !area) wound(place)
       if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y + place.h * 0.2, { at: 0.8 })
     }
 
@@ -179,7 +229,7 @@ export default function useBoardFX(state) {
   const previous = useRef(null)
 
   useLayoutEffect(() => {
-    const now = { gameId, player1: snapshot(player1), player2: snapshot(player2) }
+    const now = { gameId, spell: state.lastSpell?.n, player1: snapshot(player1), player2: snapshot(player2) }
     const before = previous.current
     previous.current = now
     if (!before || before.gameId !== gameId || gameOver) return

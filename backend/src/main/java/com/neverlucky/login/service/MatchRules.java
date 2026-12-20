@@ -356,7 +356,12 @@ final class MatchRules {
 
     /** Damage to every unit of a player. Deaths caused this way do not trigger deathrattles. */
     static void damageAll(PlayerState owner, int amount, Game game) {
-        for (Card c : field(owner)) {
+        damageUnits(field(owner), owner, amount, game);
+    }
+
+    /** The same, to some of them (one lane). */
+    static void damageUnits(List<Card> units, PlayerState owner, int amount, Game game) {
+        for (Card c : List.copyOf(units)) {
             if (c.getDefense() <= amount) bury(c, owner, game);
             else c.setDefense(c.getDefense() - amount);
         }
@@ -684,6 +689,12 @@ final class MatchRules {
                 }
                 case "SPELL_STRIKE" -> damageIfThere(opp, ps, targetId, v + power, game);
                 case "SPELL_DAMAGE_ALL" -> damageAll(opp, v + power, game);
+                case "SPELL_DAMAGE_RANGED" -> damageUnits(opp.getRangedField(), opp, v + power, game);
+                case "SPELL_DAMAGE_MELEE" -> damageUnits(opp.getMeleeField(), opp, v + power, game);
+                case "SPELL_DAMAGE_EVERYONE" -> {
+                    damageAll(opp, v + power, game);
+                    damageAll(ps, v + power, game);
+                }
                 case "SPELL_FACE" -> damageHero(opp, v + power);
                 case "SPELL_DRAIN" -> {
                     damageHero(opp, v + power);

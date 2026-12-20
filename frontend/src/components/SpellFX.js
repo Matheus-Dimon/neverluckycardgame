@@ -447,6 +447,49 @@ class SpellFXEngine {
     if (look.legendary) this.rays(x, y, [main, second], { count: 10, length: 2, life: 0.85 })
     if (power >= 1.25) this.tint(main, look.legendary ? 0.14 : 0.08, 0.5)
   }
+
+  /* ── the area spells, whoever casts them ───────────────────── */
+  /** Arrows' wake falling over a lane (the arrows themselves: useBoardFX). */
+  rain(box) {
+    if (!this.layer || reducedMotion()) return
+    for (let i = 0, n = this.count(26, 1); i < n; i++) {
+      this.emit({
+        shape: 'spark', color: pick([0xffe2a0, 0xffc46a, 0xffffff]), x: box.x + rand(-0.5, 0.5) * box.w - 70, y: box.y - rand(200, 330),
+        vx: 190, vy: rand(780, 1000), px: rand(8, 14), size: 1, end: 0.7, stretch: 4, alpha: 0.7, life: 0.34, delay: rand(0, 0.35),
+      })
+    }
+  }
+
+  /** A sun that bursts behind the field it judges. */
+  sun(box) {
+    if (!this.layer || reducedMotion()) return
+    const gold = [0xffc83a, 0xfff0b0, 0xff8a1e]
+    this.flash(box.x, box.y, gold[0], { size: 7, life: 0.75 })
+    this.ring(box.x, box.y, gold[0], { from: 30, to: Math.max(180, box.w * 0.6), width: 14, life: 0.65, delay: 0.08 })
+    this.rays(box.x, box.y, gold, { count: 14, length: Math.max(2, box.w / 170), life: 0.95 })
+    for (let i = 0, n = this.count(30, 1); i < n; i++) {
+      const a = rand(0, Math.PI * 2), v = rand(160, 460)
+      this.emit({ shape: pick(['glow', 'pixel']), color: pick(gold), x: box.x, y: box.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: -40, drag: 0.15, px: rand(6, 18), end: 0.1, life: rand(0.5, 1) })
+    }
+    this.tint(gold[0], 0.16, 0.5)
+  }
+
+  /** Acid mist that rolls over a field, with bubbles in it. */
+  mist(box) {
+    if (!this.layer || reducedMotion()) return
+    for (let i = 0, n = this.count(16, 1); i < n; i++) {
+      this.emit({
+        shape: 'glow', dark: true, color: pick([0x7fae2a, 0x5c8a22, 0xa6d048]), x: box.x + rand(-0.55, 0.55) * box.w, y: box.y + rand(-0.4, 0.45) * box.h,
+        vx: rand(-50, 50), vy: rand(-16, 10), px: rand(150, 260), size: 0.6, end: 1.25, alpha: 0.42, fadeIn: 0.3, life: rand(1.1, 1.7), delay: rand(0, 0.25),
+      })
+    }
+    for (let i = 0, n = this.count(18, 1); i < n; i++) {
+      this.emit({
+        shape: 'pixel', color: pick([0xc6f25a, 0x8fce34]), x: box.x + rand(-0.5, 0.5) * box.w, y: box.y + rand(-0.1, 0.5) * box.h,
+        vy: rand(-90, -35), sway: 22, px: rand(4, 8), end: 0.5, life: rand(0.6, 1.2), delay: rand(0.1, 0.7),
+      })
+    }
+  }
 }
 
 export const spellFX = new SpellFXEngine()

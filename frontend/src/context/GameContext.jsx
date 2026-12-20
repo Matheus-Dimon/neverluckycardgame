@@ -1,11 +1,11 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, spellPower, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
-import { TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
+import { AREA_DAMAGE, TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
 import { TALENT_POINTS, boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
 import { finishFloor, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
-import { isPossible, planTurn, simpleAttack } from '../utils/ai.js'
+import { isPossible, planTurn, simpleAttack, worthCasting } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
 import { weakened } from '../utils/challenge.js'
@@ -134,6 +134,13 @@ function selectAIDeck(size = DECK_MIN) {
     })).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     for (let i = 0; i < Math.min(3, scored.length); i++) selectedCards.push(scored[i].id)
   })
+  // The score counts attack and defense, so no spell would ever get in: these two take the place of
+  // the third unit of their cost
+  for (const area of ['p2_056', 'p2_057']) {
+    const { mana } = pool.find(c => c.id === area)
+    const last = selectedCards.findLastIndex(id => pool.find(c => c.id === id).mana === mana)
+    selectedCards[last] = area
+  }
 
   // Deterministic fill to reach the size, a second copy of the best ones after one of each
   for (const copy of [1, 2]) {
@@ -383,10 +390,10 @@ function hurtUnit(state, key, unitId, amount) {
   return hurtUnit(next, enemy, weakest.id, last.value)
 }
 
-/** Damage to every unit of `key`, as MatchRules.damageAll: those who die say no last words. */
-function hurtAll(state, key, amount) {
+/** Damage to every unit of `key`, or of one lane, as MatchRules.damageAll: those who die say no last words. */
+function hurtAll(state, key, amount, lane = 'all') {
   let player = state[key]
-  for (const unit of unitsOf(player)) {
+  for (const unit of lane === 'all' ? unitsOf(player) : player.field[lane]) {
     player = unit.defense <= amount ? bury(player, unit.id) : { ...player, field: mapField(player.field, c => c.id === unit.id ? { ...c, defense: c.defense - amount } : c) }
   }
   return { ...state, [key]: player }
@@ -432,7 +439,15 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
         next = targetIsHero ? hitHero(next, enemy, v + power) : hurtUnit(next, enemy, targetCardId, v + power)
         break
       case 'SPELL_STRIKE': next = hurtUnit(next, enemy, targetCardId, v + power); break
-      case 'SPELL_DAMAGE_ALL': next = hurtAll(next, enemy, v + power); break
+      case 'SPELL_DAMAGE_ALL':
+      case 'SPELL_DAMAGE_RANGED':
+      case 'SPELL_DAMAGE_MELEE':
+      case 'SPELL_DAMAGE_EVERYONE': {
+        const { enemy: theirs, own } = AREA_DAMAGE[effect]
+        next = hurtAll(next, enemy, v + power, theirs)
+        if (own) next = hurtAll(next, key, v + power, own)
+        break
+      }
       case 'SPELL_FACE': next = hitHero(next, enemy, v + power); break
       case 'SPELL_DRAIN':
         next = hitHero(next, enemy, v + power)
@@ -491,6 +506,12 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
   }
   return next
 }
+
+/** The spell just cast, for the board to show and sound it (see useBoardFX and useMatchSounds). */
+const spellSeen = (state, player, spell, targetCardId, targetIsHero) => ({
+  n: (state.lastSpell?.n || 0) + 1, player, cardId: baseId(spell), mana: spell.mana,
+  effects: spell.effects.map(e => e.effect), targetCardId: targetCardId ?? null, targetIsHero: !!targetIsHero,
+})
 
 /**
  * Where the rivals aim a spell, when they cast one: the most dangerous enemy that the damage kills,
@@ -934,6 +955,11 @@ export function reducer(state=initialState, action){
       const { lastAction } = game
       // The player's own moves were written down when they were predicted
       const told = lastAction?.player === state.currentPlayerKey && lastAction.type !== 'END_TURN'
+      // A spell of the opponent leaves nothing on the board to see it by: only their move tells of it
+      if (game.revision > state.revision && lastAction?.type === 'PLAY_CARD' && lastAction.player !== state.currentPlayerKey) {
+        const spell = catalogCard(String(lastAction.cardId).slice(0, 6))
+        if (isSpell(spell)) next.lastSpell = spellSeen(state, 'player2', spell, lastAction.targetId, lastAction.targetIsHero)
+      }
       const move = told ? null : describeMove(lastAction, state, view)
       return move ? addGameLogEntry(next, move) : next
     }
@@ -1208,7 +1234,7 @@ export function reducer(state=initialState, action){
           ...cast,
           targeting: aimed ? initialState.targeting : cast.targeting,
           // What the board shows and plays for it (see useBoardFX and useMatchSounds)
-          lastSpell: { n: (state.lastSpell?.n || 0) + 1, player: playerKey, cardId: spell.id, voice: spell.voice, effects: spell.effects.map(e => e.effect), targetCardId, targetIsHero, aim: spellTarget(spell) }
+          lastSpell: spellSeen(state, playerKey, spell, targetCardId, targetIsHero)
         }, { type: 'card_played', player: playerKey, card: spell, turn: state.turnCount })
       }
 
@@ -1890,8 +1916,10 @@ export function GameProvider({children}){
 
       let mana = stateRef.current.player2.mana
       const aiPlayer = state.player2
-      // A spell aimed at nobody it could hit stays in the hand
-      const castable = (card) => !isSpell(card) || !spellTarget(card) || !!autoSpellTarget(stateRef.current, 'player2', card)
+      // A spell aimed at nobody it could hit stays in the hand, and so does area damage with little to hit
+      const castable = (card) => !isSpell(card) || (spellTarget(card)
+        ? !!autoSpellTarget(stateRef.current, 'player2', card)
+        : worthCasting(stateRef.current, 'player2', card))
 
       // Special AI for tutorial mode - play cards but don't attack to avoid interfering with tutorial
       if (state.tutorialMode) {

@@ -534,7 +534,8 @@ const translations = {
           immuneFirstTurn: "Imune na 1ª rodada: Não pode ser alvo até a próxima vez do dono. Enquanto isso, o Taunt dela não vale e ela não bloqueia a fileira. Dano em área e Deathrattle ainda a acertam",
           lifesteal: "Lifesteal: Cura o herói ao atacar",
           battlecry: "Battlecry: Efeito ao ser jogada",
-          deathrattle: "Deathrattle: Efeito ao morrer"
+          deathrattle: "Deathrattle: Efeito ao morrer",
+          area: "Dano em área (todas as unidades, ou uma fileira): Acerta também as imunes, e quem morre dele não dispara o Deathrattle"
         },
         resources: {
           title: "Recursos",
@@ -1083,7 +1084,8 @@ const translations = {
           immuneFirstTurn: "Immune in its first round: Cannot be targeted until its owner's next turn. Meanwhile its Taunt does not count and it does not hold the line. Area damage and Deathrattle still hit it",
           lifesteal: "Lifesteal: Heals your hero when attacking",
           battlecry: "Battlecry: Effect when played",
-          deathrattle: "Deathrattle: Effect when dying"
+          deathrattle: "Deathrattle: Effect when dying",
+          area: "Area damage (all units, or one lane): It also hits immune units, and whoever dies of it does not trigger its Deathrattle"
         },
         resources: {
           title: "Resources",
