@@ -113,10 +113,10 @@ const fixed = (...layers) => () => layers
 export const RECIPES = {
   /* Interface */
   hover: fixed(L('ui-hover')),
-  stone: fixed(L('ui-click')),
-  back: fixed(L('ui-back')),
+  stone: fixed(L('card-slide', 0, 0.95)), // any button: a page of the book is turned
+  back: fixed(L('card-slide', 0, 0.85, 0.82)), // a page turned back: slower and lower
   error: fixed(L('ui-error')),
-  select: fixed(L('card-slide', 0, 0.8), L('ui-click', 0.02, 0.6)),
+  select: fixed(L('card-slide', 0, 0.9, 1.08)),
   deselect: fixed(L('card-slide', 0, 0.7, 0.85)),
   page: fixed(L('card-slide', 0, 1, 0.92)),
   aim: fixed(L('blade-draw', 0, 0.5)), // an attacker, or who receives a power, is being chosen

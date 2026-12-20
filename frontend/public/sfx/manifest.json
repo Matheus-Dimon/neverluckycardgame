@@ -508,17 +508,16 @@
    "ui-hover"
   ],
   "stone": [
-   "ui-click"
+   "card-slide"
   ],
   "back": [
-   "ui-back"
+   "card-slide"
   ],
   "error": [
    "ui-error"
   ],
   "select": [
-   "card-slide",
-   "ui-click"
+   "card-slide"
   ],
   "deselect": [
    "card-slide"

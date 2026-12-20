@@ -36,7 +36,6 @@ const FAMILIES = {
   // Interface: stone and wood, quiet
   'ui-hover': ['ui', 0.16, 'ui/rollover2 ui/rollover5 ui/click2', { max: 0.08 }],
   'ui-click': ['ui', 0.42, 'int/drop_002 int/drop_003 int/drop_004 rub/wood_03', { max: 0.16 }],
-  'ui-back': ['ui', 0.38, 'int/back_002 int/back_004 int/switch_006', { max: 0.16 }],
   'ui-error': ['ui', 0.5, 'int/error_005 int/error_006 int/error_008', { max: 0.2 }],
   'ui-confirm': ['ui', 0.45, 'rub/item_gem_02 rub/item_gem_03 art/metal-small1 art/coin3', { max: 0.3 }],
 
