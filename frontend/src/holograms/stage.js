@@ -3,6 +3,7 @@ import { buildRelief, cardById, heroCard, loadArt, plan, standIn } from './figur
 import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
+import { follow, jointsOf, restPose, running, standing, strideDrop, striking, writePose, BODY_GLSL, BODY_UNIFORMS } from './body.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /*
@@ -13,7 +14,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * the whole relief bends, twists, squashes and stretches in the vertex shader, following the
  * principles of animation — anticipation before each blow, a short freeze when it lands (hit-stop),
  * follow-through and a sway that lags behind (secondary motion), arcs when they leap. From the hip down
- * the same shader walks the legs, swings the robes and sways the tails (GAIT below).
+ * the same shader walks the legs, swings the robes and sways the tails (GAIT below); the arms, the knees,
+ * the weight on the feet and the head are in body.js.
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
@@ -67,10 +69,10 @@ uniform float uBreath;
 uniform float uExtrude;
 uniform float uTop;
 uniform float uHip;
-uniform float uStride;
 uniform float uDrift;
 uniform float uLimp;
 uniform float uWag;
+${BODY_UNIFORMS}
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -84,10 +86,7 @@ void main() {
   // Below the hip: how far down (0 to 1), the leg it belongs to, and the tail beside them
   float low = uHip > 0.0 ? clamp((uHip - p.y) / uHip, 0.0, 1.0) : 0.0;
   float beside = step(0.0001, uWag) * smoothstep(0.19, 0.28, p.x);
-  float q = uStride * sign(p.x) * smoothstep(0.01, 0.05, abs(p.x)) * (1.0 - beside) * smoothstep(0.1, 0.5, low);
-  float drop = uHip * low;
-  p.z += sin(q) * drop;
-  p.y += (1.0 - cos(q)) * drop + max(0.0, -q) * 0.3 * drop * low; // the leg behind bends and leaves the ground
+${BODY_GLSL}
   p.x += sin(uDrift + low * 3.4) * (uLimp * low * low + uWag * beside * low);
   p.z += cos(uDrift * 0.8 + low * 3.0) * (uLimp * low * low + uWag * beside * low) * 0.8;
   p.y -= uHip;
@@ -129,6 +128,9 @@ varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vLocal;
 varying float vY;
+#ifdef DEFORM
+varying float vCut;
+#endif
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -136,6 +138,9 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
+#ifdef DEFORM
+  if (vCut > 0.16) discard;
+#endif
 #ifdef USE_MAP
   vec4 tex = texture2D(uMap, vUv);
   if (tex.a < 0.5) discard;
@@ -147,7 +152,7 @@ void main() {
   float cut = uReveal * 1.3 - 0.15;
   if (h > cut) discard;
   if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 24.0)) < uDissolve) discard;
-  vec3 n = normalize(vN);
+  vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   float light = 0.76 + 0.4 * max(dot(n, normalize(vec3(-0.35, 0.7, 0.6))), 0.0);
   float rim = pow(1.0 - abs(n.z), 2.5);
   float lum = dot(base, vec3(0.3, 0.59, 0.11));
@@ -783,7 +788,9 @@ export class HologramStage {
       uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
       uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
-      uHip: { value: 0 }, uStride: { value: 0 }, uDrift: { value: 0 }, uLimp: { value: 0 }, uWag: { value: 0 },
+      uHip: { value: 0 }, uDrift: { value: 0 }, uLimp: { value: 0 }, uWag: { value: 0 },
+      uArm: { value: new THREE.Vector4(1, 2, 1, 0.5) }, uWrist: { value: 0.3 }, uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() },
+      uLegs: { value: new THREE.Vector2() }, uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() },
     }
     const group = new THREE.Group()
     const tilt = new THREE.Group()
@@ -864,9 +871,12 @@ export class HologramStage {
       u.uHip.value = relief.hip
       u.uLimp.value = gait.sway
       u.uWag.value = gait.wag
+      const { joints } = shared
+      u.uArm.value.set(...joints.arm)
+      u.uWrist.value = joints.wrist
       const reliefMat = new THREE.ShaderMaterial({
         uniforms: { ...u, uMap: { value: texture }, uColor: { value: new THREE.Color('#888888') } },
-        defines: { USE_MAP: '', DEFORM: '' }, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true,
+        defines: { USE_MAP: '', DEFORM: '' }, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true, side: THREE.DoubleSide,
       })
       entry.mats.push(reliefMat)
       const body = new THREE.Group()
@@ -878,7 +888,7 @@ export class HologramStage {
       const scale = p.size * (p.gait === 'whole' ? 1.15 : 1)
       body.scale.setScalar(scale)
       const top = relief.height * scale
-      entry.rig = { body, bust, gait, top, floats: floats && !p.hero }
+      entry.rig = { body, bust, gait, top, joints, hip: relief.hip * scale, pose: entry.rig?.pose || restPose(), floats: floats && !p.hero }
       if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
       const show = () => {
         if (this.entries.get(entry.key) !== entry || !entry.group) return
@@ -920,7 +930,8 @@ export class HologramStage {
     texture.magFilter = THREE.NearestFilter
     texture.minFilter = THREE.NearestFilter
     texture.generateMipmaps = false
-    shared = { relief, texture, refs: 0, used: performance.now() }
+    const joints = jointsOf({ w: art.w, h: art.h, hero: plan.hero, gait: plan.gait, solid: (x, y) => art.color.data[(y * art.w + x) * 4 + 3] >= 128 })
+    shared = { relief, texture, joints, refs: 0, used: performance.now() }
     this.reliefs.set(id, shared)
     return shared
   }
@@ -1309,6 +1320,9 @@ export class HologramStage {
     let twist = idle ? Math.sin(t * 0.8 + ph * 2) * 0.08 : 0
     let sx = 1, sy = 1, step = 0, charge = 0
     const breath = idle ? 0.018 * Math.sin(t * 2.1 + ph) : 0
+    const stride = now / 62 // the phase of the steps
+    const joints = (this.asked ||= restPose())
+    standing(idle ? t : 0, ph, joints)
     if (rig.floats) hop += (idle ? Math.sin(t * 1.8 + ph) * 0.04 : 0.02) + 0.06
 
     // Coming out of the card: it rises from the middle of the art, flat, and takes its depth
@@ -1341,6 +1355,7 @@ export class HologramStage {
           const k = ease(e / crouch)
           yaw = lerp(yaw, face(a.stop.x, a.stop.y), k)
           sy = 1 - 0.14 * k; sx = 1 + 0.1 * k; bend = -0.22 * k; twist = -0.35 * k
+          joints.dip += 0.05 * k
         } else if (e < land) {
           const k = (e - crouch) / (land - crouch)
           const kk = ease(k)
@@ -1350,6 +1365,8 @@ export class HologramStage {
           const stretch = Math.sin(k * Math.PI)
           sy = 1 + 0.14 * stretch; sx = 1 - 0.09 * stretch
           bend = lerp(-0.22, 0.2, kk); twist = lerp(-0.35, -0.6, kk); step = 1
+          running(stride, joints)
+          striking('melee', { drawn: ease(k * 2 - 1) }, joints, rig.joints) // the blow is already being raised
         } else if (e < D) {
           const k = ease((e - land) / (D - land))
           x = a.stop.x; y = a.stop.y
@@ -1357,6 +1374,7 @@ export class HologramStage {
           // Wind-up: the whole figure coils back, a little squashed from the landing
           bend = lerp(0.2, -0.38, k); twist = lerp(-0.6, -0.95, k)
           sy = 1 - 0.1 * (1 - k); sx = 1 + 0.07 * (1 - k)
+          striking('melee', { drawn: 1 }, joints, rig.joints)
         } else if (e < D + 200) {
           const k = (e - D) / 200
           x = a.stop.x; y = a.stop.y
@@ -1367,6 +1385,7 @@ export class HologramStage {
           bend = lerp(-0.38, 0.5, snap) * (1 - ease(Math.max(0, k * 1.5 - 0.5)) * 0.6)
           twist = lerp(-0.95, 0.75, snap) * (1 - ease(Math.max(0, k * 1.5 - 0.5)) * 0.6)
           sy = 1 + 0.08 * (1 - k); sx = 1 - 0.05 * (1 - k)
+          striking('melee', { drawn: 1, thrown: snap, gone: ease(k * 1.5 - 0.5) * 0.6 }, joints, rig.joints)
         } else if (e < D + 200 + back) {
           const k = (e - D - 200) / back
           const kk = ease(k)
@@ -1374,6 +1393,7 @@ export class HologramStage {
           hop = Math.abs(Math.sin(k * Math.PI * 2)) * 0.16 // two hops home
           yaw = face(entry.homeX, entry.homeY)
           bend = 0.2 * (1 - kk); twist = 0.3 * (1 - kk); step = 1
+          running(stride, joints)
         } else if (e < D + 200 + back + 180) {
           yaw = 0
         } else entry.action = null
@@ -1387,6 +1407,7 @@ export class HologramStage {
           if (a.style === 'bow') { twist = -0.5 * k; bend = -0.14 * k; sy = 1 - 0.05 * k; if (a.hero) charge = k * 0.6 }
           else if (a.style === 'slam') { bend = -0.44 * k; hop += 0.2 * k; charge = k; sy = 1 + 0.1 * k; sx = 1 - 0.06 * k; twist = -0.25 * k }
           else { bend = -0.32 * k; hop += 0.14 * k; charge = k; sy = 1 + 0.06 * k; sx = 1 - 0.04 * k }
+          striking(a.style, { drawn: k }, joints, rig.joints)
           if (rig.floats) { bend = -0.4 * k; sy = 1 - 0.1 * k; sx = 1 + 0.08 * k }
         } else {
           if (!a.fired) {
@@ -1406,6 +1427,7 @@ export class HologramStage {
             bend = lerp(-0.44, 0.6, snap) * (1 - ease(k)); twist = lerp(-0.25, 0.3, snap) * (1 - ease(k)); hop += 0.2 * (1 - snap)
             sy = 1 - 0.16 * Math.sin(Math.min(1, k * 2.4) * Math.PI); sx = 1 + 0.1 * Math.sin(Math.min(1, k * 2.4) * Math.PI); charge = 1 - ease(k)
           } else { bend = lerp(-0.32, 0.38, snap) * (1 - ease(k)); hop += 0.14 * (1 - ease(k)); charge = 1 - snap; sy = 1 + 0.12 * (1 - snap) }
+          striking(a.style, { drawn: 1, thrown: snap, gone: ease(k) }, joints, rig.joints)
           if (rig.floats) { bend = lerp(-0.4, 0.45, snap) * (1 - ease(k)); sx = 1 - 0.08 * (1 - snap); sy = 1 + 0.12 * (1 - snap) }
           if (k >= 1) entry.action = null
         }
@@ -1443,6 +1465,8 @@ export class HologramStage {
           shake += Math.sin(p * 46) * k * entry.H * 0.045
           bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * k
           sy *= 1 - 0.12 * k; sx *= 1 + 0.08 * k
+          joints.left[0] -= 0.7 * k; joints.right[0] -= 0.7 * k; joints.left[1] += 0.35 * k; joints.right[1] += 0.35 * k
+          joints.dip += 0.05 * k; joints.nod -= 0.25 * k
         }
       } else if (p >= 1) { entry.hit = null; entry.u.uFlash.value = 0 }
     }
@@ -1464,9 +1488,15 @@ export class HologramStage {
     u.uSway.value = entry.sway + (idle ? Math.sin(t * 1.7 + ph) * 0.006 : 0)
     u.uBreath.value = breath
     u.uCharge.value = charge
-    // The stride while it runs, and the cloth and the tail, that never stop
-    const swing = step && rig.gait.stride ? Math.sin(now / 55) * 0.75 * rig.gait.stride : 0
-    u.uStride.value += (swing - u.uStride.value) * 0.5
+    // The stride while it runs, the joints, and the cloth and the tail, that never stop
+    const walk = u.uWalk.value
+    walk.x = stride
+    walk.y += (step * rig.gait.stride - walk.y) * 0.3
+    if (walk.y < 0.002) walk.y = 0
+    entry.y -= strideDrop(rig.hip, stride, walk.y) * entry.H
+    follow(rig.pose, joints, a || entry.hit ? 0.5 : 0.16)
+    if (!rig.gait.stride) rig.pose.legs[0] = rig.pose.legs[1] = 0
+    writePose(u, rig.pose, rig.joints)
     u.uDrift.value = idle ? t * 1.7 + ph : ph
   }
 
