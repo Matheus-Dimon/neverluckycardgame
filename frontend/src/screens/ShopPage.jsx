@@ -11,6 +11,8 @@ import Checkout from '../components/Checkout'
 import { pendingOrder } from '../utils/pendingOrder'
 import { canSellHere } from '../native/platform'
 import FounderPack from '../components/FounderPack'
+import ItemName from '../components/ItemName'
+import SetCard from '../components/SetCard'
 import NicknameBox from '../components/NicknameBox'
 import SupporterPack from '../components/SupporterPack'
 import RewardedAd from '../components/RewardedAd'
@@ -131,6 +133,7 @@ export default function ShopPage({ onRenamed }) {
   const canBuy = purchasesEnabled && shop.purchasesEnabled && sellsHere
   const founderPack = shop.products.find(p => p.kind === 'PACK')
   const supporterProduct = shop.products.find(p => p.kind === 'SUPPORTER')
+  const sets = catalogLoaded ? shop.products.filter(p => p.kind === 'SET') : []
   const nicknameProduct = shop.products.find(p => p.kind === 'NICKNAME')
   const time = (iso) => new Date(iso).toLocaleString(language === 'pt' ? 'pt-BR' : 'en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -175,6 +178,20 @@ export default function ShopPage({ onRenamed }) {
     }
   }
   const productOf = (item) => shop.products.find(p => p.id === item.id)
+
+  // The three pieces of a set at once
+  const wearSet = async (set) => {
+    setBusy(set.id)
+    setError('')
+    try {
+      for (const id of set.items) if (!inUse.has(id)) await cosmetics.equip(id)
+      sfx.play('equip')
+    } catch (err) {
+      setError(serverMessage(err))
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const wear = async (item, on) => {
     setBusy(item.id)
@@ -237,6 +254,19 @@ export default function ShopPage({ onRenamed }) {
       {!catalogLoaded && !error && <p className="shop-empty">{t('shop.loading')}</p>}
       {catalogLoaded && tab === 'collection' && groups.length === 0 && <p className="shop-empty">{t('shop.emptyCollection')}</p>}
 
+      {tab === 'shop' && sets.length > 0 && (
+        <section className="shop-group">
+          <h3>{t('sets.title')}</h3>
+          <p className="shop-promise">{t('sets.text')}</p>
+          <div className="shop-grid set-grid">
+            {sets.map(set => (
+              <SetCard key={set.id} set={set} canBuy={canBuy} ownedIds={ownedIds} inUse={inUse} busy={busy === set.id}
+                onBuy={() => setBuying(set)} onWear={() => wearSet(set)} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {groups.map(([type, items]) => (
         <section key={type} className="shop-group">
           <h3>{t(`shop.type.${type}`)}</h3>
@@ -263,7 +293,7 @@ export default function ShopPage({ onRenamed }) {
                     {frame && holoFrame === item.id && <HoloSpot cardId="p1_010" frame={item.id} z={120} />}
                   </div>
                   <div className="shop-item-text">
-                    <h4>{item.name[language] || item.name.pt}</h4>
+                    <h4><ItemName item={item} /></h4>
                     <span className="shop-rarity">
                       {t(`shop.rarity.${item.rarity}`)}{hero ? ` · ${tr(hero.name)}` : ''}
                     </span>

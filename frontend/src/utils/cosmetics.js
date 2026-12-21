@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { cosmeticsAPI } from './api.js'
 
-export { TYPE_ORDER, itemOf, lookOf, formatPrice, skinPortrait } from './cosmeticLook.js'
+export { TYPE_ORDER, itemOf, lookOf, formatPrice, skinPortrait, paletteOf, paletteOfSet } from './cosmeticLook.js'
 
 /*
  * The cosmetics on this screen: the catalog (from the server, with the prices) and what the player

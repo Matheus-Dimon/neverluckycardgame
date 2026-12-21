@@ -3,6 +3,7 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
+import ItemName from '../components/ItemName'
 import CosmeticPreview from '../components/CosmeticPreview'
 import Checkout from '../components/Checkout'
 import { seasonAPI, shopAPI } from '../utils/api'
@@ -90,7 +91,7 @@ export default function SeasonPage() {
     return (
       <div key={track} className={`season-cell season-cell--${state}`}>
         <div className="season-preview">{item && <CosmeticPreview item={item} />}</div>
-        <span className="season-item-name">{item ? item.name[language] || item.name.pt : reward.itemId}</span>
+        <span className="season-item-name">{item ? <ItemName item={item} /> : reward.itemId}</span>
         <span className="season-state">
           {state === 'claimed' && <><Icon name="check" /> {t('season.claimed')}</>}
           {state === 'reached' && t('season.reached')}

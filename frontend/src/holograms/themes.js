@@ -30,6 +30,7 @@ export const SKIN_THEME = {
  * rivets (copper studs on the ring), scan (dense scan lines), shards (obsidian stuck in the base),
  * wisps (two will-o'-wisps that wander), ember (a ring of embers), crown (a ruby crown over the head),
  * sun (a still disc under the feet and a column of light), arc (sapphires in an arc behind the head).
+ * The frames of the sets (21 December 2026) wear an ornament already drawn, in their own colour.
  * Shards, sun and arc neither orbit nor turn (19 December 2026).
  */
 export const FRAME_THEME = {
@@ -41,6 +42,9 @@ export const FRAME_THEME = {
   frame_coroa_cinzas: { ring: '#ff2a4a', ornament: 'crown' },
   frame_solar: { ring: '#ffd25a', ornament: 'sun' },
   frame_fundador: { ring: '#5aa8ff', ornament: 'arc' },
+  frame_inverno: { ring: '#9fe4ff', ornament: 'shards' },
+  frame_astral: { ring: '#8f9cff', ornament: 'arc' },
+  frame_esmeralda: { ring: '#6ade86', ornament: 'wisps' },
 }
 
 /*

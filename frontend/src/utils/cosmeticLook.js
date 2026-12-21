@@ -17,6 +17,30 @@ export const SKIN_PORTRAIT = {
 /** The portrait to draw: the skin's, if it has one, or the hero's own. */
 export const skinPortrait = (skin, portrait) => (portrait && SKIN_PORTRAIT[skin]) || portrait
 
+/*
+ * The matching sets: what belongs together wears the same colours, starting with its name
+ * (styles/sets.css). The first six are sold together in the shop (ProductCatalog.SETS in the
+ * server); the ash comes with the pass and the lantern with supporting the game.
+ */
+export const PALETTES = {
+  solar: ['skin_guerreiro_solar', 'frame_solar', 'board_solar'],
+  astral: ['skin_mago_astral', 'frame_astral', 'board_astral'],
+  esmeralda: ['skin_arqueiro_esmeralda', 'frame_esmeralda', 'board_esmeralda'],
+  inverno: ['skin_guerreiro_inverno', 'frame_inverno', 'board_cripta'],
+  sombras: ['skin_mago_sombra', 'frame_obsidiana', 'board_sombras'],
+  ouro: ['skin_arqueiro_ouro', 'frame_bronze', 'board_tesouro'],
+  cinzas: [
+    'skin_guerreiro_cinzas', 'skin_mago_cinzas', 'skin_arqueiro_cinzas', 'frame_cinzas', 'frame_coroa_cinzas', 'board_salao_cinzas',
+    'title_cinzas', 'title_aticador', 'title_mestre_cinzas', 'badge_cinzas', 'badge_passe_cinzas',
+  ],
+  lanterna: ['title_lanterna', 'frame_lanterna', 'board_lanterna'],
+}
+const PALETTE_OF = Object.fromEntries(Object.entries(PALETTES).flatMap(([palette, ids]) => ids.map(id => [id, palette])))
+/** The colours of an item's name, or null when it belongs to no set. */
+export const paletteOf = (id) => PALETTE_OF[id] || null
+/** The palette of a set sold in the shop: 'set_solar' gives 'solar'. */
+export const paletteOfSet = (productId) => String(productId || '').replace(/^set_/, '')
+
 /** What a player wears, by place, for the hero they play with. */
 export const lookOf = (equipped = {}, heroId) => ({
   frame: equipped.CARD_FRAME || null,

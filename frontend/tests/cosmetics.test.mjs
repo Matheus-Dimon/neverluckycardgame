@@ -40,3 +40,25 @@ test('the legendary skins have a portrait of their own; the others keep the hero
   assert.equal(skinPortrait(null, 'arqueiro'), 'arqueiro')
   assert.equal(skinPortrait('skin_mago_astral', undefined), undefined)
 })
+
+test('every set sold by the server has its palette, its name and its drawings', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { PALETTES, paletteOf, paletteOfSet } = await import('../src/utils/cosmeticLook.js')
+  const { SHOP_TEXTS } = await import('../src/utils/translationsShop.js')
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const server = read('../../backend/src/main/java/com/neverlucky/login/payments/ProductCatalog.java')
+  const names = read('../src/styles/sets.css'), looks = read('../src/styles/cosmetic-fx.css'), pieces = read('../src/components/CosmeticFX.jsx')
+  const sold = [...server.matchAll(/sets\.put\("(set_\w+)", List\.of\(([^)]*)\)\)/g)]
+  assert.equal(sold.length, 6)
+  for (const [, id, list] of sold) {
+    const items = [...list.matchAll(/"(\w+)"/g)].map(m => m[1])
+    assert.deepEqual(PALETTES[paletteOfSet(id)], items, id)
+    for (const item of items) {
+      assert.equal(paletteOf(item), paletteOfSet(id))
+      if (item.startsWith('frame_')) assert.ok(looks.includes(`[data-frame="${item}"] .nlc-frame {`), item)
+      if (item.startsWith('board_')) assert.ok(looks.includes(`[data-board-fx="${item}"] .board-fx-base`) && pieces.includes(`${item}:`), item)
+    }
+    for (const lang of ['pt', 'en']) assert.ok(SHOP_TEXTS[lang].sets.names[id], `${lang} ${id}`)
+  }
+  for (const palette of Object.keys(PALETTES)) assert.ok(names.includes(`[data-palette="${palette}"]`), palette)
+})

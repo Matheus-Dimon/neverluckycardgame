@@ -51,6 +51,7 @@ class PaymentsTest {
     @Autowired private JwtUtil jwt;
     @Autowired private PaymentGateway gateway;
     @Autowired private ShopOrderRepository orders;
+    @Autowired private ProductCatalog products;
     @Autowired private CosmeticService cosmetics;
     @Autowired private CosmeticAuditRepository audit;
     @Autowired private ObjectMapper json;
@@ -266,6 +267,45 @@ class PaymentsTest {
 
         // Bought once is enough
         order(player, ProductCatalog.FOUNDER_PACK, UUID.randomUUID().toString()).andExpect(status().isConflict());
+    }
+
+    @Test
+    void aSetCostsLessThanItsItemsAndEveryItemIsAlsoSoldAlone() {
+        for (String id : ProductCatalog.SETS.keySet()) {
+            ShopProduct set = products.find(id).orElseThrow();
+            assertThat(set.items()).as(id).hasSize(3);
+            int together = set.items().stream().mapToInt(item -> products.find(item).orElseThrow().priceBrlCents()).sum();
+            assertThat(set.priceBrlCents()).as(id).isLessThan(together).isGreaterThan(together * 3 / 4);
+            assertThat(ProductCatalog.kindOf(id)).isEqualTo(ShopProduct.Kind.SET);
+        }
+    }
+
+    @Test
+    void refundingASetKeepsWhatWasBoughtAlone() throws Exception {
+        String player = register("setter");
+        settle(pending(player, "frame_solar"), PixProvider.Status.PAID);
+        ShopOrder set = pending(player, "set_solar");
+        settle(set, PixProvider.Status.PAID);
+        for (String item : ProductCatalog.SETS.get("set_solar")) assertThat(cosmetics.owns(idOf(player), item)).as(item).isTrue();
+
+        settle(set, PixProvider.Status.REFUNDED);
+        assertThat(cosmetics.owns(idOf(player), "frame_solar")).isTrue();
+        assertThat(cosmetics.owns(idOf(player), "skin_guerreiro_solar")).isFalse();
+        assertThat(cosmetics.owns(idOf(player), "board_solar")).isFalse();
+    }
+
+    @Test
+    void refundingAnItemKeepsItWhileThePaidSetGivesItToo() throws Exception {
+        String player = register("keeper");
+        ShopOrder alone = pending(player, "frame_solar");
+        settle(alone, PixProvider.Status.PAID);
+        ShopOrder set = pending(player, "set_solar");
+        settle(set, PixProvider.Status.PAID);
+        settle(alone, PixProvider.Status.REFUNDED);
+        assertThat(cosmetics.owns(idOf(player), "frame_solar")).isTrue();
+        // With both refunded, nothing is left
+        settle(set, PixProvider.Status.REFUNDED);
+        assertThat(cosmetics.owns(idOf(player), "frame_solar")).isFalse();
     }
 
     @Test

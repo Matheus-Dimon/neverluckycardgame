@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 const css = readFileSync(new URL('../src/styles/cosmetic-fx.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-const FRAMES = ['bronze', 'ferro_velho', 'obsidiana', 'lanterna', 'cinzas', 'coroa_cinzas', 'solar', 'fundador']
+const FRAMES = ['bronze', 'ferro_velho', 'obsidiana', 'lanterna', 'cinzas', 'coroa_cinzas', 'solar', 'fundador', 'inverno', 'astral', 'esmeralda']
 const section = css.slice(css.indexOf('MOLDURAS DAS CARTAS'), css.indexOf('A LOJA — cada item'))
 const rules = [...section.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector, body }))
 const animationOf = (selector) => rules.filter(r => r.selector.trim().endsWith(selector)).map(r => /(?:animation|--pulse): (fx-[\w-]+)/.exec(r.body)?.[1]).find(Boolean)

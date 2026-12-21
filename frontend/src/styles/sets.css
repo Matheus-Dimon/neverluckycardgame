@@ -1,0 +1,38 @@
+/* ============================================================
+   CONJUNTOS — visual, moldura e tabuleiro nas mesmas cores
+   O nome de cada peça usa a paleta do conjunto (PALETTES em utils/cosmeticLook.js):
+   --n1 a cor funda, --n2 a luz, --n3 a cor principal.
+   ============================================================ */
+[data-palette="solar"]     { --n1: #f0a81e; --n2: #fffbe0; --n3: #ffd84a; }
+[data-palette="astral"]    { --n1: #5ad0ff; --n2: #ffffff; --n3: #c09aff; }
+[data-palette="esmeralda"] { --n1: #35c468; --n2: #f0ffb8; --n3: #7ae896; }
+[data-palette="inverno"]   { --n1: #6ab4f0; --n2: #ffffff; --n3: #b4e6ff; }
+[data-palette="sombras"]   { --n1: #a062ff; --n2: #ffd8ff; --n3: #c88aff; }
+[data-palette="ouro"]      { --n1: #d08a3e; --n2: #ffe6b4; --n3: #e8ac5e; }
+[data-palette="cinzas"]    { --n1: #ff6a2a; --n2: #ffe6c0; --n3: #ffa060; }
+[data-palette="lanterna"]  { --n1: #e0a048; --n2: #d0ffe8; --n3: #7ae8bc; }
+
+.set-name {
+  background: linear-gradient(100deg, var(--n1), var(--n3) 38%, var(--n2) 50%, var(--n3) 62%, var(--n1));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* O ouro das lendárias e o roxo das épicas saem do nome de quem tem paleta própria */
+.shop-item[class] .shop-item-text h4:has(> .set-name) { background: none; filter: none; text-shadow: none; animation: none; }
+
+.set-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); margin-top: 12px; }
+.set-preview { height: 200px; }
+.set-preview > * { grid-area: 1 / 1; }
+.set-preview > .preview-board { gap: 14px; }
+.set-preview .preview-lane { height: 70px; }
+.set-pieces { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 34px; }
+.set-list { margin: 8px 0 0; padding-left: 18px; color: var(--parchment-dim); font-size: 14px; line-height: 1.5; }
+.set-apart { display: block; color: var(--parchment-dim); font: 400 12.5px var(--body-font); text-decoration: line-through; }
+@media (max-width: 600px) {
+  .set-grid { grid-template-columns: 1fr; }
+  .set-preview { height: 180px; }
+}

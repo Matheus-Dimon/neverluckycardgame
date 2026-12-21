@@ -418,13 +418,146 @@
   animation-duration: 30s;
 }
 
+/* Santuário das Sombras: pedra negra, fumaça roxa e um círculo de runas deitado no chão */
+[data-board-fx="board_sombras"] { --fx-a: #a35cff; --fx-b: #f0d0ff; }
+[data-board-fx="board_sombras"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(180, 120, 255, 0.07) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 48px),
+    radial-gradient(50% 90% at 50% 50%, rgba(120, 50, 220, 0.34), transparent 72%),
+    linear-gradient(180deg, rgba(28, 10, 50, 0.6), rgba(10, 4, 20, 0.65));
+  box-shadow: inset 0 0 34px rgba(110, 40, 200, 0.45);
+}
+[data-board-fx="board_sombras"] .board-fx-mist {
+  background:
+    radial-gradient(20% 50% at 14% 75%, rgba(150, 90, 240, 0.24), transparent 70%),
+    radial-gradient(24% 50% at 44% 30%, rgba(90, 40, 170, 0.26), transparent 70%),
+    radial-gradient(20% 50% at 72% 78%, rgba(150, 90, 240, 0.22), transparent 70%);
+  animation-duration: 26s;
+}
+[data-board-fx="board_sombras"] .board-fx-light {
+  left: 50%;
+  top: 50%;
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='none' stroke='%23b27aff'%3E%3Ccircle r='47' stroke-width='1.2'/%3E%3Ccircle r='36' stroke-width='.7'/%3E%3Cpath d='M0-36L31 18H-31zM0 36L-31-18H31z' stroke-width='.8'/%3E%3Cg id='q' stroke='%23f0d0ff' stroke-width='1.1'%3E%3Cpath d='M-2-45v6l4-4M20-40l4 5-5 1M35-26l5 2-4 4M39-3l5 3-5 3'/%3E%3C/g%3E%3Cuse href='%23q' transform='rotate(180)'/%3E%3Cuse href='%23q' transform='rotate(90)'/%3E%3C/g%3E%3C/svg%3E") 50% 50% / contain no-repeat;
+  opacity: 0.6;
+  transform: scaleY(0.46);
+  animation: fx-rune-circle 40s linear infinite;
+}
+@keyframes fx-rune-circle { from { transform: scaleY(0.46) rotate(0turn); } to { transform: scaleY(0.46) rotate(1turn); } }
+
+/* Câmara do Tesouro: montes de moedas no rodapé e duas lamparinas */
+[data-board-fx="board_tesouro"] { --fx-a: #ffc04a; --fx-b: #fff0c0; }
+[data-board-fx="board_tesouro"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 96px),
+    repeating-linear-gradient(0deg, rgba(255, 210, 120, 0.06) 0 1px, transparent 1px 44px),
+    linear-gradient(180deg, rgba(58, 36, 12, 0.45), rgba(34, 20, 6, 0.55));
+  box-shadow: inset 0 0 30px rgba(220, 150, 50, 0.3);
+}
+[data-board-fx="board_tesouro"] .board-fx-mist {
+  inset: 0 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40'%3E%3Cpath d='M0 40V30Q18 16 38 26T78 22Q96 6 116 20T160 30V40z' fill='%237a4a12'/%3E%3Cg fill='%23d89a34' stroke='%235a3406' stroke-width='.8'%3E%3Cellipse cx='10' cy='31' rx='5' ry='2.2'/%3E%3Cellipse cx='24' cy='26' rx='5' ry='2.2'/%3E%3Cellipse cx='40' cy='29' rx='5' ry='2.2'/%3E%3Cellipse cx='58' cy='31' rx='5' ry='2.2'/%3E%3Cellipse cx='74' cy='26' rx='5' ry='2.2'/%3E%3Cellipse cx='90' cy='19' rx='5' ry='2.2'/%3E%3Cellipse cx='103' cy='17' rx='5' ry='2.2'/%3E%3Cellipse cx='118' cy='24' rx='5' ry='2.2'/%3E%3Cellipse cx='136' cy='28' rx='5' ry='2.2'/%3E%3Cellipse cx='150' cy='32' rx='5' ry='2.2'/%3E%3Cellipse cx='30' cy='35' rx='5' ry='2.2'/%3E%3Cellipse cx='84' cy='32' rx='5' ry='2.2'/%3E%3Cellipse cx='108' cy='32' rx='5' ry='2.2'/%3E%3C/g%3E%3Cpath d='M94 15l4-5 4 5-4 6z' fill='%23e2513d' stroke='%23ffe0c0' stroke-width='.6'/%3E%3Cpath d='M46 24l3-4 3 4-3 5z' fill='%236ab8ff' stroke='%23fff' stroke-width='.6'/%3E%3C/svg%3E") 0 100% / 220px 55px repeat-x;
+  opacity: 0.8;
+  animation: none;
+}
+[data-board-fx="board_tesouro"] .board-fx-light {
+  top: 0;
+  bottom: 0;
+  width: 200px;
+  background: radial-gradient(50% 55% at 50% 40%, rgba(255, 180, 70, 0.4), transparent 72%);
+  animation: fx-flicker 2.3s steps(1, end) infinite;
+}
+[data-board-fx="board_tesouro"] .board-fx-light:nth-of-type(3) { left: -40px; }
+[data-board-fx="board_tesouro"] .board-fx-light:nth-of-type(4) { right: -40px; animation-delay: -1s; }
+
+/* Templo do Sol: mármore e três feixes de luz que entram pelo teto */
+[data-board-fx="board_solar"] { --fx-a: #ffd25a; --fx-b: #fff6c8; }
+[data-board-fx="board_solar"] .board-fx-base {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 236, 180, 0.1) 0 2px, transparent 2px 88px),
+    repeating-linear-gradient(0deg, rgba(255, 236, 180, 0.08) 0 1px, transparent 1px 44px),
+    radial-gradient(60% 90% at 50% 0, rgba(255, 214, 110, 0.38), transparent 75%),
+    linear-gradient(180deg, rgba(120, 88, 36, 0.42), rgba(52, 34, 12, 0.5));
+  box-shadow: inset 0 0 32px rgba(255, 200, 90, 0.32);
+}
+[data-board-fx="board_solar"] .board-fx-mist {
+  background:
+    radial-gradient(18% 36% at 24% 60%, rgba(255, 230, 160, 0.14), transparent 70%),
+    radial-gradient(22% 40% at 70% 40%, rgba(255, 230, 160, 0.12), transparent 70%);
+}
+[data-board-fx="board_solar"] .board-fx-light {
+  top: -10%;
+  width: 13%;
+  height: 125%;
+  background: linear-gradient(180deg, rgba(255, 244, 200, 0.42), rgba(255, 214, 110, 0.14) 60%, transparent);
+  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+  transform: rotate(9deg);
+  animation: fx-sunshaft 6s ease-in-out infinite;
+}
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(3) { left: 14%; }
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(4) { left: 45%; width: 17%; animation-delay: -2.2s; }
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(5) { left: 77%; animation-delay: -4.1s; }
+@keyframes fx-sunshaft { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* Observatório Astral: o céu no lugar do chão, com constelações e estrelas cadentes */
+[data-board-fx="board_astral"] { --fx-a: #8fdcff; --fx-b: #e0c4ff; }
+[data-board-fx="board_astral"] .board-fx-base {
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0 0.8px, transparent 1.4px) 0 0 / 71px 53px,
+    radial-gradient(circle at 70% 60%, rgba(190, 215, 255, 0.9) 0 0.7px, transparent 1.3px) 0 0 / 47px 67px,
+    radial-gradient(45% 80% at 22% 40%, rgba(70, 120, 240, 0.32), transparent 75%),
+    radial-gradient(45% 80% at 78% 60%, rgba(160, 80, 230, 0.32), transparent 75%),
+    linear-gradient(180deg, rgba(10, 14, 52, 0.7), rgba(18, 8, 44, 0.7));
+  box-shadow: inset 0 0 34px rgba(90, 110, 240, 0.4);
+}
+[data-board-fx="board_astral"] .board-fx-mist {
+  inset: 0 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120'%3E%3Cg fill='none' stroke='%239fb8ff' stroke-width='.7' stroke-opacity='.7'%3E%3Cpath d='M20 80L48 58 80 66 104 36 132 44M80 66l12 28M176 30l28 14 6 32 34 10 28-22M210 76l-26 22'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='80' r='1.6'/%3E%3Ccircle cx='48' cy='58' r='2'/%3E%3Ccircle cx='80' cy='66' r='2.6'/%3E%3Ccircle cx='104' cy='36' r='1.8'/%3E%3Ccircle cx='132' cy='44' r='1.6'/%3E%3Ccircle cx='92' cy='94' r='1.6'/%3E%3Ccircle cx='176' cy='30' r='1.8'/%3E%3Ccircle cx='204' cy='44' r='1.6'/%3E%3Ccircle cx='210' cy='76' r='2.6'/%3E%3Ccircle cx='244' cy='86' r='1.6'/%3E%3Ccircle cx='272' cy='64' r='2'/%3E%3Ccircle cx='184' cy='98' r='1.6'/%3E%3C/g%3E%3C/svg%3E") 50% 50% / 420px 168px repeat-x;
+  animation: fx-constellation 7s ease-in-out infinite;
+}
+@keyframes fx-constellation { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.95; } }
+[data-board-fx="board_astral"] .board-fx-light {
+  left: 8%;
+  top: 6%;
+  width: 90px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #bfe6ff 70%, #fff);
+  opacity: 0;
+  animation: fx-shooting-star 9s ease-in infinite;
+}
+[data-board-fx="board_astral"] .board-fx-light:nth-of-type(4) { left: 52%; top: 18%; animation-delay: -4.7s; }
+@keyframes fx-shooting-star { 0%, 84% { opacity: 0; transform: rotate(22deg) translateX(0); } 87% { opacity: 1; } 95%, 100% { opacity: 0; transform: rotate(22deg) translateX(320px); } }
+
+/* Bosque Esmeralda: musgo sobre a pedra, raízes no rodapé, folhas e vaga-lumes */
+[data-board-fx="board_esmeralda"] { --fx-a: #6ade86; --fx-b: #e8ffb0; }
+[data-board-fx="board_esmeralda"] .board-fx-base {
+  background:
+    radial-gradient(16% 40% at 12% 88%, rgba(70, 150, 70, 0.45), transparent 75%),
+    radial-gradient(20% 44% at 58% 100%, rgba(60, 140, 66, 0.4), transparent 75%),
+    radial-gradient(14% 38% at 90% 12%, rgba(80, 160, 80, 0.38), transparent 75%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 84px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 46px),
+    linear-gradient(180deg, rgba(14, 46, 24, 0.55), rgba(6, 22, 12, 0.6));
+  box-shadow: inset 0 0 30px rgba(50, 160, 80, 0.3);
+}
+[data-board-fx="board_esmeralda"] .board-fx-mist {
+  inset: 0 !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 54c30-12 44 2 70-8s36-22 58-14 30 20 56 14 34-10 56 8M70 46c4-14 14-18 12-30M160 42c6-10 16-12 20-24' stroke='%231c3a1c' stroke-width='5'/%3E%3Cpath d='M0 53c30-12 44 2 70-8s36-22 58-14 30 20 56 14 34-10 56 8' stroke='%234a8a44' stroke-width='1.6'/%3E%3C/g%3E%3Cg fill='%2358b862'%3E%3Cpath d='M82 16q-9-3-9-12 10 1 9 12M82 18q8-6 12-1-6 6-12 1M180 18q9-4 8-13-10 3-8 13M180 20q-9-5-12 1 7 5 12-1M34 46q-2-9 5-11 3 8-5 11M206 45q1-9 9-9 0 9-9 9'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 300px 75px repeat-x;
+  opacity: 0.8;
+  animation: none;
+}
+
 /* A amostra do tabuleiro na loja: o mesmo desenho atrás das duas fileiras */
 .preview-board { position: relative; isolation: isolate; }
 .preview-board .board-fx { --fx-size: 5px; }
 .preview-board[data-board] .preview-lane { position: relative; background: rgba(0, 0, 0, 0.18); }
 
 /* ============================================================
-   MOLDURAS DAS CARTAS — oito molduras, oito jeitos de se mexer (19 de dezembro de 2026)
+   MOLDURAS DAS CARTAS — onze molduras, onze jeitos de se mexer (19 de dezembro de 2026)
 
    Antes seis delas tinham o mesmo anel de partículas em órbita, e todas a mesma luz girando na
    borda. Agora cada uma tem o seu ornamento (a silhueta), o seu caminho, o seu ritmo e a sua
@@ -441,7 +574,11 @@
    Solar             sol no topo        raios que se abrem do sol           uma respiração larga
    Fundador          arabescos e selo   luz que percorre a borda            um lado por vez; o selo pulsa
 
-   Desde 20 de dezembro de 2026 as oito pulsam o tempo todo: o brilho de fora, o ornamento e o efeito
+   Inverno           pingentes          geada que se abre dos cantos        congela devagar, estala
+   Astral            lua no alto        uma estrela em volta da borda       maré: sobe e desce longa
+   Esmeralda         hera e a pedra     folhas que descem pela borda        brota, balança e descansa
+
+   Desde 20 de dezembro de 2026 todas pulsam o tempo todo: o brilho de fora, o ornamento e o efeito
    próprio de uma mesma moldura seguem o mesmo compasso. As cartas de uma fileira não batem juntas
    (--beat). Ao entrar e ao atacar, o brilho estoura.
 
@@ -499,7 +636,7 @@
 [data-frame^="frame_"] .nlc-frame::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; }
 
 /* O brilho de fora: uma sombra fraca, parada, e outra maior que bate no compasso da moldura */
-:is([data-frame="frame_ferro_velho"], [data-frame="frame_obsidiana"], [data-frame="frame_lanterna"], [data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_solar"], [data-frame="frame_fundador"]) .nlc-frame {
+:is([data-frame="frame_ferro_velho"], [data-frame="frame_obsidiana"], [data-frame="frame_lanterna"], [data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_solar"], [data-frame="frame_fundador"], [data-frame="frame_inverno"], [data-frame="frame_astral"], [data-frame="frame_esmeralda"]) .nlc-frame {
   box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.6) var(--rim-in, transparent),
     0 0 calc(var(--u) * 6) var(--glow), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
 }
@@ -967,6 +1104,104 @@
 @keyframes fx-seal-in { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 @keyframes fx-seal-hit { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 @keyframes fx-seal-touch { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
+
+/* ── Inverno (rara): gelo talhado, com pingentes; a geada se abre dos cantos e estala ── */
+[data-frame="frame_inverno"] .nlc-frame {
+  --glow: rgba(140, 215, 255, 0.5); --rim-in: rgba(235, 250, 255, 0.4);
+  border-color: #0c2438;
+  background-blend-mode: normal;
+  background:
+    linear-gradient(118deg, transparent 0 22%, rgba(255, 255, 255, 0.55) 22% 24%, transparent 24% 58%, rgba(255, 255, 255, 0.4) 58% 59%, transparent 59%),
+    linear-gradient(62deg, transparent 0 40%, rgba(255, 255, 255, 0.3) 40% 41%, transparent 41% 78%, rgba(255, 255, 255, 0.35) 78% 80%, transparent 80%),
+    linear-gradient(170deg, #e4f7ff, #8cc8ec 35%, #4a86b4 70%, #24506e);
+}
+[data-frame="frame_inverno"] .nlc-frame::after {
+  top: auto;
+  bottom: calc(var(--u) * -9);
+  height: calc(var(--u) * 14);
+  border-radius: 0;
+  background: linear-gradient(180deg, #7fbfe6, #eafaff 55%, #fff);
+  clip-path: polygon(0 0, 100% 0, 97% 74%, 93% 22%, 87% 48%, 82% 18%, 74% 92%, 69% 20%, 60% 42%, 53% 16%, 45% 66%, 40% 18%, 31% 38%, 26% 18%, 18% 100%, 13% 22%, 8% 56%, 4% 20%);
+  transform-origin: 50% 0;
+  animation: fx-icicles 4.6s ease-out var(--beat, 0s) infinite;
+}
+@keyframes fx-icicles { 0%, 100% { opacity: 0.85; transform: scaleY(0.72); } 62% { opacity: 1; transform: scaleY(1.12); } 66% { transform: scaleY(0.96); } 72% { transform: scaleY(1.02); } }
+[data-frame="frame_inverno"] .nlc-frame > .fx-rim > i {
+  background:
+    radial-gradient(circle at 0 0, #fff, rgba(210, 242, 255, 0.7) 24%, transparent 42%),
+    radial-gradient(circle at 100% 100%, #fff, rgba(210, 242, 255, 0.7) 24%, transparent 42%);
+  animation: fx-hoarfrost 4.6s ease-out var(--beat, 0s) infinite;
+}
+@keyframes fx-hoarfrost { 0% { opacity: 0; transform: scale(0.7); } 62% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.3); } }
+[data-frame="frame_inverno"] .nlc-frame > .fx-glow { --pulse: fx-freeze 4.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-freeze { 0%, 100% { opacity: 0.15; } 60% { opacity: 0.7; } 63% { opacity: 1; } 68% { opacity: 0.45; } 72% { opacity: 0.8; } }
+
+/* ── Astral (lendária): céu noturno com a lua no alto; uma estrela dá a volta na borda ── */
+[data-frame="frame_astral"] .nlc-frame {
+  --glow: rgba(130, 170, 255, 0.65); --rim-in: rgba(210, 168, 255, 0.5);
+  --star: #fff 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 1.3);
+  border-color: #060a24;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(circle at 20% 30%, var(--star)) 0 0 / calc(var(--u) * 13) calc(var(--u) * 17),
+    radial-gradient(circle at 70% 75%, var(--star)) 0 0 / calc(var(--u) * 19) calc(var(--u) * 13),
+    radial-gradient(60% 40% at 90% 10%, rgba(190, 120, 255, 0.75), transparent 75%),
+    radial-gradient(60% 40% at 5% 90%, rgba(70, 200, 255, 0.65), transparent 75%),
+    linear-gradient(160deg, #2a3a8c, #161c50 55%, #2c1a5c);
+}
+/* A lua crescente deitada, com as pontas para cima */
+[data-frame="frame_astral"] .nlc-frame::after {
+  inset: auto;
+  top: calc(var(--u) * -13);
+  left: 50%;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+  margin-left: calc(var(--u) * -12);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, transparent 0 43%, #fff 45% 52%, #c9d8ff 62%, #8fa0ff 70%, transparent 72%);
+  animation: fx-moon-tide 6.4s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes fx-moon-tide { 0%, 100% { opacity: 0.85; transform: rotate(-9deg) scale(0.96); } 50% { opacity: 1; transform: rotate(9deg) scale(1.14); } }
+[data-frame="frame_astral"] .nlc-frame > .fx-rim > i {
+  left: -50%;
+  top: -50%;
+  background: radial-gradient(circle calc(var(--u) * 20), #fff 0 14%, #8fe6ff 34%, rgba(192, 140, 255, 0.5) 62%, transparent);
+  animation: fx-star-lap 6.4s linear var(--beat, 0s) infinite;
+}
+@keyframes fx-star-lap { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(100%, 0); } 50% { transform: translate(100%, 100%); } 70% { transform: translate(0, 100%); } }
+[data-frame="frame_astral"] .nlc-frame > .fx-glow { --pulse: fx-tide 6.4s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-tide { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+
+/* ── Esmeralda (lendária): prata coberta de hera, com a pedra no alto; folhas descem pela borda ── */
+[data-frame="frame_esmeralda"] .nlc-frame {
+  --glow: rgba(90, 220, 130, 0.5); --rim-in: rgba(220, 255, 225, 0.4);
+  border-color: #06200f;
+  background-blend-mode: normal;
+  background:
+    radial-gradient(40% 18% at 0 20%, rgba(30, 130, 60, 0.85), transparent 75%),
+    radial-gradient(40% 18% at 100% 74%, rgba(30, 130, 60, 0.85), transparent 75%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 5px),
+    linear-gradient(165deg, #dfe9e0, #8fa898 38%, #3f6a50 72%, #173a24);
+}
+/* Um ramo num canto, espelhado no canto oposto, e a esmeralda no meio de cima */
+[data-frame="frame_esmeralda"] .nlc-frame::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 150' preserveAspectRatio='none'%3E%3Cg id='r'%3E%3Cpath d='M3 62C1 44 7 34 3 20 1 8 10 2 22 4 34 6 40 1 52 3' fill='none' stroke='%230d3a1c' stroke-width='2.4'/%3E%3Cpath d='M3 54q8-6 3-13-7 4-3 13M5 36q8-3 6-11-8 1-6 11M4 18q8 1 10-7-9-2-10 7M20 4q5 7 12 3-4-8-12-3M38 4q6 6 12 1-5-6-12-1' fill='%234fd07a' stroke='%230d3a1c' stroke-width='.8'/%3E%3C/g%3E%3Cuse href='%23r' transform='rotate(180 55 75)'/%3E%3Cpath d='M55 0l7 5-3 8h-8l-3-8z' fill='%2338d873' stroke='%23f0fff0' stroke-width='1.2'/%3E%3Cpath d='M55 2l3 3-3 6-3-6z' fill='%23d8ffe0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  animation: fx-ivy 5s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes fx-ivy { 0%, 100% { opacity: 0.9; transform: scale(1); } 28% { opacity: 1; transform: scale(1.04) rotate(0.6deg); } 50% { transform: scale(1.025) rotate(-0.6deg); } 72% { transform: scale(1.01); } }
+[data-frame="frame_esmeralda"] .nlc-frame > .fx-rim > i {
+  --leaf: rgba(214, 255, 190, 0.95) 0 calc(var(--u) * 1.4), rgba(90, 220, 120, 0.8) calc(var(--u) * 2.4), transparent calc(var(--u) * 3);
+  height: 200%;
+  background-image:
+    radial-gradient(circle at 3% 12%, var(--leaf)), radial-gradient(circle at 97% 30%, var(--leaf)),
+    radial-gradient(circle at 2% 58%, var(--leaf)), radial-gradient(circle at 98% 82%, var(--leaf));
+  background-size: 100% 50%;
+  transform: translateY(-50%);
+  animation: fx-leaf-fall 5s linear infinite;
+}
+@keyframes fx-leaf-fall { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+[data-frame="frame_esmeralda"] .nlc-frame > .fx-glow { --pulse: fx-sprout 5s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
+@keyframes fx-sprout { 0%, 100% { opacity: 0.2; } 28% { opacity: 0.9; } 50% { opacity: 0.5; } 62% { opacity: 0.65; } }
 
 /* ============================================================
    A LOJA — cada item numa moldura que brilha conforme a raridade

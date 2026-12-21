@@ -42,6 +42,16 @@ public class CosmeticCatalog {
                     "Ouro velho com o selo dos primeiros.", "Old gold with the seal of the first ones.",
                     "LEGENDARY", 0, 0, Origin.FOUNDER, null),
 
+            item("frame_inverno", CosmeticType.CARD_FRAME, "Moldura do Inverno", "Winter Frame",
+                    "Gelo talhado, com pingentes que nunca derretem.", "Carved ice, with icicles that never melt.",
+                    "RARE", 790, 790, Origin.SHOP, null),
+            item("frame_astral", CosmeticType.CARD_FRAME, "Moldura Astral", "Astral Frame",
+                    "Um pedaço de céu noturno, com a lua no alto e uma estrela em volta.", "A piece of night sky, the moon on top and a star going round.",
+                    "LEGENDARY", 990, 990, Origin.SHOP, null),
+            item("frame_esmeralda", CosmeticType.CARD_FRAME, "Moldura Esmeralda", "Emerald Frame",
+                    "Prata coberta de hera, com uma esmeralda no alto.", "Silver grown over with ivy, an emerald on top.",
+                    "LEGENDARY", 990, 990, Origin.SHOP, null),
+
             // Hero skins: the same portrait in another palette
             item("skin_guerreiro_inverno", CosmeticType.HERO_SKIN, "Godofredo do Inverno", "Winter Godofredo",
                     "A mesma panela na cabeça, agora congelada.", "The same pot on his head, now frozen solid.",
@@ -72,6 +82,22 @@ public class CosmeticCatalog {
                     "EPIC", 1990, 1990, Origin.SHOP, null),
             item("board_forja", CosmeticType.BOARD, "Forja Acesa", "Lit Forge",
                     "Chão de ferro quente e fagulhas no ar.", "Hot iron floor and sparks in the air.",
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, null),
+
+            item("board_sombras", CosmeticType.BOARD, "Santuário das Sombras", "Shrine of Shadows",
+                    "Pedra negra, um círculo de runas e fumaça roxa.", "Black stone, a circle of runes and purple smoke.",
+                    "EPIC", 1990, 1990, Origin.SHOP, null),
+            item("board_tesouro", CosmeticType.BOARD, "Câmara do Tesouro", "Treasure Vault",
+                    "Moedas até o rodapé. Ninguém pergunta de quem eram.", "Coins up to the skirting. Nobody asks whose they were.",
+                    "EPIC", 1990, 1990, Origin.SHOP, null),
+            item("board_solar", CosmeticType.BOARD, "Templo do Sol", "Temple of the Sun",
+                    "Mármore claro e a luz do meio-dia entrando pelo teto.", "Pale marble and the noon light coming through the roof.",
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, null),
+            item("board_astral", CosmeticType.BOARD, "Observatório Astral", "Astral Observatory",
+                    "O chão some, as constelações ficam.", "The floor goes away, the constellations stay.",
+                    "LEGENDARY", 2490, 2490, Origin.SHOP, null),
+            item("board_esmeralda", CosmeticType.BOARD, "Bosque Esmeralda", "Emerald Grove",
+                    "Musgo, raízes e vaga-lumes sobre as ruínas.", "Moss, roots and fireflies over the ruins.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, null),
 
             // Titles: under the name of the hero

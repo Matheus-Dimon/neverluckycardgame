@@ -100,6 +100,12 @@ const BOARD_FX = {
   board_lanterna: { lights: 4, sparks: [['firefly', 16], ['twinkle', 6]] },
   // The forge's sparks spray; the hall's ash whirls slowly in depth
   board_salao_cinzas: { lights: 0, sparks: [['ash', 20], ['swirl', 14], ['wisp', 5]] },
+  // 21 December 2026, one for each set. lights: the rune circle, the lamps, the shafts of sun, the shooting stars
+  board_sombras: { lights: 1, sparks: [['wisp', 9], ['swirl', 12], ['twinkle', 6]] },
+  board_tesouro: { lights: 2, sparks: [['coin', 9], ['twinkle', 16]] },
+  board_solar: { lights: 3, sparks: [['rise', 14], ['twinkle', 10]] },
+  board_astral: { lights: 2, sparks: [['twinkle', 24], ['firefly', 8]] },
+  board_esmeralda: { lights: 0, sparks: [['firefly', 16], ['leaf', 8]] },
 }
 
 /** Everything a board skin draws, behind the lanes of the half of whoever wears it. */

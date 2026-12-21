@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { accountAPI, shopAPI } from '../utils/api'
 import { cosmetics, formatPrice, itemOf, useCosmetics } from '../utils/cosmetics'
+import ItemName from './ItemName'
 import ErrorNote from './ErrorNote'
 import { onResume } from '../native/platform'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton'
@@ -22,7 +23,7 @@ const newKey = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math
  * the bank's app, for instance): it is asked to the server again as soon as the game is back.
  */
 export default function Checkout({ product, onClose, onCollection, onPaid, resumeOrderId = null }) {
-  const { t, language, serverMessage } = useLanguage()
+  const { t, serverMessage } = useLanguage()
   const { catalog, equipped } = useCosmetics()
   const [email, setEmail] = useState('')
   const [hasEmail, setHasEmail] = useState(false)
@@ -92,7 +93,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
 
   const nameOf = (id) => {
     const item = itemOf(catalog, id)
-    return item ? item.name[language] || item.name.pt : id
+    return item ? <ItemName item={item} /> : id
   }
 
   const start = async () => {
@@ -136,6 +137,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
 
         {order?.test && <p className="checkout-test">{t('checkout.testMode')}</p>}
 
+        {product.kind === 'SET' && <p className="checkout-note">{t(`sets.names.${product.id}`)}</p>}
         <ul className="checkout-items">
           {product.items.map(id => <li key={id}>{nameOf(id)}</li>)}
           {product.kind === 'PACK' && <li>{t('founder.credits')}</li>}

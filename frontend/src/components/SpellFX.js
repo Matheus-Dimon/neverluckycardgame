@@ -14,7 +14,9 @@ import { reducedMotion } from '../utils/heroMotion.js'
 /*
  * Each look: colours of its light (the first is the main one), the shapes it throws, how its
  * lingering motes move (fall > 0 falls, < 0 rises; sway: side to side; swirl: turns round), and,
- * when it has one, the dark ash that floats among the sparks.
+ * when it has one, the dark ash that floats among the sparks. calm: a theme held back: reach (how
+ * far everything goes and how big it is), light (how bright) and amount (how many particles), each
+ * from 0 to 1.
  */
 const THEMES = {
   skin_guerreiro_inverno: { colors: [0x9fdcff, 0xe6f7ff, 0x5fb4ff, 0xffffff], shapes: ['flake', 'spark', 'glow'], mote: 'flake', fall: 70, sway: 40 },
@@ -25,7 +27,7 @@ const THEMES = {
   skin_arqueiro_cinzas: { colors: [0xff8a2a, 0xffd04a, 0xff4a1a, 0xffffff], shapes: ['pixel', 'spark', 'glow'], mote: 'pixel', fall: -110, sway: 24, ash: true },
   skin_guerreiro_solar: { colors: [0xffd84a, 0xffffff, 0xffa020, 0xfff2a0], shapes: ['spark', 'glow', 'pixel'], mote: 'spark', fall: -70, sway: 20, rays: true },
   skin_mago_astral: { colors: [0x8fa8ff, 0xd38cff, 0x6cf0ff, 0xffffff], shapes: ['spark', 'glow', 'spark'], mote: 'spark', fall: 0, swirl: 2, rays: true },
-  skin_arqueiro_esmeralda: { colors: [0x5dff8f, 0xc8ff6a, 0x1fd07a, 0xfff6a0], shapes: ['leaf', 'glow', 'spark'], mote: 'leaf', fall: 40, sway: 55, rays: true },
+  skin_arqueiro_esmeralda: { colors: [0x5dff8f, 0xc8ff6a, 0x1fd07a, 0xfff6a0], shapes: ['leaf', 'glow', 'spark'], mote: 'leaf', fall: 40, sway: 55, rays: true, calm: { reach: 0.55, light: 0.5, amount: 0.5 } },
 }
 
 /** How much of everything each rarity gets. */
@@ -33,6 +35,9 @@ const TIER = { COMMON: 0.7, RARE: 1, EPIC: 1.3, LEGENDARY: 1.7 }
 
 /** At most this many particles alive at once, whatever is asked. */
 const MAX_PARTS = 1100
+
+/** Every other theme: nothing held back. */
+const FULL = { reach: 1, light: 1, amount: 1 }
 
 const rand = (a, b) => a + Math.random() * (b - a)
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
@@ -120,6 +125,8 @@ class SpellFXEngine {
     this.textures = null
     this.parts = []
     this.looks = {}
+    this.calm = FULL // how held back what is being drawn now is (see within)
+    this.from = null // the point it is drawn around: everything shrinks towards it
     this.tick = this.tick.bind(this)
   }
 
@@ -153,7 +160,19 @@ class SpellFXEngine {
 
   /** Smaller screens: fewer and smaller particles. */
   get unit() { return Math.min(window.innerWidth, window.innerHeight) < 600 ? 0.7 : 1 }
-  count(n, power) { return Math.max(1, Math.round(n * power * this.unit)) }
+  count(n, power) { return Math.max(1, Math.round(n * power * this.unit * this.calm.amount)) }
+
+  /** Draws around a point, held back as much as the theme asks. */
+  within(look, x, y, draw) {
+    this.calm = look.theme.calm || FULL
+    this.from = { x, y }
+    try { draw() } finally { this.calm = FULL; this.from = null }
+  }
+  /** A place, brought nearer to the point it is drawn around. */
+  near(x, y) {
+    const { reach } = this.calm, from = this.from
+    return from && reach !== 1 ? [from.x + (x - from.x) * reach, from.y + (y - from.y) * reach] : [x, y]
+  }
 
   /* ── one particle ──────────────────────────────────────────── */
   /**
@@ -171,12 +190,14 @@ class SpellFXEngine {
     sprite.visible = false
     sprite.rotation = p.rot ?? (p.spin ? Math.random() * Math.PI * 2 : 0)
     this.layer.addChild(sprite)
-    const base = (p.px ?? 16) / SHAPE_SIZE[p.shape || 'glow'] * this.unit
+    const { reach, light } = this.calm
+    const [x, y] = this.near(p.x, p.y)
+    const base = (p.px ?? 16) / SHAPE_SIZE[p.shape || 'glow'] * this.unit * reach
     const part = {
-      sprite, x: p.x, y: p.y, vx: p.vx || 0, vy: p.vy || 0, ax: p.ax || 0, ay: p.ay || 0,
+      sprite, x, y, vx: (p.vx || 0) * reach, vy: (p.vy || 0) * reach, ax: (p.ax || 0) * reach, ay: (p.ay || 0) * reach,
       drag: p.drag ?? 1, life: p.life || 1, age: -(p.delay || 0), size: (p.size ?? 1) * base, end: (p.end ?? 0.2) * base,
-      alpha: p.alpha ?? 1, spin: p.spin || 0, twinkle: p.twinkle || 0, swirl: p.swirl || 0,
-      sway: p.sway || 0, phase: Math.random() * 6.28, stretch: p.stretch || 0, fadeIn: p.fadeIn ?? 0.08,
+      alpha: (p.alpha ?? 1) * light, spin: p.spin || 0, twinkle: p.twinkle || 0, swirl: p.swirl || 0,
+      sway: (p.sway || 0) * reach, phase: Math.random() * 6.28, stretch: p.stretch || 0, fadeIn: p.fadeIn ?? 0.08,
     }
     this.parts.push(part)
     return part
@@ -232,10 +253,10 @@ class SpellFXEngine {
     if (!this.layer) return
     const g = new Graphics()
     g.blendMode = 'add'
-    g.position.set(x, y)
+    g.position.set(...this.near(x, y))
     g.visible = false
     this.layer.addChild(g)
-    const u = this.unit
+    const u = this.unit * this.calm.reach, bright = this.calm.light
     let age = -delay
     const step = (ticker) => {
       age += Math.min(ticker.deltaMS, 50) / 1000
@@ -246,8 +267,8 @@ class SpellFXEngine {
       const ease = 1 - Math.pow(1 - t, 3)
       const r = (from + (to - from) * ease) * u
       g.clear()
-      g.circle(0, 0, r).stroke({ width: Math.max(1, width * (1 - t) * u), color, alpha: alpha * (1 - t) })
-      g.circle(0, 0, r * 0.94).stroke({ width: Math.max(1, width * 2.2 * (1 - t) * u), color: 0xffffff, alpha: 0.25 * (1 - t) })
+      g.circle(0, 0, r).stroke({ width: Math.max(1, width * (1 - t) * u), color, alpha: alpha * bright * (1 - t) })
+      g.circle(0, 0, r * 0.94).stroke({ width: Math.max(1, width * 2.2 * (1 - t) * u), color: 0xffffff, alpha: 0.25 * bright * (1 - t) })
       g.visible = true
     }
     this.app.ticker.add(step)
@@ -274,6 +295,7 @@ class SpellFXEngine {
   /** A soft colour over the whole screen. */
   tint(color, alpha = 0.18, life = 0.4) {
     if (!this.layer) return
+    alpha *= this.calm.light * this.calm.reach
     const { width, height } = this.app.screen
     const g = new Graphics()
     g.rect(0, 0, width, height).fill({ color })
@@ -327,8 +349,9 @@ class SpellFXEngine {
   /* ── the effects ───────────────────────────────────────────── */
   /** The hero gathers the light of the look, which then bursts out of it. */
   cast(key, x, y) {
-    const look = this.looks[key]
-    if (!this.has(key)) return
+    if (this.has(key)) this.within(this.looks[key], x, y, () => this.drawCast(this.looks[key], x, y))
+  }
+  drawCast(look, x, y) {
     const { theme, power } = look
     const [main, second] = theme.colors
     // The light comes in from around the hero...
@@ -362,8 +385,9 @@ class SpellFXEngine {
    * thin: an arrow's, a short wake of sparks instead of a ball of light (the archer shoots two at a time).
    */
   trailAt(key, x, y, thin = false) {
-    const look = this.looks[key]
-    if (!this.has(key)) return
+    if (this.has(key)) this.within(this.looks[key], x, y, () => this.drawTrail(this.looks[key], x, y, thin))
+  }
+  drawTrail(look, x, y, thin) {
     const { theme, power } = look
     if (thin) {
       this.emit({ shape: 'glow', color: theme.colors[0], x, y, px: 22, size: 1, end: 0.3, life: 0.14, alpha: 0.45, fadeIn: 0.01 })
@@ -391,9 +415,11 @@ class SpellFXEngine {
    * what it hits (no tint over the screen, no bursts around, fewer and shorter rays).
    */
   impact(key, x, y, { heal = false, scale = 1, delay = 0, thin = false } = {}) {
-    const look = this.looks[key]
     if (!this.has(key)) return
     if (delay) { setTimeout(() => this.impact(key, x, y, { heal, scale, thin }), delay * 1000); return }
+    this.within(this.looks[key], x, y, () => this.drawImpact(this.looks[key], x, y, { heal, scale, thin }))
+  }
+  drawImpact(look, x, y, { heal, scale, thin }) {
     const { theme } = look
     const power = look.power * scale
     const [main, second] = theme.colors
@@ -441,8 +467,9 @@ class SpellFXEngine {
 
   /** Powers without a target: the light of the look rises around the hero. */
   aura(key, x, y) {
-    const look = this.looks[key]
-    if (!this.has(key)) return
+    if (this.has(key)) this.within(this.looks[key], x, y, () => this.drawAura(this.looks[key], x, y))
+  }
+  drawAura(look, x, y) {
     const { theme, power } = look
     const [main, second] = theme.colors
     const big = Math.sqrt(power)

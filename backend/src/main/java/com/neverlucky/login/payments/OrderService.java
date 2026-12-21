@@ -101,7 +101,7 @@ public class OrderService {
         Optional<ShopOrder> open = openOrderFor(user.getId(), product.id(), now);
         if (open.isPresent()) return open.get();
         switch (product.kind()) {
-            case ITEM, PACK -> {
+            case ITEM, SET, PACK -> {
                 if (product.items().stream().allMatch(item -> cosmetics.owns(user.getId(), item))
                         || !orders.findByUserIdAndProductIdAndStatusIn(user.getId(), product.id(), List.of(ShopOrder.Status.PAID)).isEmpty()) {
                     throw new IllegalStateException("Already owned");
@@ -185,6 +185,8 @@ public class OrderService {
         if (product.kind() == ShopProduct.Kind.PASS) return "NeverLucky - Passe da Temporada (cosmeticos)";
         if (product.kind() == ShopProduct.Kind.SUPPORTER) return "NeverLucky - Apoiador por 30 dias";
         if (product.kind() == ShopProduct.Kind.NICKNAME) return "NeverLucky - Troca de nickname";
+        if (product.kind() == ShopProduct.Kind.SET) return "NeverLucky - Conjunto: "
+                + catalog.find(product.items().get(0)).map(CosmeticItem::namePt).orElse(product.id()) + " (cosmeticos)";
         return "NeverLucky - " + catalog.find(product.id()).map(CosmeticItem::namePt).orElse(product.id()) + " (cosmetico)";
     }
 
@@ -268,6 +270,7 @@ public class OrderService {
                         order.setStatusDetail(detail);
                         order.setRefundedAt(now);
                         for (String item : order.itemList()) {
+                            if (keptByAnother(order, item)) continue;
                             cosmetics.revoke(order.getUserId(), item, new CosmeticService.Cause(
                                     CosmeticService.Source.PURCHASE, null, order.getId(), "order " + order.reference() + " " + detail));
                         }
@@ -299,6 +302,21 @@ public class OrderService {
         });
         after.forEach(Runnable::run);
         return result;
+    }
+
+    /**
+     * Whether the player has this item for another reason than the order refunded: another order
+     * still paid gives it too (a set and one of its items alone), or it was given without any order (an
+     * admin, a prize) before this one was paid.
+     */
+    private boolean keptByAnother(ShopOrder refunded, String item) {
+        boolean paidElsewhere = orders.findByUserIdOrderByCreatedAtDesc(refunded.getUserId()).stream()
+                .anyMatch(o -> !o.getId().equals(refunded.getId()) && o.getStatus() == ShopOrder.Status.PAID && o.itemList().contains(item));
+        if (paidElsewhere) return true;
+        return cosmetics.history(refunded.getUserId()).stream()
+                .filter(entry -> item.equals(entry.getItemId()) && "GRANT".equals(entry.getAction()))
+                .findFirst()
+                .map(last -> last.getOrderId() == null).orElse(false);
     }
 
     /** Every few minutes: orders past their time are asked about once more and closed. */

@@ -94,6 +94,21 @@ export const SHOP_TEXTS = {
         REFUNDED: "Este pedido foi reembolsado; os itens dele foram retirados."
       }
     },
+    sets: {
+      title: "Conjuntos",
+      text: "Visual, moldura e tabuleiro nas mesmas cores, por menos do que os três separados. Cada peça também é vendida sozinha.",
+      apart: "Separados: {{price}}",
+      has: "Você já tem {{count}} de {{total}} peças: o preço do conjunto continua o mesmo.",
+      equip: "Equipar conjunto",
+      names: {
+        set_solar: "Conjunto Solar",
+        set_astral: "Conjunto Astral",
+        set_esmeralda: "Conjunto Esmeralda",
+        set_inverno: "Conjunto do Inverno",
+        set_sombras: "Conjunto das Sombras",
+        set_ouro: "Conjunto do Tesouro"
+      }
+    },
     founder: {
       title: "Pacote de Fundador",
       text: "Para quem quer apoiar o NeverLucky desde o começo. Só aparência, como tudo na loja.",
@@ -232,6 +247,21 @@ export const SHOP_TEXTS = {
         EXPIRED: "This Pix expired unpaid. Nothing was charged.",
         CANCELED: "This payment was canceled or refused. Nothing was charged.",
         REFUNDED: "This order was refunded; its items were taken back."
+      }
+    },
+    sets: {
+      title: "Sets",
+      text: "A hero look, a frame and a board in the same colours, for less than the three apart. Each piece is also sold alone.",
+      apart: "Apart: {{price}}",
+      has: "You already own {{count}} of {{total}} pieces: the price of the set stays the same.",
+      equip: "Equip set",
+      names: {
+        set_solar: "Solar Set",
+        set_astral: "Astral Set",
+        set_esmeralda: "Emerald Set",
+        set_inverno: "Winter Set",
+        set_sombras: "Shadow Set",
+        set_ouro: "Treasure Set"
       }
     },
     founder: {
