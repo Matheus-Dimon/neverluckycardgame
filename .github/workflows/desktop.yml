@@ -36,9 +36,13 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if gh release view "v$VERSION" >/dev/null 2>&1; then echo "done=true" >> "$GITHUB_OUTPUT"; echo "v$VERSION is already published"; fi
-      - name: Build only
-        if: steps.out.outputs.done == 'true'
-        run: npm run dist
-      - name: Build and publish
+      - run: npm run dist
+      # One command sends the three files and only then makes the release public: the installer, its
+      # map of blocks (an update downloads only what changed) and latest.yml, which the programs read
+      - name: Publish
         if: steps.out.outputs.done != 'true'
-        run: npm run release
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release create "v$VERSION" dist/NeverLucky-Setup.exe dist/NeverLucky-Setup.exe.blockmap dist/latest.yml \
+            --target "$GITHUB_SHA" --latest --title "NeverLucky para Windows $VERSION" \
+            --notes "Baixe e abra o NeverLucky-Setup.exe. O jogo é sempre o que está no ar; o programa se atualiza sozinho."

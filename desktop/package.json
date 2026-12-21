@@ -1,7 +1,7 @@
 {
   "name": "neverlucky-desktop",
   "productName": "NeverLucky",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "NeverLucky Card Game para Windows",
   "author": "NeverLucky",
@@ -9,7 +9,6 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always",
     "test": "node --test"
   },
   "dependencies": {
