@@ -53,7 +53,7 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 `/app/latest.json` com o commit e o hash de cada arquivo. O app lê esse arquivo ao abrir e ao voltar
 para a frente (no máximo a cada 30 min), baixa só o que mudou e **usa a versão nova na próxima vez
 que for aberto**, nunca no meio de uma partida. Se a versão nova não conseguir abrir em 30 s, o
-aparelho volta para a anterior e não tenta aquela de novo. Código: `src/native/liveUpdate.js`,
+aparelho volta para a anterior; depois de três tentativas, desiste dela e espera a próxima. Código: `src/native/liveUpdate.js`,
 `src/native/updateRules.js` e o plugin `@capgo/capacitor-updater` (só a parte local: o serviço pago
 deles está desligado em `capacitor.config.json`, e nada é enviado a eles).
 

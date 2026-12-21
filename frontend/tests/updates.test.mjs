@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compareVersions, manifestOf, worthDownloading } from '../src/native/updateRules.js'
+import { compareVersions, manifestOf, triesLeft, worthDownloading } from '../src/native/updateRules.js'
 
 const latest = { commit: 'b', builtAt: '2026-12-22T00:00:00Z', minApp: '2.2.0', files: [['index.html', 'aa']] }
 const now = { commit: 'a', builtAt: '2026-12-21T00:00:00Z', native: '2.2.0' }
@@ -12,6 +12,13 @@ test('a newer build is taken; the same one, an older one or one that needs a new
   assert.equal(worthDownloading({ latest, ...now, commit: 'b' }), false)
   assert.equal(worthDownloading({ latest, ...now, builtAt: '2026-12-23T00:00:00Z' }), false)
   assert.equal(worthDownloading({ latest: { ...latest, minApp: '2.10.0' }, ...now, native: '2.9.0' }), false)
+})
+
+test('a build that does not start is tried three times, and the next one starts from zero', () => {
+  assert.equal(triesLeft(null, 'b'), true)
+  assert.equal(triesLeft({ commit: 'b', times: 2 }, 'b'), true)
+  assert.equal(triesLeft({ commit: 'b', times: 3 }, 'b'), false)
+  assert.equal(triesLeft({ commit: 'b', times: 3 }, 'c'), true)
 })
 
 test('an answer that is not the manifest (the site gives its page for unknown addresses) changes nothing', () => {

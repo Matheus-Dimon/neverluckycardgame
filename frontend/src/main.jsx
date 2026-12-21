@@ -29,13 +29,14 @@ const draw = () => createRoot(document.getElementById('root')).render(
 
 /*
  * In the Android app, a build downloaded last time starts now, before anything is drawn (see
- * native/liveUpdate.js). Whatever goes wrong or takes too long there, the game opens as it is.
+ * native/liveUpdate.js). Whatever goes wrong there, or a search that takes too long, the game opens as
+ * it is. Once the change begins nothing is drawn: this page is about to give way to the new one.
  */
 async function openApp() {
 	const updates = import('./native/liveUpdate.js')
-	const late = new Promise(resolve => setTimeout(resolve, 4000, false))
-	const reloading = await Promise.race([updates.then(u => u.applyDownloaded()), late]).catch(() => false)
-	if (reloading) return
+	const late = new Promise(resolve => setTimeout(resolve, 4000, null))
+	const build = await Promise.race([updates.then(u => u.downloadedBuild()), late]).catch(() => null)
+	if (build && await updates.then(u => u.startBuild(build)).then(() => true, () => false)) return
 	draw()
 	updates.then(u => u.startLiveUpdate()).catch(() => {})
 }

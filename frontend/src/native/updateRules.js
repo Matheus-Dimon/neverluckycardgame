@@ -20,6 +20,9 @@ export function worthDownloading({ latest, commit, builtAt, native }) {
   return compareVersions(native, latest.minApp) >= 0
 }
 
+/** A build that did not start may only have met a busy phone: three tries, then it is left alone. tried: { commit, times }. */
+export const triesLeft = (tried, commit) => tried?.commit !== commit || tried.times < 3
+
 /** The list the updater plugin takes: it downloads only the files whose hash the app does not have. */
 export const manifestOf = (latest, site) => latest.files.map(([name, hash]) => ({
   file_name: name,
