@@ -82,6 +82,8 @@
 .shop-preview { display: grid; place-items: center; height: 150px; border: 1px solid #000; background: var(--wall) 0 0 / 220px, #2a2521; background-blend-mode: overlay, normal; box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85); overflow: hidden; }
 .preview-frame { container-type: size; width: 100px; height: 140px; display: grid; place-items: center; }
 .preview-frame .card.card-hand { --card-h: 136px; --u: calc(136px / 176); }
+/* A amostra não é uma carta sem mana: o cinza dela apagava a cor de todas as molduras */
+.preview-frame .card.card-hand.not-playable { filter: none; }
 .preview-skin .portrait { width: 104px; border: 2px solid #000; outline: 2px solid var(--gold-dark); background: #1a1210; image-rendering: pixelated; }
 .preview-board { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; height: 100%; padding: 16px; box-sizing: border-box; }
 .preview-lane { display: block; height: 40px; border: 1px solid rgba(0, 0, 0, 0.8); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(224, 192, 120, 0.2); }

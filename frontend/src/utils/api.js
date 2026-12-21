@@ -142,7 +142,7 @@ export const gameAPI = {
   },
 
   // Confirms hero, passives, deck and hero powers at once, from a preset saved in the account
-  // talents: those of the preset's hero, kept on this device (the preset itself does not hold them)
+  // talents: those of the preset's hero (the preset itself does not hold them)
   async usePreset(gameId, slot, talents = []) {
     return apiRequest(`/api/game/${gameId}/preset/${slot}`, {
       method: 'POST',
@@ -289,6 +289,17 @@ export const presetsAPI = {
 
   async remove(slot) {
     return apiRequest(`/api/presets/${slot}`, { method: 'DELETE', headers: authHeader() });
+  },
+};
+
+/** The talent trees kept in the account, by hero (talentSync.js decides what goes and what comes). */
+export const talentsAPI = {
+  async list() {
+    return apiRequest('/api/talents', { headers: authHeader() });
+  },
+
+  async save(hero, talents) {
+    return apiRequest(`/api/talents/${hero}`, { method: 'PUT', headers: authHeader(), body: JSON.stringify({ talents }) });
   },
 };
 

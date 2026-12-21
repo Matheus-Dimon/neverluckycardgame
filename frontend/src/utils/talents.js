@@ -279,7 +279,7 @@ export const decodeBuild = (list) => Object.fromEntries((list || []).map(entry =
 /** The build the rivals of the solo duel use, and the ranked bot (BotBrain mirrors it). */
 export const defaultBuild = (heroId) => ({ ...treeOf(heroId)?.build })
 
-/* ── The player's builds, one per hero, kept on this device ─────────────── */
+/* ── The player's builds, one per hero: this device's copy (talentSync.js) ─────────────── */
 const KEY = 'neverlucky.talents'
 
 export function loadBuilds() {

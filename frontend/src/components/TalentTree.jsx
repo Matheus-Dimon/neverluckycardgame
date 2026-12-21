@@ -13,7 +13,7 @@ import '../styles/talents.css'
  * written on it, and runs from the first step to the last. Click adds a point, right click (or the minus)
  * takes it back. A step opens once the ones before it hold TIER_GATE points each. A crossroads crosses the
  * lanes: only one of its three talents can be held, and another one takes its place. The last step also asks
- * for points in its own path. The build is the caller's (HeroSetup saves it on this device).
+ * for points in its own path. The build is the caller's (HeroSetup keeps it in the account).
  */
 export default function TalentTree({ heroId, build, onChange, onClose, points = TALENT_POINTS }) {
   const { t, tr } = useLanguage()

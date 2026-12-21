@@ -14,6 +14,7 @@ import { authAPI } from './utils/api';
 import { analytics } from './utils/analytics';
 import { cosmetics } from './utils/cosmetics';
 import { monetization } from './utils/monetization';
+import { syncTalents } from './utils/talentSync';
 import { pendingOrder } from './utils/pendingOrder';
 import { useBackHandler } from './native/backButton';
 import { isNativeApp, openLegal } from './native/platform';
@@ -69,6 +70,9 @@ const App = () => {
     window.addEventListener('popstate', onBack);
     return () => window.removeEventListener('popstate', onBack);
   }, []);
+
+  // The talents of the account, ready before any setup asks for them (offline: this device's copy)
+  useEffect(() => { if (isLoggedIn) syncTalents().catch(() => {}) }, [isLoggedIn]);
 
   const handleLoginSuccess = (userData) => {
     setCurrentUser(userData);

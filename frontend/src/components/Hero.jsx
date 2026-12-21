@@ -1,6 +1,6 @@
 import React from 'react'
 import Icon from './icons'
-import { CardBack, HeroBadge } from './CosmeticBits'
+import { CardBack, HeroBadge, HeroTitle } from './CosmeticBits'
 import { SkinAura, SkinSparks } from './CosmeticFX'
 import '../styles/hero-frames.css'
 
@@ -51,7 +51,7 @@ export default function Hero({
           <HeroBadge id={look.badge} label={badgeText} />
           {name}
         </div>
-        {titleText && <div className="hero-title">{titleText}</div>}
+        <HeroTitle id={look.title}>{titleText}</HeroTitle>
 
         <div className="hero-stats">
           <div className="stat-hp">

@@ -2,6 +2,7 @@ import React from 'react'
 import Icon from './icons'
 import '../styles/cosmetics.css'
 import '../styles/cosmetic-fx.css'
+import '../styles/titles.css'
 
 /* The small pieces of the cosmetics, drawn by styles/cosmetics.css over the stone of the game. */
 
@@ -17,6 +18,12 @@ export function CardBack({ className = '' }) {
       <Icon name="swords" />
     </span>
   )
+}
+
+/** The title under the name of a hero, on the plaque that is only its own (styles/titles.css). */
+export function HeroTitle({ id, children }) {
+  if (!children) return null
+  return <div className="hero-title" data-title={id || undefined}><span className="title-plate"><b>{children}</b></span></div>
 }
 
 /** The seal beside the name of a hero. */

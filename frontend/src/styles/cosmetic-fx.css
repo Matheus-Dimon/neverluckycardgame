@@ -400,23 +400,30 @@
 }
 @keyframes fx-swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 
-/* Salão das Cinzas: pedra quente, fumaça, cinza caindo e brasas */
+/* Salão das Cinzas: uma nave queimada, com colunas partidas contra o brilho das janelas e cinza no chão */
 [data-board-fx="board_salao_cinzas"] { --fx-a: #d8d0c4; --fx-b: #ff9a40; }
 [data-board-fx="board_salao_cinzas"] .board-fx-base {
   background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 80px),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 46px),
-    radial-gradient(80% 55% at 50% 110%, rgba(255, 120, 40, 0.38), transparent 70%),
-    linear-gradient(180deg, rgba(60, 56, 52, 0.4), rgba(20, 18, 16, 0.5));
-  box-shadow: inset 0 0 30px rgba(200, 190, 175, 0.2), inset 0 -10px 26px rgba(255, 120, 40, 0.3);
+    linear-gradient(180deg, rgba(10, 8, 7, 0.35), rgba(10, 8, 7, 0.1) 60%, transparent),
+    url('../assets/cosmetics/board-cinzas.svg') 50% 100% / auto 100% repeat-x,
+    linear-gradient(180deg, #2a2522, #4a403a);
+  box-shadow: inset 0 0 40px #0a0807;
 }
+/* A fumaça que atravessa a nave */
 [data-board-fx="board_salao_cinzas"] .board-fx-mist {
   background:
-    radial-gradient(20% 50% at 15% 60%, rgba(200, 190, 175, 0.16), transparent 70%),
-    radial-gradient(24% 50% at 45% 30%, rgba(200, 190, 175, 0.12), transparent 70%),
-    radial-gradient(20% 50% at 75% 70%, rgba(200, 190, 175, 0.16), transparent 70%);
+    radial-gradient(20% 34% at 15% 72%, rgba(210, 200, 186, 0.3), transparent 70%),
+    radial-gradient(24% 30% at 45% 40%, rgba(210, 200, 186, 0.18), transparent 70%),
+    radial-gradient(20% 34% at 75% 80%, rgba(210, 200, 186, 0.3), transparent 70%);
   animation-duration: 30s;
 }
+/* O fogo do lado de fora das janelas, que cresce e míngua */
+[data-board-fx="board_salao_cinzas"] .board-fx-light {
+  inset: 0;
+  background: radial-gradient(32% 60% at 28% 55%, rgba(255, 120, 30, 0.4), transparent 72%);
+  animation: fx-flicker 2.7s ease-in-out infinite;
+}
+[data-board-fx="board_salao_cinzas"] .board-fx-light:nth-of-type(4) { background: radial-gradient(32% 60% at 74% 55%, rgba(255, 90, 20, 0.4), transparent 72%); animation-delay: -1.2s; }
 
 /* Santuário das Sombras: pedra negra, fumaça roxa e um círculo de runas deitado no chão */
 [data-board-fx="board_sombras"] { --fx-a: #a35cff; --fx-b: #f0d0ff; }
@@ -473,53 +480,68 @@
 [data-board-fx="board_tesouro"] .board-fx-light:nth-of-type(3) { left: -40px; }
 [data-board-fx="board_tesouro"] .board-fx-light:nth-of-type(4) { right: -40px; animation-delay: -1s; }
 
-/* Templo do Sol: mármore e três feixes de luz que entram pelo teto */
-[data-board-fx="board_solar"] { --fx-a: #ffd25a; --fx-b: #fff6c8; }
+/* Templo do Sol: mármore claro, colunas nos lados e um sol de mosaico que gira no meio do chão */
+[data-board-fx="board_solar"] { --fx-a: #ffd25a; --fx-b: #fffbe6; }
 [data-board-fx="board_solar"] .board-fx-base {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 236, 180, 0.1) 0 2px, transparent 2px 88px),
-    repeating-linear-gradient(0deg, rgba(255, 236, 180, 0.08) 0 1px, transparent 1px 44px),
-    radial-gradient(60% 90% at 50% 0, rgba(255, 214, 110, 0.38), transparent 75%),
-    linear-gradient(180deg, rgba(120, 88, 36, 0.42), rgba(52, 34, 12, 0.5));
-  box-shadow: inset 0 0 32px rgba(255, 200, 90, 0.32);
+    radial-gradient(60% 100% at 50% 50%, transparent 40%, rgba(70, 40, 6, 0.55)),
+    linear-gradient(45deg, rgba(150, 104, 40, 0.26) 25%, transparent 25% 75%, rgba(150, 104, 40, 0.26) 75%) 0 0 / 56px 56px,
+    linear-gradient(45deg, rgba(150, 104, 40, 0.26) 25%, transparent 25% 75%, rgba(150, 104, 40, 0.26) 75%) 28px 28px / 56px 56px,
+    linear-gradient(180deg, #c4a872, #94743e);
+  box-shadow: inset 0 0 40px rgba(90, 50, 4, 0.8);
 }
+/* O clarão do meio-dia que passa devagar pelo piso */
 [data-board-fx="board_solar"] .board-fx-mist {
-  background:
-    radial-gradient(18% 36% at 24% 60%, rgba(255, 230, 160, 0.14), transparent 70%),
-    radial-gradient(22% 40% at 70% 40%, rgba(255, 230, 160, 0.12), transparent 70%);
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 250, 220, 0.5) 46% 50%, transparent 58%);
+  animation-duration: 12s;
 }
-[data-board-fx="board_solar"] .board-fx-light {
-  top: -10%;
-  width: 13%;
-  height: 125%;
-  background: linear-gradient(180deg, rgba(255, 244, 200, 0.42), rgba(255, 214, 110, 0.14) 60%, transparent);
-  clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
-  transform: rotate(9deg);
-  animation: fx-sunshaft 6s ease-in-out infinite;
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(3) {
+  left: 50%;
+  top: 50%;
+  height: 128%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('../assets/cosmetics/sun.svg') 50% 50% / contain no-repeat;
+  animation: fx-turn 90s linear infinite;
 }
-[data-board-fx="board_solar"] .board-fx-light:nth-of-type(3) { left: 14%; }
-[data-board-fx="board_solar"] .board-fx-light:nth-of-type(4) { left: 45%; width: 17%; animation-delay: -2.2s; }
-[data-board-fx="board_solar"] .board-fx-light:nth-of-type(5) { left: 77%; animation-delay: -4.1s; }
-@keyframes fx-sunshaft { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(n + 4) {
+  top: 0;
+  left: 0;
+  height: 100%;
+  aspect-ratio: 150 / 240;
+  background: url('../assets/cosmetics/columns.svg') 0 0 / contain no-repeat;
+}
+[data-board-fx="board_solar"] .board-fx-light:nth-of-type(5) { left: auto; right: 0; }
 
-/* Observatório Astral: o céu no lugar do chão, com constelações e estrelas cadentes */
+/* Observatório Astral: um planetário aberto no vazio; os anéis giram, cada um com o seu planeta */
 [data-board-fx="board_astral"] { --fx-a: #8fdcff; --fx-b: #e0c4ff; }
 [data-board-fx="board_astral"] .board-fx-base {
   background:
-    radial-gradient(circle at 20% 30%, #fff 0 0.8px, transparent 1.4px) 0 0 / 71px 53px,
-    radial-gradient(circle at 70% 60%, rgba(190, 215, 255, 0.9) 0 0.7px, transparent 1.3px) 0 0 / 47px 67px,
-    radial-gradient(45% 80% at 22% 40%, rgba(70, 120, 240, 0.32), transparent 75%),
-    radial-gradient(45% 80% at 78% 60%, rgba(160, 80, 230, 0.32), transparent 75%),
-    linear-gradient(180deg, rgba(10, 14, 52, 0.7), rgba(18, 8, 44, 0.7));
-  box-shadow: inset 0 0 34px rgba(90, 110, 240, 0.4);
+    radial-gradient(30% 80% at 16% 30%, rgba(60, 130, 255, 0.55), transparent 75%),
+    radial-gradient(34% 90% at 84% 70%, rgba(190, 70, 230, 0.5), transparent 75%),
+    linear-gradient(115deg, transparent 34%, rgba(150, 130, 255, 0.35) 46%, rgba(255, 210, 240, 0.28) 50%, rgba(110, 150, 255, 0.35) 54%, transparent 66%),
+    linear-gradient(180deg, #060a2a, #12083a);
+  box-shadow: inset 0 0 44px #02030f;
 }
 [data-board-fx="board_astral"] .board-fx-mist {
   inset: 0 !important;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120'%3E%3Cg fill='none' stroke='%239fb8ff' stroke-width='.7' stroke-opacity='.7'%3E%3Cpath d='M20 80L48 58 80 66 104 36 132 44M80 66l12 28M176 30l28 14 6 32 34 10 28-22M210 76l-26 22'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='80' r='1.6'/%3E%3Ccircle cx='48' cy='58' r='2'/%3E%3Ccircle cx='80' cy='66' r='2.6'/%3E%3Ccircle cx='104' cy='36' r='1.8'/%3E%3Ccircle cx='132' cy='44' r='1.6'/%3E%3Ccircle cx='92' cy='94' r='1.6'/%3E%3Ccircle cx='176' cy='30' r='1.8'/%3E%3Ccircle cx='204' cy='44' r='1.6'/%3E%3Ccircle cx='210' cy='76' r='2.6'/%3E%3Ccircle cx='244' cy='86' r='1.6'/%3E%3Ccircle cx='272' cy='64' r='2'/%3E%3Ccircle cx='184' cy='98' r='1.6'/%3E%3C/g%3E%3C/svg%3E") 50% 50% / 420px 168px repeat-x;
+  background: url('../assets/cosmetics/board-astral.svg') 50% 50% / auto 100% repeat-x;
   animation: fx-constellation 7s ease-in-out infinite;
 }
-@keyframes fx-constellation { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.95; } }
-[data-board-fx="board_astral"] .board-fx-light {
+@keyframes fx-constellation { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+/* O planetário deitado: o disco é achatado e só ele gira */
+[data-board-fx="board_astral"] .board-fx-light:nth-of-type(3) {
+  left: 50%;
+  top: 50%;
+  height: 250%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: url('../assets/cosmetics/orrery.svg') 50% 50% / contain no-repeat;
+  transform: scaleY(0.4);
+  animation: fx-orrery 70s linear infinite;
+}
+@keyframes fx-orrery { from { transform: scaleY(0.4) rotate(0turn); } to { transform: scaleY(0.4) rotate(1turn); } }
+[data-board-fx="board_astral"] .board-fx-light:nth-of-type(n + 4) {
   left: 8%;
   top: 6%;
   width: 90px;
@@ -529,27 +551,38 @@
   opacity: 0;
   animation: fx-shooting-star 9s ease-in infinite;
 }
-[data-board-fx="board_astral"] .board-fx-light:nth-of-type(4) { left: 52%; top: 18%; animation-delay: -4.7s; }
+[data-board-fx="board_astral"] .board-fx-light:nth-of-type(5) { left: 52%; top: 18%; animation-delay: -4.7s; }
 @keyframes fx-shooting-star { 0%, 84% { opacity: 0; transform: rotate(22deg) translateX(0); } 87% { opacity: 1; } 95%, 100% { opacity: 0; transform: rotate(22deg) translateX(320px); } }
 
-/* Bosque Esmeralda: musgo sobre a pedra, raízes no rodapé, folhas e vaga-lumes */
-[data-board-fx="board_esmeralda"] { --fx-a: #6ade86; --fx-b: #e8ffb0; }
+/* Bosque Esmeralda: troncos perto e longe, copa no alto, samambaias e cogumelos que dão luz */
+[data-board-fx="board_esmeralda"] { --fx-a: #8dff9a; --fx-b: #f0ffb0; }
 [data-board-fx="board_esmeralda"] .board-fx-base {
   background:
-    radial-gradient(16% 40% at 12% 88%, rgba(70, 150, 70, 0.45), transparent 75%),
-    radial-gradient(20% 44% at 58% 100%, rgba(60, 140, 66, 0.4), transparent 75%),
-    radial-gradient(14% 38% at 90% 12%, rgba(80, 160, 80, 0.38), transparent 75%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 84px),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 46px),
-    linear-gradient(180deg, rgba(14, 46, 24, 0.55), rgba(6, 22, 12, 0.6));
-  box-shadow: inset 0 0 30px rgba(50, 160, 80, 0.3);
+    url('../assets/cosmetics/board-esmeralda.svg') 50% 100% / auto 100% repeat-x,
+    linear-gradient(180deg, #2f7a48, #1a4a2c 55%, #0f2e1a);
+  box-shadow: inset 0 0 40px #04120a;
 }
+/* A neblina rente ao chão */
 [data-board-fx="board_esmeralda"] .board-fx-mist {
-  inset: 0 !important;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 60'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 54c30-12 44 2 70-8s36-22 58-14 30 20 56 14 34-10 56 8M70 46c4-14 14-18 12-30M160 42c6-10 16-12 20-24' stroke='%231c3a1c' stroke-width='5'/%3E%3Cpath d='M0 53c30-12 44 2 70-8s36-22 58-14 30 20 56 14 34-10 56 8' stroke='%234a8a44' stroke-width='1.6'/%3E%3C/g%3E%3Cg fill='%2358b862'%3E%3Cpath d='M82 16q-9-3-9-12 10 1 9 12M82 18q8-6 12-1-6 6-12 1M180 18q9-4 8-13-10 3-8 13M180 20q-9-5-12 1 7 5 12-1M34 46q-2-9 5-11 3 8-5 11M206 45q1-9 9-9 0 9-9 9'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 300px 75px repeat-x;
-  opacity: 0.8;
-  animation: none;
+  background:
+    radial-gradient(22% 26% at 20% 88%, rgba(190, 255, 200, 0.3), transparent 72%),
+    radial-gradient(26% 22% at 52% 94%, rgba(190, 255, 200, 0.26), transparent 72%),
+    radial-gradient(22% 26% at 80% 86%, rgba(190, 255, 200, 0.3), transparent 72%);
+  animation-duration: 24s;
 }
+/* A luz que desce pela copa e balança com as folhas */
+[data-board-fx="board_esmeralda"] .board-fx-light {
+  top: -5%;
+  left: 24%;
+  width: 15%;
+  height: 112%;
+  background: linear-gradient(180deg, rgba(236, 255, 170, 0.5), rgba(180, 255, 150, 0.12) 70%, transparent);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: fx-canopy 8s ease-in-out infinite alternate;
+}
+[data-board-fx="board_esmeralda"] .board-fx-light:nth-of-type(4) { left: 62%; width: 11%; animation-delay: -5s; }
+@keyframes fx-canopy { from { opacity: 0.45; transform: rotate(4deg); } to { opacity: 1; transform: rotate(-5deg); } }
 
 /* A amostra do tabuleiro na loja: o mesmo desenho atrás das duas fileiras */
 .preview-board { position: relative; isolation: isolate; }
@@ -565,18 +598,18 @@
 
    Bronze            rebites            um reflexo que cruza; o brilho      duas marteladas e uma pausa
                                         salta de rebite em rebite
-   Ferro Velho       cantoneiras        uma varredura que desce; faísca     aperta, solta e solta faísca
+   Ferro Velho       grade e correntes  uma varredura que desce; faísca     aperta, solta e solta faísca
    Obsidiana         facetas            luz aos saltos, em diagonais;       em estalos
                                         veios que racham a borda
    Lanterna          chamas nos cantos  dois vaga-lumes sem rumo            irregular, como fogo ao vento
-   Incandescente     brasa no pé        brasas e onda de calor que sobem    fole: puxa devagar, sopra forte
-   Coroa de Cinzas   coroa no topo      cinza que cai, rubi que pulsa       um coração: duas batidas
+   Incandescente     em chamas          duas camadas de fogo e o calor      fole: puxa devagar, sopra forte
+   Coroa de Cinzas   coroa e manto      cinza que cai, rubi que pulsa       um coração: duas batidas
    Solar             sol no topo        raios que se abrem do sol           uma respiração larga
    Fundador          arabescos e selo   luz que percorre a borda            um lado por vez; o selo pulsa
 
-   Inverno           pingentes          geada que se abre dos cantos        congela devagar, estala
-   Astral            lua no alto        uma estrela em volta da borda       maré: sobe e desce longa
-   Esmeralda         hera e a pedra     folhas que descem pela borda        brota, balança e descansa
+   Inverno           cristais e floco   geada que se abre dos cantos        congela devagar, estala
+   Astral            planeta e órbitas  uma estrela em volta da borda       maré: sobe e desce longa
+   Esmeralda         galhada e raízes   folhas que descem pela borda        brota, balança e descansa
 
    Desde 20 de dezembro de 2026 todas pulsam o tempo todo: o brilho de fora, o ornamento e o efeito
    próprio de uma mesma moldura seguem o mesmo compasso. As cartas de uma fileira não batem juntas
@@ -606,8 +639,7 @@
 @keyframes fx-frame-sweep { 0%, 45% { background-position: -160% 0; } 85%, 100% { background-position: 260% 0; } }
 
 /* O que só aparece na borda, nunca sobre a arte */
-[data-frame^="frame_"] .nlc-frame > .fx-rim,
-[data-frame="frame_cinzas"] .nlc-frame > .nlc-frame-fx {
+[data-frame^="frame_"] .nlc-frame > .fx-rim {
   display: block;
   position: absolute;
   inset: 0;
@@ -634,6 +666,14 @@
 }
 /* O ornamento: sob os números, o selo da classe e os efeitos */
 [data-frame^="frame_"] .nlc-frame::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; }
+
+/* As que crescem para fora da carta: o desenho inteiro numa folha 20u maior de cada lado
+   (scripts/cosmetics/art.mjs), para cada uma ter a sua silhueta */
+:is([data-frame="frame_ferro_velho"], [data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_inverno"], [data-frame="frame_astral"], [data-frame="frame_esmeralda"]) .nlc-frame::after {
+  inset: calc(var(--u) * -20);
+  border-radius: 0;
+  background: var(--drawing) 0 0 / 100% 100% no-repeat;
+}
 
 /* O brilho de fora: uma sombra fraca, parada, e outra maior que bate no compasso da moldura */
 :is([data-frame="frame_ferro_velho"], [data-frame="frame_obsidiana"], [data-frame="frame_lanterna"], [data-frame="frame_cinzas"], [data-frame="frame_coroa_cinzas"], [data-frame="frame_solar"], [data-frame="frame_fundador"], [data-frame="frame_inverno"], [data-frame="frame_astral"], [data-frame="frame_esmeralda"]) .nlc-frame {
@@ -698,7 +738,7 @@
 @keyframes fx-rivet-hop { 0% { transform: translate(0, 0); } 25% { transform: translate(calc(100% - var(--u) * 7), calc(100% - var(--u) * 7)); } 50% { transform: translate(calc(100% - var(--u) * 7), 0); } 75% { transform: translate(0, calc(100% - var(--u) * 7)); } }
 @keyframes fx-glint { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(40deg); } }
 
-/* ── Ferro Velho (rara): escovado, com ferrugem e cantoneiras; a varredura fria desce e some ── */
+/* ── Ferro Velho (rara): escovado, com ferrugem, correntes e cadeado; a varredura fria desce e some ── */
 [data-frame="frame_ferro_velho"] .nlc-frame {
   --glow: rgba(140, 190, 255, 0.28);
   border-color: #000;
@@ -710,18 +750,10 @@
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 5px),
     linear-gradient(165deg, #9a958b, #4f4a43 55%, #1f1d1a);
 }
-/* Cantoneiras de ferro: um L em cada canto */
+/* Grade no alto, correntes dos dois lados e o cadeado embaixo */
 [data-frame="frame_ferro_velho"] .nlc-frame::after {
+  --drawing: url('../assets/cosmetics/frame-ferro.svg');
   animation: fx-clamp 4.2s cubic-bezier(0.3, 0, 0.2, 1) var(--beat, 0s) infinite;
-  --plate: linear-gradient(#b8b2a6, #6a645a);
-  --h: 26% calc(var(--u) * 4);
-  --v: calc(var(--u) * 4) 20%;
-  background:
-    var(--plate) 0 0 / var(--h), var(--plate) 0 0 / var(--v),
-    var(--plate) 100% 0 / var(--h), var(--plate) 100% 0 / var(--v),
-    var(--plate) 0 100% / var(--h), var(--plate) 0 100% / var(--v),
-    var(--plate) 100% 100% / var(--h), var(--plate) 100% 100% / var(--v);
-  background-repeat: no-repeat;
 }
 [data-frame="frame_ferro_velho"] .nlc-frame > .fx-rim { z-index: 2; }
 [data-frame="frame_ferro_velho"] .nlc-frame > .fx-rim > i {
@@ -731,11 +763,11 @@
   animation: fx-iron-scan 4.2s linear var(--beat, 0s) infinite;
 }
 @keyframes fx-iron-scan { 0%, 30% { transform: translateY(-110%); } 82%, 100% { transform: translateY(730%); } }
-/* As cantoneiras apertam o ferro: o brilho frio sobe com a força e cai quando soltam */
+/* As correntes apertam o ferro: o brilho frio sobe com a força e cai quando soltam */
 [data-frame="frame_ferro_velho"] .nlc-frame > .fx-glow { --pulse: fx-strain 4.2s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
 @keyframes fx-clamp { 0%, 30%, 100% { transform: scale(1.035); } 8% { transform: scale(0.985); } 12% { transform: scale(1); } 16%, 22% { transform: scale(0.98); } }
 @keyframes fx-strain { 0%, 100% { opacity: 0.15; } 8% { opacity: 0.8; } 12% { opacity: 0.45; } 18% { opacity: 1; } 32% { opacity: 0.2; } 60% { opacity: 0.6; } }
-/* A faísca: quando as cantoneiras apertam, ao passar o mouse e depois de atacar (cada uma com o seu nome, para uma não calar a outra) */
+/* A faísca: quando as correntes apertam, ao passar o mouse e depois de atacar (cada uma com o seu nome, para uma não calar a outra) */
 [data-frame="frame_ferro_velho"] .nlc-frame-fx {
   --dash: linear-gradient(90deg, transparent, #fff 60%, #ffd9a0);
   display: block;
@@ -878,32 +910,32 @@
   80% { opacity: 0.5; transform: translate(calc(var(--u) * -25), calc(var(--u) * 22)); }
 }
 
-/* ── Incandescente (épica): pedra com veios de lava; tudo sobe ── */
-[data-frame="frame_cinzas"] .nlc-frame,
-[data-frame="frame_coroa_cinzas"] .nlc-frame {
-  --veins: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 8l9 4 5-6 8 8 8-4 10 6M6 40l4-10 8-3 4-7M28 40l3-9 9-3' stroke='%23ff6a1a' stroke-width='1.6'/%3E%3Cpath d='M0 8l9 4 5-6 8 8 8-4 10 6' stroke='%23ffe0a0' stroke-width='0.5'/%3E%3C/g%3E%3C/svg%3E");
-  border-color: #111;
-  background-blend-mode: normal;
-}
+/* ── Incandescente (épica): carvão com a borda em fogo; tudo sobe ── */
 [data-frame="frame_cinzas"] .nlc-frame {
-  --glow: rgba(255, 110, 30, 0.55);
-  background:
-    var(--veins) 0 0 / calc(var(--u) * 40) calc(var(--u) * 40),
-    radial-gradient(90% 26% at 50% 100%, rgba(255, 110, 30, 0.5), transparent 75%),
-    linear-gradient(170deg, #6a645c, #2e2a26 50%, #141210);
+  --glow: rgba(255, 110, 30, 0.65); --rim-in: #ff7a1e;
+  border-color: #1a0602;
+  background-blend-mode: normal;
+  background: linear-gradient(0deg, #ffb040, #e04a10 22%, #5a1808 58%, #1a0c08);
 }
-/* O pé em brasa: um rasgo de lava irregular na base */
+/* As chamas: as de trás, vermelhas, e as de dentro, claras, dançam em tempos trocados */
 [data-frame="frame_cinzas"] .nlc-frame::after {
+  --drawing: url('../assets/cosmetics/frame-brasa.svg');
+  transform-origin: 50% 92%;
   animation: fx-lava 2.4s ease-in-out var(--beat, 0s) infinite;
-  transform-origin: 50% 100%;
-  top: auto;
-  bottom: calc(var(--u) * -3);
-  height: calc(var(--u) * 15);
-  border-radius: 0;
-  background: linear-gradient(0deg, #ffe0a0, #ff7a1e 35%, #a52c08 80%);
-  clip-path: polygon(0 100%, 0 20%, 7% 52%, 15% 40%, 22% 70%, 34% 62%, 43% 82%, 55% 66%, 64% 80%, 76% 58%, 84% 72%, 92% 38%, 100% 0, 100% 100%);
 }
-/* A onda de calor sobe pelos veios */
+[data-frame="frame_cinzas"] .nlc-frame-fx {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset: calc(var(--u) * -20);
+  background: url('../assets/cosmetics/frame-brasa-viva.svg') 0 0 / 100% 100% no-repeat;
+  transform-origin: 50% 92%;
+  pointer-events: none;
+  animation: fx-flames 1.3s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes fx-lava { 0%, 100% { opacity: 0.9; transform: scale(1, 0.98); } 22% { transform: scale(1.02, 1.02) skewX(1.2deg); } 38% { transform: scale(0.99, 0.99) skewX(-0.6deg); } 55% { opacity: 1; transform: scale(1.03, 1.06) skewX(-1.6deg); } 74% { transform: scale(1.01, 1.02) skewX(1deg); } }
+@keyframes fx-flames { 0%, 100% { opacity: 0.75; transform: scale(1, 0.97) skewX(-0.8deg); } 30% { opacity: 1; transform: scale(1.02, 1.04) skewX(1.4deg); } 55% { opacity: 0.8; transform: scale(0.99, 0.98) skewX(-1.2deg); } 78% { opacity: 1; transform: scale(1.01, 1.03) skewX(0.6deg); } }
+/* A onda de calor sobe pela borda */
 [data-frame="frame_cinzas"] .nlc-frame > .fx-rim > i {
   height: 46%;
   background: linear-gradient(0deg, transparent, rgba(255, 120, 30, 0.55) 40%, rgba(255, 224, 150, 0.85) 62%, transparent);
@@ -911,56 +943,24 @@
   animation: fx-heat-wave 2.4s ease-in var(--beat, 0s) infinite;
 }
 @keyframes fx-heat-wave { from { transform: translateY(230%); } to { transform: translateY(-110%); } }
-/* O fole: puxa o ar devagar, sopra, e a brasa do pé sobe com o brilho */
+/* O fole: puxa o ar devagar, sopra, e o fogo sobe com o brilho */
 [data-frame="frame_cinzas"] .nlc-frame > .fx-glow { --pulse: fx-bellows 2.4s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
 @keyframes fx-bellows { 0%, 100% { opacity: 0.2; transform: scale(1); } 38% { opacity: 0.4; } 55% { opacity: 1; transform: scale(1.03); } 70% { opacity: 0.75; } }
-@keyframes fx-lava { 0%, 100% { opacity: 0.85; transform: scaleY(0.8); } 22% { transform: scaleY(1.02) skewX(2deg); } 38% { transform: scaleY(0.92); } 55% { opacity: 1; transform: scaleY(1.5) skewX(-3deg); } 74% { transform: scaleY(1.12) skewX(2deg); } }
-/* As brasas: duas fitas, cada uma com o seu passo; a metade de baixo repete a de cima */
-[data-frame="frame_cinzas"] .nlc-frame-fx::before,
-[data-frame="frame_cinzas"] .nlc-frame-fx::after {
-  --spark: #fff0c0 0 calc(var(--u) * 0.8), #ff8a2a calc(var(--u) * 1.5), transparent calc(var(--u) * 2.3);
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 200%;
-  background-image:
-    radial-gradient(circle at 2.5% 14%, var(--spark)), radial-gradient(circle at 97.5% 37%, var(--spark)),
-    radial-gradient(circle at 3.5% 61%, var(--spark)), radial-gradient(circle at 96.5% 88%, var(--spark));
-  background-size: 100% 50%;
-  animation: fx-embers-up 3.1s linear infinite;
-}
-[data-frame="frame_cinzas"] .nlc-frame-fx::after {
-  background-image:
-    radial-gradient(circle at 97% 9%, var(--spark)), radial-gradient(circle at 3% 43%, var(--spark)),
-    radial-gradient(circle at 98% 72%, var(--spark));
-  animation-duration: 1.9s;
-}
-@keyframes fx-embers-up { to { transform: translateY(-50%); } }
 
-/* ── Coroa de Cinzas (lendária): ouro velho e rubi; a cinza cai devagar ── */
+/* ── Coroa de Cinzas (lendária): osso e ouro, coroa e manto carmim; a cinza cai devagar ── */
 [data-frame="frame_coroa_cinzas"] .nlc-frame {
-  --glow: rgba(255, 50, 80, 0.6); --rim-in: var(--gold);
-  border-color: #140e08;
+  --glow: rgba(255, 50, 80, 0.55); --rim-in: #c08a26;
+  border-color: #2a1a08;
+  background-blend-mode: normal;
   background:
-    linear-gradient(90deg, transparent calc(var(--u) * 2), rgba(240, 188, 58, 0.7) calc(var(--u) * 2) calc(var(--u) * 3), transparent calc(var(--u) * 3) calc(100% - var(--u) * 3), rgba(240, 188, 58, 0.7) calc(100% - var(--u) * 3) calc(100% - var(--u) * 2), transparent calc(100% - var(--u) * 2)),
-    var(--veins) 0 0 / calc(var(--u) * 34) calc(var(--u) * 34),
-    radial-gradient(60% 18% at 50% 0%, rgba(240, 188, 58, 0.45), transparent 75%),
-    linear-gradient(170deg, #a59e94, #4a4540 46%, #1c1916);
+    repeating-linear-gradient(90deg, rgba(120, 100, 76, 0.28) 0 1px, transparent 1px 9px),
+    linear-gradient(170deg, #fbf4e4, #d8cbb2 50%, #a8977a);
 }
-/* A coroa: cinco pontas acima da carta */
+/* A coroa no alto, o manto que se abre para os lados e a grinalda de ouro embaixo */
 [data-frame="frame_coroa_cinzas"] .nlc-frame::after {
+  --drawing: url('../assets/cosmetics/frame-coroa.svg');
+  transform-origin: 50% 30%;
   animation: fx-crown 2.6s ease-in-out var(--beat, 0s) infinite;
-  transform-origin: 50% 100%;
-  inset: auto;
-  top: calc(var(--u) * -11);
-  left: 20%;
-  width: 60%;
-  height: calc(var(--u) * 15);
-  border-radius: 0;
-  background: linear-gradient(180deg, #fff0b8, #e0aa36 40%, #8a5c14 85%, #4a2e08);
-  clip-path: polygon(0 100%, 0 22%, 13% 62%, 26% 8%, 38% 58%, 50% 0, 62% 58%, 74% 8%, 87% 62%, 100% 22%, 100% 100%);
 }
 /* O rubi no meio da coroa, num pulso lento */
 [data-frame="frame_coroa_cinzas"] .nlc-frame-fx {
@@ -981,9 +981,9 @@
 @keyframes fx-ruby { 0%, 56%, 100% { opacity: 0.75; transform: scale(0.9); } 12% { opacity: 1; transform: scale(1.28); } 22% { opacity: 0.85; transform: scale(0.98); } 34% { opacity: 1; transform: scale(1.18); } }
 [data-frame="frame_coroa_cinzas"] .nlc-frame > .fx-glow { --pulse: fx-heartbeat 2.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
 @keyframes fx-heartbeat { 0%, 100% { opacity: 0.2; transform: scale(1); } 12% { opacity: 1; transform: scale(1.04); } 22% { opacity: 0.45; transform: scale(1.01); } 34% { opacity: 0.85; transform: scale(1.03); } 60% { opacity: 0.25; transform: scale(1); } }
-@keyframes fx-crown { 0%, 56%, 100% { transform: translateY(0) scale(1); } 12% { transform: translateY(-5%) scale(1.06, 1.14); } 22% { transform: translateY(0) scale(1.01); } 34% { transform: translateY(-3%) scale(1.04, 1.09); } }
+@keyframes fx-crown { 0%, 56%, 100% { transform: scale(1); } 12% { transform: scale(1.035, 1.03); } 22% { transform: scale(1.005); } 34% { transform: scale(1.02); } }
 [data-frame="frame_coroa_cinzas"] .nlc-frame > .fx-rim > i {
-  --flake: #e8dfd2 0 calc(var(--u) * 0.9), rgba(150, 140, 130, 0.8) calc(var(--u) * 1.3), transparent calc(var(--u) * 1.9);
+  --flake: #4a4038 0 calc(var(--u) * 0.9), rgba(90, 80, 70, 0.8) calc(var(--u) * 1.3), transparent calc(var(--u) * 1.9);
   height: 200%;
   background-image:
     radial-gradient(circle at 3% 8%, var(--flake)), radial-gradient(circle at 97% 24%, var(--flake)),
@@ -1105,7 +1105,7 @@
 @keyframes fx-seal-hit { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 @keyframes fx-seal-touch { 0% { opacity: 0; transform: scale(2.6) rotate(-14deg); } 55% { opacity: 1; transform: scale(0.84) rotate(0); } 100% { transform: scale(1); } }
 
-/* ── Inverno (rara): gelo talhado, com pingentes; a geada se abre dos cantos e estala ── */
+/* ── Inverno (rara): gelo talhado, com cristais nos cantos e um floco no alto; a geada se abre dos cantos e estala ── */
 [data-frame="frame_inverno"] .nlc-frame {
   --glow: rgba(140, 215, 255, 0.5); --rim-in: rgba(235, 250, 255, 0.4);
   border-color: #0c2438;
@@ -1115,17 +1115,28 @@
     linear-gradient(62deg, transparent 0 40%, rgba(255, 255, 255, 0.3) 40% 41%, transparent 41% 78%, rgba(255, 255, 255, 0.35) 78% 80%, transparent 80%),
     linear-gradient(170deg, #e4f7ff, #8cc8ec 35%, #4a86b4 70%, #24506e);
 }
+/* Cristais que rompem os cantos e pingentes por dentro */
 [data-frame="frame_inverno"] .nlc-frame::after {
-  top: auto;
-  bottom: calc(var(--u) * -9);
-  height: calc(var(--u) * 14);
-  border-radius: 0;
-  background: linear-gradient(180deg, #7fbfe6, #eafaff 55%, #fff);
-  clip-path: polygon(0 0, 100% 0, 97% 74%, 93% 22%, 87% 48%, 82% 18%, 74% 92%, 69% 20%, 60% 42%, 53% 16%, 45% 66%, 40% 18%, 31% 38%, 26% 18%, 18% 100%, 13% 22%, 8% 56%, 4% 20%);
-  transform-origin: 50% 0;
+  --drawing: url('../assets/cosmetics/frame-inverno.svg');
+  transform-origin: 50% 80%;
   animation: fx-icicles 4.6s ease-out var(--beat, 0s) infinite;
 }
-@keyframes fx-icicles { 0%, 100% { opacity: 0.85; transform: scaleY(0.72); } 62% { opacity: 1; transform: scaleY(1.12); } 66% { transform: scaleY(0.96); } 72% { transform: scaleY(1.02); } }
+@keyframes fx-icicles { 0%, 100% { opacity: 0.9; transform: scale(0.985); } 62% { opacity: 1; transform: scale(1.03); } 66% { transform: scale(1); } 72% { transform: scale(1.012); } }
+/* O floco de neve no alto, que gira devagar */
+[data-frame="frame_inverno"] .nlc-frame-fx {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--u) * -16);
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  margin-left: calc(var(--u) * -16);
+  background: url('../assets/cosmetics/flake.svg') 50% 50% / contain no-repeat;
+  pointer-events: none;
+  animation: fx-flake 13.8s linear var(--beat, 0s) infinite;
+}
+@keyframes fx-flake { from { transform: rotate(0turn); } to { transform: rotate(1turn); } }
 [data-frame="frame_inverno"] .nlc-frame > .fx-rim > i {
   background:
     radial-gradient(circle at 0 0, #fff, rgba(210, 242, 255, 0.7) 24%, transparent 42%),
@@ -1136,7 +1147,7 @@
 [data-frame="frame_inverno"] .nlc-frame > .fx-glow { --pulse: fx-freeze 4.6s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
 @keyframes fx-freeze { 0%, 100% { opacity: 0.15; } 60% { opacity: 0.7; } 63% { opacity: 1; } 68% { opacity: 0.45; } 72% { opacity: 0.8; } }
 
-/* ── Astral (lendária): céu noturno com a lua no alto; uma estrela dá a volta na borda ── */
+/* ── Astral (lendária): céu noturno no centro das órbitas, um planeta de anéis no alto; uma estrela dá a volta na borda ── */
 [data-frame="frame_astral"] .nlc-frame {
   --glow: rgba(130, 170, 255, 0.65); --rim-in: rgba(210, 168, 255, 0.5);
   --star: #fff 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 1.3);
@@ -1149,19 +1160,24 @@
     radial-gradient(60% 40% at 5% 90%, rgba(70, 200, 255, 0.65), transparent 75%),
     linear-gradient(160deg, #2a3a8c, #161c50 55%, #2c1a5c);
 }
-/* A lua crescente deitada, com as pontas para cima */
+/* O planeta de anéis no alto e as constelações na borda */
 [data-frame="frame_astral"] .nlc-frame::after {
-  inset: auto;
-  top: calc(var(--u) * -13);
-  left: 50%;
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
-  margin-left: calc(var(--u) * -12);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 28%, transparent 0 43%, #fff 45% 52%, #c9d8ff 62%, #8fa0ff 70%, transparent 72%);
-  animation: fx-moon-tide 6.4s ease-in-out var(--beat, 0s) infinite;
+  --drawing: url('../assets/cosmetics/frame-astral.svg');
+  transform-origin: 50% 20%;
+  animation: fx-planet 6.4s ease-in-out var(--beat, 0s) infinite;
 }
-@keyframes fx-moon-tide { 0%, 100% { opacity: 0.85; transform: rotate(-9deg) scale(0.96); } 50% { opacity: 1; transform: rotate(9deg) scale(1.14); } }
+@keyframes fx-planet { 0%, 100% { opacity: 0.88; transform: scale(0.99); } 50% { opacity: 1; transform: scale(1.025); } }
+/* As órbitas passam por trás da carta e oscilam em volta dela */
+[data-frame="frame_astral"] .nlc-frame-fx {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--u) * -20);
+  background: url('../assets/cosmetics/frame-orbitas.svg') 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+  animation: fx-orbit-sway 6.4s ease-in-out var(--beat, 0s) infinite;
+}
+@keyframes fx-orbit-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) scale(1.02); } }
 [data-frame="frame_astral"] .nlc-frame > .fx-rim > i {
   left: -50%;
   top: -50%;
@@ -1172,20 +1188,20 @@
 [data-frame="frame_astral"] .nlc-frame > .fx-glow { --pulse: fx-tide 6.4s ease-in-out var(--beat, 0s) infinite; animation: var(--pulse); }
 @keyframes fx-tide { 0%, 100% { opacity: 0.25; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
 
-/* ── Esmeralda (lendária): prata coberta de hera, com a pedra no alto; folhas descem pela borda ── */
+/* ── Esmeralda (lendária): madeira viva que sobe pelos lados e termina em galhada, com a pedra no meio ── */
 [data-frame="frame_esmeralda"] .nlc-frame {
-  --glow: rgba(90, 220, 130, 0.5); --rim-in: rgba(220, 255, 225, 0.4);
-  border-color: #06200f;
+  --glow: rgba(90, 220, 130, 0.5); --rim-in: rgba(150, 230, 120, 0.4);
+  border-color: #140a04;
   background-blend-mode: normal;
   background:
-    radial-gradient(40% 18% at 0 20%, rgba(30, 130, 60, 0.85), transparent 75%),
-    radial-gradient(40% 18% at 100% 74%, rgba(30, 130, 60, 0.85), transparent 75%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 5px),
-    linear-gradient(165deg, #dfe9e0, #8fa898 38%, #3f6a50 72%, #173a24);
+    radial-gradient(50% 14% at 30% 100%, #4f9a3a, transparent 80%),
+    radial-gradient(50% 12% at 80% 100%, #3f8a3a, transparent 80%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 4px),
+    linear-gradient(165deg, #7a5230, #4a2e18 60%, #2a1a0c);
 }
-/* Um ramo num canto, espelhado no canto oposto, e a esmeralda no meio de cima */
 [data-frame="frame_esmeralda"] .nlc-frame::after {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 150' preserveAspectRatio='none'%3E%3Cg id='r'%3E%3Cpath d='M3 62C1 44 7 34 3 20 1 8 10 2 22 4 34 6 40 1 52 3' fill='none' stroke='%230d3a1c' stroke-width='2.4'/%3E%3Cpath d='M3 54q8-6 3-13-7 4-3 13M5 36q8-3 6-11-8 1-6 11M4 18q8 1 10-7-9-2-10 7M20 4q5 7 12 3-4-8-12-3M38 4q6 6 12 1-5-6-12-1' fill='%234fd07a' stroke='%230d3a1c' stroke-width='.8'/%3E%3C/g%3E%3Cuse href='%23r' transform='rotate(180 55 75)'/%3E%3Cpath d='M55 0l7 5-3 8h-8l-3-8z' fill='%2338d873' stroke='%23f0fff0' stroke-width='1.2'/%3E%3Cpath d='M55 2l3 3-3 6-3-6z' fill='%23d8ffe0'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  --drawing: url('../assets/cosmetics/frame-esmeralda.svg');
+  transform-origin: 50% 90%;
   animation: fx-ivy 5s ease-in-out var(--beat, 0s) infinite;
 }
 @keyframes fx-ivy { 0%, 100% { opacity: 0.9; transform: scale(1); } 28% { opacity: 1; transform: scale(1.04) rotate(0.6deg); } 50% { transform: scale(1.025) rotate(-0.6deg); } 72% { transform: scale(1.01); } }

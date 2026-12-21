@@ -3,7 +3,8 @@ import { HEROES } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
-import { TALENT_POINTS, encodeBuild, loadBuilds, saveBuild, signaturePower, spent } from '../utils/talents.js'
+import { TALENT_POINTS, encodeBuild, loadBuilds, signaturePower, spent } from '../utils/talents.js'
+import { keepTalents, syncTalents } from '../utils/talentSync.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { Portrait } from './PixelArt.jsx'
@@ -19,16 +20,20 @@ export default function HeroSetup() {
   const { t, tr } = useLanguage()
   const step = useSetupStep('Hero')
   const { selectedHero, challenge } = state
-  // The talents of each hero, kept on this device; the tree opens over the chosen hero
+  // The talents of each hero, from the account; the tree opens over the chosen hero
   const [saved] = useState(loadBuilds)
   // The tutorial starts from an empty tree, and keeps what is made there only for who had none
   const lesson = !!state.tutorialSetup
   const [builds, setBuilds] = useState(lesson ? {} : saved)
   const [treeOf, setTreeOf] = useState(null)
   const changeBuild = (heroId, build) => {
-    if (!lesson || !spent(heroId, saved[heroId] || {})) saveBuild(heroId, build)
+    if (!lesson || !spent(heroId, saved[heroId] || {})) keepTalents(heroId, build)
     setBuilds(all => ({ ...all, [heroId]: build }))
   }
+  // What another device changed since this one opened the game
+  useEffect(() => {
+    if (!lesson) syncTalents().then(() => setBuilds(loadBuilds())).catch(() => {}) // offline: the copy of this device
+  }, [lesson])
   useEffect(() => {
     if (lesson) dispatch({ type: 'TUTORIAL_NOTE', payload: { tree: !!treeOf, build: builds[selectedHero] || {} } })
   }, [lesson, treeOf, builds, selectedHero, dispatch])

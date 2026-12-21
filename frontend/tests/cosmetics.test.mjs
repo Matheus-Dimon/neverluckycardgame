@@ -62,3 +62,24 @@ test('every set sold by the server has its palette, its name and its drawings', 
   }
   for (const palette of Object.keys(PALETTES)) assert.ok(names.includes(`[data-palette="${palette}"]`), palette)
 })
+
+test('every title of the catalog has a plaque of its own, with its own emblem', async () => {
+  const { readFileSync } = await import('node:fs')
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const titles = [...read('../../backend/src/main/java/com/neverlucky/login/cosmetics/CosmeticCatalog.java').matchAll(/item\("(title_\w+)"/g)].map(m => m[1])
+  const css = read('../src/styles/titles.css')
+  const emblems = titles.map(id => new RegExp(`\\[data-title="${id}"\\] \\.title-plate::(?:before|after)[^}]*?assets/cosmetics/(title-\\w+\\.svg)`).exec(css)?.[1])
+  assert.equal(titles.length, 6)
+  assert.ok(emblems.every(Boolean), String(emblems))
+  assert.equal(new Set(emblems).size, titles.length)
+})
+
+test('the frames and boards that looked alike have a drawing each, and every drawing exists', async () => {
+  const { existsSync, readFileSync } = await import('node:fs')
+  const css = readFileSync(new URL('../src/styles/cosmetic-fx.css', import.meta.url), 'utf8')
+  const drawings = ['ferro_velho', 'cinzas', 'coroa_cinzas', 'inverno', 'astral', 'esmeralda']
+    .map(f => new RegExp(`\\[data-frame="frame_${f}"\\] \\.nlc-frame::after \\{\\s*--drawing: url\\('([^']+)'`).exec(css)?.[1])
+  assert.ok(drawings.every(Boolean), String(drawings))
+  assert.equal(new Set(drawings).size, drawings.length)
+  for (const [, file] of css.matchAll(/url\('(\.\.\/assets\/[^']+)'\)/g)) assert.ok(existsSync(new URL(`../src/styles/${file}`, import.meta.url)), file)
+})

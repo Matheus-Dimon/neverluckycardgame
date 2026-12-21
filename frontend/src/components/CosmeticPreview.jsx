@@ -1,7 +1,7 @@
 import React from 'react'
 import Card from './Card'
 import { Portrait } from './PixelArt'
-import { HeroBadge } from './CosmeticBits'
+import { HeroBadge, HeroTitle } from './CosmeticBits'
 import { BoardFX, SkinAura, SkinSparks } from './CosmeticFX'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
@@ -74,7 +74,7 @@ export default function CosmeticPreview({ item, live = false }) {
       return (
         <div className="preview-title">
           <span className="hero-name">{tr(heroOf('WARRIOR').name)}</span>
-          <span className="hero-title">{item.name[language] || item.name.pt}</span>
+          <HeroTitle id={item.id}>{item.name[language] || item.name.pt}</HeroTitle>
         </div>
       )
     case 'BADGE':
