@@ -9,7 +9,7 @@ import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/o
 import { isPossible, planTurn, simpleAttack, worthCasting } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
-import { weakened } from '../utils/challenge.js'
+import { asRivals } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
@@ -485,7 +485,7 @@ function summon(state, key, card, count = 1) {
   let player = state[key]
   const { lane } = card.type
   for (let i = 0; i < count && player.field[lane].length < MAX_LANE_SIZE; i++) {
-    const unit = asUnit({ ...weakened(card, player.attackCut), id: uid(card.id + '_') }, player, state.turnCount)
+    const unit = asUnit({ ...asRivals(card, player.attackCut, player.unitLife), id: uid(card.id + '_') }, player, state.turnCount)
     player = { ...player, field: { ...player.field, [lane]: [...player.field[lane], unit] } }
   }
   return { ...state, [key]: player }
@@ -1145,9 +1145,10 @@ export function reducer(state=initialState, action){
         mana: STARTING_MANA,
         maxMana: STARTING_MANA,
         heroPowers: rival.powers.map(p => ({...p})),
-        deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck).map(card => weakened(card, rival.attackCut)),
+        deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck).map(card => asRivals(card, rival.attackCut, rival.unitLife)),
         // Só os rivais do Desafio têm: as unidades que ele põe em campo pelos poderes também perdem
         attackCut: rival.attackCut || 0,
+        unitLife: rival.unitLife || 0,
         passiveSkills: rivalPassives
       }, rivalPassives), strictRules(state))
 

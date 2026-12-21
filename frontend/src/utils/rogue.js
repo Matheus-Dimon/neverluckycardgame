@@ -1,5 +1,5 @@
 import { CARD_OPTIONS } from './cards.js'
-import { rivalOf } from './challenge.js'
+import { ATTACK_CUT, rivalOf } from './challenge.js'
 import { TALENT_POINTS, fullTreePoints, validBuild } from './talents.js'
 import { rogueAPI } from './api.js'
 import { boonOffers, boonStats } from './boons.js'
@@ -26,8 +26,15 @@ export const MAX_COPIES = 3
 export const FORGE = 2 // attack (or healing) and life that each forging adds to a unit of the deck
 export const MAX_FORGE = 3 // how many times the same unit can be forged
 // The rivals have this much of the Challenge's life: less at first, since the hero's wounds stay, and
-// more each floor, to keep up with the improvements
+// more each floor, to keep up with the improvements. Life alone decides little, though (measured with
+// scripts/balance): every HARDER_EVERY floors their units also hit 1 harder, or a run that got past
+// the tenth floor would never end; and the first GENTLE floors give them only 1 mana a turn, or half
+// of the runs would end on the second one. Below the floor DEEP a good run no longer takes damage, so
+// each floor gives their units 1 more attack and 1 more life.
 const RIVAL_LIFE = 0.8, RIVAL_GROWTH = 0.05, RIVAL_MOST = 1.6
+const HARDER_EVERY = 3, GENTLE = 3, DEEP = 12
+const below = (floor) => Math.max(0, floor - DEEP)
+const attackCut = (floor) => ATTACK_CUT + 1 - Math.floor((floor - 1) / HARDER_EVERY) - below(floor)
 const rivalLife = (floor) => Math.min(RIVAL_MOST, RIVAL_LIFE + RIVAL_GROWTH * (floor - 1))
 
 /** How much of the life lost heals after each victory of this run. */
@@ -36,7 +43,10 @@ export const restOf = (run) => Math.min(1, REST + (boonStats(run.boons).firstAid
 /** The rival of a floor: the Challenge's, with the life of that depth. */
 export function rogueRival(floor) {
   const rival = rivalOf(floor)
-  return { ...rival, hp: Math.round(rival.hp * rivalLife(floor)), rogue: true }
+  return {
+    ...rival, hp: Math.round(rival.hp * rivalLife(floor)), attackCut: attackCut(floor), unitLife: below(floor),
+    growth: floor <= GENTLE ? 1 : rival.growth, rogue: true,
+  }
 }
 
 /** The talent points of a run on a floor: the usual, then more each floor, up to the whole tree. */

@@ -798,9 +798,9 @@ public class GameService {
                 && viewerId.equals(game.getPlayer2().getId());
 
         if (game.getPlayer1State() != null)
-            dto.setPlayer1State(toPlayerStateDTO(game.getPlayer1State(), viewerIsP1 || viewerId == null));
+            dto.setPlayer1State(toPlayerStateDTO(game.getPlayer1State(), viewerIsP1 || viewerId == null, viewerIsP1));
         if (game.getPlayer2State() != null)
-            dto.setPlayer2State(toPlayerStateDTO(game.getPlayer2State(), viewerIsP2 || viewerId == null));
+            dto.setPlayer2State(toPlayerStateDTO(game.getPlayer2State(), viewerIsP2 || viewerId == null, viewerIsP2));
 
         dto.setPlayer1PassiveSkillsComplete(skillsDone(game.getPlayer1State()));
         dto.setPlayer2PassiveSkillsComplete(skillsDone(game.getPlayer2State()));
@@ -812,8 +812,9 @@ public class GameService {
         return dto;
     }
 
-    private PlayerStateDTO toPlayerStateDTO(PlayerState ps, boolean includePrivate) {
+    private PlayerStateDTO toPlayerStateDTO(PlayerState ps, boolean includePrivate, boolean owner) {
         PlayerStateDTO dto = new PlayerStateDTO();
+        if (owner) dto.setNextDraws(ps.getDeck().stream().map(Card::getCardId).toList());
         dto.setId(ps.getId());
         dto.setHp(ps.getHp());
         dto.setMana(ps.getMana());

@@ -146,9 +146,9 @@ const unitKey = (c) => `${c.name}${c.attack}/${c.defense}${c.canAttack ? '!' : '
 const sideKey = (p) => [p.hp, p.armor, p.mana, p.usedHeroPowers, p.hand.map(c => c.name).sort(), unitsOf(p).map(unitKey).sort()].join('|')
 const signature = (state) => `${sideKey(state.player1)}#${sideKey(state.player2)}`
 
-/** The position after the player's best answer with the units and powers everyone can see. */
-function afterAnswer(state, reduce) {
-  const player = other(AI)
+/** The position after the best answer of who plays against `key`, with the units and powers everyone can see. */
+function afterAnswer(state, reduce, key) {
+  const player = other(key)
   let current = reduce(state, { type: 'END_TURN' })
   for (;;) {
     let best = current
@@ -167,8 +167,8 @@ function afterAnswer(state, reduce) {
 const SLICE_MS = 10
 const pause = () => new Promise(resolve => setTimeout(resolve))
 
-/** The AI's moves until the end of its turn (END_TURN not included). */
-export async function planTurn(start, reduce, skill) {
+/** The moves of `side` until the end of its turn (END_TURN not included). In a match it is always the AI's. */
+export async function planTurn(start, reduce, skill, side = AI) {
   const { width, foresees } = SKILLS[skill]
   const first = { state: { ...start, gameLog: null }, moves: [] }
   const all = [first]
@@ -185,15 +185,15 @@ export async function planTurn(start, reduce, skill) {
   while (lines.length) {
     const next = []
     for (const line of lines) {
-      for (const move of possibleMoves(line.state, AI)) {
+      for (const move of possibleMoves(line.state, side)) {
         const state = reduce(line.state, move)
         const moves = [...line.moves, move]
-        if (state.gameOver && state.winner === AI) return moves
+        if (state.gameOver && state.winner === side) return moves
         const key = signature(state)
         if (seen.has(key)) continue
         seen.add(key)
-        const value = evaluate(state, AI)
-        next.push({ state, moves, value, rank: value + potential(state[AI]) })
+        const value = evaluate(state, side)
+        next.push({ state, moves, value, rank: value + potential(state[side]) })
       }
       await breathe()
     }
@@ -201,13 +201,13 @@ export async function planTurn(start, reduce, skill) {
     all.push(...lines)
   }
 
-  first.value = evaluate(first.state, AI)
+  first.value = evaluate(first.state, side)
   all.sort((a, b) => b.value - a.value)
   if (!foresees) return all[0].moves
 
   let best = null
   for (const line of all.slice(0, FORESEEN_LINES)) {
-    const value = evaluate(afterAnswer(line.state, reduce), AI)
+    const value = evaluate(afterAnswer(line.state, reduce, side), side)
     if (!best || value > best.value) best = { moves: line.moves, value }
     await breathe()
   }

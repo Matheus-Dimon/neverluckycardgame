@@ -11,7 +11,7 @@ import { gameAPI, progressAPI } from '../utils/api'
 import { analytics } from '../utils/analytics'
 import { openMatch } from '../utils/onlineMatch'
 import { sfx } from '../utils/sfx'
-import { RANKS, rankOf } from '../utils/ranks'
+import { RANKS, STEPS, rankOf, stepOf } from '../utils/ranks'
 import '../styles/presets.css'
 import '../styles/challenge.css'
 import '../styles/ranking.css'
@@ -166,6 +166,14 @@ export default function RankedPage() {
                 <Icon name={rank.icon} />
                 <strong>{rank.name}</strong>
                 <small>{t('ranked.from', { points: rank.from })}</small>
+                {rank === RANKS[RANKS.length - 1] ? <small>{t('ranked.pointsOnly')}</small> : (
+                  <ol className="rank-steps">
+                    {STEPS.filter(step => step.rank === rank).map(step => (
+                      <li key={step.division} title={`${step.name}: ${t('ranked.from', { points: step.from })}`}
+                        className={step === stepOf(points) ? 'is-now' : points >= step.from ? 'is-done' : ''}>{step.division}</li>
+                    ))}
+                  </ol>
+                )}
               </li>
             ))}
           </ol>
@@ -173,7 +181,7 @@ export default function RankedPage() {
           <RankingTable
             title={t('ranked.ranking')}
             rows={profile.ranking.slice(0, 10).map(({ username, points: score, wins: won, losses: lost }) => ({
-              username, points: score, detail: <><Icon name={rankOf(score).icon} /> {t('ranked.record', { won, lost })}</>
+              username, points: score, detail: <><Icon name={rankOf(score).icon} /> {stepOf(score).name} · {t('ranked.record', { won, lost })}</>
             }))}
           />
         </>

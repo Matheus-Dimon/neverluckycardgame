@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
 import { progressAPI } from '../utils/api'
 import { rivalOf } from '../utils/challenge'
-import { rankOf } from '../utils/ranks'
+import { stepOf } from '../utils/ranks'
 import { rivalIn } from '../utils/rivals'
 import RankBadge from './RankBadge'
 import { HERO_IMAGES } from '../utils/constants'
@@ -73,8 +73,8 @@ function RankedResult({ change }) {
     return () => { current = false }
   }, [])
 
-  const rank = points !== null && rankOf(points)
-  const before = points !== null && rankOf(Math.max(0, points - change))
+  const rank = points !== null && stepOf(points)
+  const before = points !== null && stepOf(Math.max(0, points - change))
   return (
     <div className="go-points">
       <strong className={change > 0 ? '' : 'is-loss'}>{t('ranked.change', { points: change > 0 ? `+${change}` : change })}</strong>

@@ -50,6 +50,10 @@
 .rank-badge strong { color: var(--rank); font: 900 22px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 0 #000; }
 .rank-badge small { color: var(--parchment-dim); font-size: 14px; }
 .rank-points { font-weight: 600; }
+/* As cinco divisões: um entalhe aceso por divisão alcançada */
+.rank-pips { display: flex; gap: 5px; margin: 1px 0 3px; }
+.rank-pips i { width: 16px; height: 6px; background: #16120e; box-shadow: inset 0 1px 0 #000; }
+.rank-pips i.on { background: var(--rank); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35); }
 .rank-badge .bar { width: 100%; margin: 6px 0 3px; }
 .rank-badge .bar i { background: var(--rank); }
 
@@ -62,6 +66,10 @@
 .rank-ladder .icon { width: 32px; height: 32px; color: var(--rank); }
 .rank-ladder strong { color: var(--rank); font: 700 14px var(--carved-font); }
 .rank-ladder small { color: var(--parchment-dim); font-size: 13px; }
+.rank-steps { display: flex; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.rank-ladder .rank-steps li { display: block; width: 24px; padding: 3px 0; background: #16120e; color: var(--parchment-dim); font: 700 13px/1.2 var(--carved-font); opacity: 1; }
+.rank-ladder .rank-steps li.is-done { color: var(--rank); }
+.rank-ladder .rank-steps li.is-now { background: var(--rank); color: #16120e; }
 
 .ranked-no-deck { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 18px; max-width: 620px; }
 .ranked-search { font-size: 18px; text-align: center; }

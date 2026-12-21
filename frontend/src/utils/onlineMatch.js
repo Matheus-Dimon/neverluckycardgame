@@ -45,6 +45,8 @@ function convertPlayerState(backendState) {
     // The server sends only how many: the opponent's hand and every deck are not shown
     handSize: backendState.handSize ?? null,
     deckSize: backendState.deckSize ?? null,
+    // Only of the player's own deck: the ids of the cards left, in the order they will be drawn
+    nextDraws: backendState.nextDraws ?? null,
     field: {
       melee: (backendState.meleeField || []).map(convertCard),
       ranged: (backendState.rangedField || []).map(convertCard)

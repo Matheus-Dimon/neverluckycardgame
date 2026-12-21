@@ -36,10 +36,10 @@ function Row({ card, index }) {
 }
 
 /** Beside the battlefield: the next cards to draw, folded into a tab when the player wants. */
-export default function NextDraws({ player, deckIds }) {
+export default function NextDraws({ player }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(startsOpen)
-  const cards = upcomingCards(player, deckIds)
+  const cards = upcomingCards(player)
   const left = player?.deckSize ?? player?.deck?.length ?? 0
   const toggle = () => setOpen(was => {
     try { localStorage.setItem(KEY, was ? '0' : '1') } catch {}

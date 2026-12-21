@@ -29,7 +29,10 @@ public class PlayerStateDTO {
     // Own view only: null until the player chooses to play first or second
     private Boolean wantsFirst;
 
-    // Always a count, never the full deck list (even for the owner)
+    // Own view only: the catalog ids of the cards left in the deck, in the order they will be drawn
+    private List<String> nextDraws;
+
+    // Always a count, never the cards themselves (the owner has nextDraws)
     private List<CardDTO> deck;   // always empty — use deckSize
     private Integer deckSize;
     private Integer handSize;     // set only for the opponent view

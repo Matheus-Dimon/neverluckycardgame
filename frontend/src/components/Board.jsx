@@ -552,7 +552,7 @@ export default function Board({ onLogout }) {
 
       <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'} data-holo={holoOn ? 'on' : undefined}>
       <AmbientFX />
-      {!tutorialMode && !gameOver && <NextDraws player={player1} deckIds={state.selectedDeckCards} />}
+      {!tutorialMode && !gameOver && <NextDraws player={player1} />}
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
         data-board={looks.theirs.board || undefined} data-frame={looks.theirs.frame || undefined}>
         <BoardFX board={looks.theirs.board} />

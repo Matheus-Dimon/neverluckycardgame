@@ -5,7 +5,7 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import RankingTable from '../components/RankingTable'
 import { progressAPI } from '../utils/api'
-import { rankOf } from '../utils/ranks'
+import { rankOf, stepOf } from '../utils/ranks'
 import '../styles/presets.css'
 import '../styles/ranking.css'
 
@@ -47,7 +47,7 @@ export default function RankingPage() {
       position: ranked.position,
       points: ranked.points,
       rows: ranked.ranking.map(({ username, points, wins: won, losses: lost }) => ({
-        username, points, detail: <><Icon name={rankOf(points).icon} /> {t('ranked.record', { won, lost })}</>
+        username, points, detail: <><Icon name={rankOf(points).icon} /> {stepOf(points).name} · {t('ranked.record', { won, lost })}</>
       })),
     },
   }

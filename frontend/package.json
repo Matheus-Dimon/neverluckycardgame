@@ -1,6 +1,6 @@
 {
   "name": "neverlucky-cardgame",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "minAppVersion": "2.2.0",
   "private": true,
   "engines": {
@@ -16,6 +16,7 @@
     "sounds": "node scripts/sound/build.mjs",
     "stone": "node scripts/stone/build.mjs",
     "test": "node --test",
+    "balance": "node scripts/balance/simulate.mjs",
     "android:icons": "node scripts/android/icons.mjs",
     "android:sync": "vite build && cap sync android"
   },

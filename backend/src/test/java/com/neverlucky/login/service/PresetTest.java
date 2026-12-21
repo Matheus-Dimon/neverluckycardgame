@@ -126,6 +126,14 @@ class PresetTest {
         assertThat(view.getPlayer1State().getHeroPowers()).containsExactlyInAnyOrderElementsOf(POWERS);
         assertThat(view.getPlayer1State().getHp()).isEqualTo(42);
         assertThat(drawnCards(game)).isEqualTo(DECK);
+
+        // The owner knows what comes next, in order; nothing tells it to the opponent
+        int left = view.getPlayer1State().getDeckSize();
+        assertThat(left).isPositive();
+        assertThat(view.getPlayer1State().getNextDraws()).isEqualTo(DECK.subList(DECK.size() - left, DECK.size()));
+        assertThat(view.getPlayer2State().getNextDraws()).isNull();
+        assertThat(games.getGameForPlayer(game, bia).getPlayer1State().getNextDraws()).isNull();
+        assertThat(games.getGame(game).getPlayer1State().getNextDraws()).isNull();
     }
 
     @Test

@@ -94,6 +94,17 @@ test('the rivals keep up: more of their life on each floor', () => {
   assert.ok(share(9) > share(1))
 })
 
+test('their units start weaker than in the Challenge and never stop getting stronger', () => {
+  const { attackCut, unitLife, growth } = rogue.rogueRival(1)
+  assert.deepEqual([attackCut, unitLife, growth], [3, 0, 1])
+  for (let floor = 2; floor <= 40; floor++) assert.ok(rogue.rogueRival(floor).attackCut <= rogue.rogueRival(floor - 1).attackCut)
+  const deep = start(run({ floor: 20 })).player2
+  assert.ok(deep.attackCut < 0 && deep.unitLife > 0)
+  const card = CARD_OPTIONS.P2.find(c => c.id === deep.deck[0].id)
+  assert.equal(deep.deck[0].attack, card.attack - deep.attackCut)
+  assert.equal(deep.deck[0].defense, card.defense + deep.unitLife)
+})
+
 test('a run saved before the improvements goes on', () => {
   const old = run({ floor: 4, bonusHp: 8, reward: [{ type: 'card', card: 'p1_013' }, { type: 'rest' }] })
   delete old.boons

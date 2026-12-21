@@ -23,8 +23,8 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 
 - **Endereço do servidor:** o mesmo `VITE_API_URL` do site (sem ele, o Render de produção). Nada
   novo fica escrito no código. O WebSocket sai do mesmo endereço.
-- **Versão:** a de `frontend/package.json` (hoje 2.2.0). `versionName` = essa versão e
-  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.2.0 → 20200). Para publicar uma nova versão,
+- **Versão:** a de `frontend/package.json` (hoje 2.3.0). `versionName` = essa versão e
+  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.3.0 → 20300). Para publicar uma nova versão,
   suba a versão no `package.json`: o menu do jogo e o `/version.json` do site mostram a mesma.
 - **Assinatura:** a chave de upload **nunca** fica no repositório. O build lê
   `~/.neverlucky-android/keystore.properties` (ou o arquivo apontado por
@@ -34,6 +34,9 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 - **Builds de teste:** só o build *debug* aceita `http` (para falar com um backend na própria
   máquina via `adb reverse`); o release aceita só `https`. O backup automático do Android está
   desligado (`allowBackup=false`), para o token de login não ir parar em backups.
+
+- **APK para baixar no celular:** <https://github.com/Matheus-Dimon/neverluckycardgame/raw/apk/NeverLucky.apk>.
+  É o `app-release.apk` assinado, sozinho no ramo `apk` (que não tem código e é sobrescrito a cada versão).
 
 ## O que muda no app (e só no app)
 
