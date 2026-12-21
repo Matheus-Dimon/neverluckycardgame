@@ -1,6 +1,7 @@
 {
   "name": "neverlucky-cardgame",
-  "version": "2.1.0",
+  "version": "2.2.0",
+  "minAppVersion": "2.2.0",
   "private": true,
   "engines": {
     "node": ">=20.0.0",
@@ -25,6 +26,7 @@
     "@capacitor/core": "^8.7.1",
     "@capacitor/network": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/capacitor-updater": "8.54.7",
     "@stomp/stompjs": "^7.0.0",
     "axios": "^1.6.0",
     "framer-motion": "^10.16.5",

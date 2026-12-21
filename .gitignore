@@ -78,3 +78,6 @@ test-cors-fix.html
 CORS_FIX_SUMMARY.md
 DEPLOYMENT.md
 deploy-backend.sh
+
+# Windows program
+desktop/dist/

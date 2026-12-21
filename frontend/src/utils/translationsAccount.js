@@ -98,6 +98,11 @@ export const ACCOUNT_TEXTS = {
       back: "Voltar"
     },
 
+    download: {
+      title: "Baixar o jogo",
+      windows: "Baixar para Windows",
+      play: "Baixar no Google Play"
+    },
     community: {
       title: "Comunidade",
       discord: "Discord",
@@ -224,6 +229,11 @@ export const ACCOUNT_TEXTS = {
       back: "Back"
     },
 
+    download: {
+      title: "Download the game",
+      windows: "Download for Windows",
+      play: "Get it on Google Play"
+    },
     community: {
       title: "Community",
       discord: "Discord",

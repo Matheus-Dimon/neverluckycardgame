@@ -6,6 +6,7 @@ import './styles/account.css'
 import App from './App.jsx'
 import Dungeon from './components/Dungeon.jsx'
 import NativeLayer from './native/NativeLayer.jsx'
+import { isNativeApp } from './native/platform.js'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
 import { installSessionTracking } from './utils/monetization.js'
@@ -16,7 +17,7 @@ document.documentElement.dataset.commit = __APP_COMMIT__
 installInterfaceSounds()
 installSessionTracking()
 
-createRoot(document.getElementById('root')).render(
+const draw = () => createRoot(document.getElementById('root')).render(
 	<React.StrictMode>
 		<LanguageProvider>
 			<Dungeon />
@@ -25,3 +26,19 @@ createRoot(document.getElementById('root')).render(
 		</LanguageProvider>
 	</React.StrictMode>
 )
+
+/*
+ * In the Android app, a build downloaded last time starts now, before anything is drawn (see
+ * native/liveUpdate.js). Whatever goes wrong or takes too long there, the game opens as it is.
+ */
+async function openApp() {
+	const updates = import('./native/liveUpdate.js')
+	const late = new Promise(resolve => setTimeout(resolve, 4000, false))
+	const reloading = await Promise.race([updates.then(u => u.applyDownloaded()), late]).catch(() => false)
+	if (reloading) return
+	draw()
+	updates.then(u => u.startLiveUpdate()).catch(() => {})
+}
+
+if (isNativeApp()) openApp()
+else draw()

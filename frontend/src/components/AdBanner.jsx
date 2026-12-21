@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { adsProvider } from '../ads/provider'
 import { BANNER_SIZE, DESKTOP_QUERY, bannerAllowed } from '../ads/adRules'
 import { adConsent } from '../ads/consent'
-import { isNativeApp } from '../native/platform'
+import { isInstalled } from '../native/platform'
 import { analytics } from '../utils/analytics'
 import { monetization, useMonetization } from '../utils/monetization'
 import AdSenseSlot from './AdSenseSlot'
@@ -39,7 +39,7 @@ export default function AdBanner({ placement }) {
 
   useEffect(() => { monetization.load() }, [])
 
-  const allowed = bannerAllowed({ me, placement, provider: adsProvider, desktop, native: isNativeApp() })
+  const allowed = bannerAllowed({ me, placement, provider: adsProvider, desktop, native: isInstalled() })
   const asking = allowed && adsProvider.needsConsent && !consent
 
   useEffect(() => {

@@ -1,5 +1,7 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { adsTxt, adsenseClient } from './src/ads/adsenseIds.js';
@@ -19,7 +21,7 @@ function commitOfBuild() {
 
 const COMMIT = commitOfBuild();
 // The game's version (package.json): shown on the menu, and the Android app's versionName/versionCode
-const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+const { version: VERSION, minAppVersion: MIN_APP } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const BUILT_AT = new Date().toISOString();
 
 const versionFile = () => ({
@@ -33,6 +35,29 @@ const versionFile = () => ({
     });
   },
 });
+
+// What the Android app reads to update itself (src/native/liveUpdate.js): every file of this build
+// with its hash, so it downloads only what changed. Written last, when public/ is already copied.
+const appManifest = () => {
+  let out = 'dist';
+  return {
+    name: 'neverlucky-app-manifest',
+    apply: 'build',
+    configResolved(config) { out = resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => join(entry.parentPath ?? entry.path, entry.name))
+        .map(path => [relative(out, path).replaceAll('\\', '/'), path])
+        .filter(([name]) => !name.startsWith('app/'))
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, path]) => [name, createHash('sha256').update(readFileSync(path)).digest('hex')]);
+      if (!files.some(([name]) => name === 'index.html')) return; // the build failed: nothing to announce
+      mkdirSync(join(out, 'app'), { recursive: true });
+      writeFileSync(join(out, 'app', 'latest.json'), JSON.stringify({ commit: COMMIT, version: VERSION, builtAt: BUILT_AT, minApp: MIN_APP, files }));
+    },
+  };
+};
 
 // What search engines, link previews and AdSense read at the root of the site. ads.txt and the
 // AdSense tag (which proves who owns the site, and loads no ad) exist only with the owner's real
@@ -58,7 +83,7 @@ const siteFiles = (env) => {
 };
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), versionFile(), siteFiles(loadEnv(mode, process.cwd(), 'VITE_'))],
+  plugins: [react(), versionFile(), appManifest(), siteFiles(loadEnv(mode, process.cwd(), 'VITE_'))],
 
   define: {
     // sockjs-client usa `global` (Node), que não existe no navegador

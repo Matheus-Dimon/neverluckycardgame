@@ -1,7 +1,7 @@
 # Operação do NeverLucky
 
 Guia para quem mantém o jogo no ar: o que configurar, onde, e como conferir.
-O app Android (build, assinatura, testes feitos e checklist da Play Store) está em [ANDROID.md](ANDROID.md).
+O app Android (build, assinatura, testes feitos e checklist da Play Store) está em [ANDROID.md](ANDROID.md). O programa para Windows (.exe) está em [WINDOWS.md](WINDOWS.md).
 O lançamento (redes sociais, posts, artes e AdSense) está em [lancamento/README.md](lancamento/README.md).
 
 ## Para onde cai cada dinheiro

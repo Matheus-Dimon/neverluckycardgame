@@ -3,6 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 import Icon from '../components/icons';
 import LanguageButton from '../components/LanguageButton';
 import CommunityLinks from '../components/CommunityLinks';
+import DownloadLinks from '../components/DownloadLinks';
 import LegalLinks from '../components/LegalLinks';
 
 const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial, onOpenLegal }) => {
@@ -46,6 +47,7 @@ const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial, on
           </div>
         </div>
 
+        <DownloadLinks />
         <CommunityLinks />
         <LegalLinks onOpen={onOpenLegal} />
       </div>

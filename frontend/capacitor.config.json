@@ -20,6 +20,15 @@
     "SystemBars": {
       "insetsHandling": "native",
       "style": "DARK"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "channelUrl": "",
+      "updateUrl": "",
+      "appReadyTimeout": 30000,
+      "resetWhenUpdate": true,
+      "shakeMenu": false
     }
   }
 }

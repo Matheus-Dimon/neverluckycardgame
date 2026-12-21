@@ -13,3 +13,13 @@ export const COMMUNITY_LINKS = {
   tiktok: '',
   support: '', // Apoia.se, Ko-fi...
 }
+
+/*
+ * Where the game is downloaded. windows: always the newest installer of the GitHub releases, which
+ * .github/workflows/desktop.yml publishes. play: the game's page on Google Play, once it is there
+ * (https://play.google.com/store/apps/details?id=com.neverlucky.cardgame); empty is not shown.
+ */
+export const DOWNLOAD_LINKS = {
+  windows: 'https://github.com/Matheus-Dimon/neverluckycardgame/releases/latest/download/NeverLucky-Setup.exe',
+  play: '',
+}

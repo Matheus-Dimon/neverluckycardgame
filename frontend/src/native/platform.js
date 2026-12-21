@@ -9,6 +9,12 @@ import { Capacitor } from '@capacitor/core'
 /** True inside the Android app, false in any browser. */
 export const isNativeApp = () => Capacitor.isNativePlatform()
 
+/** True inside the Windows program (desktop/main.js), which shows the site in a window of its own. */
+export const isDesktopApp = () => typeof navigator !== 'undefined' && / NeverLuckyDesktop\//.test(navigator.userAgent)
+
+/** True in either program, where no ad network is allowed to draw. */
+export const isInstalled = () => isNativeApp() || isDesktopApp()
+
 /** The public site, where terms, privacy and pages opened by link live (the app's own origin is local). */
 export const PUBLIC_SITE_URL = (import.meta.env?.VITE_PUBLIC_SITE_URL || 'https://neverluckycardgame.vercel.app').replace(/\/+$/, '')
 

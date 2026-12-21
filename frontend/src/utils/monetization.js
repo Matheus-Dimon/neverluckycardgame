@@ -3,7 +3,7 @@ import { monetizationAPI, seasonAPI } from './api.js'
 import { analytics } from './analytics.js'
 import { adsProvider } from '../ads/provider.js'
 import { DESKTOP_QUERY, experimentVariant } from '../ads/adRules.js'
-import { isNativeApp } from '../native/platform.js'
+import { isInstalled } from '../native/platform.js'
 
 /*
  * What the server says about this account and ads, the pass and the supporter (GET
@@ -33,7 +33,7 @@ export const monetization = {
     try {
       const me = await monetizationAPI.me()
       set({ me })
-      const variant = experimentVariant({ me, provider: adsProvider, desktop: desktop(), native: isNativeApp() })
+      const variant = experimentVariant({ me, provider: adsProvider, desktop: desktop(), native: isInstalled() })
       analytics.experiment(variant)
     } catch {
       /* the menus stay as they are */
@@ -52,7 +52,7 @@ export const monetization = {
 
   /** The experiment's variant for this browser now, or null if it takes no part. */
   variant() {
-    return experimentVariant({ me: state.me, provider: adsProvider, desktop: desktop(), native: isNativeApp() })
+    return experimentVariant({ me: state.me, provider: adsProvider, desktop: desktop(), native: isInstalled() })
   },
 }
 

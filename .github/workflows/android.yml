@@ -1,0 +1,73 @@
+name: Android app
+
+# Sends the signed AAB to Google Play when the version in frontend/package.json goes up. The game's
+# own changes do not need this: the app takes them from the site (frontend/src/native/liveUpdate.js).
+# Off until the owner sets the secrets (docs/ANDROID.md, "Atualizações automáticas"); the very first
+# AAB is sent by hand, which Google requires.
+on:
+  push:
+    branches: [master]
+    paths: ['frontend/package.json']
+  workflow_dispatch:
+
+concurrency: android-release
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HAS_KEYS: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Did the version change, and are the keys there?
+        id: go
+        run: |
+          now=$(node -p "require('./frontend/package.json').version")
+          before=$(git show HEAD~1:frontend/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+          if [ "$HAS_KEYS" != "true" ]; then echo "::notice::Google Play secrets are not set: nothing was sent"
+          elif [ "$now" = "$before" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "Still $now: nothing to send"
+          else echo "yes=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.go.outputs.yes
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        if: steps.go.outputs.yes
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - name: Build the signed AAB
+        if: steps.go.outputs.yes
+        working-directory: frontend
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
+          NEVERLUCKY_KEYSTORE_PROPERTIES: ${{ runner.temp }}/keystore.properties
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          printf '%s\n' "$PROPERTIES" | grep -v '^storeFile' > "$NEVERLUCKY_KEYSTORE_PROPERTIES"
+          echo "storeFile=$RUNNER_TEMP/upload.jks" >> "$NEVERLUCKY_KEYSTORE_PROPERTIES"
+          npm ci
+          npm run android:sync
+          cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified"
+      - name: Send it to Google Play
+        if: steps.go.outputs.yes
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.neverlucky.cardgame
+          releaseFiles: frontend/android/app/build/outputs/bundle/release/app-release.aab
+          # internal, alpha (closed test), beta or production: the repository variable PLAY_TRACK
+          track: ${{ vars.PLAY_TRACK || 'internal' }}
+          status: completed
+      - name: Remove the keys
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/keystore.properties"
