@@ -23,12 +23,19 @@ class RankingTest {
     @Autowired private GameService games;
     @Autowired private RankedService ranked;
     @Autowired private ProgressService progress;
+    @Autowired private FriendService friends;
 
     private Long player() {
         User user = new User();
         user.setUsername("r" + UUID.randomUUID().toString().substring(0, 12));
         user.setPassword("secret-123");
         return users.register(user).getId();
+    }
+
+    /** Only a friend can be invited to a friendly match. */
+    private void befriend(Long a, Long b) {
+        User one = users.findById(a).orElseThrow(), other = users.findById(b).orElseThrow();
+        friends.acceptFriendRequest(friends.sendFriendRequest(one, other).orElseThrow().getId(), other);
     }
 
     @Test
@@ -46,6 +53,7 @@ class RankingTest {
         assertThat(loser.losses()).isEqualTo(1);
         assertThat(winner.ranking()).extracting(RankedDTO.Entry::points).contains(25);
 
+        befriend(ana, bia);
         Long friendly = games.inviteFriend(ana, bia).getId();
         games.acceptInvite(friendly, bia);
         games.surrender(friendly, "player1", ana);

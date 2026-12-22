@@ -82,6 +82,14 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(com.neverlucky.login.service.TooManyRequestsException.class)
+    public ProblemDetail handleTooMany(com.neverlucky.login.service.TooManyRequestsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setType(URI.create("/errors/too-many-requests"));
+        problem.setTitle("Too Many Requests");
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneric(Exception ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(

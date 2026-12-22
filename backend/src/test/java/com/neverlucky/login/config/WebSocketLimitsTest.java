@@ -8,6 +8,7 @@ import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.GameRepository;
 import com.neverlucky.login.repository.UserRepository;
 import com.neverlucky.login.service.CardCatalogService;
+import com.neverlucky.login.service.FriendService;
 import com.neverlucky.login.service.GameService;
 import com.neverlucky.login.service.NotificationService;
 import com.neverlucky.login.service.PresetService;
@@ -63,7 +64,7 @@ class WebSocketLimitsTest {
         GameRepository games = mock(GameRepository.class);
         when(games.findById(game.getId())).thenReturn(Optional.of(game));
         GameService service = new GameService(games, mock(UserRepository.class), catalog,
-                mock(NotificationService.class), mock(PresetService.class), mock(RankedService.class));
+                mock(NotificationService.class), mock(PresetService.class), mock(RankedService.class), mock(FriendService.class));
 
         int bytes = json.writeValueAsBytes(Map.of("type", "GAME_STATE_UPDATE",
                 "payload", service.getGameForPlayer(game.getId(), game.getPlayer1().getId()))).length;

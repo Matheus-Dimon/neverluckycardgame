@@ -71,6 +71,7 @@ public class GameService {
     private final NotificationService notificationService;
     private final PresetService presets;
     private final RankedService ranked;
+    private final FriendService friends;
 
     // Tells the season pass that an online match ended (after it is saved). Optional: tests that
     // build this service by hand have none.
@@ -90,22 +91,49 @@ public class GameService {
                        CardCatalogService catalog,
                        NotificationService notificationService,
                        PresetService presets,
-                       RankedService ranked) {
+                       RankedService ranked,
+                       FriendService friends) {
         this.gameRepository      = gameRepository;
         this.userRepository      = userRepository;
         this.catalog             = catalog;
         this.notificationService = notificationService;
         this.presets             = presets;
         this.ranked              = ranked;
+        this.friends             = friends;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // INVITES
     // ─────────────────────────────────────────────────────────────────────────
 
+    /** Invites one player may have waiting for an answer at once. */
+    static final int MAX_PENDING_INVITES = 5;
+    /** And may send within INVITE_WINDOW, answered or not. */
+    static final int MAX_INVITES_PER_WINDOW = 10;
+    static final Duration INVITE_WINDOW = Duration.ofMinutes(10);
+
+    /**
+     * A friendly match with a friend. The same friend invited again while the first invite waits gets
+     * that invite back, with no new notice. Nobody invites themselves or a stranger, has more than
+     * MAX_PENDING_INVITES waiting, or sends more than MAX_INVITES_PER_WINDOW in INVITE_WINDOW.
+     */
     public GameDTO inviteFriend(Long player1Id, Long friendId) {
-        User player1 = findUser(player1Id);
+        if (player1Id.equals(friendId)) throw new IllegalArgumentException("You cannot invite yourself");
+        // Locked: two invites of the same player at once are counted one after the other
+        User player1 = userRepository.lockById(player1Id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + player1Id));
         User friend  = findUser(friendId);
+        if (!friends.areFriends(player1, friend)) throw new SecurityException("Only friends can be invited");
+
+        List<Game> waiting = gameRepository.findByStatusAndPlayer1Id(Game.GameStatus.PENDING, player1Id);
+        Optional<Game> same = waiting.stream()
+                .filter(g -> g.getInvitedUser() != null && g.getInvitedUser().getId().equals(friendId))
+                .findFirst();
+        if (same.isPresent()) return convertToDTO(same.get(), player1Id);
+        if (waiting.size() >= MAX_PENDING_INVITES)
+            throw new TooManyRequestsException("Too many invites waiting for an answer");
+        if (gameRepository.countInvitesSince(player1Id, LocalDateTime.now().minus(INVITE_WINDOW)) >= MAX_INVITES_PER_WINDOW)
+            throw new TooManyRequestsException("Too many invites, try again in a few minutes");
 
         Game game = new Game();
         game.setPlayer1(player1);
