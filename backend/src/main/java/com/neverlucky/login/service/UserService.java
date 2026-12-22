@@ -28,6 +28,11 @@ public class UserService implements UserDetailsService {
         return userRepository.findByUsername(username);
     }
 
+    /** Whether an account already has this name, with these capitals or any others. */
+    public boolean isUsernameTaken(String username) {
+        return userRepository.countByUsernameKey(username.toLowerCase(java.util.Locale.ROOT)) > 0;
+    }
+
     public User findByPublicName(String name) {
         return userRepository.findByPublicName(name);
     }

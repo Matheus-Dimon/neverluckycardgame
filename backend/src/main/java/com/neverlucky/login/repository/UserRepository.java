@@ -13,6 +13,10 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsername(String username);
 
+    /** Accounts with this username whatever the capitals; key in lowercase (index of V18 in PostgreSQL). */
+    @Query("select count(u) from User u where lower(u.username) = :key")
+    long countByUsernameKey(@Param("key") String key);
+
     /** Players whose name, as the others see it, has this in it. */
     @Query("select u from User u where lower(coalesce(u.nickname, u.username)) like concat('%', lower(:query), '%')")
     List<User> searchByPublicName(@Param("query") String query);

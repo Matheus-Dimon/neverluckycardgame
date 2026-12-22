@@ -11,6 +11,9 @@ import java.util.stream.Collectors;
 /**
  * Who may grant and revoke items by hand: the accounts named in ADMIN_USERNAMES (comma-separated),
  * and the owner's test account when it is set up (TestAccountSeeder). Empty, the default, means nobody.
+ *
+ * The names are compared exactly as they were registered: "Admin" is another account than "admin",
+ * so registering a name with other capitals never makes anyone an admin.
  */
 @Component
 public class AdminAccess {
@@ -24,12 +27,11 @@ public class AdminAccess {
         this.admins = Arrays.stream(all.split(","))
                 .map(String::trim)
                 .filter(name -> !name.isEmpty())
-                .map(String::toLowerCase)
                 .collect(Collectors.toUnmodifiableSet());
     }
 
     public boolean isAdmin(User user) {
-        return user != null && !user.isDeleted() && admins.contains(user.getUsername().toLowerCase());
+        return user != null && !user.isDeleted() && admins.contains(user.getUsername());
     }
 
     public void require(User user) {

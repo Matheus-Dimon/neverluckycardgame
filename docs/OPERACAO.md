@@ -49,7 +49,7 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `RESEND_API_KEY` | chave da [Resend](https://resend.com) para mandar o e-mail de nova senha | nenhum e-mail sai; o log diz só que não há provedor |
 | `MAIL_FROM` | remetente, ex.: `NeverLucky <nao-responda@seu-dominio>` (domínio verificado na Resend) | idem |
 | `FRONTEND_URL` | endereço do site usado no link de nova senha (padrão: `https://neverluckycardgame.vercel.app`) | usa o padrão |
-| `ADMIN_USERNAMES` | contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`) | ninguém pode |
+| `ADMIN_USERNAMES` | contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`), com as maiúsculas exatamente como foram registradas: `Seunome` não vale para `seunome` | ninguém pode |
 | `SHOP_PURCHASES_ENABLED` | `true` liga a compra na loja (só depois do prompt 03, com pagamento provado) | todo botão de compra diz "Em breve" |
 | `PAYMENTS_PROVIDER` | `mercadopago` (cobra de verdade, com as credenciais abaixo) ou `fake` (não cobra ninguém, só para teste) | sem provedor: nada pode ser comprado |
 | `MERCADOPAGO_ACCESS_TOKEN` | Access Token do Mercado Pago (`TEST-...` no sandbox, `APP_USR-...` em produção) | sem pagamentos |
@@ -117,6 +117,17 @@ FROM chegada c GROUP BY 1, 2 ORDER BY primeira_partida DESC;
 
 ## Conta
 
+- **Nome de usuário**: um nome é uma conta só, sem diferença de maiúsculas. O cadastro recusa `Admin`
+  se já existe `admin`, e a migração V18 cria o índice único `ux_users_username_lower` em
+  `lower(username)`. Se o banco já tiver nomes repetidos com outras maiúsculas, a V18 **não** cria o
+  índice e só avisa no log (`V18: ... username(s) repeat`); o servidor sobe normalmente e nenhuma conta
+  é apagada ou renomeada. Para ver os pares e, depois de decidir o que fazer com eles, criar o índice:
+
+  ```sql
+  SELECT lower(username), array_agg(username ORDER BY id), array_agg(id ORDER BY id)
+    FROM users GROUP BY lower(username) HAVING count(*) > 1;
+  CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_lower ON users (lower(username));
+  ```
 - **Recuperar senha**: só funciona para contas com e-mail. O link vale 30 minutos, uma vez; pedir outro
   cancela o anterior. A resposta é a mesma se o e-mail existe ou não.
   Sessões abertas antes da troca de senha continuam valendo até expirar (24 h).

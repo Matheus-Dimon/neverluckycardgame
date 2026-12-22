@@ -39,8 +39,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest req) {
-        // Nor somebody's nickname: one name is always one player
-        if (userService.findByUsername(req.getUsername()) != null || nicknames.isNickname(req.getUsername())) {
+        // Whatever the capitals ("Admin" beside "admin"), nor somebody's nickname: one name is always one player
+        if (userService.isUsernameTaken(req.getUsername()) || nicknames.isNickname(req.getUsername())) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.CONFLICT, "Username already exists");
             problem.setType(URI.create("/errors/conflict"));
