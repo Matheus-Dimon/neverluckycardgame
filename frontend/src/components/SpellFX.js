@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { reducedMotion } from '../utils/heroMotion.js'
+import { quality } from '../utils/quality.js'
 
 /*
  * SpellFX: the light of the hero looks sold in the shop, when their hero uses a power.
@@ -9,6 +10,9 @@ import { reducedMotion } from '../utils/heroMotion.js'
  * pixel art films; one with a look also gets its theme (snow, shadow, gold, embers, sun, stars,
  * leaves), stronger the rarer the look is. Purely cosmetic, never read by the rules.
  * With less motion asked for, nothing here is drawn.
+ * A particle that dies leaves the canvas but not the memory: its sprite waits in `free` for the next
+ * one, and the rings and tints do the same with their drawings (`spare`). Out of the canvas, so that
+ * it still sleeps when nothing is lit (CombatFX: sleepWhenIdle).
  */
 
 /*
@@ -33,8 +37,14 @@ const THEMES = {
 /** How much of everything each rarity gets. */
 const TIER = { COMMON: 0.7, RARE: 1, EPIC: 1.3, LEGENDARY: 1.7 }
 
-/** At most this many particles alive at once, whatever is asked. */
-const MAX_PARTS = 1100
+/**
+ * At most this many particles alive at once, whatever is asked, at each quality level (utils/quality.js).
+ * One power at full strength, with its trail, stays under the lowest; only many lit at once (a power
+ * over a whole field) meet the ceiling, and lighter devices meet it sooner.
+ */
+const MAX_PARTS = [1100, 800, 500]
+/** Drawings of rings and tints kept for the next ones. */
+const SPARE = 16
 
 /** Every other theme: nothing held back. */
 const FULL = { reach: 1, light: 1, amount: 1 }
@@ -124,6 +134,8 @@ class SpellFXEngine {
     this.layer = null
     this.textures = null
     this.parts = []
+    this.free = [] // sprites of dead particles, ready for new ones
+    this.spare = [] // drawings of finished rings and tints
     this.looks = {}
     this.calm = FULL // how held back what is being drawn now is (see within)
     this.from = null // the point it is drawn around: everything shrinks towards it
@@ -141,6 +153,9 @@ class SpellFXEngine {
   detach() {
     this.app?.ticker?.remove(this.tick)
     this.parts = []
+    for (const kept of [...this.free, ...this.spare]) kept.destroy()
+    this.free = []
+    this.spare = []
     if (this.textures) for (const texture of Object.values(this.textures)) texture.destroy(true)
     this.textures = null
     this.layer = null
@@ -182,8 +197,9 @@ class SpellFXEngine {
    * stretch: long along its speed (fast sparks); rot: fixed rotation.
    */
   emit(p) {
-    if (!this.layer || this.parts.length >= MAX_PARTS) return null
-    const sprite = new Sprite(this.textures[p.shape || 'glow'])
+    if (!this.layer || this.parts.length >= MAX_PARTS[quality.level]) return null
+    const sprite = this.free.pop() || new Sprite()
+    sprite.texture = this.textures[p.shape || 'glow']
     sprite.anchor.set(p.shape === 'beam' ? 0 : 0.5, 0.5) // a beam starts at the point
     sprite.tint = p.color ?? 0xffffff
     sprite.blendMode = p.dark ? 'normal' : 'add'
@@ -210,7 +226,7 @@ class SpellFXEngine {
     for (const p of this.parts) {
       p.age += dt
       if (p.age < 0) { alive.push(p); continue }
-      if (p.age >= p.life || p.sprite.destroyed) { p.sprite.destroy(); continue }
+      if (p.age >= p.life || p.sprite.destroyed) { this.retire(p.sprite); continue }
       const t = p.age / p.life
       if (p.swirl) {
         const a = p.swirl * dt, c = Math.cos(a), s = Math.sin(a)
@@ -247,11 +263,36 @@ class SpellFXEngine {
     this.parts = alive
   }
 
+  /** A dead particle's sprite: off the canvas, kept for the next one. */
+  retire(sprite) {
+    if (sprite.destroyed) return
+    sprite.parent?.removeChild(sprite)
+    if (this.free.length < MAX_PARTS[0]) this.free.push(sprite)
+    else sprite.destroy()
+  }
+
+  /** A drawing for a ring or a tint: a kept one, wiped, or a new one. */
+  drawing() {
+    const g = this.spare.pop() || new Graphics()
+    g.clear()
+    g.position.set(0, 0)
+    g.alpha = 1
+    g.visible = true
+    return g
+  }
+  /** A finished ring or tint: off the canvas, kept for the next one. */
+  putAway(g) {
+    if (g.destroyed) return
+    g.parent?.removeChild(g)
+    if (this.spare.length < SPARE) this.spare.push(g)
+    else g.destroy()
+  }
+
   /* ── pieces the effects are made of ────────────────────────── */
   /** A ring of light that opens and thins out. */
   ring(x, y, color, { from = 12, to = 140, width = 8, life = 0.5, delay = 0, alpha = 0.95 } = {}) {
     if (!this.layer) return
-    const g = new Graphics()
+    const g = this.drawing()
     g.blendMode = 'add'
     g.position.set(...this.near(x, y))
     g.visible = false
@@ -263,7 +304,7 @@ class SpellFXEngine {
       if (g.destroyed) { this.app?.ticker.remove(step); return }
       if (age < 0) return
       const t = Math.min(1, age / life)
-      if (t >= 1) { this.app?.ticker.remove(step); g.destroy(); return }
+      if (t >= 1) { this.app?.ticker.remove(step); this.putAway(g); return }
       const ease = 1 - Math.pow(1 - t, 3)
       const r = (from + (to - from) * ease) * u
       g.clear()
@@ -297,7 +338,7 @@ class SpellFXEngine {
     if (!this.layer) return
     alpha *= this.calm.light * this.calm.reach
     const { width, height } = this.app.screen
-    const g = new Graphics()
+    const g = this.drawing()
     g.rect(0, 0, width, height).fill({ color })
     g.blendMode = 'add'
     g.alpha = alpha
@@ -305,7 +346,7 @@ class SpellFXEngine {
     let age = 0
     const step = (ticker) => {
       age += Math.min(ticker.deltaMS, 50) / 1000
-      if (g.destroyed || age >= life) { this.app?.ticker.remove(step); if (!g.destroyed) g.destroy(); return }
+      if (g.destroyed || age >= life) { this.app?.ticker.remove(step); this.putAway(g); return }
       g.alpha = alpha * (1 - age / life)
     }
     this.app.ticker.add(step)

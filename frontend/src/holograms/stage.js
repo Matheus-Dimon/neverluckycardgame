@@ -4,6 +4,7 @@ import { danceOf } from './dances.js'
 import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
+import { quality } from '../utils/quality.js'
 import { follow, jointsOf, restPose, running, standing, strideDrop, striking, writePose, BODY_GLSL, BODY_UNIFORMS } from './body.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -492,7 +493,7 @@ export class HologramStage {
     const memory = navigator.deviceMemory ?? 8
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
     this.watchdog = new Watchdog(Math.max(start, memory <= 4 || coarse ? 1 : 0))
-    this.level = this.watchdog.level
+    this.level = quality.level = this.watchdog.level
     this.onScroll = () => { this.dirty = true; this.kick() }
     this.onResize = () => { this.resize(); this.kick() }
     this.onVisible = () => { if (!document.hidden) { this.scan(); this.kick() } }
@@ -669,7 +670,7 @@ export class HologramStage {
 
   /** A new level: resolution, particles, idle and the relief of the figures already standing follow it. */
   applyLevel(level, why) {
-    this.level = level
+    this.level = quality.level = level // the light of the powers follows (utils/quality.js)
     this.note(`level ${level}: ${why}`)
     this.resize()
     for (const entry of this.entries.values()) {

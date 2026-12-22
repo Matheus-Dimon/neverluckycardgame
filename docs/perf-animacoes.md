@@ -104,11 +104,22 @@ Perfis da thread principal (`PROFILE=`):
     - Com a GPU, alguns pixels da arte do retrato trocam com o pixel vizinho, porque o retrato passou a ser desenhado numa camada própria. Sem a GPU, essa diferença some.
     - Entre o começo e o meio do compasso, o brilho pequeno some enquanto o grande aparece, em vez de uma sombra que cresce. A diferença fica em até 11 de 255.
   - **Ganho:** não foi medido com o `measure.mjs`.
+- **SpellFX (a luz das skins nos poderes):**
+  - **Nível compartilhado:** `utils/quality.js` guarda o nível dos hologramas (0, 1 ou 2), que o `stage.js` atualiza quando começa e a cada troca do watchdog. Sem hologramas, o nível fica 0.
+  - **Teto por nível:** 1.100, 800 e 500 partículas vivas, nos níveis 0, 1 e 2.
+    - O nível 0 continua como antes.
+    - Um poder lendário inteiro, com rastro, fica abaixo de 500. O teto só corta quando muitas coisas acendem juntas, como um poder sobre um campo inteiro.
+    - A quantidade de cada efeito não muda com o nível, porque o celular já começa no nível 1 dos hologramas e mudaria de visual sem estar lento.
+  - **Reaproveitamento:**
+    - O sprite de uma partícula que morre sai do canvas e espera em `free` pela próxima.
+    - Os desenhos de anéis e tingimentos fazem o mesmo em `spare`, até 16.
+    - Fora do canvas, o ticker do CombatFX ainda dorme quando nada está aceso.
+  - **Teste:** `tests/spellFX.test.mjs` roda o motor no Node, com o Pixi sem GPU, e falha com o código antigo.
+  - **Ganho:** não foi medido com o `measure.mjs`.
 
 ## Itens do pedido que não foram feitos
 
 - **Pernas:** continuam com até 4 draw calls por figura. A meta de ≤ 6 draw calls por figura dá 189 / 28 ≈ 6,75 no nível 2, então ainda não foi atingida.
-- **SpellFX:** não tem teto por nível nem reaproveitamento de objetos. Também não existe um `quality.js` compartilhado.
 - **Partículas:** a conta continua na CPU. Só o envio foi reduzido.
 
 ## Correções A a E (bugs)
