@@ -8,6 +8,7 @@ import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.FriendRequestRepository;
 import com.neverlucky.login.repository.FriendshipRepository;
 import com.neverlucky.login.repository.UserRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,10 +34,22 @@ public class FriendService {
         this.notificationService = notificationService;
     }
 
+    /** The fewest characters a search needs (after trimming), and the most players it returns. */
+    static final int MIN_QUERY = 3;
+    static final int MAX_RESULTS = 20;
+    /** The longest name there is (User.username): a longer search finds nobody. */
+    private static final int MAX_QUERY = 50;
+
+    /**
+     * Players whose name, as the others see it, has `query` in it. Fewer than MIN_QUERY characters
+     * find nobody, and % and _ are only characters: the search never lists every player.
+     */
     public List<UserDTO> searchUsers(String query, User currentUser) {
-        return userRepository.searchByPublicName(query)
+        String text = query == null ? "" : query.trim();
+        if (text.length() < MIN_QUERY || text.length() > MAX_QUERY) return List.of();
+        String pattern = "%" + text.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        return userRepository.searchByPublicName(pattern, currentUser.getId(), PageRequest.of(0, MAX_RESULTS))
                 .stream()
-                .filter(u -> !u.getId().equals(currentUser.getId()) && !u.isDeleted() && !u.isBot())
                 .map(UserDTO::from)
                 .collect(Collectors.toList());
     }

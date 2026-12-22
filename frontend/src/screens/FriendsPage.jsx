@@ -10,6 +10,9 @@ import ErrorNote from '../components/ErrorNote';
 import Icon from '../components/icons';
 import { sfx } from '../utils/sfx';
 
+/** The server finds nobody with fewer characters (FriendService.MIN_QUERY). */
+const MIN_SEARCH = 3;
+
 const FriendsPage = ({ onBack }) => {
   const { dispatch } = useContext(GameContext);
   const { t, serverMessage } = useLanguage();
@@ -22,6 +25,7 @@ const FriendsPage = ({ onBack }) => {
   const [activeGames, setActiveGames] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const lastSearch = useRef(''); // an older answer arriving late does not replace a newer one
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -101,9 +105,12 @@ const FriendsPage = ({ onBack }) => {
   };
 
   const handleSearch = async (query) => {
-    if (!query.trim()) { setSearchResults([]); return; }
+    const text = query.trim();
+    lastSearch.current = text;
+    if (text.length < MIN_SEARCH) { setSearchResults([]); return; }
     try {
-      setSearchResults(await friendsAPI.searchUsers(query));
+      const found = await friendsAPI.searchUsers(text);
+      if (lastSearch.current === text) setSearchResults(found);
     } catch {}
   };
 
@@ -231,6 +238,9 @@ const FriendsPage = ({ onBack }) => {
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); handleSearch(e.target.value); }}
           />
+          {searchQuery.trim() && searchQuery.trim().length < MIN_SEARCH && (
+            <small className="form-hint">{t('friends.searchMin')}</small>
+          )}
           {searchResults.map(user => (
             <div key={user.id} className="record">
               <span className="friend-name">{user.username}</span>
