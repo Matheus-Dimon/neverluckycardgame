@@ -37,6 +37,18 @@ Também dá para rodar pelo GitHub: Actions → **Deploy check** → Run workflo
 O Render demora alguns minutos para publicar depois do push; o plano gratuito hiberna, então a
 primeira resposta pode levar até um minuto.
 
+## A imagem do backend (Docker)
+
+O Render monta `backend/Dockerfile` a cada push na `master`, com a pasta `backend/` como contexto; o
+`backend/.dockerignore` deixa entrar só `mvnw`, `.mvn`, `pom.xml` e `src/main`.
+
+- Base: Temurin 17 sobre Ubuntu 24.04 (`noble`). As imagens da 20.04 (`focal`) pararam de ser atualizadas em 2025.
+- O servidor roda como o usuário `neverlucky`, sem root, e não grava nada fora do `/tmp`.
+- As dependências descem numa camada própria, antes do código: uma mudança só em `src/` reaproveita essa
+  camada quando o Render guarda o cache da montagem anterior (daqui não dá para confirmar se guarda).
+- Os limites de memória da JVM (`JAVA_OPTS`) continuam os mesmos; `DockerImageTest` falha se mudarem.
+- Para montar no seu computador: `docker build -t neverlucky-backend backend`.
+
 ## Variáveis de ambiente
 
 Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desligado e o resto segue igual.

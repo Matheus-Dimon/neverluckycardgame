@@ -1,0 +1,9 @@
+# O docker build do Render usa a pasta backend/ (rootDir no render.yaml).
+# Tudo fica de fora e só volta o que o Dockerfile copia: um target/ local ou um .env esquecido
+# nunca chegam à montagem. Os testes também ficam de fora: quem roda os testes é a CI.
+*
+!mvnw
+!.mvn
+!pom.xml
+!src
+src/test
