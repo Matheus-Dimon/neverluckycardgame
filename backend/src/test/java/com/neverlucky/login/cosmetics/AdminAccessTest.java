@@ -17,7 +17,7 @@ class AdminAccessTest {
 
     @Test
     void anotherSpellingOfTheNameIsNotTheAdmin() {
-        AdminAccess admins = new AdminAccess("admin, Dono", "admin", "");
+        AdminAccess admins = new AdminAccess("admin, Dono");
 
         assertThat(admins.isAdmin(named("admin"))).isTrue();
         assertThat(admins.isAdmin(named("Dono"))).isTrue();
@@ -28,10 +28,11 @@ class AdminAccessTest {
     }
 
     @Test
-    void theTestAccountIsTheAdminOnlyByItsExactName() {
-        AdminAccess admins = new AdminAccess("", "admin", "a-password");
+    void withoutTheVariableNobodyIsAnAdmin() {
+        AdminAccess admins = new AdminAccess("");
 
-        assertThat(admins.isAdmin(named("admin"))).isTrue();
-        assertThat(admins.isAdmin(named("aDmin"))).isFalse();
+        // Not even the test account: it is "admin" for everyone to see, so it is no admin by itself
+        assertThat(admins.isAdmin(named("admin"))).isFalse();
+        assertThat(new AdminAccess(null).isAdmin(named("admin"))).isFalse();
     }
 }

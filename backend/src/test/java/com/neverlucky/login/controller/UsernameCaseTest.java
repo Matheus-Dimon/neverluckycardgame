@@ -52,6 +52,17 @@ class UsernameCaseTest {
     }
 
     @Test
+    void nobodySignsUpAsTheTestAccountOrTheStaff() throws Exception {
+        // "admin" is the owner's test account (TestAccountSeeder), which gets every item at each start
+        for (String name : new String[] {"admin", "Admin", "ADMIN", "moderador", "Suporte", "staff", "deleted_7"}) {
+            assertThat(register(name)).as(name).isEqualTo(400);
+            assertThat(users.findByUsername(name)).as(name).isNull();
+        }
+        // A name that only contains one of them is fine
+        assertThat(register("admin" + UUID.randomUUID().toString().substring(0, 6))).isEqualTo(201);
+    }
+
+    @Test
     void aDifferentNameStillRegisters() throws Exception {
         String name = "Caso" + UUID.randomUUID().toString().substring(0, 8);
 

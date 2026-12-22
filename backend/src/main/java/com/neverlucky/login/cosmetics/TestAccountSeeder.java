@@ -11,16 +11,21 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * The owner's test account: an administrator who owns every cosmetic, to see them all in play.
+ * The owner's test account: it owns every cosmetic, to see them all in play. It is not an admin
+ * (AdminAccess): its name is known to everyone, so only ADMIN_USERNAMES gives the power to give items.
  *
- * It exists only where ADMIN_TEST_PASSWORD is set (never in the code: the repository is public).
- * On each start the account is made if missing, its password is set to that value (so nobody who
- * registered the name first keeps it), and it receives every item of the catalog, the new ones
- * included. Without the variable, an account already registered under that name still receives
- * every item (its password untouched, not an admin).
+ * It is made where ADMIN_TEST_PASSWORD is set (never in the code: the repository is public), with
+ * MIN_PASSWORD characters or more: the name is public, so the password is all that guards it. On each
+ * start the account is made if missing, its password is set to that value, and it receives every item
+ * of the catalog, the new ones included. Nobody else can sign up with its name (AuthController).
+ * Without the variable, or with one too short (ignored, with an error in the log), an account already
+ * registered under that name still receives every item, its password untouched.
  */
 @Component
 public class TestAccountSeeder implements ApplicationRunner {
+
+    /** The shortest ADMIN_TEST_PASSWORD taken. openssl rand -base64 24 gives 32 characters. */
+    public static final int MIN_PASSWORD = 20;
 
     private static final Logger log = LoggerFactory.getLogger(TestAccountSeeder.class);
     private static final String REASON = "conta de teste do dono: todos os itens";
@@ -49,6 +54,13 @@ public class TestAccountSeeder implements ApplicationRunner {
             unlockExisting();
             return;
         }
+        if (password.length() < MIN_PASSWORD) {
+            // The value never goes to the log: only how long it is
+            log.error("ADMIN_TEST_PASSWORD has {} characters, fewer than {}: ignored. The test account '{}' keeps the "
+                    + "password it has; set a longer one in Render (openssl rand -base64 24)", password.length(), MIN_PASSWORD, username);
+            unlockExisting();
+            return;
+        }
         try {
             User account = users.findByUsername(username);
             if (account == null) {
@@ -68,8 +80,8 @@ public class TestAccountSeeder implements ApplicationRunner {
     }
 
     /**
-     * Without ADMIN_TEST_PASSWORD: the owner registered the account in the game himself. It keeps
-     * its password and is not made an admin, but it receives every item of the catalog.
+     * Without a usable ADMIN_TEST_PASSWORD: the owner registered the account in the game himself. It
+     * keeps its password, and it receives every item of the catalog.
      */
     private void unlockExisting() {
         try {

@@ -15,6 +15,7 @@ import com.neverlucky.login.service.PasswordResetService;
 import com.neverlucky.login.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -34,14 +36,27 @@ public class AuthController {
     private final PasswordResetService passwordReset;
     private final NicknameService nicknames;
     private final LoginAttempts loginAttempts;
+    /** The owner's test account (TestAccountSeeder): it receives every item, so nobody else may take its name. */
+    private final String testAccount;
 
     public AuthController(UserService userService, JwtUtil jwtUtil, PasswordResetService passwordReset,
-                          NicknameService nicknames, LoginAttempts loginAttempts) {
+                          NicknameService nicknames, LoginAttempts loginAttempts,
+                          @Value("${admin.test-account.username:admin}") String testAccount) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.passwordReset = passwordReset;
         this.nicknames = nicknames;
         this.loginAttempts = loginAttempts;
+        this.testAccount = testAccount == null ? "" : testAccount.trim();
+    }
+
+    /**
+     * Names nobody signs up with: the test account's, the staff's (NicknameService) and those of
+     * deleted accounts (AccountService). The accounts that already have one keep it.
+     */
+    private boolean reserved(String username) {
+        return username.equalsIgnoreCase(testAccount) || NicknameService.isReserved(username)
+                || username.toLowerCase(Locale.ROOT).startsWith(AccountService.DELETED_PREFIX);
     }
 
     @PostMapping("/register")
@@ -55,8 +70,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
         }
 
-        // The names of deleted accounts (see AccountService) belong to nobody
-        if (req.getUsername().toLowerCase().startsWith(AccountService.DELETED_PREFIX)) {
+        if (reserved(req.getUsername())) {
             throw new IllegalArgumentException("Username not allowed");
         }
         String email = null;

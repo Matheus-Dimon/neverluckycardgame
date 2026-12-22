@@ -50,6 +50,11 @@ public class NicknameService {
         return name.toLowerCase(Locale.ROOT);
     }
 
+    /** A name of the staff, whatever the capitals: no nickname, and no username at sign-up (whose name is shown without one). */
+    public static boolean isReserved(String name) {
+        return name != null && RESERVED.contains(key(name.trim()));
+    }
+
     /** The name as it will be kept, or an error the player understands. userId: whose it will be, null at sign-up. */
     public String check(String wanted, Long userId) {
         String name = wanted == null ? "" : wanted.trim();
