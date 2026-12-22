@@ -115,11 +115,15 @@ Perfis da thread principal (`PROFILE=`):
     - Os desenhos de anéis e tingimentos fazem o mesmo em `spare`, até 16.
     - Fora do canvas, o ticker do CombatFX ainda dorme quando nada está aceso.
   - **Teste:** `tests/spellFX.test.mjs` roda o motor no Node, com o Pixi sem GPU, e falha com o código antigo.
-  - **Ganho:** não foi medido com o `measure.mjs`.
+  - **Ganho:** não foi medido. O cenário do `measure.mjs` tem ataques de unidade e uma invocação, mas nenhum poder, então o SpellFX não acende nele.
+- **Pernas dos hologramas: nada a reduzir.**
+  - A nota de 2026-12-19 dizia que as pernas custavam até 4 draw calls por figura. Valia naquele dia: a coxa e a bota de cada lado eram meshes à parte (`buildLegs`), e o manto era um cone.
+  - Desde 2026-12-20 (`60a89991`), a figura inteira, com pernas, manto ou cauda, é uma mesh só. Quem move as pernas é o shader de vértice (`FIGURE_VERT`, em `stage.js`). As pernas não têm draw call própria.
+  - Em pé, o corpo é opaco e custa 1 draw call. Na entrada e na saída ele fica translúcido, e o three.js desenha um material translúcido de dois lados em duas passadas: primeiro o verso, depois a frente. Juntar as duas mudaria o que se vê através da figura enquanto ela aparece ou some, então ficou como está.
+  - **Medido** com `node scripts/perf/measure.mjs desktop item25`, numa rodada só: 118 draw calls para 30 figuras no nível 0, parado e no ataque. Dá cerca de 3,9 por figura, dentro da meta de no máximo 6. Não dá para comparar com os 189 de 2026-12-19, que eram de 28 figuras no nível 2.
 
 ## Itens do pedido que não foram feitos
 
-- **Pernas:** continuam com até 4 draw calls por figura. A meta de ≤ 6 draw calls por figura dá 189 / 28 ≈ 6,75 no nível 2, então ainda não foi atingida.
 - **Partículas:** a conta continua na CPU. Só o envio foi reduzido.
 
 ## Correções A a E (bugs)
