@@ -189,6 +189,30 @@ contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank
 Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
 `GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
 
+## Rankings do Desafio e do Calabouço
+
+As partidas contra o computador rodam no navegador; o servidor só ouve como cada uma terminou. Ele confere:
+
+- o nível (ou andar) já estava liberado, e no Calabouço é o andar da corrida, uma vez e em ordem;
+- `life` e `rounds` entre 0–1000 e 1–1000. Sem teto, `rounds` perto de 2³¹ estourava a conta dos
+  pontos: uma vitória forjada no nível 1 valia 12.157.701 pontos (uma de verdade vale até 200);
+- o progresso trazido do aparelho (`/challenge/import`) vale uma vez só e para no **nível 10**, o último
+  rival da tabela (`ProgressService.MOST_IMPORTED`);
+- **ritmo das vitórias** (`WinPace`): cada vitória custa o menor tempo que uma partida daquele nível
+  levaria (60 s + 15 s por nível acima do 1º; uma partida real leva bem mais) e as vitórias contadas
+  podem estar no máximo **5 minutos** à frente do relógio. Partidas guardadas no aparelho enquanto o
+  servidor dormia chegam juntas e passam (3 dos primeiros níveis); as outras recebem 429 e o Desafio as
+  manda de novo depois, sem perder nenhuma. Derrota não conta. Desafio e Calabouço dividem o mesmo
+  ritmo, guardado em `player_progress.wins_paced_until` (V20). No Calabouço um 429 tiraria a corrida do
+  ranking, mas só acontece com andares vencidos mais depressa do que dá para jogar.
+
+**O que continua possível:** quem escreve um script ainda manda vitórias falsas, só que no ritmo acima:
+uns 20 minutos para passar dos 11.000 pontos (o máximo possível até o nível 10) e umas 22 horas para
+chegar ao nível 100. Resolver de vez exige o servidor jogar (ou refazer) a partida. Para tirar um
+jogador do ranking, no banco: `DELETE FROM challenge_scores WHERE user_id = <id>;`,
+`UPDATE player_progress SET challenge_level = 1, challenge_best = 1 WHERE user_id = <id>;` e
+`DELETE FROM rogue_runs WHERE user_id = <id>;`.
+
 ## Links de comunidade
 
 Ficam todos em `frontend/src/config/links.js`. Link vazio não aparece. Eles aparecem na página

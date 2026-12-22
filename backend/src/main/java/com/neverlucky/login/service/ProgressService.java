@@ -12,7 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Progress in the modes against the computer. Those matches are played in the browser, so the
- * server trusts the result it is told, as long as the level had been unlocked.
+ * server trusts the result it is told, as long as the level had been unlocked, the numbers are
+ * possible (ChallengeResultRequest) and the wins come no faster than they can be played (WinPace).
  */
 @Service
 @Transactional
@@ -27,13 +28,17 @@ public class ProgressService {
     static final int DEFEAT_PENALTY = 10;     // percent
     static final int MAX_DEFEAT_PENALTY = 50; // percent
     private static final int RANKING_SIZE = 50;
+    /** The last rival of the table (challenge.js): the progress brought from a device stops there. */
+    static final int MOST_IMPORTED = 10;
 
     private final PlayerProgressRepository progress;
     private final ChallengeScoreRepository scores;
+    private final WinPace pace;
 
-    public ProgressService(PlayerProgressRepository progress, ChallengeScoreRepository scores) {
+    public ProgressService(PlayerProgressRepository progress, ChallengeScoreRepository scores, WinPace pace) {
         this.progress = progress;
         this.scores = scores;
+        this.pace = pace;
     }
 
     // ── Challenge ───────────────────────────────────────────────────────────
@@ -44,9 +49,11 @@ public class ProgressService {
     }
 
     public ChallengeDTO record(Long userId, ChallengeResultRequest result) {
-        PlayerProgress mine = find(userId);
+        // Locked: two results of the same player at once are counted one after the other
+        PlayerProgress mine = progress.lockById(userId).orElseGet(() -> find(userId));
         int level = result.level();
         if (level > mine.getChallengeBest()) throw new IllegalArgumentException("Level not unlocked yet");
+        if (result.won()) pace.take(mine, level);
 
         ChallengeScore score = scores.findByUserIdAndLevel(userId, level).orElseGet(() -> {
             ChallengeScore fresh = new ChallengeScore();
@@ -71,12 +78,16 @@ public class ProgressService {
         return view(userId, (long) gained);
     }
 
-    /** Takes in what was done before the progress was kept in the account. Gives no points. */
+    /**
+     * Takes in what was done in this device before the progress was kept in the account, once and up
+     * to MOST_IMPORTED: a new account cannot start at level 100. Gives no points.
+     */
     public ChallengeDTO bring(Long userId, int level, int best) {
         PlayerProgress mine = find(userId);
         if (mine.getChallengeBest() == 1) {
-            mine.setChallengeBest(Math.max(level, best));
-            mine.setChallengeLevel(level);
+            int reached = Math.min(MOST_IMPORTED, Math.max(level, best));
+            mine.setChallengeBest(reached);
+            mine.setChallengeLevel(Math.min(level, reached));
             progress.save(mine);
         }
         return view(userId, null);

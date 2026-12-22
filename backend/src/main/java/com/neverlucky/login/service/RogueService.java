@@ -18,7 +18,8 @@ import java.util.Set;
 /**
  * The Dungeon, the roguelike mode: a run goes floor by floor against the computer and the first
  * defeat ends it. The matches are played in the browser, so, as in the Challenge, the server trusts
- * the result it is told, but only for the floor the run is on, once, and in order.
+ * the result it is told, but only for the floor the run is on, once, in order, with possible numbers
+ * (RogueRequests.Result) and no faster than the floors can be played (WinPace, shared with the Challenge).
  * A floor won is worth what a level of the Challenge is (ProgressService.points), without the
  * penalty for defeats, since a defeat ends the run. The ranking keeps each player's best run.
  */
@@ -31,10 +32,12 @@ public class RogueService {
 
     private final RogueRunRepository runs;
     private final Clock clock;
+    private final WinPace pace;
 
-    public RogueService(RogueRunRepository runs, Clock clock) {
+    public RogueService(RogueRunRepository runs, Clock clock, WinPace pace) {
         this.runs = runs;
         this.clock = clock;
+        this.pace = pace;
     }
 
     @Transactional(readOnly = true)
@@ -62,6 +65,7 @@ public class RogueService {
         if (!run.getFloor().equals(result.floor())) throw new IllegalArgumentException("Not the floor of the run");
         int gained = 0;
         if (result.won()) {
+            pace.take(userId, run.getFloor());
             gained = ProgressService.points(run.getFloor(), result.life(), result.rounds(), 0);
             run.setScore(run.getScore() + gained);
             run.setFloor(run.getFloor() + 1);
