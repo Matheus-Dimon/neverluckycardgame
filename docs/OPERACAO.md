@@ -127,6 +127,23 @@ Quando não aparecer mais nenhum por alguns dias, nos **dois** arquivos troque o
 precisa entrar no `connect-src` antes. Os deploys de prévia podem avisar sobre `vercel.live` (a barra da
 Vercel): não é do site publicado.
 
+### Cache dos arquivos do site (`vercel.json`)
+
+| Endereço | `Cache-Control` | Por quê |
+|---|---|---|
+| `/assets/...` | `public, max-age=31536000, immutable` | o Vite põe um hash do conteúdo no nome: build novo, nome novo |
+| `/holo/...` e `/sfx/...` | `public, max-age=3600` | o nome não muda quando o arquivo muda: a troca aparece em até 1 hora |
+| o resto (`index.html`, `version.json`, `app/latest.json`...) | o da própria Vercel, `public, max-age=0, must-revalidate` | mesmo nome a cada deploy: o navegador sempre confere |
+
+O fallback do SPA (`rewrites`) não cobre `/assets/`: um arquivo que não existe ali (uma aba ainda aberta no
+build anterior pedindo um pedaço que o novo não tem) dá 404, e não a página guardada por um ano com nome de
+script. Por isso também nada de `frontend/public/` pode ficar em `public/assets/`: sairia sem hash e com
+cache de um ano (o teste falha). O app Android não é afetado: baixa as atualizações sem cache HTTP e confere
+o hash de cada arquivo.
+
+Para conferir depois do deploy: `curl -sI` num arquivo de `/assets/` mostra o `immutable`, e
+`curl -sI https://neverluckycardgame.vercel.app/` continua com `max-age=0`.
+
 ## Estatísticas (analytics)
 
 Eventos: `signup`, `login`, `tutorial_started`, `tutorial_completed`, `first_match`, `second_match`,
