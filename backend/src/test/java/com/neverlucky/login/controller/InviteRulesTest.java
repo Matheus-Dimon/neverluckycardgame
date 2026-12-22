@@ -16,7 +16,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +35,7 @@ class InviteRulesTest {
     @Autowired private GameService games;
     @Autowired private JwtUtil jwt;
     @Autowired private ObjectMapper json;
+    @Autowired @Qualifier("requestMappingHandlerMapping") private RequestMappingHandlerMapping mappings;
 
     private MockMvc http;
 
@@ -112,5 +115,22 @@ class InviteRulesTest {
         }
 
         assertThat(invite(me, friendOf(me)).getStatus()).isEqualTo(429);
+    }
+
+    /**
+     * The invite by code is gone. It made a match where the host was the one invited, so whoever came
+     * with the code was refused, and no screen called it. POST /invite/code now falls on
+     * /invite/{friendId}, which takes only a number.
+     */
+    @Test
+    void theInviteByCodeIsGone() throws Exception {
+        List<String> routes = mappings.getHandlerMethods().keySet().stream()
+                .flatMap(route -> route.getPatternValues().stream()).toList();
+        assertThat(routes).contains("/api/game/invite/{friendId}") // the routes of the game, read right
+                .noneMatch(route -> route.contains("/invite/code"));
+
+        User me = player();
+        http.perform(post("/api/game/invite/code").header("Authorization", "Bearer " + jwt.generateToken(me.getUsername())));
+        assertThat(games.getPendingInvites(me.getId())).as("no match where the host invites themselves").isEmpty();
     }
 }
