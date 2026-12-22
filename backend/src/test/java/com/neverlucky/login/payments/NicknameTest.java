@@ -137,7 +137,7 @@ class NicknameTest {
     }
 
     private ResultActions signUp(String username, String nickname) throws Exception {
-        return http.perform(post("/api/auth/register").header("X-Forwarded-For", "10.9." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250))
+        return http.perform(post("/api/auth/register").header("CF-Connecting-IP", "10.9." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"" + username + "\",\"password\":\"password-123\"" + (nickname == null ? "" : ",\"nickname\":\"" + nickname + "\"") + "}"));
     }

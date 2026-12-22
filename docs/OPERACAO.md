@@ -129,6 +129,17 @@ FROM chegada c GROUP BY 1, 2 ORDER BY primeira_partida DESC;
     FROM users GROUP BY lower(username) HAVING count(*) > 1;
   CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_lower ON users (lower(username));
   ```
+- **Limite de tentativas** (em memória; reiniciar o servidor zera tudo):
+  - por endereço, em cada minuto: 10 chamadas a login/cadastro/senha, 40 a pedidos da loja, 120 a
+    eventos e ao webhook, 20 a recompensas. Passou disso, 429.
+  - por conta (o nome sem diferença de maiúsculas), em 15 minutos: 5 senhas erradas de um mesmo
+    endereço fecham a conta **só para esse endereço**; 30 erradas somando todos os endereços fecham para
+    todos. O login recusado responde 429 com `Retry-After` e o app diz "Muitas tentativas". Um login certo
+    zera a conta e o endereço; redefinir a senha zera a conta inteira.
+  - o endereço é o que o Cloudflare do Render manda em `CF-Connecting-IP`; IPv6 conta pelo bloco /64.
+    `X-Forwarded-For` não é lido, porque quem chama escreve o que quiser nele. Se o log mostrar
+    `Requests come through a proxy without CF-Connecting-IP`, o cabeçalho sumiu e todos os jogadores
+    passaram a dividir o mesmo limite: confira na hora.
 - **Recuperar senha**: só funciona para contas com e-mail. O link vale 30 minutos, uma vez; pedir outro
   cancela o anterior. A resposta é a mesma se o e-mail existe ou não.
   Sessões abertas antes da troca de senha continuam valendo até expirar (24 h).

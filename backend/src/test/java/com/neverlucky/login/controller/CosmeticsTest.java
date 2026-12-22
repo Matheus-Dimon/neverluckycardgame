@@ -96,7 +96,7 @@ class CosmeticsTest {
         String player = register("closed");
         grant(player, "frame_bronze", "test");
 
-        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
+        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"productId\":\"title_sem_sorte\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Shop closed"));
@@ -143,7 +143,7 @@ class CosmeticsTest {
         equip(player, "skin_mago_sombra").andExpect(status().isOk());
         String before = mine(player).andReturn().getResponse().getContentAsString();
 
-        String body = http.perform(post("/api/auth/login").header("X-Forwarded-For", randomIp())
+        String body = http.perform(post("/api/auth/login").header("CF-Connecting-IP", randomIp())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + player + "\",\"password\":\"password-123\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

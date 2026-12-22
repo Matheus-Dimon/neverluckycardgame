@@ -1,6 +1,8 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.config.ClientIp;
 import com.neverlucky.login.config.JwtUtil;
+import com.neverlucky.login.config.LoginAttempts;
 import com.neverlucky.login.dto.AccountRequests;
 import com.neverlucky.login.dto.LoginRequest;
 import com.neverlucky.login.dto.PasswordResetRequest;
@@ -10,7 +12,9 @@ import com.neverlucky.login.service.AccountService;
 import com.neverlucky.login.service.NicknameService;
 import com.neverlucky.login.service.PasswordResetService;
 import com.neverlucky.login.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -28,13 +32,15 @@ public class AuthController {
     private final JwtUtil jwtUtil;
     private final PasswordResetService passwordReset;
     private final NicknameService nicknames;
+    private final LoginAttempts loginAttempts;
 
     public AuthController(UserService userService, JwtUtil jwtUtil, PasswordResetService passwordReset,
-                          NicknameService nicknames) {
+                          NicknameService nicknames, LoginAttempts loginAttempts) {
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.passwordReset = passwordReset;
         this.nicknames = nicknames;
+        this.loginAttempts = loginAttempts;
     }
 
     @PostMapping("/register")
@@ -74,10 +80,23 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest req, HttpServletRequest request) {
+        // Too many wrong passwords for this account: refused before the password is even looked at
+        String address = ClientIp.of(request);
+        long wait = loginAttempts.secondsBlocked(req.getUsername(), address);
+        if (wait > 0) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many failed attempts for this account. Try again in " + Math.max(1, (wait + 59) / 60) + " minute(s).");
+            problem.setType(URI.create("/errors/too-many-attempts"));
+            problem.setTitle("Too Many Requests");
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(wait)).body(problem);
+        }
+
         boolean authenticated = userService.authenticate(req.getUsername(), req.getPassword());
 
         if (!authenticated) {
+            loginAttempts.failed(req.getUsername(), address);
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.UNAUTHORIZED, "Invalid username or password");
             problem.setType(URI.create("/errors/unauthorized"));
@@ -85,6 +104,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
         }
 
+        loginAttempts.succeeded(req.getUsername(), address);
         User user = userService.findByUsername(req.getUsername());
         userService.setOnlineStatus(req.getUsername(), true);
 

@@ -1,9 +1,11 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.config.LoginAttempts;
 import com.neverlucky.login.model.PasswordResetToken;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.PasswordResetTokenRepository;
 import com.neverlucky.login.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,6 +37,11 @@ public class PasswordResetService {
     private final String frontendUrl;
     private final SecureRandom random = new SecureRandom();
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    // Wrong passwords tried against the old one stop counting (LoginAttempts): its owner gets in at
+    // once. Optional: tests that build this service by hand have none.
+    @Autowired(required = false)
+    private LoginAttempts loginAttempts;
 
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens, EmailService email,
                                 Clock clock, @Value("${frontend.url}") String frontendUrl) {
@@ -91,6 +98,7 @@ public class PasswordResetService {
         users.save(user);
         saved.setUsedAt(clock.instant());
         tokens.save(saved);
+        if (loginAttempts != null) loginAttempts.forget(user.getUsername());
     }
 
     static String hash(String token) {

@@ -37,6 +37,7 @@ const translations = {
     backToHome: "Voltar ao início",
     loginError: "Nome de usuário ou senha incorretos",
     connectionError: "Erro de conexão. Verifique se o servidor está rodando.",
+    tooManyAttempts: "Muitas tentativas. Espere alguns minutos e tente de novo, ou redefina a senha.",
 
     // RegisterPage
     registerTitle: "Cadastrar Jogador",
@@ -607,6 +608,7 @@ const translations = {
     backToHome: "Back to Home",
     loginError: "Invalid username or password",
     connectionError: "Connection error. Check if the server is running.",
+    tooManyAttempts: "Too many attempts. Wait a few minutes and try again, or reset the password.",
 
     // RegisterPage
     registerTitle: "Register Player",

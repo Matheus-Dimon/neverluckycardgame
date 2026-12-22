@@ -117,6 +117,19 @@ class AccountTrustTest {
     }
 
     @Test
+    void aNewPasswordOpensAnAccountClosedByWrongOnes() throws Exception {
+        String name = account("locked", "locked-" + UUID.randomUUID() + "@mail.com");
+        for (int i = 0; i < 5; i++) assertThat(loginFrom("3.3.3.3", name, "wrong-" + i)).isEqualTo(401);
+        assertThat(loginFrom("3.3.3.3", name, "old-password-1")).isEqualTo(429);
+
+        String token = requestLink(name);
+        call(post("/api/auth/password/reset"), "{\"token\":\"" + token + "\",\"password\":\"brand-new-pass\"}")
+                .andExpect(status().isOk());
+
+        assertThat(loginFrom("3.3.3.3", name, "brand-new-pass")).isEqualTo(200);
+    }
+
+    @Test
     void aWrongTokenIsRefused() throws Exception {
         call(post("/api/auth/password/reset"), "{\"token\":\"made-up\",\"password\":\"brand-new-pass\"}")
                 .andExpect(status().isBadRequest());
@@ -222,8 +235,14 @@ class AccountTrustTest {
 
     /** Each call from its own address, so the auth rate limit of one IP never gets in the way. */
     private ResultActions call(MockHttpServletRequestBuilder request, String json) throws Exception {
-        return http.perform(request.header("X-Forwarded-For", "10.9." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250))
+        return http.perform(request.header("CF-Connecting-IP", "10.9." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250))
                 .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private int loginFrom(String ip, String username, String password) throws Exception {
+        return http.perform(post("/api/auth/login").header("CF-Connecting-IP", ip).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
+                .andReturn().getResponse().getStatus();
     }
 
     private String account(String prefix, String address) {

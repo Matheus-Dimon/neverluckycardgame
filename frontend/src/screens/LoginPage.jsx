@@ -42,6 +42,8 @@ const LoginPage = ({ onNavigateToRegister, onNavigateToHome, onForgotPassword, o
     } catch (error) {
       if (error.status === 401) {
         setError(t('loginError'));
+      } else if (error.status === 429) {
+        setError(t('tooManyAttempts'));
       } else {
         setError(t('connectionError'));
       }

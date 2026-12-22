@@ -447,7 +447,7 @@ class MonetizationTest {
 
     private Result trial(String player, String step, String body) throws Exception {
         return new Result(http.perform(post("/api/rewards/trial/" + step).header("Authorization", bearer(player))
-                .header("X-Forwarded-For", randomIp()).contentType(MediaType.APPLICATION_JSON).content(body)));
+                .header("CF-Connecting-IP", randomIp()).contentType(MediaType.APPLICATION_JSON).content(body)));
     }
 
     private ResultActions me(String player) throws Exception {
@@ -482,7 +482,7 @@ class MonetizationTest {
     private void settle(ShopOrder order, PixProvider.Status status) throws Exception {
         bank.settle(order.getProviderRef(), status);
         Map.Entry<String, String> notice = bank.notice("evt-" + UUID.randomUUID(), order.getProviderRef());
-        http.perform(post("/api/payments/webhook/fake").header("X-Forwarded-For", randomIp())
+        http.perform(post("/api/payments/webhook/fake").header("CF-Connecting-IP", randomIp())
                         .header(FakePixProvider.SIGNATURE_HEADER, notice.getValue())
                         .contentType(MediaType.APPLICATION_JSON).content(notice.getKey()))
                 .andExpect(status().isOk());
@@ -490,7 +490,7 @@ class MonetizationTest {
 
     private Result order(String player, String product) throws Exception {
         return new Result(http.perform(post("/api/shop/orders").header("Authorization", bearer(player))
-                .header("X-Forwarded-For", randomIp()).contentType(MediaType.APPLICATION_JSON)
+                .header("CF-Connecting-IP", randomIp()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + product + "\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID()
                         + "\",\"email\":\"player@mail.com\"}")));
     }

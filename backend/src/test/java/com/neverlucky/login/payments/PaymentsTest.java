@@ -109,7 +109,7 @@ class PaymentsTest {
         String player = register("cheat");
         String body = "{\"productId\":\"board_forja\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + UUID.randomUUID()
                 + "\",\"email\":\"cheat@mail.com\",\"amountCents\":1,\"priceBrlCents\":1}";
-        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
+        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amountCents").value(2490));
@@ -119,7 +119,7 @@ class PaymentsTest {
     @Test
     void onlyPixInReais() throws Exception {
         String player = register("usd");
-        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
+        http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"productId\":\"title_implacavel\",\"currency\":\"USD\",\"idempotencyKey\":\"" + UUID.randomUUID() + "\",\"email\":\"a@b.co\"}"))
                 .andExpect(status().isBadRequest());
@@ -169,7 +169,7 @@ class PaymentsTest {
 
         assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(ShopOrder.Status.EXPIRED);
         assertThat(cosmetics.owns(idOf(player), "frame_bronze")).isFalse();
-        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp()))
+        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp()))
                 .andExpect(jsonPath("$.status").value("EXPIRED")).andExpect(jsonPath("$.pixCode").doesNotExist());
     }
 
@@ -231,7 +231,7 @@ class PaymentsTest {
         String player = register("liar");
         ShopOrder order = pending(player, "frame_bronze");
         // Asking about the order asks the provider; the provider still says pending
-        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp()))
+        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
         // There is no way to send a status: simulating is for admins only
         http.perform(post("/api/admin/orders/" + order.getId() + "/simulate").header("Authorization", bearer(player))
@@ -252,7 +252,7 @@ class PaymentsTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PAID\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.webhook").value("OK"));
 
-        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp()))
+        http.perform(get("/api/shop/orders/" + order.getId()).header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp()))
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.items.length()").value(ProductCatalog.FOUNDER_ITEMS.size()));
         for (String item : ProductCatalog.FOUNDER_ITEMS) {
@@ -335,14 +335,14 @@ class PaymentsTest {
     }
 
     private Result order(String player, String product, String key) throws Exception {
-        return new Result(http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("X-Forwarded-For", randomIp())
+        return new Result(http.perform(post("/api/shop/orders").header("Authorization", bearer(player)).header("CF-Connecting-IP", randomIp())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"productId\":\"" + product + "\",\"currency\":\"BRL\",\"idempotencyKey\":\"" + key
                         + "\",\"email\":\"" + player.replaceAll("[0-9a-f]{8}$", "") + "@mail.com\"}")));
     }
 
     private ResultActions webhook(String body, String signature) throws Exception {
-        var request = post("/api/payments/webhook/fake").header("X-Forwarded-For", randomIp())
+        var request = post("/api/payments/webhook/fake").header("CF-Connecting-IP", randomIp())
                 .contentType(MediaType.APPLICATION_JSON).content(body);
         if (signature != null) request.header(FakePixProvider.SIGNATURE_HEADER, signature);
         return http.perform(request);
