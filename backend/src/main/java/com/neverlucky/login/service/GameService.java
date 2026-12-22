@@ -753,10 +753,14 @@ public class GameService {
                 .orElseThrow(() -> new IllegalArgumentException("Game not found: " + id));
     }
 
-    /** A late or repeated confirmation must not touch a match that has started or that someone left. */
+    /**
+     * A late or repeated confirmation must not touch a match that has started or that someone left,
+     * nor an invite that was never accepted (an old one has no states left, MatchCleanup).
+     */
     private Game findGameInSetup(Long id) {
         Game game = findGameForUpdate(id);
-        if (game.getGamePhase() == Game.GamePhase.PLAYING || Boolean.TRUE.equals(game.getGameOver()))
+        if (game.getStatus() != Game.GameStatus.ACTIVE || game.getGamePhase() == Game.GamePhase.PLAYING
+                || Boolean.TRUE.equals(game.getGameOver()))
             throw new IllegalStateException("The setup of this game is over");
         return game;
     }

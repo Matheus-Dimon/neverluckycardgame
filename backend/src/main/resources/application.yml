@@ -6,11 +6,12 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:default}
 
-  # The turn timer, the bots and the Pix orders run on their own schedule: one waits not for another
+  # The turn timer, the bots, the Pix orders and the cleanup of old matches run on their own
+  # schedule: one waits not for another
   task:
     scheduling:
       pool:
-        size: 3
+        size: 4
 
   datasource:
     url: jdbc:h2:mem:neverlucky;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
@@ -51,6 +52,16 @@ server:
 app:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-32-chars-minimum-xxxxxxxxxxx}
+
+# Once a day (MatchCleanup): of a match over for finished-after, only its row stays (players, winner,
+# points); its cards, effects, powers, passives and states go. An invite unanswered for invites-after
+# is declined; a friendly match left in its setup for setup-after is over, with no winner.
+game:
+  cleanup:
+    enabled: ${GAME_CLEANUP_ENABLED:true}
+    finished-after: ${GAME_CLEANUP_FINISHED_AFTER:7d}
+    invites-after: ${GAME_CLEANUP_INVITES_AFTER:1d}
+    setup-after: ${GAME_CLEANUP_SETUP_AFTER:1d}
 
 # Product analytics of the "internal" provider: off unless ANALYTICS_ENABLED=true (see AnalyticsService)
 analytics:

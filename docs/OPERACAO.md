@@ -86,6 +86,10 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `ADS_BANNER_PERCENT` | 0 a 100: a fração das contas no grupo que vê o banner (o resto é o grupo de controle) | 0: ninguém vê banner |
 | `ADS_REWARDED_ENABLED` | `true` liga "experimentar visual por 1 dia" na loja | desligado |
 | `ADS_REWARDED_DAILY_CAP` | testes por conta por dia (padrão 3) | 3 |
+| `GAME_CLEANUP_ENABLED` | `false` desliga a limpeza diária das partidas velhas (ver "Limpeza das partidas velhas") | ligada |
+| `GAME_CLEANUP_FINISHED_AFTER` | quanto tempo uma partida acabada guarda cartas, poderes, passivas e estados (`7d`, `30d`...) | `7d` |
+| `GAME_CLEANUP_INVITES_AFTER` | depois disso um convite sem resposta vira recusado | `1d` |
+| `GAME_CLEANUP_SETUP_AFTER` | depois disso uma partida amistosa parada na preparação acaba sem vencedor | `1d` |
 
 ### Vercel (frontend) — precisam de novo deploy para valer
 
@@ -260,7 +264,34 @@ começa; quem sai antes de chegar a essa escolha deixa a partida aberta até vol
 Só entre amigos e nunca a si mesmo. Convidar de novo o mesmo amigo enquanto o primeiro convite espera
 devolve esse mesmo convite, sem novo aviso. Cada jogador tem no máximo **5 convites esperando resposta**
 e **10 convites enviados em 10 minutos** (`GameService.MAX_PENDING_INVITES`, `MAX_INVITES_PER_WINDOW`,
-`INVITE_WINDOW`); passou disso, 429.
+`INVITE_WINDOW`); passou disso, 429. Um convite sem resposta por 1 dia vira recusado (ver abaixo).
+
+## Limpeza das partidas velhas
+
+Uma vez por dia (`MatchCleanup`), em lotes de 100, cada lote na sua transação. A primeira rodada é
+10 minutos depois de o servidor acordar, e depois uma a cada 24 h enquanto ele fica de pé: o Render
+o põe para dormir sem jogadores, e uma hora fixa poderia achá-lo sempre dormindo.
+
+1. **Convite sem resposta há 1 dia** vira recusado, como se o amigo tivesse dito não.
+2. **Partida amistosa parada na preparação há 1 dia** acaba sem vencedor e sem pontos, e sai de
+   "Partidas ativas". A ranqueada não: nela quem ficou esperando reivindica a vitória.
+3. **Partida acabada (ou convite recusado) há 7 dias** fica só com a linha em `games`: quem jogou,
+   quem venceu e os pontos. Saem os dois estados (`player_states`) e o que pende deles, na ordem das
+   chaves: `card_effects`, `cards` de todas as pilhas, `player_hero_powers`, `player_passive_skills`.
+   Lida de novo, a partida vem sem os estados, e qualquer lance nela é recusado como em toda partida
+   acabada.
+4. **Cartas que nenhuma pilha segura mais.** A unidade ressuscitada, a que renasce e a que volta à mão
+   são trocadas por uma carta nova (`MatchRules`); a velha ficava no banco para sempre.
+
+Nunca toca numa partida em andamento, por mais velha que seja, nem em pedidos, pagamentos ou auditoria
+(`MatchCleanupTest`). Os prazos mudam pelas variáveis `GAME_CLEANUP_*` do Render, e
+`GAME_CLEANUP_ENABLED=false` desliga tudo. Quando houve o que limpar, o log diz quanto:
+`Old matches: ... invites declined, ... setups closed, ... matches emptied (... cards), ... loose cards`.
+A primeira rodada em produção leva o acumulado inteiro; cada rodada para em 500 lotes de cada tipo e a
+seguinte continua. O PostgreSQL reaproveita o espaço das linhas apagadas (autovacuum), mas não encolhe
+os arquivos: o uso do disco no painel do Render para de crescer, não cai. Para devolver o espaço de
+verdade, `VACUUM FULL cards, card_effects, player_states;` numa hora sem jogadores (trava as tabelas
+enquanto roda).
 
 ## Rankings do Desafio e do Calabouço
 
