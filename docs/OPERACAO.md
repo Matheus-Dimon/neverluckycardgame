@@ -337,6 +337,9 @@ seguem, e pedidos já abertos ainda são confirmados se o Pix for pago.
 
 - Aviso com assinatura inválida ou que falhou ao ser aplicado: linha `PAYMENT ALERT` no log do
   Render e, com `ALERT_EMAIL`, um e-mail por hora no máximo. A lista fica em Conta > Abrir pedidos.
+  Como qualquer um pode mandar avisos falsos, os de assinatura inválida viram **uma linha e um alerta a
+  cada 10 minutos**, que diz quantos mais chegaram desde o anterior (`... and 29 more since the previous
+  alert`); os outros só são contados. Os avisos verdadeiros não passam por essa conta.
 - Os logs nunca têm e-mail, código Pix, token ou assinatura; só o número do pedido (`NL-000123`).
 - Pedidos vencidos são fechados a cada 5 minutos, depois de perguntar ao provedor uma última vez.
 

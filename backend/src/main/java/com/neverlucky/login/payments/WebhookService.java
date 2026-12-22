@@ -4,8 +4,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * A notice from the provider: signature checked, kept once by its key, and then the payment is
@@ -15,6 +19,14 @@ import java.util.UUID;
 public class WebhookService {
 
     public enum Result { OK, DUPLICATE, IGNORED, NOT_FOUND, INVALID_SIGNATURE, ERROR }
+
+    /**
+     * Anyone can send forged notices, as many as they like: of those, one row and one alert per
+     * INVALID_WINDOW, counting the ones in between. The real notices never pass through here.
+     */
+    static final Duration INVALID_WINDOW = Duration.ofMinutes(10);
+    private final AtomicReference<Instant> invalidWindow = new AtomicReference<>(Instant.EPOCH);
+    private final AtomicLong invalidNotTold = new AtomicLong();
 
     private final PaymentGateway gateway;
     private final ShopOrderRepository orders;
@@ -41,8 +53,7 @@ public class WebhookService {
         try {
             notice = provider.parseWebhook(headers, query, body);
         } catch (PixProvider.InvalidSignatureException e) {
-            record(provider, "invalid:" + UUID.randomUUID(), null, PaymentEvent.Outcome.INVALID_SIGNATURE);
-            alerts.raise("notice with an invalid signature from " + providerName + " (" + e.getMessage() + ")");
+            invalidNotice(provider, e.getMessage());
             return Result.INVALID_SIGNATURE;
         }
         if (notice == null) return Result.IGNORED;
@@ -62,6 +73,22 @@ public class WebhookService {
             return Result.ERROR;
         }
         return record(provider, notice.eventKey(), order.getId(), PaymentEvent.Outcome.APPLIED) ? Result.OK : Result.DUPLICATE;
+    }
+
+    /** The first forged notice of each INVALID_WINDOW is written and told; the others are only counted. */
+    private void invalidNotice(PixProvider provider, String reason) {
+        long seconds = INVALID_WINDOW.toSeconds();
+        Instant window = Instant.ofEpochSecond(Math.floorDiv(clock.instant().getEpochSecond(), seconds) * seconds);
+        Instant last = invalidWindow.get();
+        if (!window.isAfter(last) || !invalidWindow.compareAndSet(last, window)) {
+            invalidNotTold.incrementAndGet();
+            return;
+        }
+        long more = invalidNotTold.getAndSet(0);
+        // One key per window: a second server, or a restart, writes no second row for it
+        record(provider, "invalid:" + window, null, PaymentEvent.Outcome.INVALID_SIGNATURE);
+        alerts.raise("notice with an invalid signature from " + provider.name() + " (" + reason + ")"
+                + (more > 0 ? "; and " + more + " more since the previous alert, not written" : ""));
     }
 
     /** False when another delivery of the same notice was recorded first. */
