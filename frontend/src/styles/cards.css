@@ -171,14 +171,35 @@
   white-space: nowrap;
 }
 
-.nlc-keywords { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--u) * 10); transform: translateX(-50%); display: flex; gap: calc(var(--u) * 3); }
-.card-field .nlc-keywords { bottom: calc(var(--u) * 24); }
-.nlc-chip { display: grid; place-items: center; width: calc(var(--u) * 19); height: calc(var(--u) * 19); border: 1px solid #000; border-radius: 2px; background: #15110e; box-shadow: inset 0 1px 0 rgba(255, 238, 205, 0.2); color: var(--parchment); font: 700 9px var(--carved-font); }
-.nlc-chip .icon { width: 86%; height: 86%; }
-.nlc-chip[data-kind="offense"] { color: #e8806d; }
-.nlc-chip[data-kind="defense"] { color: #d9d2c5; }
-.nlc-chip[data-kind="holy"] { color: #f3e3b0; }
-.nlc-chip[data-kind="utility"] { color: #e9b063; }
+/* Os efeitos: grandes, na cor do tipo e acesos, para chamar o mouse (a dica conta o que fazem) */
+.nlc-keywords { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--u) * 5); transform: translateX(-50%); display: flex; gap: calc(var(--u) * 4); }
+.card-field .nlc-keywords { bottom: calc(var(--u) * 13); }
+/* No campo não há nome: sobra lugar para símbolos ainda maiores */
+.card-field .nlc-chip { width: calc(var(--u) * 32); height: calc(var(--u) * 32); }
+.card-field .nlc-keywords:has(> :nth-child(3)) .nlc-chip { width: calc(var(--u) * 27); height: calc(var(--u) * 27); }
+.nlc-chip {
+  --kind: #e9b063;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 27);
+  height: calc(var(--u) * 27);
+  border: max(1.5px, calc(var(--u) * 2)) solid var(--kind);
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--kind) 38%, #15110e), #0d0a08 78%);
+  box-shadow: 0 0 0 1px #000, 0 0 calc(var(--u) * 9) color-mix(in srgb, var(--kind) 80%, transparent), inset 0 1px 0 rgba(255, 238, 205, 0.3);
+  color: color-mix(in srgb, var(--kind) 55%, #fff6df);
+  font: 700 max(9px, calc(var(--u) * 12)) var(--carved-font);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.nlc-chip .icon { width: 82%; height: 82%; filter: drop-shadow(0 1px 0 #000); }
+.nlc-chip[data-kind="offense"] { --kind: #e8806d; }
+.nlc-chip[data-kind="defense"] { --kind: #c9c2b4; }
+.nlc-chip[data-kind="holy"] { --kind: #f3d98a; }
+.nlc-chip[data-kind="utility"] { --kind: #e9b063; }
+.nlc-chip--more { --kind: #c9c2b4; }
+/* Sob o mouse a carta mostra a dica: os símbolos crescem junto, ligando um ao outro */
+.card:hover .nlc-chip { transform: scale(1.12); box-shadow: 0 0 0 1px #000, 0 0 calc(var(--u) * 11) var(--kind), inset 0 1px 0 rgba(255, 238, 205, 0.4); }
+@media (prefers-reduced-motion: reduce) { .nlc-chip { transition: none; } }
 
 /* Cravo da raridade */
 .nlc-rarity-gem {
