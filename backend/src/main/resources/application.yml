@@ -129,8 +129,9 @@ ads:
 # Accounts that may grant and revoke cosmetics by hand (comma-separated). Empty: nobody.
 admin:
   usernames: ${ADMIN_USERNAMES:}
-  # The owner's test account (TestAccountSeeder): admin and owner of every cosmetic. It exists only
-  # where ADMIN_TEST_PASSWORD is set; never put the password here, the repository is public.
+  # The owner's test account (TestAccountSeeder): owner of every cosmetic, not an admin. It is made
+  # where ADMIN_TEST_PASSWORD is set, with 20 characters or more; never put the password here, the
+  # repository is public.
   test-account:
     username: ${ADMIN_TEST_USERNAME:admin}
     password: ${ADMIN_TEST_PASSWORD:}
@@ -143,11 +144,14 @@ logging:
 ---
 # ============================================================
 # Perfil PROD (Render com PostgreSQL)
-# Requer env vars: JWT_SECRET, SPRING_DATASOURCE_URL, FRONTEND_URLS
-#
-# SPRING_DATASOURCE_URL deve ser a JDBC URL completa com credenciais:
-#   jdbc:postgresql://host:5432/dbname?user=xxx&password=yyy&sslmode=require
-# (pegue a "External Connection String" do banco no Render e converta o prefixo)
+# Requer env vars: JWT_SECRET e o banco, por um destes caminhos:
+#   - DATABASE_URL, que o render.yaml liga ao banco pelo endereço interno (RenderDatabaseUrlProcessor
+#     converte para JDBC). É o recomendado: depois de uma troca de credencial no Render, um "Manual
+#     Sync" da Blueprint e um novo deploy bastam, e o banco pode ficar fechado para fora.
+#   - SPRING_DATASOURCE_URL, a URL JDBC inteira com a senha dentro
+#     (jdbc:postgresql://host:5432/dbname?user=xxx&password=yyy&sslmode=require). Se existir, ela
+#     manda, e cada senha nova precisa ser colada nela à mão. Apague-a para usar DATABASE_URL.
+# Um segredo que já esteve no repositório fecha a loja até ser trocado (LeakedSecrets, docs/OPERACAO.md).
 # ============================================================
 spring:
   config:

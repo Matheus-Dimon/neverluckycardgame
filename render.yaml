@@ -18,17 +18,22 @@ services:
       # O valor antigo foi exposto no histórico do git e deve ser considerado comprometido.
       - key: JWT_SECRET
         sync: false
-      # Render injeta DATABASE_URL automaticamente no formato postgresql://user:pass@host/db
+      # Render injeta DATABASE_URL (endereço interno) no formato postgresql://user:pass@host/db.
       # O RenderDatabaseUrlProcessor converte para JDBC antes de inicializar o datasource.
+      # Depois de trocar a credencial do banco (Info > Credential Rotation), faça "Manual Sync" desta
+      # Blueprint para este valor seguir a nova senha, e um novo deploy (docs/OPERACAO.md).
+      # Uma SPRING_DATASOURCE_URL no painel passa na frente deste valor: apague-a.
       - key: DATABASE_URL
         fromDatabase:
           name: neverlucky-db
           property: connectionString
-      # URL exata do frontend no Vercel (sem wildcard).
-      # Exemplo: https://neverluckycardgame.vercel.app,https://outro-url.vercel.app
+      # Sites além dos do jogo, que já estão no código (AllowedOrigins: a Vercel de produção, a
+      # prévia da master e o app Android). Separados por vírgula, cada um inteiro: um com * é ignorado.
+      # Exemplo: https://outro-site.example,http://localhost:5173
       - key: FRONTEND_URLS
         sync: false
-      # Senha da conta de teste "admin" (todas as skins, pode dar itens). Só no painel do Render.
+      # Senha da conta de teste "admin" (todas as skins; não dá itens: quem dá é ADMIN_USERNAMES).
+      # 20 caracteres ou mais (openssl rand -base64 24), só dela. Só no painel do Render.
       - key: ADMIN_TEST_PASSWORD
         sync: false
 
