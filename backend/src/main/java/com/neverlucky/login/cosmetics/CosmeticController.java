@@ -1,5 +1,6 @@
 package com.neverlucky.login.cosmetics;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
 import com.neverlucky.login.payments.PaymentGateway;
@@ -83,7 +84,7 @@ public class CosmeticController {
     }
 
     private User current(Authentication auth) {
-        User user = auth == null ? null : users.findByUsername(auth.getName());
+        User user = SignedInAccount.of(auth, users::findByUsername);
         if (user == null) throw new SecurityException("Not authenticated");
         return user;
     }

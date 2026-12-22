@@ -1,5 +1,6 @@
 package com.neverlucky.login.payments;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.cosmetics.AdminAccess;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.UserRepository;
@@ -128,6 +129,6 @@ public class AdminOrderController {
     }
 
     private void admin(Authentication auth) {
-        admins.require(auth == null ? null : users.findByUsername(auth.getName()));
+        admins.require(SignedInAccount.of(auth, users::findByUsername));
     }
 }

@@ -1,5 +1,6 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.dto.ChallengeDTO;
 import com.neverlucky.login.dto.ChallengeImportRequest;
 import com.neverlucky.login.dto.ChallengeResultRequest;
@@ -30,7 +31,7 @@ public class ProgressController {
     }
 
     private Long userId(Authentication auth) {
-        User user = users.findByUsername(auth.getName());
+        User user = SignedInAccount.of(auth, users::findByUsername);
         if (user == null) throw new SecurityException("User not found");
         return user.getId();
     }

@@ -1,5 +1,6 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.dto.FriendRequestDTO;
 import com.neverlucky.login.dto.UserDTO;
 import com.neverlucky.login.model.User;
@@ -32,7 +33,7 @@ public class FriendController {
 
     private User currentUser(Authentication auth) {
         if (auth == null) throw new SecurityException("Not authenticated");
-        User u = userService.findByUsername(auth.getName());
+        User u = SignedInAccount.of(auth, userService::findByUsername);
         if (u == null) throw new SecurityException("User not found");
         return u;
     }

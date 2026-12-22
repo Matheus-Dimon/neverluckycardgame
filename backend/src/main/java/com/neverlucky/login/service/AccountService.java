@@ -95,7 +95,8 @@ public class AccountService {
 
     /** Sets (or, with a blank one, removes) the e-mail. The password confirms it is the owner. */
     @Transactional
-    public void changeEmail(User user, String email, String password) {
+    public void changeEmail(User account, String email, String password) {
+        User user = asItIsNow(account);
         requirePassword(user, password);
         if (email == null || email.isBlank()) {
             user.setEmail(null);
@@ -111,7 +112,8 @@ public class AccountService {
 
     /** confirmUsername must be the player's name, typed again, besides the password. */
     @Transactional
-    public void delete(User user, String password, String confirmUsername) {
+    public void delete(User account, String password, String confirmUsername) {
+        User user = asItIsNow(account);
         requirePassword(user, password);
         if (!user.getUsername().equals(confirmUsername)) throw new IllegalArgumentException("Type your username to confirm");
         Long id = user.getId();
@@ -150,6 +152,14 @@ public class AccountService {
         user.setOnline(false);
         user.setDeletedAt(clock.instant());
         users.save(user);
+    }
+
+    /**
+     * The account read again and held until the change is saved: the one the request brought
+     * (SignedInAccount) was read at its start, and saving it would undo what changed meanwhile.
+     */
+    private User asItIsNow(User account) {
+        return users.lockById(account.getId()).orElseThrow(() -> new SecurityException("Not authenticated"));
     }
 
     private void requirePassword(User user, String password) {

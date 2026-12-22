@@ -1,5 +1,6 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.config.ClientIp;
 import com.neverlucky.login.config.JwtUtil;
 import com.neverlucky.login.config.LoginAttempts;
@@ -138,7 +139,7 @@ public class AuthController {
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        User user = userService.findByUsername(authentication.getName());
+        User user = SignedInAccount.of(authentication, userService::findByUsername);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }

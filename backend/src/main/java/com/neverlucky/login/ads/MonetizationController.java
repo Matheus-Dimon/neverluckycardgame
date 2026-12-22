@@ -1,5 +1,6 @@
 package com.neverlucky.login.ads;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.season.SeasonService;
 import com.neverlucky.login.service.UserService;
@@ -75,7 +76,7 @@ public class MonetizationController {
     }
 
     private User current(Authentication auth) {
-        User user = auth == null ? null : users.findByUsername(auth.getName());
+        User user = SignedInAccount.of(auth, users::findByUsername);
         if (user == null) throw new SecurityException("Not authenticated");
         return user;
     }

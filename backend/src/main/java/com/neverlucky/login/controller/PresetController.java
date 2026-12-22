@@ -1,5 +1,6 @@
 package com.neverlucky.login.controller;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
 import com.neverlucky.login.model.User;
@@ -26,7 +27,7 @@ public class PresetController {
     }
 
     private Long userId(Authentication auth) {
-        User user = users.findByUsername(auth.getName());
+        User user = SignedInAccount.of(auth, users::findByUsername);
         if (user == null) throw new SecurityException("User not found");
         return user.getId();
     }

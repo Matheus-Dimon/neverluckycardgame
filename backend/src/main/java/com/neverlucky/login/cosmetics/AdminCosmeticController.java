@@ -1,5 +1,6 @@
 package com.neverlucky.login.cosmetics;
 
+import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.model.CosmeticAudit;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
@@ -53,7 +54,7 @@ public class AdminCosmeticController {
     }
 
     private User admin(Authentication auth) {
-        User user = auth == null ? null : users.findByUsername(auth.getName());
+        User user = SignedInAccount.of(auth, users::findByUsername);
         admins.require(user);
         return user;
     }

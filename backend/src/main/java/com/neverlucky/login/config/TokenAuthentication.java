@@ -3,10 +3,7 @@ package com.neverlucky.login.config;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
-
-import java.util.Collections;
 
 /**
  * Who a login token belongs to, for the HTTP calls (JwtRequestFilter) and the WebSocket
@@ -24,7 +21,7 @@ public class TokenAuthentication {
         this.userService = userService;
     }
 
-    /** The logged-in player, or null if the token opens nothing. */
+    /** The logged-in player, or null if the token opens nothing. The account read here goes with it (SignedInAccount). */
     public UsernamePasswordAuthenticationToken of(String token) {
         String username;
         try {
@@ -36,8 +33,7 @@ public class TokenAuthentication {
         User user = userService.findByUsername(username);
         // A deleted account (its name changed), or a session opened before the last new password
         if (user == null || !jwtUtil.validateToken(token, user.getUsername(), user.getTokenVersion())) return null;
-        UserDetails details = new org.springframework.security.core.userdetails.User(
-                user.getUsername(), user.getPassword(), Collections.emptyList());
-        return new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
+        SignedInAccount signedIn = new SignedInAccount(user);
+        return new UsernamePasswordAuthenticationToken(signedIn, null, signedIn.getAuthorities());
     }
 }

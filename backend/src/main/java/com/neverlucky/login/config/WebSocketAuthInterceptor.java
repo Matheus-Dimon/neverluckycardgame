@@ -67,7 +67,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         // Null for a bad or expired token, a deleted account or a session from before the last new password
         UsernamePasswordAuthenticationToken user = tokens.of(header.substring(7));
         if (user == null) throw refused(message, UNAUTHORIZED);
-        return user;
+        // The socket lasts for hours: it keeps the name, not the copy of the account read now (SignedInAccount)
+        return new UsernamePasswordAuthenticationToken(user.getName(), null, java.util.List.of());
     }
 
     private static MessageDeliveryException refused(Message<?> message, String why) {
