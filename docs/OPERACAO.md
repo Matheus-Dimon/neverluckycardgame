@@ -85,6 +85,33 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `VITE_ADSENSE_PLACEMENTS` | onde o AdSense pode aparecer, ex.: `shop,collection`. Vazio = menu, lobby, perfil, loja e coleção |
 | `VITE_PUBLIC_SITE_URL` | endereço público do site (prévia dos links, `robots.txt`, `sitemap.xml`). Padrão: `https://neverluckycardgame.vercel.app` |
 
+### Cabeçalhos de segurança do site (`vercel.json`)
+
+A Vercel lê o `vercel.json` da pasta marcada como **Root Directory** no projeto (Settings → Build and
+Deployment): a raiz do repositório ou `frontend/`. Pelo histórico, os dois já foram usados; por isso os
+dois têm os mesmos cabeçalhos, e `frontend/tests/siteHeaders.test.mjs` falha se ficarem diferentes.
+Toda página sai com:
+
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`;
+- `X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors 'none'`: ninguém põe o jogo dentro
+  de um iframe de outro site (o app do Windows abre a página inteira e não é afetado; o Android usa os
+  arquivos do próprio app);
+- `Content-Security-Policy-Report-Only` com a política completa: só **avisa**, não bloqueia nada. Ela
+  libera o servidor do Render (HTTPS e `wss://` do WebSocket), o PostHog (EUA e Europa), o Google Fonts e
+  o AdSense, e imagens `data:` (o QR do Pix).
+
+Para conferir depois do deploy: `curl -sI https://neverluckycardgame.vercel.app | grep -i -E "content-security|x-frame|nosniff"`.
+Se não aparecer nada, a Vercel está lendo o outro `vercel.json` ou o deploy não é da `master`.
+
+**Para ativar a política de verdade:** abra o site com o console do navegador aberto e passe por todas as
+telas (menu, partida contra o computador e online, loja com o Pix, anúncio se estiver ligado, estatísticas
+se estiverem ligadas). Cada bloqueio que a política faria aparece como `[Report Only] Refused to ...`.
+Quando não aparecer mais nenhum por alguns dias, nos **dois** arquivos troque o valor de
+`Content-Security-Policy` (hoje só `frame-ancestors 'none'`) pela política inteira e apague a linha
+`Content-Security-Policy-Report-Only`. Mudou `VITE_API_URL` ou `VITE_POSTHOG_HOST`? O endereço novo
+precisa entrar no `connect-src` antes. Os deploys de prévia podem avisar sobre `vercel.live` (a barra da
+Vercel): não é do site publicado.
+
 ## Estatísticas (analytics)
 
 Eventos: `signup`, `login`, `tutorial_started`, `tutorial_completed`, `first_match`, `second_match`,
