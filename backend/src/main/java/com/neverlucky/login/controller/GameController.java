@@ -3,7 +3,6 @@ package com.neverlucky.login.controller;
 import com.neverlucky.login.dto.*;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.GameService;
-import com.neverlucky.login.service.InviteCodeStore;
 import com.neverlucky.login.service.MatchmakingService;
 import com.neverlucky.login.service.UserService;
 import jakarta.validation.Valid;
@@ -17,8 +16,6 @@ import com.neverlucky.login.service.ModerationService;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/game")
@@ -32,16 +29,12 @@ public class GameController {
 
     @Autowired private com.neverlucky.login.cosmetics.EmoteService emotes;
 
-    private final InviteCodeStore    inviteCodes;
-
     public GameController(GameService gameService,
                            MatchmakingService matchmaking,
-                           UserService userService,
-                           InviteCodeStore inviteCodes) {
+                           UserService userService) {
         this.gameService  = gameService;
         this.matchmaking  = matchmaking;
         this.userService  = userService;
-        this.inviteCodes  = inviteCodes;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -86,32 +79,6 @@ public class GameController {
     public ResponseEntity<?> declineInvite(@PathVariable Long gameId, Authentication auth) {
         User user = currentUser(auth);
         return ResponseEntity.ok(gameService.declineInvite(gameId, user.getId()));
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // INVITE BY CODE / LINK
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /** Create a 6-character alphanumeric invite code for the host. */
-    @PostMapping("/invite/code")
-    public ResponseEntity<Map<String, Object>> createInviteCode(Authentication auth) {
-        User user = currentUser(auth);
-        GameDTO game = gameService.inviteFriend(user.getId(), user.getId()); // placeholder P2
-        // Generate a short unique code
-        String code = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
-        inviteCodes.put(code, game.getId());
-        return ResponseEntity.ok(Map.of("code", code, "gameId", game.getId()));
-    }
-
-    /** Join a game using an invite code. */
-    @PostMapping("/invite/code/{code}/join")
-    public ResponseEntity<?> joinByCode(@PathVariable String code, Authentication auth) {
-        User user = currentUser(auth);
-        Long gameId = inviteCodes.take(code.toUpperCase());
-        if (gameId == null)
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", "Invalid or expired invite code"));
-        return ResponseEntity.ok(gameService.acceptInvite(gameId, user.getId()));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
