@@ -4,6 +4,7 @@ import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.UserDTO;
 import com.neverlucky.login.model.Card;
 import com.neverlucky.login.model.Game;
+import com.neverlucky.login.model.PlayerState;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.GameRepository;
 import com.neverlucky.login.repository.RankedStatsRepository;
@@ -16,9 +17,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,8 +32,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TurnTimeAndBotsTest {
 
     private static final String TAUNT = "p1_001";
+    /** A deck the setup accepts; tauntDeck then puts the one of these tests in its place. */
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private GameService games;
+    @Autowired private CardCatalogService catalog;
     @Autowired private BotService bots;
     @Autowired private FriendService friends;
     @Autowired private UserService userService;
@@ -168,9 +172,24 @@ class TurnTimeAndBotsTest {
 
     private void setUp(Long game, String player, Long user, boolean first) {
         games.selectPassiveSkills(game, player, List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), user);
-        games.selectDeck(game, player, Collections.nCopies(15, TAUNT), user);
+        games.selectDeck(game, player, DECK, user);
+        tauntDeck(game, player);
         games.selectHeroPowers(game, player, List.of("p1_fireblast", "p1_resurrect", "p1_call"), user);
         games.chooseTurn(game, player, first, user);
+    }
+
+    /**
+     * Every card of the deck the same Taunt that costs 1, as these tests always had it (a move plays
+     * the first card in hand). No player can build that deck any more (3 copies at most,
+     * PresetService), so it goes straight into the stored match.
+     */
+    private void tauntDeck(Long game, String player) {
+        transaction.executeWithoutResult(tx -> {
+            Game stored = gameRepository.findByIdForUpdate(game).orElseThrow();
+            PlayerState ps = "player1".equals(player) ? stored.getPlayer1State() : stored.getPlayer2State();
+            ps.getDeck().clear();
+            for (int i = 0; i < 15; i++) ps.getDeck().add(catalog.buildCard(TAUNT, stored.getTurnCount()));
+        });
     }
 
     /** The turn started longer ago than it lasts. */

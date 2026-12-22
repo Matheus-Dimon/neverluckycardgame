@@ -224,15 +224,17 @@ public class GameService {
         return finishSetupStep(game, viewerId);
     }
 
+    // Each step follows the rules of a saved setup (PresetService), whatever the client sends: the
+    // screens only offer what is legal, and a forged request must not do more (copies above the
+    // limit, tokens, the other side's cards, a power twice or a hero's own power).
+
     public GameDTO selectPassiveSkills(Long gameId, String playerKey,
                                        List<String> skills, Long viewerId) {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
-        if (skills == null || skills.size() < 3)
-            throw new IllegalArgumentException("Select exactly 3 passive skills");
-
-        ps.setPassiveSkills(new ArrayList<>(skills.subList(0, Math.min(3, skills.size()))));
+        presets.requireValidPassives(skills);
+        ps.setPassiveSkills(new ArrayList<>(skills));
 
         return finishSetupStep(game, viewerId);
     }
@@ -242,13 +244,7 @@ public class GameService {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
-        if (cardIds == null || cardIds.size() < PresetService.DECK_MIN || cardIds.size() > PresetService.DECK_MAX)
-            throw new IllegalArgumentException("Deck must have from " + PresetService.DECK_MIN
-                    + " to " + PresetService.DECK_MAX + " cards");
-
-        for (String cid : cardIds)
-            if (!catalog.exists(cid)) throw new IllegalArgumentException("Unknown card: " + cid);
-
+        presets.requireValidDeck(cardIds);
         buildDeck(ps, cardIds, game.getTurnCount());
 
         return finishSetupStep(game, viewerId);
@@ -259,11 +255,9 @@ public class GameService {
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);
 
-        if (powers == null || powers.size() < PresetService.POWERS)
-            throw new IllegalArgumentException("Select " + PresetService.POWERS + " hero powers");
+        presets.requireValidPowers(powers);
         powers.forEach(HeroPower::requireChoosable);
-
-        ps.setHeroPowers(new ArrayList<>(powers.subList(0, PresetService.POWERS)));
+        ps.setHeroPowers(new ArrayList<>(powers));
 
         return finishSetupStep(game, viewerId);
     }
@@ -271,7 +265,10 @@ public class GameService {
     /** Confirms the whole setup at once with one of the player's saved presets. */
     public GameDTO usePreset(Long gameId, String playerKey, int slot, List<String> talents, Long userId) {
         PresetDTO preset = presets.get(userId, slot);
-        // Saved when each hero brought 2 powers: the client opens the setup to choose the third
+        // Checked again, all of it: a preset saved under older rules must not bring them into the
+        // match. One saved when each hero brought 2 powers: the client opens the setup for the third.
+        presets.requireValidPassives(preset.passiveSkills());
+        presets.requireValidDeck(preset.deckCards());
         presets.requireValidPowers(preset.heroPowers());
         Game game = findGameInSetup(gameId);
         PlayerState ps = resolveState(game, playerKey);

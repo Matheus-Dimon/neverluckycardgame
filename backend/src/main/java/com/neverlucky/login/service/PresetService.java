@@ -97,7 +97,10 @@ public class PresetService {
             throw new IllegalArgumentException("Slot must be between 1 and " + MAX_PRESETS);
     }
 
-    /** The rules of a saved setup, which the ranked bot also follows (GameService.botStep). */
+    /**
+     * The rules of a saved setup. The online setup checks each step with them too (GameService), and
+     * so does the ranked bot (GameService.botStep). A missing list is refused like a wrong one.
+     */
     void requireValidPassives(List<String> passives) {
         requireDistinct(passives, PASSIVES, PASSIVE_IDS, "passive skills");
     }
@@ -107,13 +110,13 @@ public class PresetService {
     }
 
     private void requireDistinct(List<String> ids, int count, Set<String> known, String what) {
-        boolean allKnown = ids.stream().allMatch(id -> id != null && known.contains(id));
-        if (ids.size() != count || new HashSet<>(ids).size() != count || !allKnown)
+        if (ids == null || ids.size() != count || new HashSet<>(ids).size() != count
+                || !ids.stream().allMatch(id -> id != null && known.contains(id)))
             throw new IllegalArgumentException("Select exactly " + count + " different " + what);
     }
 
     void requireValidDeck(List<String> cards) {
-        if (cards.size() < DECK_MIN || cards.size() > DECK_MAX)
+        if (cards == null || cards.size() < DECK_MIN || cards.size() > DECK_MAX)
             throw new IllegalArgumentException("Deck must have from " + DECK_MIN + " to " + DECK_MAX + " cards");
         for (String card : cards) {
             if (card == null || !card.startsWith("p1_") || CardCatalogService.isToken(card) || !catalog.exists(card))

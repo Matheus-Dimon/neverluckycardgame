@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Each hero power works once per turn, no matter how much mana is left. */
 @SpringBootTest
 class HeroPowerOncePerTurnTest {
+
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private GameService games;
     @Autowired private UserRepository users;
@@ -31,7 +33,7 @@ class HeroPowerOncePerTurnTest {
         for (String player : List.of("player1", "player2"))
             games.selectPassiveSkills(game, player, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana);
         for (String player : List.of("player1", "player2"))
-            games.selectDeck(game, player, Collections.nCopies(15, "p1_001"), ana);
+            games.selectDeck(game, player, DECK, ana); // 15 different cards: only powers are used here
         for (String player : List.of("player1", "player2"))
             games.selectHeroPowers(game, player, List.of("p1_armor", "p1_mana_boost", "p1_call"), ana);
         games.chooseTurn(game, "player1", true, ana);

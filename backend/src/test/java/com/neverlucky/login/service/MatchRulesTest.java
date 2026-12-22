@@ -16,10 +16,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +33,8 @@ class MatchRulesTest {
     // and 3/3 that deals 1 on dying
     private static final String TAUNT = "p1_001", ARCHER = "p1_008", CLERIC = "p1_003", WARRIOR = "p1_004",
             VAMPIRIC_ARCHER = "p1_005", IMMUNE = "p1_010", DEATHRATTLE_ARCHER = "p1_014", SKELETON = "p2_001";
+    /** A deck the setup accepts; tauntDeck then puts the one of these tests in its place. */
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private GameService games;
     @Autowired private CardCatalogService catalog;
@@ -269,11 +271,27 @@ class MatchRulesTest {
     private Long start(List<String> passives, List<String> powers) {
         Long id = games.createQueueGame(ana, bia).getId();
         for (String p : List.of("player1", "player2")) games.selectPassiveSkills(id, p, passives, ana);
-        for (String p : List.of("player1", "player2")) games.selectDeck(id, p, Collections.nCopies(15, TAUNT), ana);
+        for (String p : List.of("player1", "player2")) {
+            games.selectDeck(id, p, DECK, ana);
+            tauntDeck(id, p);
+        }
         for (String p : List.of("player1", "player2")) games.selectHeroPowers(id, p, powers, ana);
         games.chooseTurn(id, "player1", true, ana);
         games.chooseTurn(id, "player2", false, ana);
         return id;
+    }
+
+    /**
+     * Every card of the deck the same Taunt, as these tests always had it. No player can build that
+     * deck any more (3 copies at most, PresetService), so it goes straight into the stored match.
+     */
+    private void tauntDeck(Long id, String player) {
+        transaction.executeWithoutResult(tx -> {
+            Game stored = gameRepository.findByIdForUpdate(id).orElseThrow();
+            PlayerState ps = "player1".equals(player) ? stored.getPlayer1State() : stored.getPlayer2State();
+            ps.getDeck().clear();
+            for (int i = 0; i < 15; i++) ps.getDeck().add(catalog.buildCard(TAUNT, stored.getTurnCount()));
+        });
     }
 
     /** Changes the stored match directly: player 1 is "me". */

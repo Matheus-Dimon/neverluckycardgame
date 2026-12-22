@@ -16,9 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** A move sent again after the connection dropped is never made twice. */
 @SpringBootTest
 class MoveRetryTest {
+
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private WebApplicationContext context;
     @Autowired @Qualifier("springSecurityFilterChain") private Filter security;
@@ -46,7 +48,7 @@ class MoveRetryTest {
         game = games.createQueueGame(ana.getId(), bia.getId()).getId();
         for (String p : List.of("player1", "player2")) {
             games.selectPassiveSkills(game, p, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana.getId());
-            games.selectDeck(game, p, Collections.nCopies(15, "p1_001"), ana.getId());
+            games.selectDeck(game, p, DECK, ana.getId()); // 15 different cards: only turns are played here
             games.selectHeroPowers(game, p, List.of("p1_armor", "p1_draw", "p1_call"), ana.getId());
         }
         games.chooseTurn(game, "player2", false, bia.getId());

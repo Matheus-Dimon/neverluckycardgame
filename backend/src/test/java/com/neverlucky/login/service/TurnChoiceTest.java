@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Who plays first: what each player asked for, or dice when both want the same. */
 @SpringBootTest
 class TurnChoiceTest {
+
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private GameService games;
     @Autowired private UserRepository users;
@@ -108,7 +110,7 @@ class TurnChoiceTest {
         Long id = games.createQueueGame(ana, bia).getId();
         for (String p : List.of("player1", "player2")) {
             games.selectPassiveSkills(id, p, List.of("passive_hp_boost", "passive_atk_boost", "passive_hp_hero"), ana);
-            games.selectDeck(id, p, Collections.nCopies(15, "p1_001"), ana);
+            games.selectDeck(id, p, DECK, ana); // 15 different cards: the order of the turns is what counts here
             games.selectHeroPowers(id, p, List.of("p1_armor", "p1_draw", "p1_call"), ana);
         }
         return id;

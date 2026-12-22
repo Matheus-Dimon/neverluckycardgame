@@ -53,6 +53,7 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
 
     static void requireChoosable(String powerId) {
         of(powerId);
-        if (powerId.startsWith("hero_")) throw new IllegalArgumentException("This power belongs to a hero");
+        // "p1_hero_warrior" is the warrior's own power too: the side's prefix must not hide it
+        if (nameOf(powerId).startsWith("hero_")) throw new IllegalArgumentException("This power belongs to a hero");
     }
 }
