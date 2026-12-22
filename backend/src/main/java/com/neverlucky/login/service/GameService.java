@@ -700,26 +700,29 @@ public class GameService {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Last step of every change to a game: saves it, shows it to both players and returns it as
+     * Last step of every change to a game: saves it, shows it to the players and returns it as
      * seen by the one who made the change.
      *
      * @param action the move that was made, or null during the setup
+     * @param viewerId who made the change (they get it in the answer to their request), or null
+     *                 for a change nobody asked for: a turn that ran out, a bot's move
      */
     private GameDTO publish(Game game, GameActionDTO action, Long viewerId) {
         if (action != null && !Boolean.TRUE.equals(game.getGameOver())) checkGameOver(game);
         game.setRevision(game.getRevision() + 1);
         Game saved = gameRepository.save(game);
-        notifyPlayer(saved, saved.getPlayer1(), action);
-        notifyPlayer(saved, saved.getPlayer2(), action);
+        notifyPlayer(saved, saved.getPlayer1(), action, viewerId);
+        notifyPlayer(saved, saved.getPlayer2(), action, viewerId);
         return viewAfter(saved, action, viewerId);
     }
 
     /**
      * Push the updated game state to a participating player via WebSocket, once it is really
-     * stored: a screen must never show a state that the database ended up refusing.
+     * stored: a screen must never show a state that the database ended up refusing. Not to the
+     * one who made the change, who has it in the answer, nor to a bot, which has no screen.
      */
-    private void notifyPlayer(Game game, User player, GameActionDTO action) {
-        if (player == null) return;
+    private void notifyPlayer(Game game, User player, GameActionDTO action, Long viewerId) {
+        if (player == null || player.isBot() || player.getId().equals(viewerId)) return;
         String username = player.getUsername();
         GameDTO view = viewAfter(game, action, player.getId());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
