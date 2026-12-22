@@ -1,5 +1,6 @@
 package com.neverlucky.login.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -21,9 +22,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     static final int SEND_TIME_MS  = 10_000;
 
     private final WebSocketAuthInterceptor authInterceptor;
+    /** The same sites as the HTTP calls (SecurityConfig): FRONTEND_URLS, Vercel and the Android app. */
+    private final String frontendUrls;
 
-    public WebSocketConfig(WebSocketAuthInterceptor authInterceptor) {
+    public WebSocketConfig(WebSocketAuthInterceptor authInterceptor,
+                           @Value("${FRONTEND_URLS:http://localhost:3000,http://localhost:5173}") String frontendUrls) {
         this.authInterceptor = authInterceptor;
+        this.frontendUrls = frontendUrls;
     }
 
     @Override
@@ -36,7 +41,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*")
+                .setAllowedOriginPatterns(AllowedOrigins.patterns(frontendUrls).toArray(String[]::new))
                 .withSockJS();
     }
 

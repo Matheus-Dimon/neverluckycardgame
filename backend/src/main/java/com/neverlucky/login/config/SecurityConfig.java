@@ -13,10 +13,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
@@ -69,26 +67,8 @@ public class SecurityConfig {
         // Use allowedOriginPatterns (not allowedOrigins): unlike a bare "*" it is
         // compatible with allowCredentials=true AND supports wildcards, so Vercel's
         // per-deploy preview URLs are matched without re-listing each one.
-        List<String> patterns = new ArrayList<>(Arrays.stream(frontendUrls.split(","))
-                .map(String::trim)
-                .filter(url -> !url.isEmpty())
-                .collect(Collectors.toList()));
-
-        // Always allow this project's Vercel deployments: the production alias
-        // (neverluckycardgame.vercel.app) and preview builds
-        // (neverluckycardgame-<hash>-<team>.vercel.app).
-        String vercelPattern = "https://neverluckycardgame*.vercel.app";
-        if (!patterns.contains(vercelPattern)) {
-            patterns.add(vercelPattern);
-        }
-
-        // The Android app (Capacitor) serves the game from https://localhost inside the phone.
-        // Logins travel in the Authorization header, never in cookies, so this opens nothing else.
-        if (!patterns.contains("https://localhost")) {
-            patterns.add("https://localhost");
-        }
-
-        config.setAllowedOriginPatterns(patterns);
+        // The same list as the WebSocket's (AllowedOrigins): FRONTEND_URLS, Vercel and the Android app.
+        config.setAllowedOriginPatterns(AllowedOrigins.patterns(frontendUrls));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));

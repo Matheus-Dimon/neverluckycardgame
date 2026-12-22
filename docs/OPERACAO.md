@@ -49,6 +49,7 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `RESEND_API_KEY` | chave da [Resend](https://resend.com) para mandar o e-mail de nova senha | nenhum e-mail sai; o log diz só que não há provedor |
 | `MAIL_FROM` | remetente, ex.: `NeverLucky <nao-responda@seu-dominio>` (domínio verificado na Resend) | idem |
 | `FRONTEND_URL` | endereço do site usado no link de nova senha (padrão: `https://neverluckycardgame.vercel.app`) | usa o padrão |
+| `FRONTEND_URLS` | sites, além da Vercel do projeto e do app Android (`https://localhost`), que podem chamar o servidor: vale para as chamadas HTTP (CORS) e para o WebSocket. Separados por vírgula, aceita `*` | só a Vercel do projeto, o app Android e `localhost` |
 | `ADMIN_USERNAMES` | contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`), com as maiúsculas exatamente como foram registradas: `Seunome` não vale para `seunome` | ninguém pode |
 | `SHOP_PURCHASES_ENABLED` | `true` liga a compra na loja (só depois do prompt 03, com pagamento provado) | todo botão de compra diz "Em breve" |
 | `PAYMENTS_PROVIDER` | `mercadopago` (cobra de verdade, com as credenciais abaixo) ou `fake` (não cobra ninguém, só para teste) | sem provedor: nada pode ser comprado |
