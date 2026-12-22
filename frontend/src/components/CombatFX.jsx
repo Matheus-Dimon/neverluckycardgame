@@ -1,4 +1,7 @@
 import React from 'react'
+// The site's Content-Security-Policy has no 'unsafe-eval' (vercel.json): without this, Pixi writes its
+// shader code with new Function and refuses to start. It must come before any renderer is made.
+import 'pixi.js/unsafe-eval'
 import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import { gsap } from 'gsap'
 import { density, films, numbers } from '../images/fx/fx.json'
