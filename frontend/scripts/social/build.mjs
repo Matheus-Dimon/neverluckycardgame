@@ -24,19 +24,19 @@ const CSS = `
 * { box-sizing: border-box; margin: 0 }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0b0a }
 body { position: relative; color: #dccda6; font-family: Spectral, serif }
-.wall { position: absolute; inset: 0; background: url(${file('src/images/stone/muro.png')}) 0 0 / 640px, #2c2621; background-blend-mode: overlay; image-rendering: pixelated }
+.wall { position: absolute; inset: 0; background: url(${file('src/images/stone/muro.webp')}) 0 0 / 640px, #2c2621; background-blend-mode: overlay; image-rendering: pixelated }
 .dark { position: absolute; inset: 0; background: radial-gradient(ellipse at var(--x, 50%) var(--y, 45%), rgba(0,0,0,.05), rgba(6,5,5,.72) 62%, rgba(6,5,5,.94)) }
 .floor { position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(transparent, #060505 85%) }
 .hero { position: absolute; width: 272px; height: 464px; background: 0 0 / 544px 464px no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; filter: drop-shadow(0 0 1px #000) drop-shadow(0 6px 8px #000) }
 .mark { display: flex; white-space: nowrap; font: 400 100px/1.1 MedievalSharp, serif; filter: drop-shadow(0 3px 0 #000) drop-shadow(0 8px 10px #000) }
-.mark span { background: url(${file('src/images/stone/pedra.png')}) 0 0 / 180px, var(--m); background-blend-mode: overlay; -webkit-background-clip: text; color: transparent }
+.mark span { background: url(${file('src/images/stone/pedra.webp')}) 0 0 / 180px, var(--m); background-blend-mode: overlay; -webkit-background-clip: text; color: transparent }
 .mark span:first-child { --m: linear-gradient(180deg, #f3e0ab 15%, #b98f3d 60%, #5d4519) }
 .mark span:last-child { --m: linear-gradient(180deg, #d0685a 10%, #a52b23 55%, #5a1512) }
 h1 { font: 900 84px/1.08 Cinzel, serif; color: #f0dfae; text-shadow: 0 4px 0 #000, 0 10px 22px #000; text-wrap: balance }
 h1 b { color: #d4574a; font-weight: 900 }
 p { font-size: 38px; line-height: 1.35; color: #dccda6; text-shadow: 0 2px 3px #000, 0 0 14px #000; text-wrap: balance }
 .box { position: absolute }
-.slab { position: absolute; border: 3px solid #000; background: url(${file('src/images/stone/pedra.png')}) 0 0 / 512px, #26221f; background-blend-mode: overlay; image-rendering: pixelated; box-shadow: inset 0 0 0 3px #5d4519, 0 10px 26px #000 }
+.slab { position: absolute; border: 3px solid #000; background: url(${file('src/images/stone/pedra.webp')}) 0 0 / 512px, #26221f; background-blend-mode: overlay; image-rendering: pixelated; box-shadow: inset 0 0 0 3px #5d4519, 0 10px 26px #000 }
 .card { position: absolute; width: 128px; height: 180px; image-rendering: pixelated; transform-origin: 0 0; border: 2px solid #000; box-shadow: 0 0 0 2px #5d4519, 0 5px 8px #000 }
 .n { position: absolute; display: grid; place-items: center; width: 74px; height: 74px; border: 3px solid #000; background: #7a6234; box-shadow: inset 0 0 0 2px #e0c078; color: #fff3cd; font: 900 40px Cinzel, serif; text-shadow: 0 2px 0 #000 }
 .tag { display: inline-block; padding: 10px 24px; border: 3px solid #000; background: #181513; box-shadow: inset 0 0 0 2px #5d4519; color: #e0c078; font: 700 30px Cinzel, serif; letter-spacing: .06em }
@@ -45,9 +45,9 @@ const box = (x, y, w, html, style = '') => `<div class="box" style="left:${x}px;
 const bg = (x = '50%', y = '45%') => `<div class="wall"></div><div class="dark" style="--x:${x};--y:${y}"></div>`
 /** A hero standing with the feet at (x, y), `scale` times the size of the drawing. */
 const hero = (name, x, y, scale, style = '') =>
-  `<div class="hero" style="left:${x - 136}px;top:${y - 464}px;transform:scale(${scale});background-image:url(${file(`public/holo/hero-${name}.png`)});${style}"></div>`
+  `<div class="hero" style="left:${x - 136}px;top:${y - 464}px;transform:scale(${scale});background-image:url(${file(`public/holo/hero-${name}.webp`)});${style}"></div>`
 const mark = (size) => `<div class="mark" style="font-size:${size}px"><span>Never</span><span>Lucky</span></div>`
-const card = (id, x, y, scale) => `<img class="card" src="${file(`src/images/cards/${id}.png`)}" style="left:${x}px;top:${y}px;transform:scale(${scale})">`
+const card = (id, x, y, scale) => `<img class="card" src="${file(`src/images/cards/${id}.webp`)}" style="left:${x}px;top:${y}px;transform:scale(${scale})">`
 const floor = '<div class="floor"></div>'
 
 /** A post: portrait 4:5, the mark at the foot. */

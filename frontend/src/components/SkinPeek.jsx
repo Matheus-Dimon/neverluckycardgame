@@ -155,7 +155,7 @@ export default function SkinPeek({ item, anchor }) {
       <div className="skin-peek-scene">
         <div className={`skin-peek-holo ${standing ? 'is-standing' : ''}`} data-skin={item.id}>
           <span className="hero-altar" aria-hidden="true" />
-          <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.png)` }} />
+          <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />
           <HoloSpot portrait={who} name={KEY} skin={item.id} side="mine" />
         </div>
         <div ref={stage} className="skin-peek-stage">

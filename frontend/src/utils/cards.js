@@ -42,8 +42,8 @@
  * archers fight from behind it (area damage, last words, the shot nobody sees coming), clerics
  * heal, inspire and teach (no Taunt, no Charge, no Lifesteal: they never attack).
  */
-const pictures = import.meta.glob('../images/cards/*.png', { eager: true, query: '?url', import: 'default' })
-const picture = (id) => pictures[`../images/cards/${id}.png`]
+const pictures = import.meta.glob('../images/cards/*.webp', { eager: true, query: '?url', import: 'default' })
+const picture = (id) => pictures[`../images/cards/${id}.webp`]
 
 // backgroundImage: what is shown if the picture of a card cannot be loaded
 export const UNIT_TYPES = {

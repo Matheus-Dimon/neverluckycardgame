@@ -2,10 +2,10 @@
    Every tile repeats without a seam. Stone and wall average mid grey, so that CSS can tint them
    with `background-blend-mode: overlay` over any colour (see src/styles/stone.css). The mist is
    only transparency: CSS uses it as a mask over the colour it wants (see src/styles/cards.css). */
-import { deflateSync, crc32 } from 'node:zlib'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { later, writeAll } from '../pixel-art/webp.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../src/images/stone')
 const LEVELS = 28 // few shades: smaller files, and a coarser, older look
@@ -48,29 +48,11 @@ function light(size, height, tone, strength) {
   return pixels
 }
 
-/** alpha: `pixels` is how opaque each point of a white image is, instead of its shade. */
-function png(size, pixels, alpha) {
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data])
-    const out = Buffer.alloc(body.length + 8)
-    out.writeUInt32BE(data.length, 0)
-    body.copy(out, 4)
-    out.writeUInt32BE(crc32(body), body.length + 4)
-    return out
-  }
-  const header = Buffer.alloc(13)
-  header.writeUInt32BE(size, 0)
-  header.writeUInt32BE(size, 4)
-  header[8] = 8 // 8 bits, grey
-  header[9] = alpha ? 4 : 0
-  const data = alpha ? Buffer.from([...pixels].flatMap(a => [255, a])) : pixels
-  const row = data.length / size
-  const rows = Buffer.alloc(size * (row + 1))
-  for (let y = 0; y < size; y++) data.copy(rows, y * (row + 1) + 1, y * row, (y + 1) * row)
-  return Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0)),
-  ])
+/** Grey shades as RGBA; with alpha, `pixels` is how opaque each point of a white image is instead. */
+function rgba(pixels, alpha) {
+  const out = Buffer.alloc(pixels.length * 4)
+  pixels.forEach((v, i) => out.set(alpha ? [255, 255, 255, v] : [v, v, v, 255], i * 4))
+  return out
 }
 
 /* ── Rough slab: grain, pits and worn patches ────────────────── */
@@ -131,8 +113,7 @@ function mist(size) {
 }
 
 mkdirSync(OUT, { recursive: true })
-for (const [name, size, draw, alpha] of [['pedra', 256, slab], ['muro', 320, wall], ['nevoa', 160, mist, true]]) {
-  const file = png(size, draw(size), alpha)
-  writeFileSync(join(OUT, `${name}.png`), file)
-  console.log(`${name}.png ${(file.length / 1024).toFixed(0)} KB`)
-}
+const STONES = [['pedra', 256, slab], ['muro', 320, wall], ['nevoa', 160, mist, true]]
+for (const [name, size, draw, alpha] of STONES) later(join(OUT, `${name}.webp`), rgba(draw(size), alpha), size, size)
+await writeAll() // lossless WebP (scripts/pixel-art/webp.mjs)
+for (const [name] of STONES) console.log(`${name}.webp ${(statSync(join(OUT, `${name}.webp`)).size / 1024).toFixed(0)} KB`)

@@ -5,8 +5,9 @@ import '../styles/pixel-art.css'
 
 /* The pixel art of the game. The images are drawn by code: see scripts/pixel-art. */
 
-const files = import.meta.glob('../images/pixel/*.png', { eager: true, query: '?url', import: 'default' })
-const url = (name) => files[`../images/pixel/${name}.png`]
+// Lossless WebP, but the sheet of icons: icons stay PNG
+const files = import.meta.glob(['../images/pixel/*.webp', '../images/pixel/icones.png'], { eager: true, query: '?url', import: 'default' })
+const url = (name) => files[`../images/pixel/${name}.webp`] || files[`../images/pixel/${name}.png`]
 
 /** The background of a place of the Story. */
 export const sceneImage = (place) => url(`cena-${place}`)

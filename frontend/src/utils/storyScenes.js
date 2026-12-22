@@ -4,7 +4,7 @@
  *
  * Each line is [who, text, mood]: who is a key of CAST (see Portrait), or null for the narrator.
  * intro comes before the match, after when John wins it and lost when he does not.
- * place.art is the background (cena-*.png) and place.tint the colour of its light.
+ * place.art is the background (cena-*.webp) and place.tint the colour of its light.
  *
  * The English is in storyScenes.en.js: only the words, in the same order as here.
  */

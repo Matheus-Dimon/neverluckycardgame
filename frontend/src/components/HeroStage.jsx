@@ -45,7 +45,7 @@ export default function HeroStage({ playerKey, portrait, hp, onClick, isTargetab
       <span className="hero-altar" aria-hidden="true" />
       {/* At zero life the figure breaks apart: the stage sees that it is gone */}
       {on ? hp > 0 && <span className="hero-holo" data-holo-hero={playerKey} data-holo-art={who} />
-        : <span className={`hero-stage-picture ${emote ? 'is-dancing' : ''}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.png)` }} />}
+        : <span className={`hero-stage-picture ${emote ? 'is-dancing' : ''}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />}
       <Emote playerKey={playerKey} anchor={root} />
     </div>
   )

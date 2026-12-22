@@ -64,7 +64,7 @@ test('the reported policy lets in every origin the game uses', () => {
 
 test('the files named after their content are kept for a year', () => {
   // Vite puts a hash of the content in every name it writes under /assets/: a new build means new names
-  for (const path of ['/assets/index-mvcA_qIH.js', '/assets/index-Bq3xY9_z.css', '/assets/hero-knight-3fA9c1Zk.png']) {
+  for (const path of ['/assets/index-mvcA_qIH.js', '/assets/index-Bq3xY9_z.css', '/assets/p1_001-3fA9c1Zk.webp']) {
     assert.equal(cacheOf(root, path), 'public, max-age=31536000, immutable', path)
   }
   // public/ is copied with the names it has: nothing there may land under /assets/
@@ -78,7 +78,7 @@ test('the files that keep their name from one deploy to the next are asked for a
     assert.equal(cacheOf(root, path), undefined, path)
   }
   // The holograms and the sounds have no hash in the name either: a short while, so a deploy shows within the hour
-  for (const path of ['/holo/hero-acaso.png', '/sfx/arcane-cast-01.mp3', '/sfx/licenses/kenney-ui-audio.txt']) {
+  for (const path of ['/holo/hero-acaso.webp', '/sfx/arcane-cast-01.mp3', '/sfx/licenses/kenney-ui-audio.txt']) {
     const value = cacheOf(root, path) || ''
     const seconds = Number(/max-age=(\d+)/.exec(value)?.[1])
     assert.ok(seconds > 0 && seconds <= 3600 && !value.includes('immutable'), `${path}: ${value}`)

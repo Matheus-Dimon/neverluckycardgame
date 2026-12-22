@@ -13,7 +13,7 @@ export async function load(source) {
   const job = build({
     stdin: { contents: source, resolveDir: root + 'src', loader: 'js' },
     bundle: true, write: false, packages: 'external', platform: 'node', format: 'esm', logLevel: 'error',
-    jsx: 'automatic', loader: { '.js': 'jsx', '.png': 'empty', '.jpg': 'empty', '.gif': 'empty', '.mp3': 'empty', '.wav': 'empty', '.css': 'empty', '.svg': 'empty' },
+    jsx: 'automatic', loader: { '.js': 'jsx', '.png': 'empty', '.webp': 'empty', '.jpg': 'empty', '.gif': 'empty', '.mp3': 'empty', '.wav': 'empty', '.css': 'empty', '.svg': 'empty' },
     define: { 'import.meta.env': '{"DEV":false,"PROD":true,"BASE_URL":"/"}', 'import.meta.glob': 'globalThis.__glob' },
     banner: { js: 'globalThis.__glob ||= () => ({}); globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };' },
   }).then(({ outputFiles }) => {

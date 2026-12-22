@@ -1,12 +1,12 @@
 /*
  * The 3D holograms' pictures: for each card, whoever it shows without the place behind it, and how
- * far each pixel stands out (and, as hero-<portrait>.png, whoever can stand as a hero on the board). Run "npm run holo-art" after changing a card's drawing.
- * One PNG per card, twice as wide as its drawing: on the left the colours (transparent around the figure), on the right
+ * far each pixel stands out (and, as hero-<portrait>.webp, whoever can stand as a hero on the board). Run "npm run holo-art" after changing a card's drawing.
+ * One lossless WebP per card (webp.mjs), twice as wide as its drawing: on the left the colours (transparent around the figure), on the right
  * the depth in grey (white is nearest). The game loads only the ones of the units on the field.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { png } from './engine.mjs'
+import { later, writeAll } from './webp.mjs'
 import * as kit from './card-kit.mjs'
 import { LIGHT } from './cards-light.mjs'
 import { DARK } from './cards-dark.mjs'
@@ -70,6 +70,7 @@ function write(name, { color, depth, w: W, h: H }, reach = 1) {
       img[od] = img[od + 1] = img[od + 2] = v
       img[od + 3] = 255
     }
-    writeFileSync(`${out}${name}.png`, png(img, W * 2, H))
+    later(`${out}${name}.webp`, img, W * 2, H)
 }
+await writeAll()
 console.log('deepest pixel', most.toFixed(1), 'of', DEPTH_SCALE)

@@ -1,66 +1,19 @@
 /*
  * Draws the Android app's icon and splash from the game's own pixel art: the warrior's portrait
- * (first frame of src/images/pixel/retrato-guerreiro.png) over the dungeon's dark stone
- * (src/images/stone/pedra.png), with the iron-and-gold rim of the game's frames. Nothing new is
+ * (first frame of src/images/pixel/retrato-guerreiro.webp) over the dungeon's dark stone
+ * (src/images/stone/pedra.webp), with the iron-and-gold rim of the game's frames. Nothing new is
  * invented: same palette, same art. Run after `npx cap add android` or when the art changes:
  *
  *   node scripts/android/icons.mjs
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { inflateSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { png } from '../pixel-art/engine.mjs'
+import { readWebp } from '../pixel-art/webp.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const res = join(root, 'android', 'app', 'src', 'main', 'res')
-
-/* ── A small PNG reader: 8-bit gray, RGB or RGBA, not interlaced (what the game's art uses) ── */
-function readPng(file) {
-  const data = readFileSync(file)
-  const w = data.readUInt32BE(16), h = data.readUInt32BE(20)
-  const depth = data[24], color = data[25], interlace = data[28]
-  const channels = { 0: 1, 2: 3, 6: 4 }[color]
-  if (depth !== 8 || !channels || interlace) throw new Error(`${file}: unsupported PNG`)
-  const parts = []
-  for (let at = 8; at < data.length;) {
-    const size = data.readUInt32BE(at)
-    const type = data.toString('ascii', at + 4, at + 8)
-    if (type === 'IDAT') parts.push(data.subarray(at + 8, at + 8 + size))
-    at += 12 + size
-  }
-  const raw = inflateSync(Buffer.concat(parts))
-  const stride = w * channels
-  const out = Buffer.alloc(w * h * 4)
-  const prev = Buffer.alloc(stride)
-  const line = Buffer.alloc(stride)
-  for (let y = 0; y < h; y++) {
-    const filter = raw[y * (stride + 1)]
-    const src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1))
-    for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? line[i - channels] : 0
-      const b = prev[i]
-      const c = i >= channels ? prev[i - channels] : 0
-      let v = src[i]
-      if (filter === 1) v += a
-      else if (filter === 2) v += b
-      else if (filter === 3) v += (a + b) >> 1
-      else if (filter === 4) {
-        const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c)
-        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c
-      }
-      line[i] = v & 255
-    }
-    for (let x = 0; x < w; x++) {
-      const o = (y * w + x) * 4
-      if (channels === 1) out.set([line[x], line[x], line[x], 255], o)
-      else if (channels === 3) out.set([line[x * 3], line[x * 3 + 1], line[x * 3 + 2], 255], o)
-      else out.set(line.subarray(x * 4, x * 4 + 4), o)
-    }
-    line.copy(prev)
-  }
-  return { w, h, px: out }
-}
 
 const sizeOf = (file) => {
   const data = readFileSync(file)
@@ -74,8 +27,8 @@ const IRON = [125, 118, 109]
 const GOLD = [183, 143, 61]
 const GOLD_DARK = [93, 69, 25]
 
-const portrait = readPng(join(root, 'src', 'images', 'pixel', 'retrato-guerreiro.png'))
-const rock = readPng(join(root, 'src', 'images', 'stone', 'pedra.png'))
+const portrait = await readWebp(join(root, 'src', 'images', 'pixel', 'retrato-guerreiro.webp'))
+const rock = await readWebp(join(root, 'src', 'images', 'stone', 'pedra.webp'))
 // First frame (192 real pixels wide), the square around the face and helmet
 const FACE = { x: 0, y: 12, size: 192 }
 

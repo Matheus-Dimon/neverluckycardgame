@@ -84,6 +84,7 @@ Perfis da thread principal (`PROFILE=`):
 - **Relevos:** preparados no tempo livre para as cartas da mão (`holograms.prefetch`).
 - **Pacote dividido:** Board, Loja, História, TurnResult e CombatFX são carregados quando chegam à tela. O canvas dos golpes só existe no tabuleiro, na escolha e no resultado do turno e na loja.
 - **PNGs como arquivos:** as artes saíram do pacote em base64 e viraram arquivos (eram 428 kB). Pacote inicial: de 1.636 kB / 741 kB gzip para 777 kB / 263 kB gzip.
+- **WebP sem perda (2026-12-22):** as 338 artes de `public/holo` e `src/images` passaram de PNG para WebP sem perda, com os pixels escondidos guardados também (`exact`). Foram de 7.492.969 para 4.744.952 bytes (36,7% menos). Todos os pixels foram comparados com os do PNG, e nenhum mudou. Ícones, favicon e Android continuam em PNG, incluindo a folha `icones.png`. Os scripts escrevem WebP por `scripts/pixel-art/webp.mjs`, usando o libwebp do `@jsquash/webp`, em todos os núcleos. O `npm run pixel-art` leva uns 3,5 minutos.
 - **Ordem dos contextos e pré-compilação:** conforme "Onde o tempo ia".
 
 **Fase 3:** não foi feita. As travadas que sobram são do processo da GPU com o cache frio, e só uma medição com cache cheio ou num aparelho de verdade diria se vale mexer no shader dos hologramas.

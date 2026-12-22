@@ -14,14 +14,14 @@ import { fxGone, fxSettled } from '../utils/gpuTurn.js'
  * getBoundingClientRect(). Purely cosmetic and fully decoupled from game state.
  */
 
-const files = import.meta.glob('../images/fx/*.png', { eager: true, query: '?url', import: 'default' })
+const files = import.meta.glob('../images/fx/*.webp', { eager: true, query: '?url', import: 'default' })
 
 // The files are read once; each canvas makes its own textures out of them
 let pictures = null
 const loadPictures = () => (pictures ||= Promise.all(
   [...Object.keys(films), 'numeros-dano', 'numeros-cura', 'numeros-armadura'].map(async (name) => {
     const image = new Image()
-    image.src = files[`../images/fx/${name}.png`]
+    image.src = files[`../images/fx/${name}.webp`]
     await image.decode()
     return [name, image]
   })

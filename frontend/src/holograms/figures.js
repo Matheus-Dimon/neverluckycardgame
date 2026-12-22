@@ -31,9 +31,9 @@ export function standIn(id, side) {
 
 // In public/holo (scripts/pixel-art/holo.mjs): files apart, fetched only for the units on the field
 const HAS_ART = /^p[12]_(\d{3}|t01)$/
-const artUrl = (id) => (HAS_ART.test(id) ? `${import.meta.env.BASE_URL || '/'}holo/${id}.png` : null)
+const artUrl = (id) => (HAS_ART.test(id) ? `${import.meta.env.BASE_URL || '/'}holo/${id}.webp` : null)
 
-const heroUrl = (portrait) => `${import.meta.env.BASE_URL || '/'}holo/hero-${portrait}.png`
+const heroUrl = (portrait) => `${import.meta.env.BASE_URL || '/'}holo/hero-${portrait}.webp`
 
 /** The picture used when a card's own does not come: the first card of the same side and class. */
 const FALLBACK = new Map()

@@ -1,10 +1,12 @@
 /*
  * Draws every pixel art image of the game. Run "npm run pixel-art" after changing a drawing.
- * The images are in the repository: the site's build does not need this.
+ * The images are in the repository: the site's build does not need this. They are lossless WebP
+ * (webp.mjs), but for the icons, which stay PNG.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { DENSITY as D, png, sheet } from './engine.mjs'
+import { later, writeAll } from './webp.mjs'
 import { CAST, H, W } from './cast.mjs'
 import { HEROES } from './heroes.mjs'
 import { MONSTERS } from './monsters.mjs'
@@ -18,7 +20,7 @@ import { FX, NUMBERS, NUMBER_TONES, number } from './fx.mjs'
 
 const out = fileURLToPath(new URL('../../src/images/pixel/', import.meta.url))
 mkdirSync(out, { recursive: true })
-const save = (name, images, w, h, dir = out) => writeFileSync(`${dir}${name}.png`, png(sheet(images, w, h), w * images.length, h))
+const save = (name, images, w, h, dir = out) => later(`${dir}${name}.webp`, sheet(images, w, h), w * images.length, h)
 
 // Portraits: one file per character, with the moods side by side
 const moods = {}
@@ -31,7 +33,7 @@ for (const [who, draw] of Object.entries(MONSTERS)) {
   save(`retrato-${who}`, [draw().render()], W * D, H * D)
 }
 for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W * D, SCENE_H * D)
-save('icones', ICONS.map(icon), SIZE * D, SIZE * D)
+writeFileSync(`${out}icones.png`, png(sheet(ICONS.map(icon), SIZE * D, SIZE * D), SIZE * D * ICONS.length, SIZE * D))
 writeFileSync(`${out}pixel.json`, JSON.stringify({ moods, icons: ICONS }, null, 2) + '\n')
 
 // Cards: one file for each, named after its id
@@ -53,3 +55,4 @@ for (const [name, { w, h, fps, frames }] of Object.entries(FX)) {
 for (const [kind, tones] of Object.entries(NUMBER_TONES)) save(`numeros-${kind}`, [...NUMBERS.glyphs].map((_, i) => number(i, tones)), NUMBERS.w * D, NUMBERS.h * D, fx)
 for (const [state, colors] of Object.entries(MISTS)) save(`nevoa-${state}`, Array.from({ length: MIST.frames }, (_, i) => mist(colors, i)), MIST.w * D, MIST.h * D, fx)
 writeFileSync(`${fx}fx.json`, JSON.stringify({ density: D, films, numbers: NUMBERS }, null, 2) + '\n')
+await writeAll()

@@ -231,9 +231,9 @@
 /* No campo, na vez do dono: pode atacar · chegou agora · já atacou.
    A névoa sobe em volta da carta e nunca a cobre: o desenho (scripts/pixel-art/mist.mjs) tem um
    buraco do tamanho dela. São 10 quadros lado a lado; a carta ocupa 64 x 87 dos 80 x 109 de cada um. */
-.card.unit-attackable { --state: #6f9c3f; --mist: url('../images/fx/nevoa-pronta.png'); }
-.card.unit-summoned { --state: #a98a2c; --mist: url('../images/fx/nevoa-chegou.png'); }
-.card.unit-attacked { --state: #7a241d; --mist: url('../images/fx/nevoa-atacou.png'); }
+.card.unit-attackable { --state: #6f9c3f; --mist: url('../images/fx/nevoa-pronta.webp'); }
+.card.unit-summoned { --state: #a98a2c; --mist: url('../images/fx/nevoa-chegou.webp'); }
+.card.unit-attacked { --state: #7a241d; --mist: url('../images/fx/nevoa-atacou.webp'); }
 
 .card:is(.unit-attackable, .unit-summoned, .unit-attacked) .nlc-tilt::before {
   content: '';

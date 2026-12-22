@@ -6,9 +6,12 @@ import { load } from './bundle.mjs'
 const { GAITS } = await load(`export { GAITS } from './holograms/gaits.js'`)
 const { CARD_OPTIONS, TOKENS } = await load(`export { CARD_OPTIONS, TOKENS } from './utils/cards.js'`)
 
+/** The size of a drawing, from the header of its lossless WebP (VP8L: 14 bits of width - 1, then of height - 1). */
 const size = (name) => {
-  const png = readFileSync(new URL(`../public/holo/${name}.png`, import.meta.url))
-  return { w: png.readUInt32BE(16) / 2, h: png.readUInt32BE(20) }
+  const webp = readFileSync(new URL(`../public/holo/${name}.webp`, import.meta.url))
+  assert.equal(webp.toString('ascii', 12, 16), 'VP8L', `${name} is not a lossless WebP`)
+  const bits = webp.readUInt32LE(21)
+  return { w: ((bits & 0x3fff) + 1) / 2, h: ((bits >>> 14) & 0x3fff) + 1 }
 }
 const CARD = 180, PORTRAIT = 224 // the height of what the card and the portrait show, in pixels
 
