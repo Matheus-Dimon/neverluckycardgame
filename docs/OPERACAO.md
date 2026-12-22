@@ -21,7 +21,9 @@ O inventário é um só: o que se compra no site aparece no app. No site, por Pi
 
 **Antes de ligar as compras** (`SHOP_PURCHASES_ENABLED=true`): credenciais do banco e `JWT_SECRET` trocadas,
 estatísticas ligadas, preços decididos pelo dono, Termos com a regra de reembolso sem `TODO`, e uma compra de teste
-completa no Mercado Pago (pagar, receber o item, devolver, perder o item).
+completa no Mercado Pago (pagar, receber o item, devolver, perder o item). A primeira condição o próprio servidor
+confere: enquanto ele rodar com um segredo que já esteve no Git, a loja não vende, mesmo com a variável ligada
+(ver "Segredos que já estiveram no Git").
 
 ## O site público roda o código do repositório?
 
@@ -52,6 +54,59 @@ O Render monta `backend/Dockerfile` a cada push na `master`, com a pasta `backen
 - Os limites de memória da JVM (`JAVA_OPTS`) continuam os mesmos; `DockerImageTest` falha se mudarem.
 - Para montar no seu computador: `docker build -t neverlucky-backend backend`.
 
+## Segredos que já estiveram no Git
+
+O repositório é público, e o histórico guarda tudo o que um dia foi enviado: uma senha do banco do Render e
+alguns `JWT_SECRET` antigos estão lá. Apagar dos arquivos não muda nada; só trocar no Render.
+Com a senha do banco, qualquer pessoa entra no banco pelo endereço externo, que o Render deixa aberto para
+qualquer IP até alguém limitar. Com um `JWT_SECRET` antigo, qualquer pessoa gera um login válido de qualquer conta.
+
+O servidor confere sozinho (`LeakedSecrets`, que guarda só o SHA-256 de cada valor): se roda com um deles, cada
+início escreve no log `... is a value that was once committed to the public repository`, sem o valor, e a loja
+não vende. A linha some quando o segredo é novo: é assim que se confere que a troca pegou. Um banco recriado
+depois do vazamento já tem outra senha, e a linha do banco não aparece; o passo 6 (fechar o acesso de fora)
+continua valendo.
+
+**Senha do banco** (Render, banco `neverlucky-db`):
+
+1. Em **Info**, seção **Credential Rotation**: **+ New default credential** e **Create Credential**. O usuário
+   novo vira o padrão; o antigo continua entrando até ser apagado no passo 5.
+2. No serviço `neverlucky-backend`, em **Environment**, veja as duas:
+   - com `DATABASE_URL` na lista: apague `SPRING_DATASOURCE_URL`, se houver (ela passa na frente e traz a senha
+     antiga dentro). Na Blueprint, **Manual Sync**, para a `DATABASE_URL` seguir o usuário novo;
+   - sem `DATABASE_URL` (o serviço não segue a Blueprint): não apague nada. Troque o valor de
+     `SPRING_DATASOURCE_URL` por `jdbc:postgresql://<host>/<banco>?user=<usuário novo>&password=<senha nova>&sslmode=require`,
+     com o host da **Internal Database URL** do banco.
+3. **Manual Deploy** do serviço.
+4. No log do início: nenhuma linha `The database password is a value that was once committed...`.
+5. No banco, `SELECT COUNT(*) FROM pg_stat_activity WHERE usename = 'neverlucky_user';` (ou o nome do usuário
+   antigo) dá 0. Então, em **Credential Rotation**, a lixeira ao lado do usuário antigo.
+6. Em **Info**, seção **Networking**: tire o bloco `0.0.0.0/0`. O servidor do jogo entra pelo endereço interno,
+   que essa lista não afeta. Se o log disser `The database is reached at its external address`, o passo 2
+   faltou: o servidor ainda usa o endereço externo e cairia. Para rodar SQL do seu computador, ponha só o seu IP.
+
+**`JWT_SECRET`**: gere um novo (`openssl rand -base64 64`), cole em **Environment** e faça o deploy. Todo mundo
+sai uma vez da conta (os logins assinados com o antigo deixam de valer) e entra de novo com a senha.
+
+**`ADMIN_TEST_PASSWORD`**, se estiver definida: 20 caracteres ou mais, usada só ali (`openssl rand -base64 24`).
+Mais curta, o servidor a ignora e diz no log. Ver "Conta de teste do dono".
+
+**No GitHub** (Settings do repositório), uma vez:
+
+- **Code security**: ligar *Private vulnerability reporting* (o caminho de aviso que o `SECURITY.md` indica),
+  *Dependabot alerts*, *Dependabot security updates*, *Secret scanning* e *Push protection*, que barra um push
+  com senha ou chave antes de ele virar público.
+- **Actions → General → Workflow permissions**: *Read repository contents and packages permissions*. Os
+  workflows já pedem só leitura; o programa do Windows pede escrita no próprio job, para publicar a release.
+
+O Dependabot (`.github/dependabot.yml`) abre um pull request por semana em cada pasta com as versões menores
+juntas, um à parte para cada versão maior, e na hora quando uma dependência tem falha conhecida. Cada um roda
+a CI; juntar na `master` publica no Render e na Vercel como qualquer commit. Spring Boot 4 e um Java diferente
+do 17 não são oferecidos: cada um é uma migração planejada.
+
+As actions dos workflows estão fixadas pelo commit (`uses: actions/checkout@<sha> # v4.4.0`): uma tag movida
+por quem a controla não muda o que roda aqui. O Dependabot atualiza o commit e o comentário juntos.
+
 ## Variáveis de ambiente
 
 Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desligado e o resto segue igual.
@@ -64,8 +119,8 @@ Nada abaixo é obrigatório para o jogo funcionar: sem elas, o recurso fica desl
 | `RESEND_API_KEY` | chave da [Resend](https://resend.com) para mandar o e-mail de nova senha | nenhum e-mail sai; o log diz só que não há provedor |
 | `MAIL_FROM` | remetente, ex.: `NeverLucky <nao-responda@seu-dominio>` (domínio verificado na Resend) | idem |
 | `FRONTEND_URL` | endereço do site usado no link de nova senha (padrão: `https://neverluckycardgame.vercel.app`) | usa o padrão |
-| `FRONTEND_URLS` | sites, além da Vercel do projeto e do app Android (`https://localhost`), que podem chamar o servidor: vale para as chamadas HTTP (CORS) e para o WebSocket. Separados por vírgula, aceita `*` | só a Vercel do projeto, o app Android e `localhost` |
-| `ADMIN_USERNAMES` | contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`), com as maiúsculas exatamente como foram registradas: `Seunome` não vale para `seunome` | ninguém pode |
+| `FRONTEND_URLS` | sites que podem chamar o servidor além dos que já estão no código (`AllowedOrigins`: `https://neverluckycardgame.vercel.app`, a prévia da `master` `https://neverluckycardgame-git-master-matheus-dimons-projects.vercel.app` e o app Android, `https://localhost`). Vale para as chamadas HTTP (CORS) e para o WebSocket. Separados por vírgula, cada um inteiro (`https://site.example`): um com `*` ou caminho é ignorado e o log diz qual. A prévia de um deploy só (o endereço com o hash) não entra sozinha: abra a da `master`, ou ponha o endereço exato aqui. Um domínio próprio também precisa entrar aqui | só os do código e `localhost` |
+| `ADMIN_USERNAMES` | as únicas contas que podem dar e tirar cosméticos à mão, separadas por vírgula (ex.: `seunome`), com as maiúsculas exatamente como foram registradas: `Seunome` não vale para `seunome`. Use a sua conta de verdade, com senha longa; a conta de teste `admin` não é administradora | ninguém pode |
 | `SHOP_PURCHASES_ENABLED` | `true` liga a compra na loja (só depois do prompt 03, com pagamento provado) | todo botão de compra diz "Em breve" |
 | `PAYMENTS_PROVIDER` | `mercadopago` (cobra de verdade, com as credenciais abaixo) ou `fake` (não cobra ninguém, só para teste) | sem provedor: nada pode ser comprado |
 | `MERCADOPAGO_ACCESS_TOKEN` | Access Token do Mercado Pago (`TEST-...` no sandbox, `APP_USR-...` em produção) | sem pagamentos |
@@ -112,24 +167,39 @@ dois têm os mesmos cabeçalhos, e `frontend/tests/siteHeaders.test.mjs` falha s
 Toda página sai com:
 
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`;
-- `X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors 'none'`: ninguém põe o jogo dentro
-  de um iframe de outro site (o app do Windows abre a página inteira e não é afetado; o Android usa os
-  arquivos do próprio app);
-- `Content-Security-Policy-Report-Only` com a política completa: só **avisa**, não bloqueia nada. Ela
-  libera o servidor do Render (HTTPS e `wss://` do WebSocket), o PostHog (EUA e Europa), o Google Fonts e
-  o AdSense, e imagens `data:` (o QR do Pix).
+- `X-Frame-Options: DENY` e `frame-ancestors 'none'`: ninguém põe o jogo dentro de um iframe de outro
+  site (o app do Windows abre a página inteira e não é afetado; o Android usa os arquivos do próprio app);
+- `Content-Security-Policy`, que **bloqueia**, com a parte que protege o login: o token da sessão fica no
+  `localStorage`, e qualquer script de outra pessoa que rodasse na página poderia levá-lo. Só rodam os
+  scripts do próprio site e os do AdSense (`script-src`, sem `'unsafe-inline'` nem `'unsafe-eval'`); um
+  script colado na página, um `onclick=` num texto ou um `javascript:` não rodam. Também: `worker-src 'self'
+  blob:` (o Pixi e o STOMP criam os seus de um `blob:`), `object-src 'none'`, `base-uri 'self'`,
+  `form-action 'self'`;
+- `Content-Security-Policy-Report-Only` com a política completa (os mesmos scripts e mais `connect-src`,
+  `img-src`, `style-src`, `font-src`, `frame-src`): o resto só **avisa**. Ela libera o servidor do Render
+  (HTTPS e `wss://` do WebSocket), o PostHog (EUA e Europa), o Google Fonts e o AdSense, e imagens `data:`
+  (o QR do Pix).
+
+O Pixi monta o código dos shaders com `new Function`, que a política não deixa rodar: por isso o
+`CombatFX.jsx` importa `pixi.js/unsafe-eval` antes de tudo, que faz o mesmo trabalho sem `eval`. Quem
+criar outro renderizador do Pixi precisa do mesmo import; o teste falha se faltar. Nada no código do jogo
+pode usar `eval` ou `new Function`. Um script novo de outro site (outro provedor de anúncio, de
+estatística, um widget) precisa entrar no `script-src` dos dois arquivos, senão é bloqueado.
 
 Para conferir depois do deploy: `curl -sI https://neverluckycardgame.vercel.app | grep -i -E "content-security|x-frame|nosniff"`.
-Se não aparecer nada, a Vercel está lendo o outro `vercel.json` ou o deploy não é da `master`.
+Se não aparecer nada, a Vercel está lendo o outro `vercel.json` ou o deploy não é da `master`. Na prévia, antes
+de promover: abra com o console do navegador aberto, jogue uma partida com efeitos e veja se há
+`Refused to execute` ou `Refused to evaluate` sem `[Report Only]`. Os efeitos da partida desligados com o aviso
+`CombatFX disabled` no console são o sinal de que algo do Pixi foi bloqueado. A barra da Vercel (`vercel.live`)
+não aparece mais nas prévias: ela é um script de fora, e não é do site publicado.
 
-**Para ativar a política de verdade:** abra o site com o console do navegador aberto e passe por todas as
-telas (menu, partida contra o computador e online, loja com o Pix, anúncio se estiver ligado, estatísticas
-se estiverem ligadas). Cada bloqueio que a política faria aparece como `[Report Only] Refused to ...`.
-Quando não aparecer mais nenhum por alguns dias, nos **dois** arquivos troque o valor de
-`Content-Security-Policy` (hoje só `frame-ancestors 'none'`) pela política inteira e apague a linha
-`Content-Security-Policy-Report-Only`. Mudou `VITE_API_URL` ou `VITE_POSTHOG_HOST`? O endereço novo
-precisa entrar no `connect-src` antes. Os deploys de prévia podem avisar sobre `vercel.live` (a barra da
-Vercel): não é do site publicado.
+**Para ativar o resto da política:** abra o site com o console aberto e passe por todas as telas (menu,
+partida contra o computador e online, loja com o Pix, anúncio se estiver ligado, estatísticas se estiverem
+ligadas). Cada bloqueio que a política faria aparece como `[Report Only] Refused to ...`. Quando não aparecer
+mais nenhum por alguns dias, nos **dois** arquivos troque o valor de `Content-Security-Policy` pela política
+inteira e apague a linha `Content-Security-Policy-Report-Only`. Mudou `VITE_API_URL` ou `VITE_POSTHOG_HOST`?
+O endereço novo precisa entrar no `connect-src` antes. Ao ligar o AdSense, confira o console: se o anúncio
+não aparecer por causa da política, o domínio que ela recusou entra no `script-src` dos dois arquivos.
 
 ### Cache dos arquivos do site (`vercel.json`)
 
@@ -345,13 +415,19 @@ nem na coleção e não podem ser equipados. Não reutilize esses ids.
 
 ### Conta de teste do dono
 
-Uma conta de administrador que tem todos os cosméticos, para ver tudo em jogo. Ela só existe onde a
-variável `ADMIN_TEST_PASSWORD` estiver definida no Render (nunca no código: o repositório é público).
-O nome é `admin` (troque com `ADMIN_TEST_USERNAME`). A cada vez que o servidor sobe, a conta é criada
-se faltar, a senha volta a ser a da variável (quem tiver registrado o nome antes perde o acesso), ela
-ganha todos os itens do catálogo, os novos também, e pode dar e tirar itens como as contas de
-`ADMIN_USERNAMES`. Cada item dado fica em `cosmetic_audit` com o motivo "conta de teste do dono".
-Para desligar, apague a variável: a conta continua existindo, mas deixa de ser administradora.
+Uma conta que tem todos os cosméticos, para ver tudo em jogo. O nome é `admin` (troque com
+`ADMIN_TEST_USERNAME`), e ninguém mais pode se cadastrar com ele, nem com os nomes da equipe (`moderador`,
+`suporte`, `staff`...). Ela **não** é administradora: o nome é conhecido de todos, e quem dá e tira itens é
+só quem está em `ADMIN_USERNAMES` (use a sua conta de verdade).
+
+Com `ADMIN_TEST_PASSWORD` no Render (nunca no código: o repositório é público), com 20 caracteres ou mais,
+a cada vez que o servidor sobe a conta é criada se faltar, a senha volta a ser a da variável e ela ganha
+todos os itens do catálogo, os novos também. Gere a senha com `openssl rand -base64 24` e não a use em outro
+lugar. Mais curta, a variável é ignorada e o log diz `ADMIN_TEST_PASSWORD has N characters, fewer than 20`:
+a conta fica com a senha que já tinha, que pode ser a curta de antes. Troque-a.
+
+Sem a variável, a conta `admin` que já existe (registrada pelo dono) ganha os itens novos a cada início, com
+a senha que tem. Cada item dado fica em `cosmetic_audit` com o motivo "conta de teste do dono".
 
 ### Dar ou tirar um item à mão
 
