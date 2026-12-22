@@ -447,10 +447,18 @@ public class GameService {
     // BOTS
     // ─────────────────────────────────────────────────────────────────────────
 
-    /** Matches in progress against a bot. */
+    /**
+     * The matches where a bot has something to do now, as botStep decides it: its turn after
+     * BOT_FIRST_MOVE and BOT_BETWEEN_MOVES, its step of the setup after BOT_SETUP_STEP, or the
+     * victory over a ranked opponent who left the setup, after MAX_INACTIVITY. The others are not
+     * loaded nor held, the human's whole turn included.
+     */
     @Transactional(readOnly = true)
-    public List<Long> gamesWithBots() {
-        return gameRepository.findActiveWithBots(Game.GameStatus.ACTIVE);
+    public List<Long> botMovesDue() {
+        LocalDateTime clockNow = LocalDateTime.now();
+        return gameRepository.findBotMovesDue(now().minus(BOT_FIRST_MOVE), clockNow.minus(BOT_BETWEEN_MOVES),
+                clockNow.minus(BOT_SETUP_STEP), clockNow.minus(MAX_INACTIVITY),
+                PresetService.PASSIVES, PresetService.DECK_MIN, PresetService.POWERS);
     }
 
     /**
@@ -637,6 +645,7 @@ public class GameService {
         return completed(game.getPlayer1State(), phase) && completed(game.getPlayer2State(), phase);
     }
 
+    /** GameRepository.findBotMovesDue asks the same of the database: change both together. */
     private boolean completed(PlayerState ps, Game.GamePhase phase) {
         return switch (phase) {
             case PASSIVE_SKILLS     -> skillsDone(ps);
@@ -647,7 +656,7 @@ public class GameService {
         };
     }
 
-    private boolean skillsDone(PlayerState ps) { return ps != null && ps.getPassiveSkills() != null && ps.getPassiveSkills().size() >= 3; }
+    private boolean skillsDone(PlayerState ps) { return ps != null && ps.getPassiveSkills() != null && ps.getPassiveSkills().size() >= PresetService.PASSIVES; }
     private boolean deckDone(PlayerState ps)   { return ps != null && ps.getDeck() != null && ps.getDeck().size() >= PresetService.DECK_MIN; }
     private boolean powersDone(PlayerState ps) { return ps != null && ps.getHeroPowers() != null && ps.getHeroPowers().size() >= PresetService.POWERS; }
 

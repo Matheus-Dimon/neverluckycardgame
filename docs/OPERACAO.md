@@ -219,7 +219,7 @@ Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado
 (a tela da fila só diz que, durante o beta, há alguns bots na ranqueada). O bot joga nas mesmas
 condições de um jogador: as mesmas regras do servidor, os mesmos 60 s por turno, uma preparação
 passo a passo (cerca de 4 s em cada passo, com as mesmas regras de um deck salvo: 15 a 20 cartas,
-no máximo 3 cópias, 3 passivas e 2 poderes) e só o que um jogador vê: as cartas da mão e do baralho
+no máximo 3 cópias, 3 passivas e 3 poderes) e só o que um jogador vê: as cartas da mão e do baralho
 do adversário ficam viradas para baixo na cópia da partida em que ele pensa. Os bots são contas da tabela `users` com `bot = true`
 e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra numa conta de bot, eles
 não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
@@ -227,6 +227,13 @@ contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank
 
 Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
 `GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
+
+O servidor procura lances de bot a cada 0,4 s, mas só lê uma partida quando o bot tem o que fazer:
+na vez dele, depois de o outro ver o turno começar (2,5 s) e ver o último lance (1,3 s); no passo dele
+da preparação, depois de 4 s; ou para ficar com a vitória sobre quem parou na preparação, depois de
+2 minutos. Na vez do humano a partida nem é lida (`GameRepository.findBotMovesDue`). O bot só fica com
+a vitória quando terminou a preparação inteira, ou seja, quando o humano para na escolha de quem
+começa; quem sai antes de chegar a essa escolha deixa a partida aberta até voltar (já era assim).
 
 ## Convites de partida
 

@@ -9,6 +9,8 @@ import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.GameRepository;
 import com.neverlucky.login.repository.RankedStatsRepository;
 import com.neverlucky.login.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +18,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -44,6 +48,7 @@ class TurnTimeAndBotsTest {
     @Autowired private UserRepository users;
     @Autowired private RankedStatsRepository stats;
     @Autowired private TransactionTemplate transaction;
+    @PersistenceContext private EntityManager em;
 
     private Long ana, bia;
 
@@ -149,6 +154,73 @@ class TurnTimeAndBotsTest {
     }
 
     @Test
+    void aBotIsLookedAtOnlyWhenItHasAMoveToMake() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(bot, ana).getId();
+        games.botStep(game, false);
+        setUp(game, "player2", ana, false); // the bot wants to begin: it does
+
+        assertThat(due()).as("its turn has just begun").doesNotContain(game);
+        ago(game, Duration.ofSeconds(1), Duration.ofSeconds(30));
+        assertThat(due()).as("the other is still seeing the turn begin").doesNotContain(game);
+        ago(game, GameService.BOT_FIRST_MOVE.plusMillis(100), GameService.BOT_FIRST_MOVE.plusMillis(100));
+        assertThat(due()).contains(game);
+        assertThat(games.botStep(game, true)).isTrue();
+
+        assertThat(due()).as("it has just moved").doesNotContain(game);
+        ago(game, Duration.ofSeconds(10), GameService.BOT_BETWEEN_MOVES.plusMillis(100));
+        assertThat(due()).as("the other has seen the move").contains(game);
+
+        for (int moves = 0; moves < 100 && games.getGame(game).getTurn() == Game.Turn.PLAYER1; moves++)
+            games.botStep(game, false);
+        assertThat(games.getGame(game).getTurn()).isEqualTo(Game.Turn.PLAYER2);
+        ago(game, Duration.ofSeconds(50), Duration.ofSeconds(50));
+        assertThat(due()).as("the other's turn, however long it takes").doesNotContain(game);
+    }
+
+    @Test
+    void aBotWaitingForTheOtherOnTheSetupIsLeftAlone() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(ana, bot).getId();
+
+        assertThat(due()).as("the match has just been found").doesNotContain(game);
+        changedAgo(game, GameService.BOT_SETUP_STEP.plusMillis(100));
+        assertThat(due()).contains(game);
+        assertThat(games.botStep(game, true)).as("its passives").isTrue();
+
+        changedAgo(game, Duration.ofSeconds(90));
+        assertThat(due()).as("the other has not chosen theirs yet").doesNotContain(game);
+        assertThat(games.botStep(game, true)).isFalse();
+    }
+
+    @Test
+    void aBotStillWinsAgainstWhoLeavesTheSetup() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(ana, bot).getId();
+        // A saved setup brings all but who begins; the bot goes one step at a time behind it
+        games.selectPassiveSkills(game, "player1", List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), ana);
+        games.selectDeck(game, "player1", DECK, ana);
+        games.selectHeroPowers(game, "player1", List.of("p1_fireblast", "p1_resurrect", "p1_call"), ana);
+        for (int step = 0; step < 4; step++) {
+            changedAgo(game, GameService.BOT_SETUP_STEP.plusMillis(100));
+            assertThat(due()).as("setup step %d", step).contains(game);
+            assertThat(games.botStep(game, true)).isTrue();
+        }
+        assertThat(games.getGame(game).getGamePhase()).isEqualTo(Game.GamePhase.TURN_CHOICE);
+
+        changedAgo(game, GameService.MAX_INACTIVITY.minusSeconds(10));
+        assertThat(due()).as("ana still has time to say who begins").doesNotContain(game);
+        changedAgo(game, GameService.MAX_INACTIVITY.plusSeconds(1));
+        assertThat(due()).contains(game);
+        assertThat(games.botStep(game, true)).isTrue();
+
+        GameDTO over = games.getGame(game);
+        assertThat(over.getGameOver()).isTrue();
+        assertThat(over.getWinner()).isEqualTo("player2");
+        assertThat(due()).doesNotContain(game);
+    }
+
+    @Test
     void aBotIsNoPlayer() {
         User bot = users.findById(bots.pick()).orElseThrow();
         assertThat(bot.isBot()).isTrue();
@@ -190,6 +262,29 @@ class TurnTimeAndBotsTest {
             ps.getDeck().clear();
             for (int i = 0; i < 15; i++) ps.getDeck().add(catalog.buildCard(TAUNT, stored.getTurnCount()));
         });
+    }
+
+    /** The matches the clock hands to botStep now. */
+    private List<Long> due() {
+        return games.botMovesDue();
+    }
+
+    /** The turn began and the match last changed that long ago; nothing else changes. */
+    private void ago(Long game, Duration sinceTurnBegan, Duration sinceLastChange) {
+        transaction.executeWithoutResult(tx -> em.createQuery(
+                        "update Game g set g.turnStartedAt = :began, g.updatedAt = :changed where g.id = :id")
+                .setParameter("began", Instant.now().minus(sinceTurnBegan))
+                .setParameter("changed", LocalDateTime.now().minus(sinceLastChange))
+                .setParameter("id", game)
+                .executeUpdate());
+    }
+
+    /** The match, still in its setup, last changed that long ago. */
+    private void changedAgo(Long game, Duration sinceLastChange) {
+        transaction.executeWithoutResult(tx -> em.createQuery("update Game g set g.updatedAt = :changed where g.id = :id")
+                .setParameter("changed", LocalDateTime.now().minus(sinceLastChange))
+                .setParameter("id", game)
+                .executeUpdate());
     }
 
     /** The turn started longer ago than it lasts. */

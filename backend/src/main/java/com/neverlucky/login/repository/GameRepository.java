@@ -38,9 +38,45 @@ public interface GameRepository extends JpaRepository<Game, Long> {
                                       @Param("phase") Game.GamePhase phase,
                                       @Param("limit") java.time.Instant limit);
 
-    @Query("select g.id from Game g left join g.player1 p1 left join g.player2 p2 "
-            + "where g.status = :status and (p1.bot = true or p2.bot = true)")
-    List<Long> findActiveWithBots(@Param("status") Game.GameStatus status);
+    String PHASE = "com.neverlucky.login.model.Game.GamePhase.";
+    String TURN = "com.neverlucky.login.model.Game.Turn.";
+
+    /** Whether that seat has not done the step of the setup the match is at (GameService.completed). */
+    String BEHIND_1 = "((g.gamePhase = " + PHASE + "PASSIVE_SKILLS and size(s1.passiveSkills) < :passives)"
+            + " or (g.gamePhase = " + PHASE + "SETUP and size(s1.deck) < :deckMin)"
+            + " or (g.gamePhase = " + PHASE + "HERO_POWER_OPTIONS and size(s1.heroPowers) < :powers)"
+            + " or (g.gamePhase = " + PHASE + "TURN_CHOICE and s1.wantsFirst is null))";
+    String BEHIND_2 = "((g.gamePhase = " + PHASE + "PASSIVE_SKILLS and size(s2.passiveSkills) < :passives)"
+            + " or (g.gamePhase = " + PHASE + "SETUP and size(s2.deck) < :deckMin)"
+            + " or (g.gamePhase = " + PHASE + "HERO_POWER_OPTIONS and size(s2.heroPowers) < :powers)"
+            + " or (g.gamePhase = " + PHASE + "TURN_CHOICE and s2.wantsFirst is null))";
+
+    /**
+     * The matches where a bot has something to do now (GameService.botStep), and only those: the
+     * rest are not even loaded. Its turn, once the other player has seen it begin (turnSeen) and
+     * seen the last move (moveSeen); its step of the setup, after a moment (stepTaken); or, its
+     * setup done, the victory over a ranked opponent who stopped in theirs (leftAt).
+     */
+    @Query("select g.id from Game g left join g.player1 p1 left join g.player2 p2"
+            + " left join g.player1State s1 left join g.player2State s2"
+            + " where g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE"
+            + " and (g.gameOver is null or g.gameOver = false) and ("
+            + "(g.gamePhase = " + PHASE + "PLAYING"
+            + " and ((g.turn = " + TURN + "PLAYER1 and p1.bot = true) or (g.turn = " + TURN + "PLAYER2 and p2.bot = true))"
+            + " and (g.turnStartedAt is null or g.turnStartedAt <= :turnSeen)"
+            + " and (g.updatedAt is null or g.updatedAt <= :moveSeen))"
+            + " or (g.gamePhase <> " + PHASE + "PLAYING and (g.updatedAt is null or g.updatedAt <= :stepTaken) and ("
+            + "(p1.bot = true and (" + BEHIND_1 + " or (s1.wantsFirst is not null and g.ranked = true and "
+            + BEHIND_2 + " and g.updatedAt <= :leftAt)))"
+            + " or (p2.bot = true and (" + BEHIND_2 + " or (s2.wantsFirst is not null and g.ranked = true and "
+            + BEHIND_1 + " and g.updatedAt <= :leftAt))))))")
+    List<Long> findBotMovesDue(@Param("turnSeen") java.time.Instant turnSeen,
+                               @Param("moveSeen") java.time.LocalDateTime moveSeen,
+                               @Param("stepTaken") java.time.LocalDateTime stepTaken,
+                               @Param("leftAt") java.time.LocalDateTime leftAt,
+                               @Param("passives") int passives,
+                               @Param("deckMin") int deckMin,
+                               @Param("powers") int powers);
 
     /** Match invites this player sent since then, answered or not (GameService.inviteFriend). */
     @Query("select count(g) from Game g where g.player1.id = :player1Id and g.invitedUser is not null"

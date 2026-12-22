@@ -34,10 +34,13 @@ public class MatchClock {
         }
     }
 
-    /** A few times a second: each bot moves when it is its time (see GameService.botMayMove). */
+    /**
+     * A few times a second: each bot that has a move to make now makes it. Only those matches are
+     * loaded (GameService.botMovesDue); a match on the human's turn is not touched.
+     */
     @Scheduled(initialDelayString = "PT20S", fixedDelayString = "PT0.4S")
     public void bots() {
-        for (Long gameId : games.gamesWithBots()) {
+        for (Long gameId : games.botMovesDue()) {
             try {
                 games.botStep(gameId, true);
             } catch (RuntimeException e) {
