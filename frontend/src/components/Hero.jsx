@@ -35,11 +35,15 @@ export default function Hero({
     >
       {/* The frame: border and gems of the skin's rarity, a gleam that crosses it, the portrait
           floating at rest; a new skin comes in turning (the key restarts it). The skin's own light
-          sits behind the portrait and its particles in front (CosmeticFX) */}
+          sits behind the portrait and its particles in front (CosmeticFX); the light of the rim
+          right behind it, with it in one box (portrait-lit, cosmetic-fx.css) */}
       <div className="hero-frame" data-rarity={rarity ? rarity.toLowerCase() : 'base'}>
         <SkinAura skin={look.skin} />
         <div className="hero-frame-float" key={look.skin || 'base'}>
-          {portrait || <img src={image} alt={name} className="hero-img" />}
+          <span className="portrait-lit">
+            <span className="portrait-rim" aria-hidden="true" />
+            {portrait || <img src={image} alt={name} className="hero-img" />}
+          </span>
           <span className="hero-frame-sheen" aria-hidden="true" />
           {GEMS.map(corner => <i key={corner} className={`hero-gem hero-gem--${corner}`} aria-hidden="true" />)}
         </div>

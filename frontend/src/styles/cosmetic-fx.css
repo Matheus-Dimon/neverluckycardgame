@@ -172,32 +172,62 @@
 [data-skin="skin_mago_astral"]         { --fx-a: #6ae0ff; --fx-b: #d2a8ff; --aura: #6ae0ff; --aura-soft: rgba(106, 224, 255, 0.55); }
 [data-skin="skin_arqueiro_esmeralda"]  { --fx-a: #6ade86; --fx-b: #f0ffb8; --aura: #6ade86; --aura-soft: rgba(106, 222, 134, 0.55); }
 
-/* As paletas: o mesmo retrato pintado de outro jeito (os lendários têm retrato próprio) */
-[data-skin] .pixel-art { transition: filter 0.3s ease; }
-[data-skin="skin_guerreiro_inverno"] .pixel-art { filter: hue-rotate(175deg) saturate(0.85) brightness(1.18) drop-shadow(0 0 3px rgba(143, 216, 255, 0.7)); }
-[data-skin="skin_mago_sombra"] .pixel-art { filter: grayscale(0.5) hue-rotate(235deg) brightness(0.9) contrast(1.25) drop-shadow(0 0 4px rgba(163, 92, 255, 0.8)); }
-[data-skin="skin_arqueiro_ouro"] .pixel-art { filter: sepia(0.85) saturate(2.1) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px rgba(255, 210, 90, 0.75)); }
-[data-skin="skin_guerreiro_cinzas"] .pixel-art { filter: grayscale(0.85) brightness(1.05) contrast(1.15) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
-[data-skin="skin_mago_cinzas"] .pixel-art { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
-[data-skin="skin_arqueiro_cinzas"] .pixel-art { filter: grayscale(0.75) hue-rotate(-10deg) brightness(1.08) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+/* As paletas: o mesmo retrato pintado de outro jeito (os lendários têm retrato próprio). Com a luz da
+   borda (.portrait-lit), a paleta vai na caixa e pinta as duas juntas, como quando a luz era a sombra
+   do próprio retrato */
+[data-skin] :is(.pixel-art, .portrait-lit) { transition: filter 0.3s ease; }
+[data-skin] .portrait-lit .pixel-art { filter: none; }
+[data-skin="skin_guerreiro_inverno"] :is(.pixel-art, .portrait-lit) { filter: hue-rotate(175deg) saturate(0.85) brightness(1.18) drop-shadow(0 0 3px rgba(143, 216, 255, 0.7)); }
+[data-skin="skin_mago_sombra"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.5) hue-rotate(235deg) brightness(0.9) contrast(1.25) drop-shadow(0 0 4px rgba(163, 92, 255, 0.8)); }
+[data-skin="skin_arqueiro_ouro"] :is(.pixel-art, .portrait-lit) { filter: sepia(0.85) saturate(2.1) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px rgba(255, 210, 90, 0.75)); }
+[data-skin="skin_guerreiro_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.85) brightness(1.05) contrast(1.15) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+[data-skin="skin_mago_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
+[data-skin="skin_arqueiro_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.75) hue-rotate(-10deg) brightness(1.08) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
 
 /* Retrato na loja: um palco do tamanho do retrato, para a luz e as partículas */
 .preview-skin-stage { --hero-size: 104px; position: relative; width: var(--hero-size); height: var(--hero-size); }
 .preview-skin-stage .portrait { position: relative; display: block; }
 .preview-skin { --rim: var(--fx-a, var(--gold-dark)); --rim-dark: #000; --rim-glow: color-mix(in srgb, var(--fx-a, #000) 55%, transparent); }
 
-/* A borda do retrato brilha e respira (épicas e lendárias; nas raras, mais fraca) */
+/* A borda do retrato brilha e respira (épicas e lendárias; nas raras, mais fraca). Só a opacidade se
+   move: atrás do retrato, na caixa dele (.portrait-rim), o anel parado com a sombra embaixo;
+   por cima, o brilho pequeno com o anel escuro, que some, e o brilho grande com o anel na cor, que vem.
+   No começo e no meio do compasso é a mesma sombra que antes crescia; o anel passa pelas mesmas cores */
 .hero-frame[data-rarity="rare"]      { --rim-glow: rgba(90, 160, 232, 0.35); }
 .hero-frame[data-rarity="epic"]      { --rim-glow: rgba(166, 106, 224, 0.55); }
 .hero-frame[data-rarity="legendary"] { --rim-glow: var(--aura-soft, rgba(240, 188, 58, 0.6)); }
-.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .hero-img,
-.preview-skin[data-skin] .portrait {
-  outline-color: var(--rim);
-  animation: fx-rim-glow 2.6s ease-in-out infinite;
+.portrait-lit { display: block; position: relative; }
+.hero .portrait-lit { width: 100%; height: 100%; }
+.preview-skin-stage .portrait-lit { width: fit-content; }
+.portrait-rim { display: none; }
+.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim,
+.preview-skin[data-skin] .portrait-rim {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim-dark), 0 3px 8px #000;
 }
-@keyframes fx-rim-glow {
-  0%, 100% { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim-dark), 0 0 8px 4px var(--rim-glow), 0 3px 8px #000; }
-  50% { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim), 0 0 22px 10px var(--rim-glow), 0 3px 8px #000; }
+.hero .portrait-rim { border-radius: 50% 50% 4px 4px; }
+.portrait-rim::before,
+.portrait-rim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  animation: fx-rim-dim 2.6s ease-in-out infinite;
+}
+.portrait-rim::before { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim-dark), 0 0 8px 4px var(--rim-glow); }
+.portrait-rim::after { box-shadow: 0 0 0 4px #000, 0 0 0 6px var(--rim), 0 0 22px 10px var(--rim-glow); animation-name: fx-rim-light; }
+@keyframes fx-rim-dim { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes fx-rim-light { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* O retrato fica por cima das camadas, com a borda e o contorno dele */
+.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim + .hero-img,
+.preview-skin[data-skin] .portrait-rim + .portrait {
+  position: relative;
+  outline-color: var(--rim);
+  box-shadow: none;
 }
 
 /* O nicho do herói lendário: luz da aura e um reflexo que corre */
@@ -1439,8 +1469,10 @@
   [data-frame^="frame_"] .nlc-frame, [data-frame^="frame_"] .nlc-frame::before, [data-frame^="frame_"] .nlc-frame::after,
   .shop-item, .shop-item::before, .shop-item::after, .founder-pack, .founder-pack::before, .founder-pack::after,
   .skin-peek, .skin-peek::before, .skin-peek::after, .shop-item-text h4, .founder-text h3,
-  .hero .hero-img, .preview-skin .portrait, .hero::after, .fx-rim > i, .fx-rim::after, .fx-glow {
+  .hero .hero-img, .preview-skin .portrait, .portrait-rim::before, .portrait-rim::after, .hero::after, .fx-rim > i, .fx-rim::after, .fx-glow {
     animation: none !important;
   }
+  /* Parado, o retrato da loja nunca teve sombra; o do herói fica com o anel e a sombra de sempre */
+  .preview-skin[data-skin] .portrait-rim { display: none; }
   .shop-item:hover { transform: none; }
 }

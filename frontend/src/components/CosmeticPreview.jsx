@@ -55,7 +55,10 @@ export default function CosmeticPreview({ item, live = false }) {
           {hero && (
             <div className="preview-skin-stage">
               <SkinAura skin={item.id} />
-              <Portrait who={skinPortrait(item.id, hero.portrait)} mood="smug" face className="hero-img" />
+              <span className="portrait-lit">
+                <span className="portrait-rim" aria-hidden="true" />
+                <Portrait who={skinPortrait(item.id, hero.portrait)} mood="smug" face className="hero-img" />
+              </span>
               <SkinSparks skin={item.id} />
             </div>
           )}

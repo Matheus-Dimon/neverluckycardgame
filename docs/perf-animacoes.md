@@ -89,9 +89,24 @@ Perfis da thread principal (`PROFILE=`):
 
 **Fase 3:** não foi feita. As travadas que sobram são do processo da GPU com o cache frio, e só uma medição com cache cheio ou num aparelho de verdade diria se vale mexer no shader dos hologramas.
 
+## Depois, em 2026-12-22
+
+- **Brilho da borda do retrato do herói:**
+  - **O que mudou:**
+    - Antes, o `fx-rim-glow` animava o `box-shadow` do retrato, e o navegador pintava de novo, a cada quadro e nos dois heróis, uma sombra com até 22 px de desfoque.
+    - Agora o desenho fica pronto em três camadas atrás do retrato: `.portrait-rim` e os seus `::before` e `::after`. Só a opacidade de duas delas muda, e isso é feito pela GPU.
+    - A paleta das skins saiu do retrato e foi para a caixa que guarda o retrato e a luz juntos (`.portrait-lit`). Assim ela continua pintando a luz também.
+    - O teste `tests/animations.test.mjs` falha se uma animação voltar a mexer num `box-shadow`.
+  - **Comparação dos pixels:** no Edge sem janela, antes e depois, congelando a animação em sete momentos, com densidade 1 e 2.
+    - Com movimento reduzido, nada mudou.
+    - Na prévia da loja, nada mudou no começo nem no meio do compasso.
+    - Nos heróis do tabuleiro sobra uma costura de antialiasing nas bordas dos anéis, de até 35 de 255.
+    - Com a GPU, alguns pixels da arte do retrato trocam com o pixel vizinho, porque o retrato passou a ser desenhado numa camada própria. Sem a GPU, essa diferença some.
+    - Entre o começo e o meio do compasso, o brilho pequeno some enquanto o grande aparece, em vez de uma sombra que cresce. A diferença fica em até 11 de 255.
+  - **Ganho:** não foi medido com o `measure.mjs`.
+
 ## Itens do pedido que não foram feitos
 
-- **Brilho da moldura do retrato do herói:** `fx-rim-glow` ainda é `box-shadow` animado.
 - **Pernas:** continuam com até 4 draw calls por figura. A meta de ≤ 6 draw calls por figura dá 189 / 28 ≈ 6,75 no nível 2, então ainda não foi atingida.
 - **SpellFX:** não tem teto por nível nem reaproveitamento de objetos. Também não existe um `quality.js` compartilhado.
 - **Partículas:** a conta continua na CPU. Só o envio foi reduzido.
