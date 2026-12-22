@@ -45,6 +45,14 @@ public class User {
     @Column(nullable = false)
     private boolean bot = false;
 
+    /**
+     * Goes up by one with each new password; a login token issued with another number opens nothing
+     * (see TokenAuthentication). Never written when the user is saved, only by
+     * UserRepository.endSessions, so an older copy of the user saved later cannot set it back.
+     */
+    @Column(name = "token_version", nullable = false, updatable = false)
+    private int tokenVersion = 0;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -76,4 +84,6 @@ public class User {
 
     public boolean isBot() { return bot; }
     public void setBot(boolean bot) { this.bot = bot; }
+
+    public int getTokenVersion() { return tokenVersion; }
 }

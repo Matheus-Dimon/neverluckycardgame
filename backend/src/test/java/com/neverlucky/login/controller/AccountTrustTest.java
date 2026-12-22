@@ -103,7 +103,7 @@ class AccountTrustTest {
     void anExpiredLinkIsRefused() {
         MutableClock clock = new MutableClock();
         EmailService mail = mock(EmailService.class);
-        PasswordResetService service = new PasswordResetService(userRepository, resetTokens, mail, clock, "https://game.example");
+        PasswordResetService service = new PasswordResetService(userRepository, resetTokens, mail, clock, "https://game.example", event -> {});
         String address = "expire-" + UUID.randomUUID() + "@mail.com";
         String name = account("expire", address);
 

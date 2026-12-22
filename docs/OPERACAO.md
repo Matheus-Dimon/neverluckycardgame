@@ -142,7 +142,12 @@ FROM chegada c GROUP BY 1, 2 ORDER BY primeira_partida DESC;
     passaram a dividir o mesmo limite: confira na hora.
 - **Recuperar senha**: só funciona para contas com e-mail. O link vale 30 minutos, uma vez; pedir outro
   cancela o anterior. A resposta é a mesma se o e-mail existe ou não.
-  Sessões abertas antes da troca de senha continuam valendo até expirar (24 h).
+  A nova senha encerra na hora todas as sessões abertas antes dela, no site, no app e no WebSocket
+  (que é fechado e não reconecta): cada sessão leva o número `users.token_version` com que foi aberta,
+  e a troca soma 1. As sessões abertas antes da V19 contam como 0 e continuam valendo até expirar (24 h).
+  Para derrubar à mão as sessões de uma conta (senha vazada sem e-mail cadastrado), no banco:
+  `UPDATE users SET token_version = token_version + 1 WHERE username = 'nome';` — as chamadas param na
+  hora; um WebSocket já aberto só cai quando reconectar.
 - **Excluir conta**: o jogador faz sozinho em Conta, com a senha e o nome digitado. A linha do usuário
   fica, como `deleted_<id>`, sem e-mail nem senha utilizável; amigos, pedidos, bloqueios, decks,
   progresso e rankings são apagados; partidas em andamento terminam com vitória do oponente.

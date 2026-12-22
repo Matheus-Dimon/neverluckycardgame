@@ -1,5 +1,6 @@
 package com.neverlucky.login.config;
 
+import com.neverlucky.login.model.User;
 import com.neverlucky.login.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,12 +10,9 @@ import org.springframework.messaging.MessagingException;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.security.Principal;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,9 +36,18 @@ class WebSocketAuthInterceptorTest {
         jwt = new JwtUtil();
         ReflectionTestUtils.setField(jwt, "jwtSecret", "unit-test-secret-with-more-than-32-chars");
         jwt.init();
-        interceptor = new WebSocketAuthInterceptor(jwt, users);
-        when(users.loadUserByUsername("ana")).thenReturn(new User("ana", "hash", List.of()));
-        when(users.loadUserByUsername("gone")).thenThrow(new UsernameNotFoundException("gone"));
+        interceptor = new WebSocketAuthInterceptor(new TokenAuthentication(jwt, users));
+        when(users.findByUsername("ana")).thenReturn(account("ana", 0));
+        when(users.findByUsername("bia")).thenReturn(account("bia", 1)); // changed her password once
+        // "gone": a deleted account (its name changed) is found by nobody
+    }
+
+    private static User account(String name, int tokenVersion) {
+        User user = new User();
+        user.setUsername(name);
+        user.setPassword("hash");
+        ReflectionTestUtils.setField(user, "tokenVersion", tokenVersion);
+        return user;
     }
 
     private static Message<byte[]> frame(StompCommand command, String destination, String authorization, Principal user) {
@@ -80,6 +87,15 @@ class WebSocketAuthInterceptorTest {
         // A deleted account (its name changed) has no user any more
         assertThatThrownBy(() -> send(frame(StompCommand.CONNECT, null, "Bearer " + jwt.generateToken("gone"), null)))
                 .isInstanceOf(MessagingException.class).hasMessage(UNAUTHORIZED);
+    }
+
+    @Test
+    void aSessionFromBeforeTheLastNewPasswordIsRefused() {
+        assertThatThrownBy(() -> send(frame(StompCommand.CONNECT, null, "Bearer " + jwt.generateToken("bia"), null)))
+                .isInstanceOf(MessagingException.class).hasMessage(UNAUTHORIZED);
+
+        Message<?> out = send(frame(StompCommand.CONNECT, null, "Bearer " + jwt.generateToken("bia", 1), null));
+        assertThat(StompHeaderAccessor.wrap(out).getUser().getName()).isEqualTo("bia");
     }
 
     @Test

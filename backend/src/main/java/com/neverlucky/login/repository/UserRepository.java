@@ -4,6 +4,7 @@ import com.neverlucky.login.model.User;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,6 +33,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> lockById(@Param("id") Long id);
+
+    /** Every login token issued until now stops working (User.tokenVersion), in one UPDATE. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE users SET token_version = token_version + 1 WHERE id = :id", nativeQuery = true)
+    int endSessions(@Param("id") Long id);
 
     boolean existsByNicknameKey(String key);
     /** E-mails are kept lowercase (see AccountService.normalizeEmail). */

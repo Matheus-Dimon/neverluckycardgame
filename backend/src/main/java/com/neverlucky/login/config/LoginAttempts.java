@@ -1,6 +1,8 @@
 package com.neverlucky.login.config;
 
+import com.neverlucky.login.service.PasswordChanged;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.util.Locale;
@@ -56,6 +58,12 @@ public class LoginAttempts {
         String account = account(username);
         byAddress.forget(account + "|" + address);
         byAccount.forget(account);
+    }
+
+    /** After the new password is saved: the owner gets in at once. */
+    @TransactionalEventListener(fallbackExecution = true)
+    public void passwordChanged(PasswordChanged event) {
+        forget(event.username());
     }
 
     /** The account has a new password: what was tried against the old one no longer counts. */

@@ -1,12 +1,11 @@
 package com.neverlucky.login.service;
 
-import com.neverlucky.login.config.LoginAttempts;
 import com.neverlucky.login.model.PasswordResetToken;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.PasswordResetTokenRepository;
 import com.neverlucky.login.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,21 +34,20 @@ public class PasswordResetService {
     private final EmailService email;
     private final Clock clock;
     private final String frontendUrl;
+    /** PasswordChanged: the open WebSockets close (OpenSockets) and the wrong attempts are forgotten (LoginAttempts). */
+    private final ApplicationEventPublisher events;
     private final SecureRandom random = new SecureRandom();
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    // Wrong passwords tried against the old one stop counting (LoginAttempts): its owner gets in at
-    // once. Optional: tests that build this service by hand have none.
-    @Autowired(required = false)
-    private LoginAttempts loginAttempts;
-
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens, EmailService email,
-                                Clock clock, @Value("${frontend.url}") String frontendUrl) {
+                                Clock clock, @Value("${frontend.url}") String frontendUrl,
+                                ApplicationEventPublisher events) {
         this.users = users;
         this.tokens = tokens;
         this.email = email;
         this.clock = clock;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+        this.events = events;
     }
 
     /** Sends the link if the e-mail has an account. Says nothing either way. */
@@ -96,9 +94,10 @@ public class PasswordResetService {
 
         user.setPassword(encoder.encode(newPassword));
         users.save(user);
+        users.endSessions(user.getId()); // the sessions opened with the old password stop working
         saved.setUsedAt(clock.instant());
         tokens.save(saved);
-        if (loginAttempts != null) loginAttempts.forget(user.getUsername());
+        events.publishEvent(new PasswordChanged(user.getId(), user.getUsername()));
     }
 
     static String hash(String token) {

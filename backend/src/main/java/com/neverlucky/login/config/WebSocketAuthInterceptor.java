@@ -1,6 +1,5 @@
 package com.neverlucky.login.config;
 
-import com.neverlucky.login.service.UserService;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
@@ -10,8 +9,6 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,12 +31,10 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     static final String UNAUTHORIZED = "UNAUTHORIZED";
     static final String FORBIDDEN = "FORBIDDEN";
 
-    private final JwtUtil jwtUtil;
-    private final UserService userService;
+    private final TokenAuthentication tokens;
 
-    public WebSocketAuthInterceptor(JwtUtil jwtUtil, UserService userService) {
-        this.jwtUtil = jwtUtil;
-        this.userService = userService;
+    public WebSocketAuthInterceptor(TokenAuthentication tokens) {
+        this.tokens = tokens;
     }
 
     @Override
@@ -69,21 +64,10 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     /** The player of a valid token. A server error is not a refusal: it goes up, and the client tries again later. */
     private UsernamePasswordAuthenticationToken authenticate(String header, Message<?> message) {
         if (header == null || !header.startsWith("Bearer ")) throw refused(message, UNAUTHORIZED);
-        String token = header.substring(7);
-        String username;
-        try {
-            username = jwtUtil.extractUsername(token);
-        } catch (RuntimeException badToken) { // malformed, expired or signed with another key
-            throw refused(message, UNAUTHORIZED);
-        }
-        UserDetails userDetails;
-        try {
-            userDetails = userService.loadUserByUsername(username);
-        } catch (UsernameNotFoundException deleted) { // a deleted account: its name changed
-            throw refused(message, UNAUTHORIZED);
-        }
-        if (!jwtUtil.validateToken(token, userDetails.getUsername())) throw refused(message, UNAUTHORIZED);
-        return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        // Null for a bad or expired token, a deleted account or a session from before the last new password
+        UsernamePasswordAuthenticationToken user = tokens.of(header.substring(7));
+        if (user == null) throw refused(message, UNAUTHORIZED);
+        return user;
     }
 
     private static MessageDeliveryException refused(Message<?> message, String why) {

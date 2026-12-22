@@ -38,13 +38,33 @@ public class JwtUtil {
         this.secretKey = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** The claim with the account's User.tokenVersion when the token was issued. */
+    static final String VERSION = "tv";
+
+    /** A token of an account whose password never changed (User.tokenVersion 0). */
     public String generateToken(String username) {
+        return generateToken(username, 0);
+    }
+
+    /** A token that works while the account's User.tokenVersion is still `version`. */
+    public String generateToken(String username, int version) {
         return Jwts.builder()
                 .setSubject(username)
+                .claim(VERSION, version)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION))
                 .signWith(secretKey)
                 .compact();
+    }
+
+    /** The User.tokenVersion the token was issued with: 0 for the tokens from before that claim. */
+    public int extractTokenVersion(String token) {
+        return versionOf(extractAllClaims(token));
+    }
+
+    private static int versionOf(Claims claims) {
+        Object version = claims.get(VERSION);
+        return version instanceof Number number ? number.intValue() : 0;
     }
 
     public String extractUsername(String token) {
@@ -71,9 +91,12 @@ public class JwtUtil {
         return extractExpiration(token).before(new Date());
     }
 
-    public boolean validateToken(String token, String username) {
+    /** Signed by us, not expired, of this account, and issued after its last new password. */
+    public boolean validateToken(String token, String username, int version) {
         try {
-            return extractUsername(token).equals(username) && !isTokenExpired(token);
+            Claims claims = extractAllClaims(token); // also refuses a bad signature or an expired token
+            return username.equals(claims.getSubject()) && claims.getExpiration().after(new Date())
+                    && versionOf(claims) == version;
         } catch (Exception e) {
             return false;
         }

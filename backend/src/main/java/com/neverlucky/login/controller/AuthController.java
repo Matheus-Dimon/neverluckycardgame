@@ -108,7 +108,8 @@ public class AuthController {
         User user = userService.findByUsername(req.getUsername());
         userService.setOnlineStatus(req.getUsername(), true);
 
-        String token = jwtUtil.generateToken(req.getUsername());
+        // Valid until the next new password (User.tokenVersion)
+        String token = jwtUtil.generateToken(user.getUsername(), user.getTokenVersion());
 
         return ResponseEntity.ok(Map.of(
                 "token", token,

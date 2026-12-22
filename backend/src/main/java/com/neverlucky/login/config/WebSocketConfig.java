@@ -22,12 +22,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     static final int SEND_TIME_MS  = 10_000;
 
     private final WebSocketAuthInterceptor authInterceptor;
+    private final OpenSockets openSockets;
     /** The same sites as the HTTP calls (SecurityConfig): FRONTEND_URLS, Vercel and the Android app. */
     private final String frontendUrls;
 
-    public WebSocketConfig(WebSocketAuthInterceptor authInterceptor,
+    public WebSocketConfig(WebSocketAuthInterceptor authInterceptor, OpenSockets openSockets,
                            @Value("${FRONTEND_URLS:http://localhost:3000,http://localhost:5173}") String frontendUrls) {
         this.authInterceptor = authInterceptor;
+        this.openSockets = openSockets;
         this.frontendUrls = frontendUrls;
     }
 
@@ -49,7 +51,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
         registration.setMessageSizeLimit(MESSAGE_BYTES)
                 .setSendBufferSizeLimit(SEND_BUFFER_BYTES)
-                .setSendTimeLimit(SEND_TIME_MS);
+                .setSendTimeLimit(SEND_TIME_MS)
+                .addDecoratorFactory(openSockets); // to close the sockets of a password that changed
     }
 
     @Override
