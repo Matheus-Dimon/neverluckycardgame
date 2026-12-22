@@ -41,6 +41,12 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # JSON answers from 1 KB on go gzipped to whoever accepts it (a match, the catalog); the smaller
+  # ones go as they are, where gzip would cost the CPU more than it saves (CompressionTest).
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1KB
 
 app:
   jwt:
