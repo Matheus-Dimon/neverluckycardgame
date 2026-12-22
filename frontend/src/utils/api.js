@@ -50,16 +50,23 @@ export const authAPI = {
     localStorage.removeItem('currentUser');
   },
 
-  async verifySession() {
+  /**
+   * The account of the session kept on this device, or null when there is none. Only the server
+   * saying no ends the session: /api/auth/me answers 401 to every token it refuses (bad, expired,
+   * from before the last new password; see InvalidTokenStatusTest). A server asleep, down or out of
+   * reach throws instead, and the session stays for another try.
+   */
+  async verifySession(options = {}) {
     const token = localStorage.getItem('authToken');
     if (!token) return null;
 
     try {
       return await apiRequest('/api/auth/me', {
+        ...options,
         headers: { Authorization: `Bearer ${token}` },
       });
-    } catch {
-      // Token invalid or expired — clean up
+    } catch (error) {
+      if (error.status !== 401) throw error;
       localStorage.removeItem('authToken');
       localStorage.removeItem('userId');
       localStorage.removeItem('username');

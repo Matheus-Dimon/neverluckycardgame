@@ -18,6 +18,7 @@ import { syncTalents } from './utils/talentSync';
 import { pendingOrder } from './utils/pendingOrder';
 import { useBackHandler } from './native/backButton';
 import { isNativeApp, openLegal } from './native/platform';
+import { useLanguage } from './context/LanguageContext';
 
 /*
  * The screens with their own address, so they open from a link (an e-mail, the stores, the
@@ -26,13 +27,21 @@ import { isNativeApp, openLegal } from './native/platform';
 const PATHS = { terms: '/terms', privacy: '/privacy', about: '/about', forgot: '/forgot-password', reset: '/reset-password' };
 const screenOfPath = (path) => Object.keys(PATHS).find(screen => PATHS[screen] === path.replace(/\/+$/, '')) || null;
 
+// A server that is awake answers the session check before this: only a longer wait says why
+const WAKING_NOTICE_AFTER_MS = 800;
+
 const App = () => {
+  const { t } = useLanguage();
   const [currentScreen, setCurrentScreen] = useState(() => screenOfPath(window.location.pathname) || 'home');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [tutorialMode, setTutorialMode] = useState(false);
   // Null while verifying the stored token; prevents a flash of the login page.
   const [sessionChecked, setSessionChecked] = useState(false);
+  // The check is taking long: the server is waking up (Render's free plan sleeps when nobody plays)
+  const [waking, setWaking] = useState(false);
+  // The server did not answer: the session stays on the device for another try
+  const [serverUnreachable, setServerUnreachable] = useState(false);
   const [resetToken] = useState(() => new URLSearchParams(window.location.search).get('token') || '');
 
   /** Changes the screen, and the address when the screen has one. */
@@ -52,8 +61,20 @@ const App = () => {
     }
     analytics.visit();
     analytics.arrival(window.location.search);
-    // Verify any stored JWT with the server on startup.
-    // Never trust client-side flags like localStorage.currentUser.loggedIn.
+    checkSession();
+
+    const onBack = () => setCurrentScreen(screenOfPath(window.location.pathname) || (authAPI.isAuthenticated() ? 'game' : 'home'));
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, []);
+
+  /**
+   * Verifies the stored JWT with the server. Never trust client-side flags like
+   * localStorage.currentUser.loggedIn. Only the server's 401 ends the session (authAPI.verifySession).
+   */
+  function checkSession() {
+    setServerUnreachable(false);
+    const notice = setTimeout(() => setWaking(true), WAKING_NOTICE_AFTER_MS);
     authAPI.verifySession().then((user) => {
       if (user) {
         const name = user.nickname || user.username;
@@ -64,12 +85,11 @@ const App = () => {
         if (!screenOfPath(window.location.pathname)) setCurrentScreen('game');
       }
       setSessionChecked(true);
+    }, () => setServerUnreachable(true)).finally(() => {
+      clearTimeout(notice);
+      setWaking(false);
     });
-
-    const onBack = () => setCurrentScreen(screenOfPath(window.location.pathname) || (authAPI.isAuthenticated() ? 'game' : 'home'));
-    window.addEventListener('popstate', onBack);
-    return () => window.removeEventListener('popstate', onBack);
-  }, []);
+  }
 
   // The talents of the account, ready before any setup asks for them (offline: this device's copy)
   useEffect(() => { if (isLoggedIn) syncTalents().catch(() => {}) }, [isLoggedIn]);
@@ -116,8 +136,35 @@ const App = () => {
     return true;
   }, 0, sessionChecked && !inGame);
 
-  // Avoid rendering until the session check completes to prevent flicker.
-  if (!sessionChecked) return null;
+  // Nothing until the session check completes, to prevent flicker; a long wait says why.
+  if (!sessionChecked) {
+    if (serverUnreachable) {
+      return (
+        <div className="auth-page">
+          <div className="auth-form panel" role="alert">
+            <h2>{t('serverUnreachable')}</h2>
+            <p className="auth-note">{t('serverUnreachableHint')}</p>
+            <button className="btn btn-primary" onClick={checkSession}>{t('sessionRetry')}</button>
+            <div className="auth-links">
+              {/* The home page and the tutorial work without the server; the session stays kept */}
+              <button className="link-button" data-sfx="back" onClick={() => setSessionChecked(true)}>
+                {t('backToHome')}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (!waking) return null;
+    return (
+      <div className="auth-page">
+        <div className="auth-form panel" role="status" aria-live="polite">
+          <h2>{t('wakingServer')}</h2>
+          <p className="auth-note">{t('wakingServerHint')}</p>
+        </div>
+      </div>
+    );
+  }
 
   if ((isLoggedIn || tutorialMode) && currentScreen === 'game') {
     return (

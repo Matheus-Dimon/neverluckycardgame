@@ -25,6 +25,13 @@ const translations = {
       }
     },
 
+    // App: the session kept on the device, checked when the game opens
+    wakingServer: "Acordando o servidor...",
+    wakingServerHint: "O servidor dorme quando ninguém joga. A primeira entrada pode levar até um minuto.",
+    serverUnreachable: "Não deu para falar com o servidor",
+    serverUnreachableHint: "Sua conta continua conectada neste aparelho. Tente de novo em alguns instantes.",
+    sessionRetry: "Tentar de novo",
+
     // LoginPage
     loginTitle: "Entrar no Jogo",
     usernameLabel: "Nome de Usuário",
@@ -600,6 +607,13 @@ const translations = {
         description: "Position your units in melee and ranged lines to control the battlefield."
       }
     },
+
+    // App: the session kept on the device, checked when the game opens
+    wakingServer: "Waking up the server...",
+    wakingServerHint: "The server sleeps when nobody is playing. The first visit can take up to a minute.",
+    serverUnreachable: "Could not reach the server",
+    serverUnreachableHint: "Your account is still signed in on this device. Try again in a moment.",
+    sessionRetry: "Try again",
 
     // LoginPage
     loginTitle: "Login to Game",

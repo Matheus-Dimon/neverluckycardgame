@@ -35,7 +35,10 @@ o back devolve o commit do Render em `/health`. O script sai com código 0 só q
 Também dá para rodar pelo GitHub: Actions → **Deploy check** → Run workflow.
 
 O Render demora alguns minutos para publicar depois do push; o plano gratuito hiberna, então a
-primeira resposta pode levar até um minuto.
+primeira resposta pode levar até um minuto. Enquanto isso o jogo mostra "Acordando o servidor..."; se o
+servidor não responder, a sessão continua guardada no aparelho e a tela oferece tentar de novo. Só o 401
+de `/api/auth/me` encerra a sessão. As outras rotas respondem 403 a um token recusado, e as públicas
+respondem como se não houvesse token (`InvalidTokenStatusTest`).
 
 ## A imagem do backend (Docker)
 
