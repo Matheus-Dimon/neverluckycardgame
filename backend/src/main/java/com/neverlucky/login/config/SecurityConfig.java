@@ -22,8 +22,8 @@ public class SecurityConfig {
 
     private final JwtRequestFilter jwtRequestFilter;
 
-    // Comma-separated list of EXACT frontend origins (no wildcards).
-    // Example: https://neverluckycardgame.vercel.app,http://localhost:5173
+    // Sites besides the game's own (AllowedOrigins), comma-separated, each one whole: an entry with
+    // "*" or a path is ignored. Example: https://outro-site.example,http://localhost:5173
     @Value("${FRONTEND_URLS:http://localhost:3000,http://localhost:5173}")
     private String frontendUrls;
 
@@ -64,11 +64,10 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Use allowedOriginPatterns (not allowedOrigins): unlike a bare "*" it is
-        // compatible with allowCredentials=true AND supports wildcards, so Vercel's
-        // per-deploy preview URLs are matched without re-listing each one.
-        // The same list as the WebSocket's (AllowedOrigins): FRONTEND_URLS, Vercel and the Android app.
-        config.setAllowedOriginPatterns(AllowedOrigins.patterns(frontendUrls));
+        // Exact origins, no patterns (AllowedOrigins): the same list as the WebSocket's, the game's
+        // addresses on Vercel, the Android app and FRONTEND_URLS. A Vercel preview of one deploy (the
+        // address with a hash in it) is not on it: the master branch's preview is.
+        config.setAllowedOrigins(AllowedOrigins.origins(frontendUrls));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Authorization"));

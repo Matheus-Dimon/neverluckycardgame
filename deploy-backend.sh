@@ -54,7 +54,7 @@ echo "   a) Forçar um novo commit: git add . && git commit -m 'Fix CORS configu
 echo "   b) Ou fazer deploy manual no Render dashboard"
 echo ""
 echo "🔧 Configurações CORS aplicadas:"
-echo "- Permitir origens: localhost:3000, localhost:5173, *.vercel.app"
+echo "- Permitir origens: só endereços exatos (AllowedOrigins.java e FRONTEND_URLS, sem *)"
 echo "- Permitir métodos: GET, POST, PUT, DELETE, OPTIONS, PATCH"
 echo "- Permitir credenciais: true"
 echo "- Cache preflight: 1 hora"

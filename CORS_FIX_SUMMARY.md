@@ -1,5 +1,10 @@
 # CORS Fix Summary
 
+> **Obsoleto (janeiro de 2026). Não aplique o que está abaixo.** `https://*.vercel.app` deixa qualquer site
+> da Vercel, de qualquer pessoa, chamar o servidor. Hoje a lista é de endereços exatos, em
+> `backend/src/main/java/com/neverlucky/login/config/AllowedOrigins.java`, e `FRONTEND_URLS` ignora entradas
+> com `*`: ver `docs/OPERACAO.md`, tabela do Render.
+
 ## Problem
 The frontend application deployed on Vercel (`https://neverluckycardgame-bn2n8mkm1-matheus-dimons-projects.vercel.app`) was unable to make API requests to the backend (`https://neverlucky-backend.onrender.com`) due to CORS (Cross-Origin Resource Sharing) policy violations.
 

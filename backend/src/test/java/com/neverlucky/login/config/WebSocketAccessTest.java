@@ -91,6 +91,8 @@ class WebSocketAccessTest {
         String token = jwt.generateToken(registered());
 
         assertThatThrownBy(() -> open(connect("https://evil.example", token))).isInstanceOf(ExecutionException.class);
+        // A Vercel project that only begins with the game's name (anybody can make one)
+        assertThatThrownBy(() -> open(connect("https://neverluckycardgame-evil.vercel.app", token))).isInstanceOf(ExecutionException.class);
         assertThat(open(connect(SITE, token)).isConnected()).isTrue();
         assertThat(open(connect("https://localhost", token)).isConnected()).isTrue(); // the Android app
     }

@@ -23,7 +23,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthInterceptor authInterceptor;
     private final OpenSockets openSockets;
-    /** The same sites as the HTTP calls (SecurityConfig): FRONTEND_URLS, Vercel and the Android app. */
+    /** The same sites as the HTTP calls (SecurityConfig), exact: the game on Vercel, the Android app and FRONTEND_URLS. */
     private final String frontendUrls;
 
     public WebSocketConfig(WebSocketAuthInterceptor authInterceptor, OpenSockets openSockets,
@@ -43,7 +43,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns(AllowedOrigins.patterns(frontendUrls).toArray(String[]::new))
+                .setAllowedOrigins(AllowedOrigins.origins(frontendUrls).toArray(String[]::new))
                 .withSockJS();
     }
 
