@@ -189,6 +189,13 @@ contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank
 Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
 `GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
 
+## Convites de partida
+
+Só entre amigos e nunca a si mesmo. Convidar de novo o mesmo amigo enquanto o primeiro convite espera
+devolve esse mesmo convite, sem novo aviso. Cada jogador tem no máximo **5 convites esperando resposta**
+e **10 convites enviados em 10 minutos** (`GameService.MAX_PENDING_INVITES`, `MAX_INVITES_PER_WINDOW`,
+`INVITE_WINDOW`); passou disso, 429.
+
 ## Rankings do Desafio e do Calabouço
 
 As partidas contra o computador rodam no navegador; o servidor só ouve como cada uma terminou. Ele confere:
