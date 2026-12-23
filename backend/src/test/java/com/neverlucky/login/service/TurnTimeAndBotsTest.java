@@ -2,7 +2,6 @@ package com.neverlucky.login.service;
 
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.UserDTO;
-import com.neverlucky.login.model.Card;
 import com.neverlucky.login.model.Game;
 import com.neverlucky.login.model.PlayerState;
 import com.neverlucky.login.model.User;

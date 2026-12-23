@@ -118,8 +118,8 @@ class PasswordChangeEndsSessionsTest {
 
     /** Signed the same way, with only the name and the dates: the tokens the server issued until now. */
     private String tokenAsTheServerIssuedBefore(String name) {
-        return Jwts.builder().setSubject(name).setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 3_600_000))
+        return Jwts.builder().subject(name).issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 3_600_000))
                 .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).compact();
     }
 

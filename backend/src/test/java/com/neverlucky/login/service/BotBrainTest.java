@@ -155,7 +155,6 @@ class BotBrainTest {
 
     @Test
     void everyMoveItChoosesIsAcceptedByTheRules() {
-        Random random = new Random(11);
         for (int i = 0; i < 3; i++) {
             Game game = fullMatch(Hero.values()[i], Hero.values()[i]);
             for (int turn = 0; turn < 12 && !over(game); turn++) {

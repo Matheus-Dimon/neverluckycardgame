@@ -4,7 +4,6 @@ import com.neverlucky.login.model.Card;
 import com.neverlucky.login.model.Game;
 import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.PlayerState;
-import com.neverlucky.login.service.CardCatalogService.CardDef;
 
 import java.util.*;
 

@@ -78,8 +78,8 @@ class InvalidTokenStatusTest {
 
     private static String signed(String subject, String key, long expiresInMillis) {
         long now = System.currentTimeMillis();
-        return Jwts.builder().setSubject(subject).setIssuedAt(new Date(now - 120_000))
-                .setExpiration(new Date(now + expiresInMillis))
+        return Jwts.builder().subject(subject).issuedAt(new Date(now - 120_000))
+                .expiration(new Date(now + expiresInMillis))
                 .signWith(Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8))).compact();
     }
 
