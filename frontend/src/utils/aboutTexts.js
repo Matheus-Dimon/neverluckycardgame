@@ -11,7 +11,7 @@ export const ABOUT = {
         'O herói: Sir Godofredo (guerreiro), Zebedelfo (mago) ou Dom Robinaldo (arqueiro). Cada um tem um poder e uma passiva só dele.',
         'Três passivas e três poderes heroicos, escolhidos de uma lista igual para todos.',
         'O deck: de 15 a 20 cartas, no máximo 3 cópias de cada. A ordem da lista é a ordem da compra. As quatro primeiras formam a mão inicial; a quinta é a sua primeira compra, sempre.',
-        'A árvore de talentos: 15 pontos em três caminhos (dano, cartas e mana), o bastante para um caminho inteiro e meio. No fim de um caminho completo, um de três poderes heroicos especiais pode tomar o lugar do poder do herói.',
+        'A árvore de talentos: 16 pontos em três caminhos (dano, cartas e mana), o bastante para um caminho inteiro e mais três etapas de outro. No fim de um caminho completo, um de três poderes heroicos especiais pode tomar o lugar do poder do herói.',
       ] },
       { title: 'Durante a partida', body: [
         'Cada herói começa com 30 de vida, antes das passivas e dos talentos. Vence quem zerar a vida do outro.',
@@ -40,7 +40,7 @@ export const ABOUT = {
         'The hero: Sir Godofredo (warrior), Zebedelfo (mage) or Dom Robinaldo (archer). Each has a power and a passive of their own.',
         'Three passives and three hero powers, chosen from a list that is the same for everyone.',
         'The deck: 15 to 20 cards, at most 3 copies of each. The order of the list is the order of the draw. The first four are the opening hand; the fifth is your first draw, always.',
-        'The talent tree: 15 points over three paths (damage, cards and mana), enough for one whole path and a half. At the end of a complete path, one of three special hero powers can take the place of the hero\'s own.',
+        'The talent tree: 16 points over three paths (damage, cards and mana), enough for one whole path and three steps of another. At the end of a complete path, one of three special hero powers can take the place of the hero\'s own.',
       ] },
       { title: 'During the match', body: [
         'Each hero starts with 30 life, before passives and talents. Bring the other one to zero to win.',

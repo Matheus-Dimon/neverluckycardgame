@@ -15,7 +15,7 @@ final class TalentTree {
 
     private TalentTree() {}
 
-    static final int TALENT_POINTS = 15;
+    static final int TALENT_POINTS = 16;
     static final int PATH_POINTS = 10;
     static final int TIER_GATE = 2;
     static final int TIERS = 5;
@@ -210,14 +210,14 @@ final class TalentTree {
     /** What the ranked bot brings in each of its styles (talents.js, builds). */
     private static final Map<Hero, List<List<String>>> BUILDS = Map.of(
             Hero.WARRIOR, List.of(
-                    List.of("w_u1a:2", "w_u2b:2", "w_u3b:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1", "hero_warrior_banner:1"),
-                    List.of("w_u1a:2", "w_u2a:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1", "hero_warrior_reserves:1")),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3b:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:2", "hero_warrior_banner:1"),
+                    List.of("w_u1a:2", "w_u2a:2", "w_u3a:2", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1", "hero_warrior_reserves:1")),
             Hero.MAGE, List.of(
-                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1", "hero_mage_firerain:1"),
-                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:1", "m_m1a:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1", "hero_mage_prism:1")),
+                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:2", "hero_mage_firerain:1"),
+                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:2", "m_m1a:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1", "hero_mage_prism:1")),
             Hero.ARCHER, List.of(
-                    List.of("a_u1a:2", "a_u2a:2", "a_u3b:2", "a_u4a:1", "a_u5a:1", "a_m1a:1", "a_m2a:1", "a_m3b:1", "hero_archer_pack:1"),
-                    List.of("a_d1b:2", "a_d2a:1", "a_d3a:1", "a_m1a:1", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1", "hero_archer_ambush:1")));
+                    List.of("a_u1a:2", "a_u2a:2", "a_u3b:2", "a_u4a:1", "a_u5a:1", "a_m1a:1", "a_m2a:1", "a_m3b:2", "hero_archer_pack:1"),
+                    List.of("a_d1b:2", "a_d2a:1", "a_d3a:2", "a_m1a:1", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1", "hero_archer_ambush:1")));
 
     private static Optional<Talent> talentOf(Hero hero, String id) {
         return TREES.getOrDefault(hero, List.of()).stream().filter(t -> t.id().equals(id)).findFirst();

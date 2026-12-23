@@ -13,8 +13,8 @@ const m = await load(`
 `)
 const heroes = Object.keys(m.TREES)
 
-test('three paths of five rows, three talents a row, and fifteen points are a path and a half', () => {
-  assert.equal(m.TALENT_POINTS, 15)
+test('three paths of five rows, three talents a row, and sixteen points are a path and three rows of another', () => {
+  assert.equal(m.TALENT_POINTS, 16)
   for (const hero of heroes) {
     const { paths, nodes } = m.TREES[hero]
     assert.equal(paths.length, 3)
@@ -22,11 +22,10 @@ test('three paths of five rows, three talents a row, and fifteen points are a pa
       const row = nodes.filter(n => n.path === path.id && n.tier === tier)
       assert.equal(row.length, 3, `${hero} ${path.id} row ${tier}`)
       for (const n of row) assert.equal(n.max * n.cost, m.TIER_GATE, n.id)
-      if (tier === 3) assert.ok(row.some(n => n.cost === 1), `${hero} ${path.id}: the half path takes its fifth point here`)
     }
     assert.equal(new Set(nodes.map(n => n.id)).size, nodes.length)
     assert.equal(m.fullTreePoints(hero), 3 * m.PATH_POINTS)
-    assert.equal(m.TALENT_POINTS, m.PATH_POINTS * 1.5)
+    assert.equal(m.TALENT_POINTS, m.PATH_POINTS + 3 * m.TIER_GATE)
   }
 })
 

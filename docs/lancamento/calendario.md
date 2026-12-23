@@ -100,7 +100,7 @@ com a verdade; se não souber, apague a frase.
 > você faria. LINK DO VÍDEO
 
 **p19 · O talento que fecha outro**
-> São 14 pontos e três caminhos. Na encruzilhada, pegar um talento tranca os outros.
+> São 16 pontos e três caminhos. Na encruzilhada, pegar um talento tranca os outros.
 >
 > Construir um herói é decidir o que ele nunca vai ser. Qual caminho você abandona? LINK
 

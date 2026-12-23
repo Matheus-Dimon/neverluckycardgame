@@ -109,8 +109,8 @@ export const SETUP_CHAPTERS = [
         type: 'read',
         title: { pt: 'Siga um Caminho', en: 'Follow a Path' },
         text: {
-          pt: `Um caminho completo custa ${PATH_POINTS} pontos. Com ${TALENT_POINTS}, você completa um e vai até a metade de outro. Na quarta etapa há um talento que troca o poder do seu herói.`,
-          en: `A whole path costs ${PATH_POINTS} points. With ${TALENT_POINTS}, you finish one and go halfway down another. In the fourth step one talent swaps your hero's power.`,
+          pt: `Um caminho completo custa ${PATH_POINTS} pontos. Com ${TALENT_POINTS}, você completa um e desce três etapas de outro. Na quarta etapa há um talento que troca o poder do seu herói.`,
+          en: `A whole path costs ${PATH_POINTS} points. With ${TALENT_POINTS}, you finish one and go three steps down another. In the fourth step one talent swaps your hero's power.`,
         },
       },
       {

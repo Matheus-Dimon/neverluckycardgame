@@ -7,7 +7,7 @@
  *   and card effects; the attack and life of the cards; more mana and cards to start with and lower costs.
  * - At the end of each path, with its five rows taken, waits one of three powers of its own, free: only
  *   one in the whole tree, and it takes the place of the hero's power.
- * - TALENT_POINTS to spend: one path whole (PATH_POINTS) and half of another.
+ * - TALENT_POINTS to spend: one path whole (PATH_POINTS) and three rows of another.
  * - Each row of a path is a crossroads of three talents: only one of them can be held. A talent takes
  *   two ranks of 1 point, or one rank of 2 (`cost`), so every row is worth 2 points.
  * - A row opens when TIER_GATE points per row above it have been spent in that same path.
@@ -18,7 +18,7 @@
  */
 import { HERO_BONUS, heroOf } from './constants.js'
 
-export const TALENT_POINTS = 15
+export const TALENT_POINTS = 16
 export const PATH_POINTS = 10
 export const TIER_GATE = 2
 export const TIERS = 5
@@ -101,8 +101,8 @@ export const TREES = {
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { w_u1a: 2, w_u2b: 2, w_u3b: 2, w_u4a: 1, w_u5a: 1, w_m1a: 1, w_m2b: 1, w_m3b: 1, hero_warrior_banner: 1 },
-      value: { w_u1a: 2, w_u2a: 2, w_u3a: 1, w_m1a: 1, w_m2b: 1, w_m3a: 1, w_m4c: 1, w_m5a: 1, hero_warrior_reserves: 1 },
+      tempo: { w_u1a: 2, w_u2b: 2, w_u3b: 2, w_u4a: 1, w_u5a: 1, w_m1a: 1, w_m2b: 1, w_m3b: 2, hero_warrior_banner: 1 },
+      value: { w_u1a: 2, w_u2a: 2, w_u3a: 2, w_m1a: 1, w_m2b: 1, w_m3a: 1, w_m4c: 1, w_m5a: 1, hero_warrior_reserves: 1 },
     },
   },
   MAGE: {
@@ -161,8 +161,8 @@ export const TREES = {
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_d4b: 1, m_d5a: 1, m_m1a: 1, m_m2a: 1, m_m3b: 1, hero_mage_firerain: 1 },
-      value: { m_d1a: 2, m_d2a: 1, m_d3a: 1, m_m1a: 1, m_m2a: 1, m_m3a: 1, m_m4a: 1, m_m5a: 1, hero_mage_prism: 1 },
+      tempo: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_d4b: 1, m_d5a: 1, m_m1a: 1, m_m2a: 1, m_m3b: 2, hero_mage_firerain: 1 },
+      value: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_m1a: 1, m_m2a: 1, m_m3a: 1, m_m4a: 1, m_m5a: 1, hero_mage_prism: 1 },
     },
   },
   ARCHER: {
@@ -221,8 +221,8 @@ export const TREES = {
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { a_u1a: 2, a_u2a: 2, a_u3b: 2, a_u4a: 1, a_u5a: 1, a_m1a: 1, a_m2a: 1, a_m3b: 1, hero_archer_pack: 1 },
-      value: { a_d1b: 2, a_d2a: 1, a_d3a: 1, a_m1a: 1, a_m2a: 1, a_m3a: 1, a_m4a: 1, a_m5a: 1, hero_archer_ambush: 1 },
+      tempo: { a_u1a: 2, a_u2a: 2, a_u3b: 2, a_u4a: 1, a_u5a: 1, a_m1a: 1, a_m2a: 1, a_m3b: 2, hero_archer_pack: 1 },
+      value: { a_d1b: 2, a_d2a: 1, a_d3a: 2, a_m1a: 1, a_m2a: 1, a_m3a: 1, a_m4a: 1, a_m5a: 1, hero_archer_ambush: 1 },
     },
   },
 }

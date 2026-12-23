@@ -159,14 +159,12 @@ class SpellsAndTalentsTest {
     }
 
     @Test
-    void fifteenPointsAreAPathAndAHalf() {
-        List<String> army = List.of("w_u1a:2", "w_u2a:2", "w_u3a:2", "w_u4a:1", "w_u5a:1");        // 10
-        List<String> half = new ArrayList<>(army);
-        half.addAll(List.of("w_m1a:1", "w_m2a:1", "w_m3a:1"));                                    // 16
-        assertThat(TalentTree.valid(Hero.WARRIOR, army)).isTrue();
-        assertThat(TalentTree.valid(Hero.WARRIOR, half)).isFalse();
-        half.set(half.size() - 1, "w_d1a:1");                                                     // 15
-        assertThat(TalentTree.valid(Hero.WARRIOR, half)).isTrue();
+    void sixteenPointsAreAPathAndThreeRowsOfAnother() {
+        List<String> build = new ArrayList<>(List.of("w_u1a:2", "w_u2a:2", "w_u3a:2", "w_u4a:1", "w_u5a:1")); // 10
+        build.addAll(List.of("w_m1a:1", "w_m2a:1", "w_m3a:1"));                                                // 16
+        assertThat(TalentTree.valid(Hero.WARRIOR, build)).isTrue();
+        build.add("w_d1a:1");                                                                                  // 17
+        assertThat(TalentTree.valid(Hero.WARRIOR, build)).isFalse();
     }
 
     @Test

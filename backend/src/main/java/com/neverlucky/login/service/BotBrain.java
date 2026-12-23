@@ -104,37 +104,37 @@ final class BotBrain {
                     List.of("p1_mana_boost", "p1_resurrect", "p1_divine_healing"),
                     List.of("p1_021", "p1_001", "p1_031", "p1_052", "p1_052", "p1_002", "p1_013", "p1_022", "p1_041", "p1_022",
                             "p1_009", "p1_002", "p1_022", "p1_042", "p1_018", "p1_043", "p1_033", "p1_056", "p1_030", "p1_042"),
-                    List.of("w_u1a:2", "w_u2b:2", "w_u3c:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1", "hero_warrior_banner:1"))),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3c:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:2", "hero_warrior_banner:1"))),
             Map.entry(Hero.WARRIOR + "-" + Style.VALUE, new Loadout(
                     List.of("passive_hero_power_cheap", "passive_armor_start", "passive_charge_melee"),
                     List.of("p1_divine_healing", "p1_empower", "p1_call"),
                     List.of("p1_032", "p1_032", "p1_035", "p1_044", "p1_032", "p1_007", "p1_029", "p1_012", "p1_016", "p1_055",
                             "p1_019", "p1_035", "p1_013", "p1_024", "p1_029", "p1_044", "p1_007", "p1_057", "p1_034", "p1_010"),
-                    List.of("w_u1a:2", "w_u2b:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1", "hero_warrior_reserves:1"))),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3a:2", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1", "hero_warrior_reserves:1"))),
             Map.entry(Hero.MAGE + "-" + Style.TEMPO, new Loadout(
                     List.of("passive_hero_power_cheap", "passive_armor_start", "passive_mana_regen"),
                     List.of("p1_resurrect", "p1_armor", "p1_siphon"),
                     List.of("p1_051", "p1_042", "p1_011", "p1_056", "p1_001", "p1_004", "p1_052", "p1_004", "p1_022", "p1_046",
                             "p1_031", "p1_051", "p1_022", "p1_020", "p1_003", "p1_016", "p1_005", "p1_024", "p1_023", "p1_013"),
-                    List.of("m_d1c:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1", "hero_mage_firerain:1"))),
+                    List.of("m_d1c:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:2", "hero_mage_firerain:1"))),
             Map.entry(Hero.MAGE + "-" + Style.VALUE, new Loadout(
                     List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
                     List.of("p1_divine_healing", "p1_fireblast", "p1_armor"),
                     List.of("p1_045", "p1_039", "p1_028", "p1_046", "p1_046", "p1_007", "p1_042", "p1_036", "p1_034", "p1_016",
                             "p1_009", "p1_036", "p1_056", "p1_005", "p1_010", "p1_008", "p1_054", "p1_038", "p1_056", "p1_002"),
-                    List.of("m_d1a:2", "m_d2c:2", "m_d3a:1", "m_m1c:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1", "hero_mage_prism:1"))),
+                    List.of("m_d1a:2", "m_d2c:2", "m_d3a:2", "m_m1c:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1", "hero_mage_prism:1"))),
             Map.entry(Hero.ARCHER + "-" + Style.TEMPO, new Loadout(
                     List.of("passive_hp_hero", "passive_hero_power_cheap", "passive_mana_regen"),
                     List.of("p1_fireblast", "p1_resurrect", "p1_mana_boost"),
                     List.of("p1_032", "p1_010", "p1_001", "p1_055", "p1_004", "p1_020", "p1_041", "p1_031", "p1_023", "p1_031",
                             "p1_040", "p1_033", "p1_044", "p1_053", "p1_045", "p1_003", "p1_038", "p1_041", "p1_007", "p1_045"),
-                    List.of("a_u1c:2", "a_u2c:2", "a_u3b:2", "a_u4b:1", "a_u5a:1", "a_m1a:1", "a_m2c:2", "a_m3b:1", "hero_archer_pack:1"))),
+                    List.of("a_u1c:2", "a_u2c:2", "a_u3b:2", "a_u4b:1", "a_u5a:1", "a_m1a:1", "a_m2c:2", "a_m3b:2", "hero_archer_pack:1"))),
             Map.entry(Hero.ARCHER + "-" + Style.VALUE, new Loadout(
                     List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
                     List.of("p1_armor", "p1_mana_boost", "p1_draw"),
                     List.of("p1_053", "p1_045", "p1_002", "p1_008", "p1_008", "p1_050", "p1_053", "p1_022", "p1_024", "p1_022",
                             "p1_034", "p1_022", "p1_013", "p1_054", "p1_044", "p1_052", "p1_025", "p1_008", "p1_020", "p1_046"),
-                    List.of("a_d1b:2", "a_d2b:1", "a_d3a:1", "a_m1c:2", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1", "hero_archer_ambush:1"))));
+                    List.of("a_d1b:2", "a_d2b:1", "a_d3a:2", "a_m1c:2", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1", "hero_archer_ambush:1"))));
 
     static Setup setup(Hero hero, Style style) {
         Loadout l = LOADOUTS.get(hero + "-" + style);
