@@ -26,7 +26,7 @@
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.7.1",
     "@capacitor/network": "^8.0.1",
-    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
     "@capgo/capacitor-updater": "8.54.7",
     "@stomp/stompjs": "^7.0.0",
     "framer-motion": "^10.16.5",
