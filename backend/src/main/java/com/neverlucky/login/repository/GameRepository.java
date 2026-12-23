@@ -51,32 +51,75 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             + " or (g.gamePhase = " + PHASE + "HERO_POWER_OPTIONS and size(s2.heroPowers) < :powers)"
             + " or (g.gamePhase = " + PHASE + "TURN_CHOICE and s2.wantsFirst is null))";
 
+    /*
+     * The queries of findBotMovesDue are small on purpose. As a single one, with every case in nested
+     * "or"s, Hibernate ran out of the server's 192 MB of heap just parsing it, and it did not start.
+     */
+    String ACTIVE_BOT = " where g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE"
+            + " and (g.gameOver is null or g.gameOver = false)";
+    String PLAYING = ACTIVE_BOT + " and g.gamePhase = " + PHASE + "PLAYING"
+            + " and (g.turnStartedAt is null or g.turnStartedAt <= :turnSeen)"
+            + " and (g.updatedAt is null or g.updatedAt <= :moveSeen)";
+    String IN_SETUP = ACTIVE_BOT + " and g.gamePhase <> " + PHASE + "PLAYING";
+
+    @Query("select g.id from Game g join g.player1 p" + PLAYING + " and g.turn = " + TURN + "PLAYER1 and p.bot = true")
+    List<Long> findTurnsOfBot1(@Param("turnSeen") java.time.Instant turnSeen,
+                               @Param("moveSeen") java.time.LocalDateTime moveSeen);
+
+    @Query("select g.id from Game g join g.player2 p" + PLAYING + " and g.turn = " + TURN + "PLAYER2 and p.bot = true")
+    List<Long> findTurnsOfBot2(@Param("turnSeen") java.time.Instant turnSeen,
+                               @Param("moveSeen") java.time.LocalDateTime moveSeen);
+
+    @Query("select g.id from Game g join g.player1 p join g.player1State s1" + IN_SETUP
+            + " and p.bot = true and (g.updatedAt is null or g.updatedAt <= :stepTaken) and " + BEHIND_1)
+    List<Long> findStepsOfBot1(@Param("stepTaken") java.time.LocalDateTime stepTaken,
+                               @Param("passives") int passives,
+                               @Param("deckMin") int deckMin,
+                               @Param("powers") int powers);
+
+    @Query("select g.id from Game g join g.player2 p join g.player2State s2" + IN_SETUP
+            + " and p.bot = true and (g.updatedAt is null or g.updatedAt <= :stepTaken) and " + BEHIND_2)
+    List<Long> findStepsOfBot2(@Param("stepTaken") java.time.LocalDateTime stepTaken,
+                               @Param("passives") int passives,
+                               @Param("deckMin") int deckMin,
+                               @Param("powers") int powers);
+
+    /** The bot of seat 1 has done its setup and the ranked opponent stopped in theirs. */
+    @Query("select g.id from Game g join g.player1 p join g.player1State s1 join g.player2State s2" + IN_SETUP
+            + " and p.bot = true and g.ranked = true and s1.wantsFirst is not null"
+            + " and g.updatedAt <= :stepTaken and g.updatedAt <= :leftAt and " + BEHIND_2)
+    List<Long> findVictoriesOfBot1(@Param("stepTaken") java.time.LocalDateTime stepTaken,
+                                   @Param("leftAt") java.time.LocalDateTime leftAt,
+                                   @Param("passives") int passives,
+                                   @Param("deckMin") int deckMin,
+                                   @Param("powers") int powers);
+
+    @Query("select g.id from Game g join g.player2 p join g.player1State s1 join g.player2State s2" + IN_SETUP
+            + " and p.bot = true and g.ranked = true and s2.wantsFirst is not null"
+            + " and g.updatedAt <= :stepTaken and g.updatedAt <= :leftAt and " + BEHIND_1)
+    List<Long> findVictoriesOfBot2(@Param("stepTaken") java.time.LocalDateTime stepTaken,
+                                   @Param("leftAt") java.time.LocalDateTime leftAt,
+                                   @Param("passives") int passives,
+                                   @Param("deckMin") int deckMin,
+                                   @Param("powers") int powers);
+
     /**
      * The matches where a bot has something to do now (GameService.botStep), and only those: the
      * rest are not even loaded. Its turn, once the other player has seen it begin (turnSeen) and
      * seen the last move (moveSeen); its step of the setup, after a moment (stepTaken); or, its
      * setup done, the victory over a ranked opponent who stopped in theirs (leftAt).
      */
-    @Query("select g.id from Game g left join g.player1 p1 left join g.player2 p2"
-            + " left join g.player1State s1 left join g.player2State s2"
-            + " where g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE"
-            + " and (g.gameOver is null or g.gameOver = false) and ("
-            + "(g.gamePhase = " + PHASE + "PLAYING"
-            + " and ((g.turn = " + TURN + "PLAYER1 and p1.bot = true) or (g.turn = " + TURN + "PLAYER2 and p2.bot = true))"
-            + " and (g.turnStartedAt is null or g.turnStartedAt <= :turnSeen)"
-            + " and (g.updatedAt is null or g.updatedAt <= :moveSeen))"
-            + " or (g.gamePhase <> " + PHASE + "PLAYING and (g.updatedAt is null or g.updatedAt <= :stepTaken) and ("
-            + "(p1.bot = true and (" + BEHIND_1 + " or (s1.wantsFirst is not null and g.ranked = true and "
-            + BEHIND_2 + " and g.updatedAt <= :leftAt)))"
-            + " or (p2.bot = true and (" + BEHIND_2 + " or (s2.wantsFirst is not null and g.ranked = true and "
-            + BEHIND_1 + " and g.updatedAt <= :leftAt))))))")
-    List<Long> findBotMovesDue(@Param("turnSeen") java.time.Instant turnSeen,
-                               @Param("moveSeen") java.time.LocalDateTime moveSeen,
-                               @Param("stepTaken") java.time.LocalDateTime stepTaken,
-                               @Param("leftAt") java.time.LocalDateTime leftAt,
-                               @Param("passives") int passives,
-                               @Param("deckMin") int deckMin,
-                               @Param("powers") int powers);
+    default List<Long> findBotMovesDue(java.time.Instant turnSeen, java.time.LocalDateTime moveSeen,
+                                       java.time.LocalDateTime stepTaken, java.time.LocalDateTime leftAt,
+                                       int passives, int deckMin, int powers) {
+        return java.util.stream.Stream.of(
+                        findTurnsOfBot1(turnSeen, moveSeen), findTurnsOfBot2(turnSeen, moveSeen),
+                        findStepsOfBot1(stepTaken, passives, deckMin, powers),
+                        findStepsOfBot2(stepTaken, passives, deckMin, powers),
+                        findVictoriesOfBot1(stepTaken, leftAt, passives, deckMin, powers),
+                        findVictoriesOfBot2(stepTaken, leftAt, passives, deckMin, powers))
+                .flatMap(List::stream).distinct().toList();
+    }
 
     /** Match invites this player sent since then, answered or not (GameService.inviteFriend). */
     @Query("select count(g) from Game g where g.player1.id = :player1Id and g.invitedUser is not null"
