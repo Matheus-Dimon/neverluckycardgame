@@ -89,8 +89,8 @@ export const SETUP_CHAPTERS = [
         type: 'do',
         title: { pt: 'Gaste os Primeiros Pontos', en: 'Spend the First Points' },
         text: {
-          pt: `A árvore tem três caminhos: dano de poderes, magias e efeitos; ataque e vida das cartas; mana e custos menores. Um clique põe um ponto; o sinal de menos tira. Cada etapa pede mais ${TIER_GATE} pontos no mesmo caminho para abrir.`,
-          en: `The tree has three paths: damage of powers, spells and effects; attack and life of the cards; mana and lower costs. A click adds a point; the minus sign takes it back. Each step asks for ${TIER_GATE} more points in the same path.`,
+          pt: `A árvore tem três caminhos: dano de poderes, magias e efeitos; ataque e vida das cartas; mana e custos menores. Um clique põe pontos; o sinal de menos tira. Cada etapa pede mais ${TIER_GATE} pontos no mesmo caminho para abrir.`,
+          en: `The tree has three paths: damage of powers, spells and effects; attack and life of the cards; mana and lower costs. A click adds points; the minus sign takes them back. Each step asks for ${TIER_GATE} more points in the same path.`,
         },
         hint: { pt: `Ponha ${TIER_GATE} pontos na primeira etapa`, en: `Put ${TIER_GATE} points in the first step` },
         done: (state) => points(state) >= TIER_GATE,

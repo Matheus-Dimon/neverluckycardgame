@@ -31,15 +31,27 @@ test('three paths of five rows, three talents a row, and sixteen points are a pa
 
 // What each path is about, from its first talent to its last
 const ABOUT = {
-  magic: ['powerDamage', 'powerBurn', 'spellDamage', 'spellBurn', 'effectDamage', 'altPower', 'special'],
-  army: ['unitAtk', 'unitHp', 'meleeAtk', 'meleeHp', 'rangedAtk', 'smallAtk', 'smallHp', 'bigAtk', 'bigHp', 'tauntHp', 'healBonus', 'altPower', 'special'],
-  mana: ['startMana', 'openingCards', 'powerDiscount', 'spellDiscount', 'smallDiscount', 'midDiscount', 'bigDiscount', 'special'],
+  magic: ['powerDamage', 'powerBurn', 'spellDamage', 'spellBurn', 'effectDamage', 'powerDiscount', 'spellDiscount', 'openingCards', 'healBonus', 'altPower', 'special'],
+  army: ['meleeAtk', 'meleeHp', 'rangedAtk', 'smallAtk', 'smallHp', 'bigAtk', 'bigHp', 'tauntHp', 'healBonus', 'altPower', 'special'],
+  mana: ['startMana', 'openingCards', 'powerDiscount', 'spellDiscount', 'smallDiscount', 'midDiscount', 'bigDiscount', 'unitHp', 'tauntHp', 'special'],
 }
+// The rows of the hero's life and armor, in every path
+const GUARD = ['heroHp', 'armor', 'turnArmor', 'spellArmor', 'spellHeal', 'powerHeal', 'altPower']
+
+test('the second and the fourth rows guard the hero, and no path offers the same thing twice', () => {
+  for (const hero of heroes) for (const path of m.TREES[hero].paths) {
+    const nodes = m.TREES[hero].nodes.filter(n => n.path === path.id && n.tier <= m.TIERS)
+    const kinds = nodes.flatMap(n => Object.keys(n.gives))
+    assert.equal(kinds.length, 15, `${hero} ${path.id}: one thing a talent`)
+    assert.equal(new Set(kinds).size, 15, `${hero} ${path.id}: ${kinds}`)
+    for (const n of nodes) assert.equal(GUARD.includes(Object.keys(n.gives)[0]), n.tier % 2 === 0, n.id)
+  }
+})
 
 test('every talent of a path gives what the path is about', () => {
   for (const hero of heroes) for (const path of m.TREES[hero].paths) {
     const nodes = m.TREES[hero].nodes.filter(n => n.path === path.id)
-    for (const n of nodes) for (const kind of Object.keys(n.gives)) assert.ok(ABOUT[path.id].includes(kind), `${n.id}: ${kind} in ${path.id}`)
+    for (const n of nodes) for (const kind of Object.keys(n.gives)) assert.ok(ABOUT[path.id].includes(kind) || GUARD.includes(kind), `${n.id}: ${kind} in ${path.id}`)
     assert.ok(path.about && path.tone, path.id)
   }
 })
@@ -47,9 +59,8 @@ test('every talent of a path gives what the path is about', () => {
 test('the most a whole path can add stays within bounds', () => {
   for (const hero of heroes) {
     const most = (kind) => Array.from({ length: m.TIERS }, (_, i) => Math.max(0, ...m.TREES[hero].nodes.filter(n => n.tier === i + 1).map(n => (n.gives[kind] || 0) * n.max))).reduce((a, b) => a + b, 0)
-    assert.ok(most('powerDamage') <= 3 && most('startMana') <= 1 && most('powerDiscount') <= 2, hero)
-    // Spells get the same point as powers and card effects, on top of what their own talents give
-    assert.ok(most('spellDamage') <= 8 && most('effectDamage') <= 7 && most('spellDiscount') <= 4 && most('bigDiscount') <= 5, hero)
+    for (const kind of ['powerDamage', 'spellDamage', 'effectDamage', 'powerBurn', 'spellBurn', 'startMana', 'meleeAtk', 'smallAtk', 'rangedAtk', 'bigAtk']) assert.ok(most(kind) <= 1, `${hero} ${kind}`)
+    assert.ok(most('powerDiscount') <= 2 && most('spellDiscount') <= 2 && most('heroHp') <= 4 && most('armor') <= 4, hero)
   }
 })
 
@@ -62,10 +73,10 @@ test('the usual builds follow the rules', () => {
 })
 
 test('one talent a row, and a row opens by the points of its own path', () => {
-  assert.equal(m.validBuild('WARRIOR', { w_u1a: 2, w_u1b: 1 }), false)
-  assert.equal(m.validBuild('WARRIOR', { w_u1a: 2, w_m2a: 1 }), false)
-  assert.equal(m.validBuild('WARRIOR', { w_u1a: 1, w_u2a: 1 }), false)
-  assert.deepEqual(m.changeRank('WARRIOR', { w_u1a: 2 }, 'w_u1b', 1), { w_u1b: 1 })
+  assert.equal(m.validBuild('WARRIOR', { w_u1a: 1, w_u1b: 1 }), false)
+  assert.equal(m.validBuild('WARRIOR', { w_u1a: 1, w_m2a: 1 }), false)
+  assert.equal(m.validBuild('WARRIOR', { w_u2a: 1 }), false)
+  assert.deepEqual(m.changeRank('WARRIOR', { w_u1a: 1 }, 'w_u1b', 1), { w_u1b: 1 })
   assert.equal(m.changeRank('WARRIOR', {}, 'w_u2a', 1), null)
   assert.equal(m.validBuild('WARRIOR', { w_hide: 3 }), false) // a build from before the three paths
 })

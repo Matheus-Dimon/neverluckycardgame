@@ -119,7 +119,7 @@ class TurnTimeAndBotsTest {
     @Test
     void whoDoesNotChooseADeckInTimePlaysWithTheFirstReadyOne() {
         savePreset(ana, 2);
-        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:2"));
+        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:1"));
         Long game = games.createQueueGame(ana, bia).getId();
         GameDTO before = games.getGame(game);
         assertThat(before.getTurnSeconds()).isEqualTo(45);
@@ -132,7 +132,7 @@ class TurnTimeAndBotsTest {
 
         GameDTO after = games.getGame(game);
         assertThat(after.getPlayer1State().getHero()).isEqualTo(Hero.WARRIOR);
-        assertThat(after.getPlayer1State().getTalents()).containsExactly("w_u1a:2");
+        assertThat(after.getPlayer1State().getTalents()).containsExactly("w_u1a:1");
         assertThat(after.getPlayer1State().getDeckSize()).isEqualTo(DECK.size());
         assertThat(after.getPlayer2State().getPassiveSkills()).as("bia has no ready deck").isNullOrEmpty();
         assertThat(after.getTurnEndsAt()).isNull();
