@@ -21,10 +21,30 @@
   "build": {
     "appId": "com.neverlucky.cardgame.desktop",
     "productName": "NeverLucky",
-    "files": ["main.js", "links.js", "offline.html"],
-    "electronLanguages": ["pt-BR", "en-US"],
-    "directories": { "output": "dist", "buildResources": "resources" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "resources/icon.png" },
+    "files": [
+      "main.js",
+      "links.js",
+      "offline.html"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -34,7 +54,18 @@
       "shortcutName": "NeverLucky"
     },
     "publish": [
-      { "provider": "github", "owner": "Matheus-Dimon", "repo": "neverluckycardgame", "releaseType": "release" }
+      {
+        "provider": "github",
+        "owner": "Matheus-Dimon",
+        "repo": "neverluckycardgame",
+        "releaseType": "release"
+      }
     ]
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "plist": "^5.0.1",
+    "semver@>=7.0.0 <7.8.6": "^7.8.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
   }
 }
