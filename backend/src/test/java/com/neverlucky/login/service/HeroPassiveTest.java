@@ -2,6 +2,7 @@ package com.neverlucky.login.service;
 
 import com.neverlucky.login.model.Card;
 import com.neverlucky.login.model.Hero;
+import com.neverlucky.login.model.PlayerState;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,10 +35,16 @@ class HeroPassiveTest {
     }
 
     @Test
-    void theMagesHealersHealOneMore() {
-        assertThat(played("p1_003", Hero.MAGE).getHealValue()).isEqualTo(4);  // heals 3
+    void theMagesPassiveChangesNoUnitButAddsToDamage() {
+        assertThat(played("p1_003", Hero.MAGE).getHealValue()).isEqualTo(3);
         assertThat(played("p1_002", Hero.MAGE).getAttack()).isEqualTo(2);
-        assertThat(played("p1_002", Hero.MAGE).getHealValue()).isNull();
+        PlayerState mage = new PlayerState();
+        mage.setHero(Hero.MAGE);
+        assertThat(MatchRules.powerDamage(mage)).isEqualTo(1);
+        assertThat(MatchRules.spellPower(mage)).isEqualTo(1);
+        assertThat(MatchRules.effectPower(mage)).isEqualTo(1);
+        mage.setHero(Hero.WARRIOR);
+        assertThat(MatchRules.powerDamage(mage) + MatchRules.spellPower(mage) + MatchRules.effectPower(mage)).isZero();
     }
 
     @Test

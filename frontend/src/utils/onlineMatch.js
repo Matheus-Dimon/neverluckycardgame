@@ -1,10 +1,12 @@
 import { CARD_EFFECTS, CARD_OPTIONS, HEROES, heroOf, HERO_POWER_OPTIONS, UNIT_TYPES } from './constants.js'
+import { TOKENS } from './cards.js'
 import { opponentAnimation } from './combatAnimation.js'
 import { unitsOf } from './rules.js'
 import { boostPower, decodeBuild, signaturePower, talentStats } from './talents.js'
 
-const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
-const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2, ...HEROES.flatMap(hero => [hero.power, hero.altPower])]
+// The tokens too: a summoned soldier is not in either deck, and without its entry it has no picture
+const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2]
+const ALL_HERO_POWERS = [...HERO_POWER_OPTIONS.P1, ...HERO_POWER_OPTIONS.P2, ...HEROES.flatMap(hero => [hero.power, hero.altPower, ...hero.specials])]
 const SETUP_PHASES = ['PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE']
 
 const findPower = (powerId) => ALL_HERO_POWERS.find(p => p.id === powerId)

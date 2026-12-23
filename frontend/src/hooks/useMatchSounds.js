@@ -30,6 +30,10 @@ const BATTLECRY = {
   SUMMON_ALLIES: 'powerSummon',
   HEAL_ALL_ALLIES: 'cryHeal',
   RAISE_FALLEN: 'powerRevive',
+  FREEZE_STRONGEST: 'freeze',
+  SHIELD_ALLIES: 'immune',
+  DRAIN_ENEMY_HERO: 'lifesteal',
+  WEAKEN_ENEMIES: 'powerDestroy',
 }
 // Powers without a target; the others have the sounds of their flight and impact
 const POWER = {
@@ -46,6 +50,10 @@ const POWER = {
   drain: 'lifesteal',
   summon: 'powerSummon',
   empower: 'cryBuff',
+  face: 'cryDamage',
+  fortify: 'taunt',
+  ready: 'powerCharge',
+  freeze_strongest: 'freeze',
 }
 // Spells, by what they do; the rest land with the sound of their school ('hit.<school>')
 const SPELL = {
@@ -53,6 +61,8 @@ const SPELL = {
   SPELL_RALLY: 'cryBuff', SPELL_GUARD: 'taunt', SPELL_SUMMON: 'powerSummon', SPELL_DESTROY: 'powerDestroy',
   SPELL_DAMAGE_RANGED: 'areaArrows', SPELL_DAMAGE_MELEE: 'areaHands', SPELL_DAMAGE_EVERYONE: 'areaMist',
   SPELL_DRAIN: 'lifesteal', SPELL_LIFESTEAL: 'lifesteal', SPELL_FREEZE: 'freeze', SPELL_FREEZE_ALL: 'freeze', SPELL_BOUNCE: 'bounce',
+  SPELL_HEAL_ALL: 'cryHeal', SPELL_READY: 'powerCharge', SPELL_SHIELD: 'immune', SPELL_SILENCE: 'bounce', SPELL_COPY: 'powerSummon',
+  SPELL_DOUBLE: 'cryBuff', SPELL_RAISE: 'powerRevive', SPELL_DESTROY_ALL: 'powerDestroy', SPELL_STEAL: 'bounce',
 }
 // Over a whole field, by school
 const AREA = { ice: 'areaBlizzard', holy: 'areaSun', lightning: 'powerStorm' }
@@ -154,6 +164,8 @@ export const strikeSounds = {
 }
 
 const isLegendary = (card) => card.rarity?.toLowerCase() === 'legendary'
+/** Whether the unit is on either side of the field: one that changed sides neither fell nor arrived. */
+const onField = (state, id) => [state.player1, state.player2].some(player => unitsOf(player).some(unit => unit.id === id))
 
 function compare(before, after) {
   // The spell just cast, by either side
@@ -198,7 +210,7 @@ function compare(before, after) {
       // One with a target was signed as it left
       const aimed = performance.now() - strike.at < STRIKE_MS
       if (!aimed) sign(id, key)
-      if (POWER[effect]) sfx.play(effect === 'damage_all_enemies' && signatureOf(id) ? 'hit.arcane' : POWER[effect], { ...heroPlace(key), power: 2, delay: signatureOf(id) ? 0.22 : 0 })
+      if (POWER[effect]) sfx.play(effect === 'damage_all_enemies' && signatureOf(id) === 'mage' ? 'hit.arcane' : POWER[effect], { ...heroPlace(key), power: 2, delay: signatureOf(id) ? 0.22 : 0 })
       if (['draw', 'draw_from_graveyard'].includes(effect)) drew = true
     }
 
@@ -213,6 +225,7 @@ function compare(before, after) {
         }
         continue
       }
+      if (onField(before, unit.id)) continue
       const place = unitPlace(unit.id, key)
       sfx.play(PLAYED[unit.type?.name] || 'playWarrior', place)
       // Each creature says something of its own as it lands; the enemy's a little further away
@@ -230,6 +243,7 @@ function compare(before, after) {
 
     // Who fell
     for (const unit of oldUnits.values()) {
+      if (onField(after, unit.id)) continue
       hurt[key] = true
       const place = unitPlace(unit.id, key)
       if (deaths < 4) sfx.play(isLegendary(unit) ? 'deathLegendary' : 'death', { ...place, delay: 0.1 + deaths * 0.09 })

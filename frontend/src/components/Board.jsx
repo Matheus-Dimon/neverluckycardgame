@@ -204,7 +204,7 @@ export default function Board({ onLogout }) {
       play({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: 'player1' } })
       return
     }
-    if (!spellTargets(state, 'player1', aim).length) {
+    if (!spellTargets(state, 'player1', aim, card).length) {
       refuse('noTarget')
       return
     }
@@ -374,7 +374,8 @@ export default function Board({ onLogout }) {
         dispatch({ type: 'CANCEL_TARGETING' })
         return
       }
-      const allowed = spellTargets(state, playerUsing, power.aim)
+      const spell = state[playerUsing].hand.find(c => c.id === power.spellCardId)
+      const allowed = spellTargets(state, playerUsing, power.aim, spell)
         .some(option => isHero ? option.hero === targetHeroKey : option.cardId === target?.id)
       if (!allowed) {
         refuse(target?.immuneFirstTurn ? 'immune' : 'badTarget')
@@ -423,7 +424,7 @@ export default function Board({ onLogout }) {
       return
     }
 
-    if (cardRules && POWERS_WITH_DAMAGE.includes(power.effect) && target?.immuneFirstTurn) {
+    if (cardRules && (POWERS_WITH_DAMAGE.includes(power.effect) || power.effect === 'destroy') && target?.immuneFirstTurn) {
       refuse('immune')
       return
     }

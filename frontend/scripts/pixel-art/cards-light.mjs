@@ -848,4 +848,174 @@ export const LIGHT = {
     for (const [x, h] of [[12, 13], [22, 10], [45, 11], [54, 14]]) p.add({ shape: any(ell(x, 82 - h, 2.2, 2.4), poly([[x - 2.6, 84 - h], [x + 2.6, 84 - h], [x + 3.4, 90], [x - 3.4, 90]])), colors: C.soot, round: 2, light: -0.14, shadow: 0 })
     p.glow(CX, 36, 34, '#ffdf80', 0.9)
   }, [CX, 36, '#ffd060', 0.6]),
+
+  /* ── 23 December 2026: ten more spells of the light (58–67) ── */
+
+  // Blessed three times, two of them just in case
+  58: () => card('chapel', p => {
+    p.add({ shape: poly([[CX - 5, 74], [CX + 5, 74], [CX + 9, 94], [CX - 9, 94]]), colors: C.stone, round: 3, light: -0.06 })
+    p.add({ shape: both(ell(CX, 64, 22, 13), (x, y) => y > 63), colors: C.stone, round: 6, light: 0.04, drop: [1, 4] })
+    p.add({ shape: ell(CX, 63, 22, 4.6), colors: C.stone, round: 2, light: 0.16 })
+    p.add({ shape: ell(CX, 63, 18.5, 3), colors: C.ice, round: 2, light: 0.22, shadow: 0 })
+    // The flask, poured by a steady hand
+    p.add({ shape: blob([[38, 10], [46, 11], [52, 19], [49, 28], [40, 28], [33, 20]]), colors: C.ice, round: 6, light: 0.18, drop: [1, 3] })
+    p.add({ shape: stroke([[36, 21, 2.6], [27, 27, 1.8]]), colors: C.ice, round: 2, light: 0.1 })
+    p.add({ shape: ell(50, 12, 3, 3), colors: C.brass, round: 2, light: 0.14 })
+    hand(p, 52, 26, C.blush, 4)
+    p.path([[26, 29], [25, 38], [27, 47], [29, 55], [31, 62]], '#e8fbf4').path([[28, 29], [28, 40], [30, 50], [33, 62]], '#8fd0ec')
+    for (const [x, y] of [[18, 42], [21, 52], [39, 46], [44, 55], [15, 58], [49, 46], [36, 56]]) p.add({ shape: ell(x, y, 1.2, 1.8), colors: C.ice, round: 1, light: 0.35, shadow: 0 })
+    p.glow(CX, 62, 24, '#bfe8ff', 0.6)
+  }, [CX, 56, '#bfe8ff', 0.4]),
+
+  // The banner leads; the king follows the banner
+  59: () => card('dusk', p => {
+    for (const [x, h] of [[8, 26], [16, 34], [50, 32], [58, 24]]) {
+      pole(p, x, 96, x, h, C.leather, 1)
+      p.add({ shape: poly([[x, h - 9], [x + 2.4, h], [x - 2.4, h]]), colors: C.steel, round: 1.5, light: 0.24 })
+    }
+    pole(p, 28, 96, 28, 4, C.brass, 1.4)
+    p.add({ shape: poly([[29, 7], [56, 11], [50, 21], [56, 32], [29, 30]]), colors: C.blue, round: 3, relief: (x) => Math.sin(x / 3.2) * 1.4, drop: [1, 3] })
+    p.add({ shape: poly([[35, 22], [33, 13], [37, 17], [40, 11], [43, 17], [47, 13], [45, 22]]), colors: C.brass, round: 2, light: 0.2, shadow: 0.3 })
+    p.add({ shape: ell(28, 3, 2.4, 2.4), colors: C.brass, round: 2, light: 0.3 })
+    // Those who march behind it
+    for (let i = 0; i < 5; i++) {
+      const x = 6 + i * 13, y = 62 + (i % 2) * 3
+      p.add({ shape: blob([[x, y + 6], [x + 7, y + 10], [x + 8, 96], [x - 8, 96], [x - 7, y + 10]]), colors: C.crimson, round: 4, light: -0.06 })
+      p.add({ shape: both(ell(x, y, 5.6, 7), (a, b) => b < y + 3), colors: C.steel, round: 5, light: 0.08, drop: [1, 3] })
+      p.add({ shape: poly([[x - 6, y + 2], [x + 6, y + 2], [x + 6, y + 4.4], [x - 6, y + 4.4]]), colors: C.gold, round: 1, shadow: 0.2 })
+    }
+  }, [28, 18, '#ffd27a', 0.5]),
+
+  // No arrow gets through who prays behind a wall
+  60: () => card('night', p => {
+    p.paint(but(ell(CX, 52, 30, 34), ell(CX, 52, 27.5, 31.5)), '#f6d870')
+    for (let row = 0; row < 6; row++) {
+      for (let i = -1; i < 5; i++) {
+        const x = i * 15 + (row % 2) * 7, y = 50 + row * 8
+        p.add({ shape: poly([[x + 1, y], [x + 14, y], [x + 14, y + 7], [x + 1, y + 7]]), colors: C.stone, round: 2.5, light: 0.06 - row * 0.05, drop: [1, 2] })
+      }
+    }
+    kite(p, CX, 34, 11, 26, C.white, C.gold)
+    p.add({ shape: cross(CX, 24, 7, 20, 1.6), colors: C.gold, round: 1.5, light: 0.2 })
+    // The arrows that broke on it
+    for (const [x, y, s] of [[4, 14, 1], [60, 22, -1], [8, 38, 1]]) {
+      p.add({ shape: stroke([[x, y, 0.8], [x + s * 9, y + 7, 0.8]]), colors: C.leather, round: 1, light: 0.2 })
+      p.paint(star(x + s * 11, y + 9, 3), '#fff6d0')
+    }
+    p.glow(CX, 40, 30, '#ffe8a0', 0.55)
+  }, [CX, 40, '#ffe8a0', 0.45]),
+
+  // Bell, book and candle
+  61: () => card('chapel', p => {
+    p.add({ shape: stroke([[24, 6, 2], [24, -2, 2]]), colors: C.leather, round: 2 })
+    p.add({ shape: blob([[20, 8], [28, 6], [32, 16], [37, 28], [11, 28], [16, 16]]), colors: C.brass, round: 6, light: 0.06, drop: [1, 4] })
+    p.add({ shape: poly([[9, 28], [39, 28], [39, 32], [9, 32]]), colors: C.brass, round: 2, light: 0.16 })
+    p.add({ shape: ell(24, 35, 3, 3), colors: C.iron, round: 2, light: 0.1 })
+    // The candle, just put out
+    p.add({ shape: poly([[46, 32], [52, 32], [53, 60], [45, 60]]), colors: C.bone, round: 3, light: 0.12, drop: [1, 3] })
+    p.add({ shape: ell(49, 61, 9, 2.8), colors: C.brass, round: 2 })
+    p.path([[49, 31], [49, 26], [46, 22], [50, 16], [47, 9], [50, 2]], '#b9b3c0').path([[49, 28], [52, 22], [49, 17]], '#8f8999')
+    p.dot(49, 31, '#ff7a24').glow(49, 31, 6, '#ff7a24', 0.6)
+    // The book, shut and chained
+    p.add({ shape: poly([[9, 62], [47, 58], [51, 74], [13, 80]]), colors: C.blood, round: 3, light: 0.02, drop: [1, 4] })
+    p.add({ shape: poly([[13, 77], [49, 71], [50, 76], [14, 82]]), colors: C.bone, round: 1, light: 0.1 })
+    for (let x = 8; x < 52; x += 4) p.add({ shape: ell(x, 70 - (x - 30) * 0.08, 2.2, 1.6), colors: C.iron, round: 1, light: 0.2, shadow: 0.2 })
+    p.add({ shape: ell(30, 70, 3.2, 3.2), colors: C.iron, round: 2, light: 0.24 })
+    p.dot(30, 70, '#0d080c')
+  }, [24, 24, '#ffd45a', 0.3]),
+
+  // The same king, and not quite
+  62: () => card('wall', p => {
+    for (const [cx, copy] of [[17, false], [47, true]]) {
+      p.add({ shape: blob([[cx, 50], [cx + 13, 56], [cx + 15, 96], [cx - 15, 96], [cx - 13, 56]]), colors: copy ? C.blue : C.crimson, round: 6, drop: [1, 4] })
+      face(p, { cx, cy: 34, w: 9, top: 22, chin: 48, jaw: 7, eyes: 'angry', color: copy ? '#c9a040' : '#4a7a9a', brows: 'flat', brow: C.grey, mouth: copy ? 'smirk' : 'flat', nose: 1.1, ears: false, scar: false })
+      const tips = [-1, 0, 1].map(k => poly([[cx + k * 7 - 3, 22], [cx + k * 7 + 3, 22], [cx + k * 8.4, 13 - (k ? 0 : 3)]]))
+      p.add({ shape: any(...tips, poly([[cx - 10, 21], [cx + 10, 21], [cx + 9, 26], [cx - 9, 26]])), colors: copy ? C.iron : C.brass, round: 2.5, light: 0.1, drop: [1, 3] })
+      p.paint(ell(cx, 23.5, 1.4, 1.3), copy ? '#3a6ac0' : '#c03a3a')
+    }
+    p.line(32, 4, 32, 92, '#d9c4ff').glow(32, 30, 14, '#d9c4ff', 0.4)
+    for (const [x, y] of [[32, 8], [32, 44], [32, 66]]) p.paint(star(x, y, 3), '#ffffff')
+  }, [32, 30, '#e8a24a', 0.3]),
+
+  // The crown comes down, and whoever bears it grows
+  63: () => card('chapel', p => {
+    for (let i = -4; i <= 4; i++) p.line(CX, 34, CX + i * 11, -4, i % 2 ? '#f8d888' : '#fff0b0')
+    crown(p, C.brass, { y: 34, w: 17, h: 15, gems: '#c03a3a' })
+    p.add({ shape: blob([[10, 68], [32, 60], [54, 68], [56, 76], [32, 82], [8, 76]]), colors: C.crimson, round: 7, light: 0.06, drop: [1, 4] })
+    for (const x of [9, 55]) p.add({ shape: ell(x, 79, 2.4, 3.6), colors: C.brass, round: 2, light: 0.1 })
+    p.add({ shape: stroke([[14, 94, 1.6], [46, 52, 1.6]]), colors: C.brass, round: 2, light: 0.2 })
+    orb(p, 47, 50, 4.4, C.ice, '#bfe8ff')
+    p.glow(CX, 26, 30, '#ffe08a', 0.7)
+  }, [CX, 30, '#ffe8a0', 0.5]),
+
+  // A thousand lances set out
+  64: () => card('sky', p => {
+    for (const [x, h, k] of [[6, 22, 0.9], [22, 6, 1.1], [42, 14, 1]]) {
+      pole(p, x, 96, x + 4, h, C.leather, 1.1)
+      p.add({ shape: poly([[x + 4, h + 1], [x + 19 * k, h + 4], [x + 13 * k, h + 9], [x + 19 * k, h + 14], [x + 4, h + 13]]), colors: C.white, round: 2, relief: (a) => Math.sin(a / 2.4) })
+      p.paint(cross(x + 10, h + 3, 2.8, 9, 0.8), '#c03a3a')
+    }
+    // Two chargers, side by side
+    for (const [x, y, s] of [[17, 56, 1], [47, 62, -1]]) {
+      p.add({ shape: blob([[x - 8 * s, y + 40], [x - 9 * s, y + 10], [x - 2 * s, y - 4], [x + 5 * s, y - 5], [x + 15 * s, y + 9], [x + 12 * s, y + 14], [x + 4 * s, y + 11], [x + 9 * s, y + 40]]), colors: C.brown, round: 7, relief: strands(2.4, 1, 6, 4), drop: [1, 4] })
+      p.add({ shape: poly([[x - 2 * s, y - 3], [x, y - 13], [x + 3 * s, y - 4]]), colors: C.brown, round: 2 })
+      p.add({ shape: poly([[x + 1 * s, y - 5], [x + 8 * s, y + 3], [x + 13 * s, y + 10], [x + 8 * s, y + 9], [x - 1 * s, y - 2]]), colors: C.steel, round: 2, light: 0.2 })
+      p.paint(ell(x + 4 * s, y + 1, 1.3, 1.1), '#0d080b').dot(x + 4 * s, y + 0.6, '#fff0a0')
+    }
+  }, [32, 20, '#ffd27a', 0.45]),
+
+  // Those who fell for the kingdom answer
+  65: () => card('night', p => {
+    for (const [x, y, k] of [[13, 46, 0.82], [51, 46, 0.82], [32, 36, 1.05]]) {
+      p.add({ shape: blob([[x, y - 16 * k], [x + 8 * k, y - 10 * k], [x + 9 * k, y], [x + 13 * k, y + 40 * k], [x + 4 * k, y + 33 * k], [x, y + 44 * k], [x - 4 * k, y + 33 * k], [x - 13 * k, y + 40 * k], [x - 9 * k, y], [x - 8 * k, y - 10 * k]]), colors: C.ice, round: 6, light: 0.04, drop: [1, 3] })
+      p.paint(ell(x, y - 6 * k, 5 * k, 6.4 * k), '#0d1420')
+      for (const s of [-1, 1]) p.dot(x + s * 2.2 * k, y - 7 * k, '#fff4c0').glow(x + s * 2.2 * k, y - 7 * k, 5, '#ffe8a0', 0.6)
+      p.paint(but(ell(x, y - 20 * k, 7.4 * k, 2.4 * k), ell(x, y - 20 * k, 5.4 * k, 1.1 * k)), '#ffe07a').glow(x, y - 20 * k, 10 * k, '#ffe07a', 0.5)
+    }
+    p.add({ shape: (a, b) => b > 80 - noise(a / 6, 2, 5) * 4, colors: C.stone, round: 2, light: -0.2 })
+    p.glow(CX, 80, 30, '#fff0b0', 0.55)
+  }, [CX, 40, '#cfe8ff', 0.35]),
+
+  // Once a century, and today is the day
+  66: () => card('sky', p => {
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.1
+      p.line(CX, 30, CX + Math.cos(a) * 52, 30 + Math.sin(a) * 52, i % 2 ? '#fff6d0' : '#f6d870')
+    }
+    p.add({ shape: ell(CX, 30, 13, 13), colors: ramp('#efb040', '#fbe07a', '#fffbe0'), round: 9, light: 0.3, shadow: 0 })
+    // The dove
+    p.add({ shape: poly([[CX - 2, 29], [CX - 19, 13], [CX - 13, 23], [CX - 18, 23], [CX - 8, 31]]), colors: C.white, round: 2, light: 0.18 })
+    p.add({ shape: blob([[CX - 6, 29], [CX + 2, 25], [CX + 8, 28], [CX + 12, 26], [CX + 10, 31], [CX + 2, 36], [CX - 6, 33]]), colors: C.white, round: 4, light: 0.22, drop: [1, 2] })
+    p.add({ shape: poly([[CX + 2, 27], [CX + 9, 9], [CX + 9, 20], [CX + 15, 17], [CX + 8, 30]]), colors: C.white, round: 2, light: 0.12 })
+    p.dot(CX + 9, 28, '#1a1020')
+    // The hands that waited for it
+    for (const [x, s] of [[12, 1], [52, -1]]) {
+      p.add({ shape: stroke([[x - s * 4, 96, 4.4], [x + s * 2, 70, 3]]), colors: C.blush, round: 3, light: -0.08 })
+      hand(p, x + s * 3, 66, C.blush, 4.2)
+    }
+    p.glow(CX, 30, 36, '#fff0a0', 0.8)
+  }, [CX, 30, '#fff0a0', 0.5]),
+
+  // Everyone is called. Two come back
+  67: () => card('dusk', p => {
+    p.path([[8, 0], [15, 16], [9, 22], [17, 40]], '#fff4a0').path([[57, 0], [49, 14], [55, 20], [47, 34]], '#fff4a0')
+    // The great balance
+    pole(p, 32, 72, 32, 14, C.brass, 1.8)
+    p.add({ shape: stroke([[9, 23, 1.4], [55, 13, 1.4]]), colors: C.brass, round: 2, light: 0.2 })
+    p.add({ shape: ell(32, 13, 3.8, 3.8), colors: C.brass, round: 3, light: 0.24 })
+    for (const [x, y] of [[11, 43], [53, 31]]) {
+      p.path([[x, y - 20 + (x < CX ? 0 : 2)], [x - 8, y]], '#cf9a3a').path([[x, y - 20 + (x < CX ? 0 : 2)], [x + 8, y]], '#cf9a3a')
+      p.add({ shape: both(ell(x, y, 9.4, 5), (a, b) => b > y - 0.5), colors: C.brass, round: 3, light: 0.14, drop: [1, 2] })
+    }
+    p.add({ shape: ell(11, 39, 3.2, 3.4), colors: C.bone, round: 2, light: 0.1 }).dot(10, 39, '#0d080c').dot(12, 39, '#0d080c')
+    p.add({ shape: blob([[53, 18], [56, 22], [54, 30], [52, 30], [51, 23]]), colors: C.white, round: 1.5, light: 0.2 }).line(53, 20, 53, 31, '#9a8a6a')
+    // The graves open below
+    p.add({ shape: (x, y) => y > 72, colors: C.stone, round: 2, light: -0.2, relief: (x, y) => noise(x / 3, y / 2, 5) * 2 })
+    for (const x of [13, 51]) {
+      p.paint(poly([[x - 7, 78], [x + 7, 78], [x + 5, 92], [x - 5, 92]]), '#07050a')
+      p.add({ shape: stroke([[x, 90, 1.6], [x, 80, 1.4]]), colors: C.bone, round: 1.5, light: 0.1 })
+      hand(p, x, 78, C.bone, 2.8)
+    }
+    p.glow(32, 30, 34, '#ffdf80', 0.5)
+  }, [32, 14, '#fff0a0', 0.5]),
 }

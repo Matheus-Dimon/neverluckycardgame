@@ -70,7 +70,8 @@ public class Game {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // When the current turn started: it lasts GameService.TURN_TIME. Null outside the match itself.
+    // When the current turn started: it lasts GameService.TURN_TIME. Before the match, in a ranked one,
+    // since when the decks are being chosen (GameService.DECK_CHOICE_TIME); otherwise null.
     private Instant turnStartedAt;
 
     @PrePersist

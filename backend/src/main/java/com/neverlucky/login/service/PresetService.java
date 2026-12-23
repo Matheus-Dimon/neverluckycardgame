@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Setups saved in the player's account. Only complete, playable setups are ever stored. */
@@ -51,7 +52,12 @@ public class PresetService {
 
     /** Whether the player has a setup that can go straight into a match: the ranked queue asks for one. */
     public boolean hasReady(Long userId) {
-        return list(userId).stream().anyMatch(this::isReady);
+        return firstReady(userId).isPresent();
+    }
+
+    /** The first of those setups, in the order of the slots. */
+    public Optional<PresetDTO> firstReady(Long userId) {
+        return list(userId).stream().filter(this::isReady).findFirst();
     }
 
     private boolean isReady(PresetDTO preset) {

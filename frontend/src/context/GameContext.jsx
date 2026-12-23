@@ -13,7 +13,7 @@ import { MAX_SKILL, asRivals } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
-import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, canRevive, isFrozen, isImmune, lastFallen, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
+import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, canRevive, isFrozen, isImmune, isShielded, lastFallen, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
@@ -212,7 +212,7 @@ function asUnit(card, player, turnCount) {
       + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0)
       + (fighter ? size.atk + (t.unitAtk || 0) + (melee ? t.meleeAtk || 0 : t.rangedAtk || 0) : 0)
       + (fighter && charges && hasPassive(player, 'charge_fury') ? PASSIVE.chargeFury : 0),
-    ...(card.healValue ? { healValue: card.healValue + hero.heal + (t.healBonus || 0) } : {}),
+    ...(card.healValue ? { healValue: card.healValue + (t.healBonus || 0) } : {}),
     // IMPORTANTE: Immune não dá charge!
     canAttack: charges,
     hasAttacked: false,
@@ -328,6 +328,16 @@ function arrival(state, { effect, value }, key, card) {
     case 'HEAL_ALL_ALLIES': return { ...state, [key]: { ...state[key], hp: state[key].hp + value,
       field: mapField(state[key].field, c => c.id === card.id ? c : { ...c, defense: c.defense + value }) } }
     case 'RAISE_FALLEN': return raiseFallen(state, key, value)
+    case 'FREEZE_STRONGEST': {
+      const target = strongest(state[enemy])
+      return target ? mapUnit(state, enemy, target.id, freeze) : state
+    }
+    case 'SHIELD_ALLIES': return { ...state, [key]: { ...state[key], field: mapField(state[key].field, c => c.id === card.id ? c : withEffect(c, 'SHIELDED')) } }
+    case 'DRAIN_ENEMY_HERO': {
+      const drained = hitHero(state, enemy, value + more)
+      return { ...drained, [key]: gainLife(drained, key, drained[key], value) }
+    }
+    case 'WEAKEN_ENEMIES': return weakenAll(state, enemy, value)
     default: return null
   }
 }
@@ -441,7 +451,7 @@ function hitHero(state, key, amount) {
  */
 function hurtUnit(state, key, unitId, amount) {
   const unit = unitsOf(state[key]).find(c => c.id === unitId)
-  if (!unit) return state
+  if (!unit || (isShielded(unit) && amount !== Infinity)) return state
   if (amount < unit.defense) return mapUnit(state, key, unitId, c => ({ ...c, defense: c.defense - amount }))
   let next = { ...state, [key]: bury(state[key], unitId) }
   for (const last of unit.effects || []) if (last?.type === 'DEATHRATTLE') next = lastWords(next, key, unit, last)
@@ -458,7 +468,7 @@ function lastWords(next, key, unit, last) {
     const owner = next[key], { lane } = unit.type
     if (owner.field[lane].length >= MAX_LANE_SIZE) return next
     const again = { ...unit, id: uid(baseId(unit) + '_'), defense: last.value, canAttack: false, immuneFirstTurn: false, turnPlayed: next.turnCount,
-      effects: unit.effects.filter(e => e !== last && e?.effect !== 'FROZEN') }
+      effects: unit.effects.filter(e => e !== last && !PASSING.includes(e?.effect)) }
     return { ...next, [key]: { ...owner, graveyard: owner.graveyard.filter(c => c.id !== unit.id), field: { ...owner.field, [lane]: [...owner.field[lane], again] } } }
   }
   const targets = unitsOf(next[enemy])
@@ -471,13 +481,20 @@ function lastWords(next, key, unit, last) {
 function hurtAll(state, key, amount, lane = 'all') {
   let player = state[key]
   for (const unit of lane === 'all' ? unitsOf(player) : player.field[lane]) {
+    if (isShielded(unit)) continue
     player = unit.defense <= amount ? bury(player, unit.id) : { ...player, field: mapField(player.field, c => c.id === unit.id ? { ...c, defense: c.defense - amount } : c) }
   }
   return { ...state, [key]: player }
 }
 
 const FROZEN = CARD_EFFECTS.FROZEN
+/** The statuses that last until the owner's next turn. */
+const PASSING = ['FROZEN', 'SHIELDED']
 const freeze = (unit) => isFrozen(unit) ? { ...unit, canAttack: false } : { ...unit, canAttack: false, effects: [...(unit.effects || []), FROZEN] }
+/** Every unit of `key` that attacks loses `value` of attack (a cleric, who heals, keeps all): MatchRules.weaken. */
+const weakenAll = (state, key, value) => ({ ...state, [key]: { ...state[key], field: mapField(state[key].field, c => c.healValue ? c : { ...c, attack: Math.max(0, c.attack - value) }) } })
+/** The unit keeps its numbers and loses all it does, the ice it wears apart: MatchRules.silence. */
+const silence = (unit) => ({ ...unit, effects: (unit.effects || []).filter(e => e?.effect === 'FROZEN'), immuneFirstTurn: false })
 const withEffect = (unit, key) => unit.effects?.some(e => e?.effect === CARD_EFFECTS[key].effect) ? unit : { ...unit, effects: [...(unit.effects || []), CARD_EFFECTS[key]] }
 
 const ALL_CARDS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2]
@@ -508,7 +525,7 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
   const enemy = otherKey(key)
   const aim = spellTarget(card)
   if (aim) {
-    const options = spellTargets(state, key, aim)
+    const options = spellTargets(state, key, aim, card)
     const allowed = targetIsHero ? options.some(o => o.hero) : options.some(o => o.cardId === targetCardId)
     if (!allowed) return null
   }
@@ -579,6 +596,43 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
         break
       }
       case 'SPELL_SUMMON': next = summon(next, key, tokenOf(card.id), v); break
+      case 'SPELL_HEAL_ALL':
+        next = { ...next, [key]: { ...next[key], hp: next[key].hp + v, field: mapField(next[key].field, c => ({ ...c, defense: c.defense + v })) } }
+        break
+      case 'SPELL_READY':
+        next = { ...next, [key]: { ...next[key], field: mapField(next[key].field, c => isFrozen(c) ? c : { ...c, canAttack: true, hasAttacked: false }) } }
+        break
+      case 'SPELL_SHIELD':
+        next = { ...next, [key]: { ...next[key], field: mapField(next[key].field, c => withEffect(c, 'SHIELDED')) } }
+        break
+      case 'SPELL_SILENCE': next = mapUnit(next, enemy, targetCardId, silence); break
+      case 'SPELL_COPY': {
+        const unit = unitsOf(next[key]).find(c => c.id === targetCardId)
+        const printed = unit && asDealt(unit)
+        if (printed) next = summon(next, key, printed)
+        break
+      }
+      case 'SPELL_DOUBLE':
+        next = mapUnit(next, key, targetCardId, c => c.healValue
+          ? { ...c, healValue: c.healValue * 2, defense: c.defense * 2 }
+          : { ...c, attack: c.attack * 2, defense: c.defense * 2 })
+        break
+      case 'SPELL_RAISE': next = raiseFallen(next, key, v); break
+      case 'SPELL_DESTROY_ALL':
+        // Nobody says last words, immune or shielded: MatchRules.castSpell
+        for (const side of [enemy, key]) for (const unit of unitsOf(next[side])) next = { ...next, [side]: bury(next[side], unit.id) }
+        break
+      case 'SPELL_WEAKEN_ALL': next = weakenAll(next, enemy, v); break
+      case 'SPELL_STEAL': {
+        const unit = unitsOf(next[enemy]).find(c => c.id === targetCardId)
+        if (!unit || next[key].field[unit.type.lane].length >= MAX_LANE_SIZE) break
+        const owner = next[enemy], taker = next[key]
+        const taken = { ...unit, canAttack: false, hasAttacked: false, turnPlayed: next.turnCount }
+        next = { ...next,
+          [enemy]: { ...owner, field: { melee: owner.field.melee.filter(c => c.id !== unit.id), ranged: owner.field.ranged.filter(c => c.id !== unit.id) } },
+          [key]: { ...taker, field: { ...taker.field, [unit.type.lane]: [...taker.field[unit.type.lane], taken] } } }
+        break
+      }
       default: break
     }
   }
@@ -603,7 +657,7 @@ const spellSeen = (state, player, spell, targetCardId, targetIsHero) => ({
  */
 export function autoSpellTarget(state, key, card) {
   const aim = spellTarget(card)
-  const options = aim ? spellTargets(state, key, aim) : null
+  const options = aim ? spellTargets(state, key, aim, card) : null
   if (!options?.length) return null
   const units = options.filter(o => o.cardId).map(o => unitsOf(state[o.cardId && aim.startsWith('ally') ? key : otherKey(key)]).find(c => c.id === o.cardId)).filter(Boolean)
   const hero = options.find(o => o.hero)
@@ -630,8 +684,13 @@ const hasUsedPower = (player, power) => (player.usedHeroPowers || []).includes(p
 // Devolve o mesmo `state` quando o poder não pôde ser usado.
 function spendHeroPower(state, playerKey, power, targetCardId, targetIsHero, secondTargetId) {
   if (hasUsedPower(state[playerKey], power)) return state
-  const next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
+  let next = applyHeroPowerEffect(state, playerKey, power, targetCardId, targetIsHero, secondTargetId)
   if (next === state) return state
+  // What comes with it (specials), already paid for
+  for (const step of power.then || []) {
+    if (next.gameOver) break
+    next = applyHeroPowerEffect(next, playerKey, { ...step, cost: 0 })
+  }
   const used = next[playerKey]
   const healed = used.hp > 0 && used.talents?.powerHeal ? gainLife(next, playerKey, used, used.talents.powerHeal) : used
   const spent = {...next, [playerKey]: {...healed, usedHeroPowers: [...(used.usedHeroPowers || []), power.id]}}
@@ -692,7 +751,7 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
     case 'pierce': {
       const target = findCardInField(opponent.field, targetCardId)
       if (!target || isImmune(target, state)) return state
-      const through = Math.max(0, power.amount - target.defense)
+      const through = isShielded(target) ? 0 : Math.max(0, power.amount - target.defense)
       const hit = hurtUnit({...state, [playerKey]: player}, opponentKey, targetCardId, power.amount)
       return through > 0 ? hitHero(hit, opponentKey, through) : hit
     }
@@ -825,11 +884,34 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       return hurtUnit({...state, [playerKey]: player}, opponentKey, targetCardId, Infinity)
     }
 
-    // The rivals' summons and Chamado às Armas
+    // The rivals' summons, Chamado às Armas and the specials that bring soldiers (of the caster's side)
     case 'summon': {
-      const card = catalogCard(power.unit)
-      if (!card || player.field[card.type.lane].length >= MAX_LANE_SIZE) return state
-      return summon({...state, [playerKey]: player}, playerKey, card, power.count || 1)
+      const card = power.unit ? catalogCard(power.unit) : playerKey === 'player2' && !state.isMultiplayer ? TOKENS.P2 : TOKENS.P1
+      // What comes with other effects is not refused for a full lane: the rest still happens
+      if (!card || (player.field[card.type.lane].length >= MAX_LANE_SIZE && !power.then)) return state
+      return summon({...state, [playerKey]: player}, playerKey, card, power.count || power.amount || 1)
+    }
+
+    // Damage to one enemy unit, without its answer
+    case 'smite': {
+      const target = findCardInField(opponent.field, targetCardId)
+      if (!target || isImmune(target, state)) return state
+      return hurtUnit({...state, [playerKey]: player}, opponentKey, targetCardId, power.amount)
+    }
+
+    case 'face': return hitHero({...state, [playerKey]: player}, opponentKey, power.amount)
+
+    case 'fortify':
+      return {...state, [playerKey]: {...player, field: mapField(player.field, c => ({...c, defense: c.defense + power.amount}))}}
+
+    // Every unit may act (again) this turn; a frozen one stays out
+    case 'ready':
+      return {...state, [playerKey]: {...player, field: mapField(player.field, c => isFrozen(c) ? c : {...c, canAttack: true, hasAttacked: false})}}
+
+    case 'freeze_strongest': {
+      const paid = {...state, [playerKey]: player}
+      const target = strongest(opponent)
+      return target ? mapUnit(paid, opponentKey, target.id, freeze) : paid
     }
 
     default:
@@ -838,14 +920,27 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
 }
 
 /* ------------------- ONLINE ------------------- */
+// The units a move brings into being (summoned, reborn, raised) get their ids from the server.
+// Shown from the prediction they would leave when its answer arrives, and come in a second time.
+function withoutNewUnits(before, after, playedId) {
+  const known = new Set([...unitsOf(before.player1), ...unitsOf(before.player2)].map(c => c.id))
+  known.add(playedId)
+  const keep = (player) => ({ ...player, field: {
+    melee: player.field.melee.filter(c => known.has(c.id)),
+    ranged: player.field.ranged.filter(c => known.has(c.id)),
+  } })
+  return { ...after, player1: keep(after.player1), player2: keep(after.player2) }
+}
+
 // O que uma jogada deve causar, com as regras deste arquivo, até a resposta do servidor chegar.
-// Cartas compradas e o fim da partida só o servidor sabe.
+// Cartas compradas, unidades invocadas e o fim da partida só o servidor sabe.
 function predictMove(state, move) {
   if (move.type === 'END_TURN') {
     return {...state, turn: 2, selectedCardId: null, targeting: initialState.targeting}
   }
   const { gameLog, targeting, gameOver, winner } = state
-  const next = {...reducer({...state, gameLog: null}, move), gameLog, targeting, gameOver, winner}
+  const played = reducer({...state, gameLog: null}, move)
+  const next = {...withoutNewUnits(state, played, move.payload?.cardId), gameLog, targeting, gameOver, winner}
   const told = describeMove(ownMove(move, state.currentPlayerKey), state, next)
   return told ? addGameLogEntry(next, told) : next
 }
@@ -1687,7 +1782,7 @@ export function reducer(state=initialState, action){
           hasAttacked: false,
           immuneFirstTurn: false, // durou a vez do oponente
           currentTurn: newTurnCount,
-          effects: (c.effects || []).filter(e => e?.effect !== 'FROZEN')
+          effects: (c.effects || []).filter(e => !PASSING.includes(e?.effect))
         }))
       })
 

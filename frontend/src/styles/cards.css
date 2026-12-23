@@ -298,6 +298,17 @@
 .nlc-mana--cheaper { --gem: #2f8f5a; }
 .nlc-mana--cheaper span { color: #eafff0; }
 
+/* Protegida: um aro duplo de latão por cima do desenho, parado. As névoas e o gelo ficam com a .nlc-tilt */
+.card.unit-shielded .nlc-art::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: calc(var(--u) * 3);
+  border: calc(var(--u) * 4) double #d9a441;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 0 calc(var(--u) * 14) rgba(217, 164, 65, 0.5);
+  pointer-events: none;
+}
+
 .card.unit-frozen .nlc-frame { filter: saturate(0.4) hue-rotate(160deg) brightness(1.08); }
 .card.unit-frozen .nlc-tilt::after {
   content: '';

@@ -111,10 +111,15 @@ const EFFECTS = {
   SUMMON_ALLIES: ['helm', 'defense'],
   HEAL_ALL_ALLIES: ['cross', 'holy'],
   RAISE_FALLEN: ['tomb', 'holy'],
+  FREEZE_STRONGEST: ['snow', 'utility'],
+  SHIELD_ALLIES: ['ward', 'defense'],
+  DRAIN_ENEMY_HERO: ['drop', 'offense'],
+  WEAKEN_ENEMIES: ['skull', 'utility'],
   DEATH_DAMAGE_ALL: ['burst', 'offense'],
   DEATH_SUMMON: ['helm', 'defense'],
   DEATH_REBORN: ['flame', 'holy'],
   FROZEN: ['snow', 'utility'],
+  SHIELDED: ['ward', 'defense'],
   // Spells
   SPELL_DAMAGE: ['flame', 'offense'],
   SPELL_STRIKE: ['target', 'offense'],
@@ -137,6 +142,16 @@ const EFFECTS = {
   SPELL_DESTROY: ['skull', 'offense'],
   SPELL_BOUNCE: ['back', 'utility'],
   SPELL_SUMMON: ['helm', 'defense'],
+  SPELL_HEAL_ALL: ['cross', 'holy'],
+  SPELL_READY: ['lance', 'offense'],
+  SPELL_SHIELD: ['ward', 'defense'],
+  SPELL_SILENCE: ['back', 'utility'],
+  SPELL_COPY: ['cards', 'holy'],
+  SPELL_DOUBLE: ['chevrons', 'holy'],
+  SPELL_RAISE: ['tomb', 'holy'],
+  SPELL_DESTROY_ALL: ['skull', 'offense'],
+  SPELL_WEAKEN_ALL: ['skull', 'utility'],
+  SPELL_STEAL: ['hand', 'utility'],
 }
 
 export const EffectIcon = ({ effect }) => <Icon name={EFFECTS[effect]?.[0]} />

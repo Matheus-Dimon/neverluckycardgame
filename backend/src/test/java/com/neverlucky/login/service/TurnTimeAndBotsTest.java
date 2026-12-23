@@ -1,8 +1,10 @@
 package com.neverlucky.login.service;
 
 import com.neverlucky.login.dto.GameDTO;
+import com.neverlucky.login.dto.PresetRequest;
 import com.neverlucky.login.dto.UserDTO;
 import com.neverlucky.login.model.Game;
+import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.PlayerState;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.GameRepository;
@@ -41,6 +43,8 @@ class TurnTimeAndBotsTest {
     @Autowired private GameService games;
     @Autowired private CardCatalogService catalog;
     @Autowired private BotService bots;
+    @Autowired private PresetService presets;
+    @Autowired private TalentService talents;
     @Autowired private FriendService friends;
     @Autowired private UserService userService;
     @Autowired private GameRepository gameRepository;
@@ -108,6 +112,55 @@ class TurnTimeAndBotsTest {
         games.timeOutTurn(game);
 
         assertThat(games.getGame(game).getGameOver()).isFalse();
+    }
+
+    // ── the time to choose a deck (ranked) ──────────────────────────────────
+
+    @Test
+    void whoDoesNotChooseADeckInTimePlaysWithTheFirstReadyOne() {
+        savePreset(ana, 2);
+        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:2"));
+        Long game = games.createQueueGame(ana, bia).getId();
+        GameDTO before = games.getGame(game);
+        assertThat(before.getTurnSeconds()).isEqualTo(45);
+        assertThat(before.getTurnEndsAt()).isBetween(before.getServerTime() + 43_000, before.getServerTime() + 45_000);
+        assertThat(games.timeOutDeckChoice(game)).as("there is still time").isFalse();
+
+        lateDeckChoice(game);
+        assertThat(games.overdueDeckChoices()).contains(game);
+        assertThat(games.timeOutDeckChoice(game)).isTrue();
+
+        GameDTO after = games.getGame(game);
+        assertThat(after.getPlayer1State().getHero()).isEqualTo(Hero.WARRIOR);
+        assertThat(after.getPlayer1State().getTalents()).containsExactly("w_u1a:2");
+        assertThat(after.getPlayer1State().getDeckSize()).isEqualTo(DECK.size());
+        assertThat(after.getPlayer2State().getPassiveSkills()).as("bia has no ready deck").isNullOrEmpty();
+        assertThat(after.getTurnEndsAt()).isNull();
+        assertThat(games.overdueDeckChoices()).doesNotContain(game);
+        assertThat(games.timeOutDeckChoice(game)).as("it happens once").isFalse();
+    }
+
+    @Test
+    void decksChosenByTheClockGoOnToWhoBegins() {
+        savePreset(ana, 1);
+        savePreset(bia, 3);
+        Long game = games.createQueueGame(ana, bia).getId();
+        lateDeckChoice(game);
+        assertThat(games.timeOutDeckChoice(game)).isTrue();
+
+        GameDTO after = games.getGame(game);
+        assertThat(after.getGamePhase()).isEqualTo(Game.GamePhase.TURN_CHOICE);
+        assertThat(after.getTurnEndsAt()).isNull();
+    }
+
+    @Test
+    void theClockLeavesABotToChooseItsOwnDeck() {
+        Long bot = bots.pick();
+        Long game = games.createQueueGame(ana, bot).getId();
+        lateDeckChoice(game);
+        assertThat(games.timeOutDeckChoice(game)).isTrue();
+
+        assertThat(games.getGame(game).getPlayer2State().getPassiveSkills()).isNullOrEmpty();
     }
 
     // ── bots ────────────────────────────────────────────────────────────────
@@ -284,6 +337,18 @@ class TurnTimeAndBotsTest {
                 .setParameter("changed", LocalDateTime.now().minus(sinceLastChange))
                 .setParameter("id", game)
                 .executeUpdate());
+    }
+
+    private void savePreset(Long user, int slot) {
+        presets.save(user, slot, new PresetRequest("Deck", Hero.WARRIOR,
+                List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), DECK,
+                List.of("p1_fireblast", "p1_resurrect", "p1_call")));
+    }
+
+    /** The match was found longer ago than the time to choose a deck. */
+    private void lateDeckChoice(Long game) {
+        transaction.executeWithoutResult(tx -> gameRepository.findByIdForUpdate(game).orElseThrow()
+                .setTurnStartedAt(Instant.now().minus(GameService.DECK_CHOICE_TIME).minus(GameService.TURN_GRACE).minusSeconds(1)));
     }
 
     /** The turn started longer ago than it lasts. */

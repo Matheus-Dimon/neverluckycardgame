@@ -7,7 +7,7 @@ import { useLanguage } from '../context/LanguageContext'
 import useInfo from '../hooks/useInfo.js'
 import { showClassArt } from '../utils/helpers.js'
 import { isSpell } from '../utils/cards.js'
-import { isFrozen } from '../utils/rules.js'
+import { isFrozen, isShielded } from '../utils/rules.js'
 import { UnitSigil, EffectIcon, effectKind } from './icons.jsx'
 import '../styles/cards.css'
 
@@ -90,6 +90,7 @@ export default function Card({
     isField ? '' : playable ? 'playable' : 'not-playable',
     spell ? 'card-spell' : '',
     isField && isFrozen(card) ? 'unit-frozen' : '',
+    isField && isShielded(card) ? 'unit-shielded' : '',
   ]
     .filter(Boolean)
     .join(' ')

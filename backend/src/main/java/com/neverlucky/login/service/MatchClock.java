@@ -8,7 +8,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * What happens in the online matches without anybody asking: the turn passes when its time runs
- * out (GameService.TURN_TIME), and the bots of the ranked queue play (GameService.botStep).
+ * out (GameService.TURN_TIME), a saved deck is taken for whoever does not choose one in a ranked
+ * match (GameService.timeOutDeckChoice), and the bots of the ranked queue play (GameService.botStep).
  * Tests that move the time by hand turn it off with game.clock.enabled=false.
  */
 @Component
@@ -30,6 +31,13 @@ public class MatchClock {
                 games.timeOutTurn(gameId);
             } catch (RuntimeException e) {
                 log.warn("Could not end the turn of game {}: {}", gameId, e.toString());
+            }
+        }
+        for (Long gameId : games.overdueDeckChoices()) {
+            try {
+                games.timeOutDeckChoice(gameId);
+            } catch (RuntimeException e) {
+                log.warn("Could not choose the deck of game {}: {}", gameId, e.toString());
             }
         }
     }

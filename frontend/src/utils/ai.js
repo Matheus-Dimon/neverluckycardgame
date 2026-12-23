@@ -20,8 +20,8 @@ const SKILLS = {
 }
 const FORESEEN_LINES = 32
 
-const HARMFUL = ['damage', 'destroy', 'strike', 'double_shot', 'frost', 'pierce']
-const UNITS_ONLY = ['destroy', 'strike', 'frost', 'pierce', 'empower']
+const HARMFUL = ['damage', 'destroy', 'strike', 'smite', 'double_shot', 'frost', 'pierce']
+const UNITS_ONLY = ['destroy', 'strike', 'smite', 'frost', 'pierce', 'empower']
 
 /** Every move `key` can make now, as reducer actions. */
 export function possibleMoves(state, key, { cards = true } = {}) {
@@ -35,7 +35,7 @@ export function possibleMoves(state, key, { cards = true } = {}) {
       if (cardCost(player, card) > player.mana) continue
       if (isSpell(card)) {
         // A spell: once for each one it can be aimed at
-        const targets = spellTargets(state, key, spellTarget(card))
+        const targets = spellTargets(state, key, spellTarget(card), card)
         if (!targets) moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key } })
         else for (const target of targets) {
           moves.push({ type: 'PLAY_CARD', payload: { cardId: card.id, playerKey: key, targetCardId: target.cardId ?? null, targetIsHero: !!target.hero } })

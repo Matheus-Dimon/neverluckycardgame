@@ -18,6 +18,9 @@ final class MatchRules {
 
     private MatchRules() {}
 
+    /** The statuses that last until the owner's next turn. */
+    private static final Set<String> PASSING = Set.of("FROZEN", "SHIELDED");
+
     /** What a unit did when it acted: clerics heal, the others attack. */
     record Acted(boolean heals, int amount) {}
 
@@ -43,9 +46,9 @@ final class MatchRules {
 
         int currentTurn = game.getTurnCount();
         for (Card c : field(next)) {
-            // Iced in the turn that ends: it sits this one out, and the ice melts
+            // Iced in the turn that ends: it sits this one out, and the ice melts, as does a shield
             c.setCanAttack(!c.isFrozen());
-            c.getEffects().remove("FROZEN");
+            c.getEffects().removeAll(PASSING);
             c.setCurrentTurn(currentTurn);
             c.setImmuneFirstTurn(false); // it lasted through the opponent's turn
         }
@@ -153,8 +156,12 @@ final class MatchRules {
         if (power.needsTarget()) requireTarget(targetId, targetIsHero);
         spendMana(ps, powerCost(powerId, ps));
 
-        int amount = power.amount() + (HeroPower.dealsDamage(powerId) ? powerDamage(ps) : 0);
-        applyHeroPower(powerId, amount, ps, opp, game, targetId, targetIsHero, secondTargetId);
+        if (power.effect() == null) {
+            int amount = power.amount() + (HeroPower.dealsDamage(powerId) ? powerDamage(ps) : 0);
+            applyHeroPower(powerId, amount, ps, opp, game, targetId, targetIsHero, secondTargetId);
+        } else {
+            applySpecial(power, powerId, ps, opp, game, targetId, targetIsHero, secondTargetId);
+        }
         boolean first = ps.getUsedHeroPowers().isEmpty();
         ps.getUsedHeroPowers().add(powerId);
         int burn = first ? talent(ps, TalentTree.Kind.POWER_BURN) : 0;
@@ -198,6 +205,13 @@ final class MatchRules {
                         if (ally != card) ally.setDefense(ally.getDefense() + healed);
                 }
                 case "BATTLECRY_RAISE" -> raise(own, sizeOf(effect, 0), game);
+                case "BATTLECRY_FREEZE_STRONGEST" -> strongest(opp).ifPresent(MatchRules::freeze);
+                case "BATTLECRY_SHIELD" -> field(own).stream().filter(ally -> ally != card).forEach(MatchRules::shield);
+                case "BATTLECRY_DRAIN" -> {
+                    damageHero(opp, sizeOf(effect, 0) + effectPower(own));
+                    lifesteal(own, sizeOf(effect, 0));
+                }
+                case "BATTLECRY_WEAKEN_ALL" -> weaken(opp, sizeOf(effect, 0));
                 default -> { /* passive effects handled inline */ }
             }
         }
@@ -309,7 +323,7 @@ final class MatchRules {
             // What the unit cannot take goes on to the enemy hero
             case "hero_archer_pierce" -> {
                 Card target = enemyUnit(opp, targetId, targetIsHero);
-                int through = Math.max(0, amount - target.getDefense());
+                int through = target.isShielded() ? 0 : Math.max(0, amount - target.getDefense());
                 damageUnit(target, amount, opp, ps, game);
                 if (through > 0) damageHero(opp, through);
             }
@@ -321,6 +335,58 @@ final class MatchRules {
                 summon(ps, fallen.getCardId(), 1, game);
             }
             default -> throw new IllegalArgumentException("Unknown hero power: " + powerId);
+        }
+    }
+
+    /** The power of the end of a path: its own effect, then what comes with it (GameContext.spendHeroPower). */
+    private static void applySpecial(HeroPower power, String powerId, PlayerState ps, PlayerState opp, Game game,
+                                     String targetId, Boolean targetIsHero, String secondTargetId) {
+        int extra = powerDamage(ps);
+        powerEffect(power.effect(), power.amount() + (HeroPower.isDamage(power.effect()) ? extra : 0),
+                powerId, ps, opp, game, targetId, targetIsHero, secondTargetId);
+        for (HeroPower.Step step : power.then()) {
+            if (ps.getHp() <= 0 || opp.getHp() <= 0) return;
+            powerEffect(step.effect(), step.amount() + (HeroPower.isDamage(step.effect()) ? extra : 0),
+                    powerId, ps, opp, game, null, null, null);
+        }
+    }
+
+    /** Mirrors the effects of applyHeroPowerEffect in frontend/src/context/GameContext.jsx. */
+    private static void powerEffect(String effect, int amount, String powerId, PlayerState ps, PlayerState opp,
+                                    Game game, String targetId, Boolean targetIsHero, String secondTargetId) {
+        switch (effect) {
+            case "damage"      -> applyDamage(ps, opp, game, targetId, targetIsHero, amount);
+            case "double_shot" -> shootTwo(ps, opp, game, targetId, secondTargetId, targetIsHero, amount);
+            case "smite"       -> damageUnit(enemyUnit(opp, targetId, targetIsHero), amount, opp, ps, game);
+            case "frost"       -> {
+                Card target = enemyUnit(opp, targetId, targetIsHero);
+                damageUnit(target, amount, opp, ps, game);
+                freeze(findInField(opp, target.getUniqueId()));
+            }
+            case "destroy"     -> {
+                Card target = enemyUnit(opp, targetId, targetIsHero);
+                bury(target, opp, game);
+                triggerDeathrattle(target, ps, opp, game);
+            }
+            case "damage_all_enemies" -> damageAll(opp, amount, game);
+            case "face"        -> damageHero(opp, amount);
+            case "drain"       -> {
+                damageHero(opp, amount);
+                lifesteal(ps, amount);
+            }
+            case "armor"       -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + amount));
+            case "heal"        -> lifesteal(ps, amount);
+            case "draw"        -> draw(ps, amount, game);
+            case "mana_boost"  -> ps.setMana(ps.getMana() + amount);
+            case "summon"      -> summon(ps, tokenFor(powerId), amount, game);
+            case "buff_all"    -> field(ps).forEach(c -> {
+                c.setAttack(c.getAttack() + amount);
+                c.setDefense(c.getDefense() + amount);
+            });
+            case "fortify"     -> field(ps).forEach(c -> c.setDefense(c.getDefense() + amount));
+            case "ready"       -> ready(ps);
+            case "freeze_strongest" -> strongest(opp).ifPresent(MatchRules::freeze);
+            default -> throw new IllegalArgumentException("Unknown power effect: " + effect);
         }
     }
 
@@ -341,6 +407,7 @@ final class MatchRules {
      * that it comes back whole if it is resurrected.
      */
     static void damageUnit(Card unit, int amount, PlayerState owner, PlayerState enemy, Game game) {
+        if (unit.isShielded()) return;
         if (amount < unit.getDefense()) {
             unit.setDefense(unit.getDefense() - amount);
             return;
@@ -384,7 +451,7 @@ final class MatchRules {
         again.setDefense(sizeOf(effect, 1));
         List<String> effects = new ArrayList<>(dead.getEffects());
         effects.remove(effect);
-        effects.remove("FROZEN");
+        effects.removeAll(PASSING);
         again.setEffects(effects);
         again.setTurnPlayed(game.getTurnCount());
         place(again, lane, game);
@@ -464,6 +531,7 @@ final class MatchRules {
     /** The same, to some of them (one lane). */
     static void damageUnits(List<Card> units, PlayerState owner, int amount, Game game) {
         for (Card c : List.copyOf(units)) {
+            if (c.isShielded()) continue;
             if (c.getDefense() <= amount) bury(c, owner, game);
             else c.setDefense(c.getDefense() - amount);
         }
@@ -550,7 +618,7 @@ final class MatchRules {
 
     /**
      * The hero's own passive, on each unit it puts on the field: the warrior's get +1 defense,
-     * the archer's ranged attackers +1 attack, the mage's healers heal 1 more.
+     * the archer's ranged attackers +1 attack. The mage's is damage instead (heroDamage).
      * Mirrors heroBonus in frontend/src/utils/constants.js.
      */
     static void heroPassive(Card card, Hero hero) {
@@ -561,9 +629,7 @@ final class MatchRules {
             case ARCHER -> {
                 if (card.getLane() == Card.Lane.RANGED && !healer) card.setAttack(card.getAttack() + HERO_BONUS);
             }
-            case MAGE -> {
-                if (healer) card.setHealValue(card.getHealValue() + HERO_BONUS);
-            }
+            case MAGE -> { }
         }
     }
 
@@ -686,20 +752,25 @@ final class MatchRules {
         }
     }
 
+    /** The mage's passive: +1 damage to powers, spells and card effects (talentStats, 'arcana'). */
+    static int heroDamage(PlayerState ps) {
+        return ps.getHero() == Hero.MAGE ? HERO_BONUS : 0;
+    }
+
     /** How much more damage the player's hero powers deal, to each target. */
     static int powerDamage(PlayerState ps) {
-        return TalentTree.total(ps.getHero(), ps.getTalents(), TalentTree.Kind.POWER_DAMAGE);
+        return talent(ps, TalentTree.Kind.POWER_DAMAGE) + heroDamage(ps);
     }
 
-    /** How much more damage the battlecries and last words of the player's units deal (talents). */
+    /** How much more damage the battlecries and last words of the player's units deal. */
     static int effectPower(PlayerState ps) {
-        return talent(ps, TalentTree.Kind.EFFECT_DAMAGE);
+        return talent(ps, TalentTree.Kind.EFFECT_DAMAGE) + heroDamage(ps);
     }
 
-    /** How much more damage the player's spells deal: the passive and the talents. */
+    /** How much more damage the player's spells deal: the passives and the talents. */
     static int spellPower(PlayerState ps) {
         return (hasPassive(ps, "passive_spell_power", "passive_spell_power_p2") ? PASSIVE_SPELL_POWER : 0)
-                + TalentTree.total(ps.getHero(), ps.getTalents(), TalentTree.Kind.SPELL_DAMAGE);
+                + talent(ps, TalentTree.Kind.SPELL_DAMAGE) + heroDamage(ps);
     }
 
     /** The token of the side a card or power belongs to: "p2_..." brings p2_t01. */
@@ -731,6 +802,48 @@ final class MatchRules {
         if (!unit.isFrozen()) unit.getEffects().add("FROZEN");
     }
 
+    /** Every unit that attacks loses `amount` of attack; a cleric, who heals, keeps all (GameContext.weakenAll). */
+    static void weaken(PlayerState ps, int amount) {
+        for (Card unit : field(ps))
+            if (unit.getHealValue() == null || unit.getHealValue() == 0)
+                unit.setAttack(Math.max(0, unit.getAttack() - amount));
+    }
+
+    /** No damage until its owner's next turn (endTurn takes it off). */
+    static void shield(Card unit) {
+        addEffect(unit, "SHIELDED");
+    }
+
+    /** May act (again) this turn; a frozen one stays out. */
+    static void ready(PlayerState ps) {
+        field(ps).stream().filter(c -> !c.isFrozen()).forEach(c -> c.setCanAttack(true));
+    }
+
+    /** The unit keeps its numbers and loses all it does, the ice it wears apart. */
+    static void silence(Card unit) {
+        unit.getEffects().removeIf(effect -> !"FROZEN".equals(effect));
+        unit.setImmuneFirstTurn(false);
+    }
+
+    /** Twice the attack (a cleric: the healing) and twice the life. */
+    static void doubleUp(Card unit) {
+        if (unit.getHealValue() != null && unit.getHealValue() > 0) unit.setHealValue(unit.getHealValue() * 2);
+        else unit.setAttack(unit.getAttack() * 2);
+        unit.setDefense(unit.getDefense() * 2);
+    }
+
+    /** The enemy unit changes sides as it is, and waits for the next turn to act. */
+    static void steal(Card unit, PlayerState from, PlayerState to, Game game) {
+        List<Card> lane = laneOf(to, unit);
+        if (lane.size() >= MAX_LANE_SIZE) return;
+        from.getMeleeField().remove(unit);
+        from.getRangedField().remove(unit);
+        unit.setCanAttack(false);
+        unit.setTurnPlayed(game.getTurnCount());
+        unit.setCurrentTurn(game.getTurnCount());
+        place(unit, lane, game);
+    }
+
     static void addEffect(Card unit, String effect) {
         if (!unit.getEffects().contains(effect)) unit.getEffects().add(effect);
     }
@@ -748,9 +861,9 @@ final class MatchRules {
     private static String aimOf(String kind) {
         return switch (kind) {
             case "SPELL_DAMAGE" -> "enemy";
-            case "SPELL_STRIKE", "SPELL_FREEZE", "SPELL_DESTROY", "SPELL_BOUNCE" -> "enemyUnit";
+            case "SPELL_STRIKE", "SPELL_FREEZE", "SPELL_DESTROY", "SPELL_BOUNCE", "SPELL_SILENCE", "SPELL_STEAL" -> "enemyUnit";
             case "SPELL_HEAL" -> "ally";
-            case "SPELL_BUFF" -> "allyUnit";
+            case "SPELL_BUFF", "SPELL_COPY", "SPELL_DOUBLE" -> "allyUnit";
             case "SPELL_LIFESTEAL" -> "allyFighter";
             case "SPELL_GUARD" -> "allyMelee";
             default -> null;
@@ -799,6 +912,12 @@ final class MatchRules {
         PlayerState opp = opposingState(game, playerKey);
         String aim = spellAim(spell);
         requireSpellTarget(aim, ps, opp, targetId, targetIsHero);
+        // Copying or taking a unit needs room for it on this side (rules.js spellTargets)
+        if (spell.getEffects().contains("SPELL_COPY") || spell.getEffects().contains("SPELL_STEAL")) {
+            Card target = findInField(spell.getEffects().contains("SPELL_STEAL") ? opp : ps, targetId);
+            if (target != null && laneOf(ps, target).size() >= MAX_LANE_SIZE)
+                throw new IllegalStateException("Lane is full (max " + MAX_LANE_SIZE + " cards)");
+        }
         spendMana(ps, costOf(spell, ps));
         ps.getHand().remove(spell);
         place(spell, ps.getGraveyard(), game);
@@ -853,6 +972,23 @@ final class MatchRules {
                     place(CardCatalogService.fresh(unit.getCardId(), game.getTurnCount()), opp.getHand(), game);
                 });
                 case "SPELL_SUMMON" -> summon(ps, tokenFor(spell.getCardId()), v, game);
+                case "SPELL_HEAL_ALL" -> {
+                    ps.setHp(ps.getHp() + v);
+                    field(ps).forEach(unit -> unit.setDefense(unit.getDefense() + v));
+                }
+                case "SPELL_READY" -> ready(ps);
+                case "SPELL_SHIELD" -> field(ps).forEach(MatchRules::shield);
+                case "SPELL_SILENCE" -> ifThere(opp, targetId, MatchRules::silence);
+                case "SPELL_COPY" -> ifThere(ps, targetId, unit -> summon(ps, unit.getCardId(), 1, game));
+                case "SPELL_DOUBLE" -> ifThere(ps, targetId, MatchRules::doubleUp);
+                case "SPELL_RAISE" -> raise(ps, v, game);
+                // Nobody says last words, immune or shielded (GameContext.castSpell)
+                case "SPELL_DESTROY_ALL" -> {
+                    field(opp).forEach(unit -> bury(unit, opp, game));
+                    field(ps).forEach(unit -> bury(unit, ps, game));
+                }
+                case "SPELL_WEAKEN_ALL" -> weaken(opp, v);
+                case "SPELL_STEAL" -> ifThere(opp, targetId, unit -> steal(unit, opp, ps, game));
                 default -> { }
             }
         }

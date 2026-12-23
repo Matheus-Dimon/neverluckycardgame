@@ -277,6 +277,8 @@ export const HERO_POWER_OPTIONS = {
  * talentos (talents.js) o troca por altPower. As mesmas regras estão no GameService do backend. portrait: o desenho em scripts/pixel-art/heroes.mjs.
  *
  * strike: só em unidades; a corpo a corpo revida no herói. double_shot: dois alvos diferentes.
+ * specials: os poderes do fim de cada trilha. effect é o que se mira e se vê; then, o que vem junto
+ * (smite: dano a uma unidade, sem revide). O HeroPower do backend tem os mesmos.
  */
 export const HEROES = [
   {
@@ -297,7 +299,37 @@ export const HEROES = [
       id: 'hero_warrior_cry', name: 'Brado de Guerra', cost: 3, requiresTarget: false,
       effect: 'buff_all', amount: 1, icon: 'horn',
       description: 'Suas unidades ganham +1/+1'
-    }
+    },
+    // The end of each path of the talent tree: one of its three, instead of the hero's power (talents.js)
+    specials: [
+      { id: 'hero_warrior_avalanche', path: 'magic', name: 'Avalanche de Aço', cost: 4, icon: 'burst', effect: 'damage_all_enemies', amount: 2,
+        requiresTarget: false, then: [{ effect: 'armor', amount: 4 }],
+        description: 'Causa 2 de dano a todas as unidades inimigas e ganha 4 de armadura' },
+      { id: 'hero_warrior_headsman', path: 'magic', name: 'Machado do Carrasco', cost: 3, icon: 'skull', effect: 'smite', amount: 8,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Causa 8 de dano a uma unidade inimiga e compra 1 carta' },
+      { id: 'hero_warrior_shout', path: 'magic', name: 'Grito Demolidor', cost: 3, icon: 'horn', effect: 'face', amount: 4,
+        requiresTarget: false, then: [{ effect: 'damage_all_enemies', amount: 1 }],
+        description: 'Causa 4 de dano ao herói inimigo e 1 de dano a todas as unidades inimigas' },
+      { id: 'hero_warrior_guard', path: 'army', name: 'Guarda de Honra', cost: 4, icon: 'helm', effect: 'summon', amount: 2,
+        requiresTarget: false, then: [{ effect: 'armor', amount: 3 }],
+        description: 'Invoca 2 soldados 2/2 e ganha 3 de armadura' },
+      { id: 'hero_warrior_line', path: 'army', name: 'Linha de Ferro', cost: 3, icon: 'ward', effect: 'fortify', amount: 2,
+        requiresTarget: false, then: [{ effect: 'armor', amount: 3 }],
+        description: 'Suas unidades ganham +2 de vida e você ganha 3 de armadura' },
+      { id: 'hero_warrior_banner', path: 'army', name: 'Estandarte Real', cost: 5, icon: 'flag', effect: 'buff_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'ready', amount: 1 }],
+        description: 'Suas unidades ganham +1/+1 e podem atacar (de novo) neste turno' },
+      { id: 'hero_warrior_march', path: 'mana', name: 'Marcha Relâmpago', cost: 2, icon: 'lance', effect: 'ready', amount: 1,
+        requiresTarget: false, then: [{ effect: 'armor', amount: 2 }],
+        description: 'Suas unidades podem atacar (de novo) neste turno e você ganha 2 de armadura' },
+      { id: 'hero_warrior_spoils', path: 'mana', name: 'Espólios de Guerra', cost: 2, icon: 'coins', effect: 'draw', amount: 2,
+        requiresTarget: false, then: [{ effect: 'mana_boost', amount: 1 }],
+        description: 'Compra 2 cartas e ganha 1 de mana temporária neste turno' },
+      { id: 'hero_warrior_reserves', path: 'mana', name: 'Reservas do Reino', cost: 3, icon: 'chest', effect: 'heal', amount: 3,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 2 }],
+        description: 'Cura 3 de vida do seu herói e compra 2 cartas' },
+    ]
   },
   {
     id: 'MAGE',
@@ -307,7 +339,7 @@ export const HEROES = [
     title: 'Arquimago Zebedelfo Barbachama von Fumaceira, o Quase Sempre Intencional',
     story: 'Estuda o fogo há duzentos anos e a barba ainda não se apagou. Três torres já levaram o seu nome; nenhuma continua de pé.',
     quote: 'Calma, era exatamente isso que devia explodir.',
-    passive: { kind: 'mercy', name: 'Bênção Erudita', description: 'Suas unidades que curam curam +1' },
+    passive: { kind: 'arcana', name: 'Mente Ardente', description: 'Seus poderes, magias e efeitos de cartas causam +1 de dano' },
     power: {
       id: 'hero_mage', name: 'Espirro Arcano', cost: 3, requiresTarget: false,
       effect: 'damage_all_enemies', amount: 3, icon: 'burst',
@@ -317,7 +349,37 @@ export const HEROES = [
       id: 'hero_mage_frost', name: 'Lança de Gelo', cost: 2, requiresTarget: true, unitsOnly: true,
       effect: 'frost', amount: 3, icon: 'snow',
       description: 'Causa 3 de dano a uma unidade inimiga e a congela: ela não age no próximo turno'
-    }
+    },
+    // The end of each path of the talent tree: one of its three, instead of the hero's power (talents.js)
+    specials: [
+      { id: 'hero_mage_meteor', path: 'magic', name: 'Meteoro', cost: 5, icon: 'star', effect: 'damage_all_enemies', amount: 4,
+        requiresTarget: false,
+        description: 'Causa 4 de dano a todas as unidades inimigas' },
+      { id: 'hero_mage_sunray', path: 'magic', name: 'Raio Solar', cost: 4, icon: 'sun', effect: 'damage', amount: 6,
+        requiresTarget: true,
+        description: 'Causa 6 de dano a um alvo' },
+      { id: 'hero_mage_firerain', path: 'magic', name: 'Chuva Ígnea', cost: 4, icon: 'flame', effect: 'damage_all_enemies', amount: 2,
+        requiresTarget: false, then: [{ effect: 'face', amount: 3 }],
+        description: 'Causa 2 de dano a todas as unidades inimigas e 3 de dano ao herói inimigo' },
+      { id: 'hero_mage_servants', path: 'army', name: 'Conjurar Servos', cost: 5, icon: 'hand', effect: 'summon', amount: 2,
+        requiresTarget: false, then: [{ effect: 'buff_all', amount: 1 }],
+        description: 'Invoca 2 soldados 2/2 e suas unidades ganham +1/+1' },
+      { id: 'hero_mage_blessing', path: 'army', name: 'Bênção do Conclave', cost: 4, icon: 'chalice', effect: 'buff_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'heal', amount: 4 }],
+        description: 'Suas unidades ganham +1/+1 e seu herói cura 4 de vida' },
+      { id: 'hero_mage_aegis', path: 'army', name: 'Égide Arcana', cost: 3, icon: 'ward', effect: 'fortify', amount: 2,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Suas unidades ganham +2 de vida e você compra 1 carta' },
+      { id: 'hero_mage_prism', path: 'mana', name: 'Prisma Arcano', cost: 2, icon: 'rune', effect: 'damage', amount: 3,
+        requiresTarget: true, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Causa 3 de dano a um alvo e compra 1 carta' },
+      { id: 'hero_mage_winter', path: 'mana', name: 'Inverno Eterno', cost: 3, icon: 'snow', effect: 'frost', amount: 2,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Causa 2 de dano a uma unidade inimiga, congela e compra 1 carta' },
+      { id: 'hero_mage_flux', path: 'mana', name: 'Fluxo Arcano', cost: 2, icon: 'cards', effect: 'draw', amount: 2,
+        requiresTarget: false,
+        description: 'Compra 2 cartas' },
+    ]
   },
   {
     id: 'ARCHER',
@@ -337,7 +399,37 @@ export const HEROES = [
       id: 'hero_archer_pierce', name: 'Disparo Perfurante', cost: 2, requiresTarget: true, unitsOnly: true,
       effect: 'pierce', amount: 4, icon: 'target',
       description: 'Causa 4 de dano a uma unidade inimiga; o que passar da vida dela atinge o herói inimigo'
-    }
+    },
+    // The end of each path of the talent tree: one of its three, instead of the hero's power (talents.js)
+    specials: [
+      { id: 'hero_archer_volley', path: 'magic', name: 'Saraivada', cost: 4, icon: 'rain', effect: 'double_shot', amount: 5,
+        requiresTarget: true, targets: 2,
+        description: 'Causa 5 de dano a dois alvos diferentes, o herói inimigo incluído' },
+      { id: 'hero_archer_fate', path: 'magic', name: 'Flecha do Destino', cost: 5, icon: 'target', effect: 'destroy', amount: 1,
+        requiresTarget: true, unitsOnly: true,
+        description: 'Destrói uma unidade inimiga' },
+      { id: 'hero_archer_bloodarrow', path: 'magic', name: 'Flecha Sanguínea', cost: 3, icon: 'drop', effect: 'drain', amount: 4,
+        requiresTarget: false,
+        description: 'Causa 4 de dano ao herói inimigo e cura 4 do seu' },
+      { id: 'hero_archer_pack', path: 'army', name: 'Matilha', cost: 4, icon: 'swords', effect: 'summon', amount: 2,
+        requiresTarget: false, then: [{ effect: 'ready', amount: 1 }],
+        description: 'Invoca 2 soldados 2/2 e suas unidades podem atacar (de novo) neste turno' },
+      { id: 'hero_archer_aim', path: 'army', name: 'Mira Perfeita', cost: 3, icon: 'eye', effect: 'ready', amount: 1,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Suas unidades podem atacar (de novo) neste turno e você compra 1 carta' },
+      { id: 'hero_archer_shelter', path: 'army', name: 'Abrigo na Mata', cost: 3, icon: 'moon', effect: 'fortify', amount: 2,
+        requiresTarget: false, then: [{ effect: 'heal', amount: 4 }],
+        description: 'Suas unidades ganham +2 de vida e seu herói cura 4' },
+      { id: 'hero_archer_trap', path: 'mana', name: 'Armadilha de Inverno', cost: 3, icon: 'snow', effect: 'freeze_strongest', amount: 1,
+        requiresTarget: false, then: [{ effect: 'damage_all_enemies', amount: 1 }],
+        description: 'Congela a unidade inimiga mais forte e causa 1 de dano a todas as unidades inimigas' },
+      { id: 'hero_archer_supplies', path: 'mana', name: 'Provisões', cost: 3, icon: 'candle', effect: 'heal', amount: 6,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Cura 6 de vida do seu herói e compra 1 carta' },
+      { id: 'hero_archer_ambush', path: 'mana', name: 'Emboscada', cost: 3, icon: 'chain', effect: 'smite', amount: 3,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'summon', amount: 1 }],
+        description: 'Causa 3 de dano a uma unidade inimiga e invoca 1 soldado 2/2' },
+    ]
   },
 ]
 
@@ -354,10 +446,10 @@ export const HERO_BONUS = 1
 export function heroBonus(heroId, card) {
   const kind = heroOf(heroId)?.passive?.kind
   const healer = !!card.healValue
+  // The mage's ('arcana') is no bonus of a unit: it adds to damage (talentStats)
   return {
     defense: kind === 'toughness' ? HERO_BONUS : 0,
-    attack: kind === 'aim' && card.type?.lane === 'ranged' && !healer ? HERO_BONUS : 0,
-    heal: kind === 'mercy' && healer ? HERO_BONUS : 0
+    attack: kind === 'aim' && card.type?.lane === 'ranged' && !healer ? HERO_BONUS : 0
   }
 }
 

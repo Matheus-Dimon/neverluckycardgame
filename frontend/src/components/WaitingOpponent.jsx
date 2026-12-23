@@ -5,6 +5,7 @@ import ClaimVictory from './ClaimVictory'
 import Icon from './icons'
 import SavePresetPanel from './SavePresetPanel'
 import SurrenderButton from './SurrenderButton'
+import TurnTimer from './TurnTimer'
 import '../styles/presets.css'
 
 // With the key of each one in translations.js
@@ -39,6 +40,12 @@ export default function WaitingOpponent() {
           return <li key={step} className={`record ${done ? 'done' : ''}`}><Icon name={done ? 'check' : 'hourglass'} /> {t(label)}</li>
         })}
       </ul>
+      {state.ranked && state.turnEndsAt && (
+        <div className="deck-timer">
+          <TurnTimer endsAt={state.turnEndsAt} total={state.turnSeconds} label="ranked.deckTimeLeft" />
+          <p>{t('ranked.opponentDeckTime')}</p>
+        </div>
+      )}
       {state.isNewLoadout && <SavePresetPanel />}
       <ClaimVictory waiting />
       <SurrenderButton className="btn btn-small btn-danger" />

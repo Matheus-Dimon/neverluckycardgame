@@ -87,7 +87,8 @@ const POWER_PROJECTILE = {
   damage: 'fireball', heal_target: 'healglow', double_shot: 'arrow', strike: null, pierce: 'arrow', frost: 'spark',
   empower: 'healglow', spell_bless: 'healglow', spell_curse: 'spark',
 }
-export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'frost', 'pierce']
+// A blow at one unit without its answer: the warrior throws the axe, the others loose an arrow
+export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'smite', 'frost', 'pierce']
 
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
@@ -109,7 +110,8 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
     heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect), strike: effect === 'strike' } : null,
     targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
-    projectile: effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
+    projectile: effect === 'smite' ? (power.id.startsWith('hero_warrior') ? 'stone' : 'arrow')
+      : effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
     heroPowerEffect: power.effect,
     powerId: power.id,
     spellCardId: power.spellCardId, // when it is a spell on its way, not a power

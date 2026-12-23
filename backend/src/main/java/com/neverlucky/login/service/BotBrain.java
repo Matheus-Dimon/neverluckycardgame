@@ -104,37 +104,37 @@ final class BotBrain {
                     List.of("p1_mana_boost", "p1_resurrect", "p1_divine_healing"),
                     List.of("p1_021", "p1_001", "p1_031", "p1_052", "p1_052", "p1_002", "p1_013", "p1_022", "p1_041", "p1_022",
                             "p1_009", "p1_002", "p1_022", "p1_042", "p1_018", "p1_043", "p1_033", "p1_056", "p1_030", "p1_042"),
-                    List.of("w_u1a:2", "w_u2b:2", "w_u3c:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1"))),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3c:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1", "hero_warrior_banner:1"))),
             Map.entry(Hero.WARRIOR + "-" + Style.VALUE, new Loadout(
                     List.of("passive_hero_power_cheap", "passive_armor_start", "passive_charge_melee"),
                     List.of("p1_divine_healing", "p1_empower", "p1_call"),
-                    List.of("p1_032", "p1_032", "p1_035", "p1_044", "p1_032", "p1_007", "p1_029", "p1_055", "p1_016", "p1_012",
+                    List.of("p1_032", "p1_032", "p1_035", "p1_044", "p1_032", "p1_007", "p1_029", "p1_012", "p1_016", "p1_055",
                             "p1_019", "p1_035", "p1_013", "p1_024", "p1_029", "p1_044", "p1_007", "p1_057", "p1_034", "p1_010"),
-                    List.of("w_u1a:2", "w_u2b:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1"))),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1", "hero_warrior_reserves:1"))),
             Map.entry(Hero.MAGE + "-" + Style.TEMPO, new Loadout(
                     List.of("passive_hero_power_cheap", "passive_armor_start", "passive_mana_regen"),
                     List.of("p1_resurrect", "p1_armor", "p1_siphon"),
                     List.of("p1_051", "p1_042", "p1_011", "p1_056", "p1_001", "p1_004", "p1_052", "p1_004", "p1_022", "p1_046",
                             "p1_031", "p1_051", "p1_022", "p1_020", "p1_003", "p1_016", "p1_005", "p1_024", "p1_023", "p1_013"),
-                    List.of("m_d1c:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1"))),
+                    List.of("m_d1c:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1", "hero_mage_firerain:1"))),
             Map.entry(Hero.MAGE + "-" + Style.VALUE, new Loadout(
                     List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
                     List.of("p1_divine_healing", "p1_fireblast", "p1_armor"),
                     List.of("p1_045", "p1_039", "p1_028", "p1_046", "p1_046", "p1_007", "p1_042", "p1_036", "p1_034", "p1_016",
                             "p1_009", "p1_036", "p1_056", "p1_005", "p1_010", "p1_008", "p1_054", "p1_038", "p1_056", "p1_002"),
-                    List.of("m_d1a:2", "m_d2c:2", "m_d3a:1", "m_m1c:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1"))),
+                    List.of("m_d1a:2", "m_d2c:2", "m_d3a:1", "m_m1c:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1", "hero_mage_prism:1"))),
             Map.entry(Hero.ARCHER + "-" + Style.TEMPO, new Loadout(
                     List.of("passive_hp_hero", "passive_hero_power_cheap", "passive_mana_regen"),
                     List.of("p1_fireblast", "p1_resurrect", "p1_mana_boost"),
                     List.of("p1_032", "p1_010", "p1_001", "p1_055", "p1_004", "p1_020", "p1_041", "p1_031", "p1_023", "p1_031",
                             "p1_040", "p1_033", "p1_044", "p1_053", "p1_045", "p1_003", "p1_038", "p1_041", "p1_007", "p1_045"),
-                    List.of("a_u1c:2", "a_u2c:2", "a_u3b:2", "a_u4b:1", "a_u5a:1", "a_m1a:1", "a_m2c:2", "a_m3b:1"))),
+                    List.of("a_u1c:2", "a_u2c:2", "a_u3b:2", "a_u4b:1", "a_u5a:1", "a_m1a:1", "a_m2c:2", "a_m3b:1", "hero_archer_pack:1"))),
             Map.entry(Hero.ARCHER + "-" + Style.VALUE, new Loadout(
                     List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
                     List.of("p1_armor", "p1_mana_boost", "p1_draw"),
                     List.of("p1_053", "p1_045", "p1_002", "p1_008", "p1_008", "p1_050", "p1_053", "p1_022", "p1_024", "p1_022",
                             "p1_034", "p1_022", "p1_013", "p1_054", "p1_044", "p1_052", "p1_025", "p1_008", "p1_020", "p1_046"),
-                    List.of("a_d1b:2", "a_d2b:1", "a_d3a:1", "a_m1c:2", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1"))));
+                    List.of("a_d1b:2", "a_d2b:1", "a_d3a:1", "a_m1c:2", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1", "hero_archer_ambush:1"))));
 
     static Setup setup(Hero hero, Style style) {
         Loadout l = LOADOUTS.get(hero + "-" + style);
@@ -287,8 +287,10 @@ final class BotBrain {
         List<Card> hittable = theirs.stream().filter(c -> !Boolean.TRUE.equals(c.getImmuneFirstTurn())).toList();
         for (String power : powers) {
             if (!hasPower(me, power) || powerCost(power, me) > me.getMana()) continue;
-            switch (HeroPower.nameOf(power)) {
-                case "fireblast" -> {
+            // A power of the end of a path is played by what it does
+            String kind = HeroPower.of(power).effect() != null ? HeroPower.of(power).effect() : HeroPower.nameOf(power);
+            switch (kind) {
+                case "fireblast", "damage" -> {
                     moves.add(new Power(power, null, true, null));
                     for (Card target : hittable) moves.add(new Power(power, target.getUniqueId(), false, null));
                 }
@@ -296,10 +298,10 @@ final class BotBrain {
                     moves.add(new Power(power, null, true, null));
                     for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null));
                 }
-                case "hero_warrior", "hero_mage_frost", "hero_archer_pierce" -> {
+                case "hero_warrior", "hero_mage_frost", "hero_archer_pierce", "smite", "frost", "destroy" -> {
                     for (Card target : hittable) moves.add(new Power(power, target.getUniqueId(), false, null));
                 }
-                case "hero_archer" -> {
+                case "hero_archer", "double_shot" -> {
                     if (hittable.isEmpty()) moves.add(new Power(power, null, true, null));
                     for (int i = 0; i < hittable.size(); i++) {
                         String first = hittable.get(i).getUniqueId();
@@ -318,11 +320,17 @@ final class BotBrain {
                         moves.add(new Power(power, null, null, null));
                 }
                 case "storage" -> { if (me.getMaxMana() < 10) moves.add(new Power(power, null, null, null)); }
-                case "damage_all", "hero_mage" -> { if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "damage_all", "hero_mage", "damage_all_enemies", "freeze_strongest" -> {
+                    if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null));
+                }
                 case "empower" -> { for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null)); }
-                case "hero_warrior_cry" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "hero_warrior_cry", "buff_all", "fortify" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "ready" -> {
+                    if (mine.stream().anyMatch(c -> !c.isFrozen() && !Boolean.TRUE.equals(c.getCanAttack())))
+                        moves.add(new Power(power, null, null, null));
+                }
                 case "call" -> { if (me.getMeleeField().size() < MAX_LANE_SIZE) moves.add(new Power(power, null, null, null)); }
-                default -> moves.add(new Power(power, null, null, null)); // armor, mana_boost
+                default -> moves.add(new Power(power, null, null, null)); // armor, mana_boost, face, drain, heal, summon
             }
         }
         return moves;
@@ -447,6 +455,7 @@ final class BotBrain {
                     case "DEATHRATTLE_SUMMON" -> value += 3.5 * sizeOf(effect, 0);
                     case "DEATHRATTLE_REBORN" -> value += 0.6 * (1.5 + 1.3 * attack + 0.8 * sizeOf(effect, 0));
                     case "FROZEN" -> value -= 0.6 * (attack + heal); // it loses its next turn
+                    case "SHIELDED" -> value += 1.5; // nothing hurts it until its owner's turn
                     default -> { }
                 }
         return value;
@@ -480,8 +489,11 @@ final class BotBrain {
         if (attacker.getHero() != null) powers.add(TalentTree.signaturePower(attacker.getHero(), attacker.getTalents()));
         for (String power : powers) {
             String name = HeroPower.nameOf(power);
-            if ((name.equals("fireblast") || name.equals("hero_archer")) && powerCost(power, attacker) <= mana) {
-                damage += HeroPower.of(power).amount() + powerDamage(attacker);
+            int face = name.equals("fireblast") || name.equals("hero_archer")
+                    ? HeroPower.of(power).amount() + powerDamage(attacker)
+                    : HeroPower.of(power).reach(powerDamage(attacker));
+            if (face > 0 && powerCost(power, attacker) <= mana) {
+                damage += face;
                 mana -= powerCost(power, attacker);
             }
         }

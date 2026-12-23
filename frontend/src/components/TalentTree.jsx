@@ -2,7 +2,7 @@ import React from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { heroOf } from '../utils/constants.js'
 import {
-  TALENT_POINTS, TIER_GATE, TIERS, TREES, boostPower, changeRank, describeTalent, signaturePower, spent, spentInPath, talentStats, tierOpen,
+  CAPSTONE_TIER, TALENT_POINTS, TIER_GATE, TIERS, TREES, boostPower, changeRank, describeTalent, signaturePower, spent, spentInPath, talentStats, tierOpen,
 } from '../utils/talents.js'
 import { sfx } from '../utils/sfx.js'
 import Icon from './icons.jsx'
@@ -12,7 +12,8 @@ import '../styles/talents.css'
  * The talent tree of a hero: each path is a lane of its own, in its own colour, with what it is about
  * written on it, and runs from the first step to the last. Click adds a point, right click (or the minus)
  * takes it back. A step of a path opens once the ones before it, in that path, hold TIER_GATE points each.
- * Only one of the three talents of a step can be held, and another one takes its place. The build is the caller's (HeroSetup keeps it in the account).
+ * Only one of the three talents of a step can be held, and another one takes its place. A full path opens
+ * its three special powers, at no point cost; only one in the whole tree. The build is the caller's (HeroSetup keeps it in the account).
  */
 export default function TalentTree({ heroId, build, onChange, onClose, points = TALENT_POINTS }) {
   const { t, tr } = useLanguage()
@@ -20,7 +21,8 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
   if (!tree) return null
   const used = spent(heroId, build)
   const own = signaturePower(heroId, build, points)
-  const power = boostPower(own, talentStats(heroId, build, points))
+  const stats = talentStats(heroId, build, points)
+  const power = boostPower(own, stats)
 
   const change = (id, step) => {
     const next = changeRank(heroId, build, id, step, points)
@@ -36,20 +38,24 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
     const canAdd = open && !!changeRank(heroId, build, node.id, 1, points)
     // The road not taken: it can still be, in place of the other
     const shut = !rank && tree.nodes.some(n => n.fork === node.fork && build[n.id])
+    // A power of the end of a path: as these talents bring it, its mana instead of ranks and points
+    const special = node.tier === CAPSTONE_TIER && boostPower(heroOf(heroId).specials.find(p => p.id === node.id), stats)
     return (
       <button
         type="button"
         key={node.id}
         className={`talent-node talent-node--fork${rank ? ' talent-node--taken' : ''}${rank === node.max ? ' talent-node--full' : ''}${shut ? ' talent-node--shut' : ''}`}
         disabled={!canAdd && !rank}
-        title={t('talents.choice')}
+        title={t(special ? 'talents.capstoneChoice' : 'talents.choice')}
         onClick={() => change(node.id, canAdd ? 1 : -1)}
         onContextMenu={e => { e.preventDefault(); change(node.id, -1) }}
       >
         <span className="talent-icon"><Icon name={node.icon} /></span>
         <strong>{tr(node.name)}</strong>
-        {describeTalent(node, heroId).map(line => <small key={line}>{tr(line)}</small>)}
-        <span className="talent-rank">{t('talents.rank', { rank, max: node.max })} · {t('talents.cost', { cost: node.cost })}</span>
+        {(special ? [special.description] : describeTalent(node, heroId)).map(line => <small key={line}>{tr(line)}</small>)}
+        <span className="talent-rank">
+          {special ? <>{special.cost} <Icon name="mana" /></> : <>{t('talents.rank', { rank, max: node.max })} · {t('talents.cost', { cost: node.cost })}</>}
+        </span>
         {rank > 0 && (
           <span
             className="talent-minus"
@@ -91,6 +97,13 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
                   {tree.nodes.filter(n => n.tier === tier && n.path === path.id).map(card)}
                 </div>
               ))}
+              <div className={`talent-capstones${tierOpen(heroId, build, CAPSTONE_TIER, path.id) ? '' : ' talent-capstones--locked'}`}>
+                <small>
+                  {t('talents.capstone')}
+                  {!tierOpen(heroId, build, CAPSTONE_TIER, path.id) && ` · ${t('talents.locked', { points: TIERS * TIER_GATE })}`}
+                </small>
+                {tree.nodes.filter(n => n.tier === CAPSTONE_TIER && n.path === path.id).map(card)}
+              </div>
             </section>
           ))}
         </div>
@@ -98,7 +111,7 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
 
         {power && (
           <div className="talent-power panel-flat">
-            <small>{own === heroOf(heroId)?.altPower ? t('talents.newPower') : t('setup.heroPower')}</small>
+            <small>{own === heroOf(heroId)?.power ? t('setup.heroPower') : t('talents.newPower')}</small>
             <strong><Icon name={power.icon} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
             <p>{tr(power.description)}</p>
           </div>

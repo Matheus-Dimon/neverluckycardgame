@@ -47,6 +47,11 @@
 .talent-step--locked { opacity: 0.55; }
 .talent-step--locked::before { background: var(--stone-4); }
 .talent-step-name { display: none; }
+/* O fim do caminho: os três poderes especiais lado a lado, sob as etapas */
+.talent-capstones { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 2px dashed var(--tone); }
+.talent-capstones > small { grid-column: 1 / -1; font: 700 12px var(--carved-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tone); }
+.talent-capstones--locked { opacity: 0.55; }
+.talent-capstones .talent-rank { display: flex; align-items: center; gap: 2px; }
 .talent-legend { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--ember); }
 .talent-legend::before { content: ''; width: 26px; height: 14px; border: 2px dashed var(--ember); border-radius: 3px; }
 .talent-legend .icon { display: none; }
@@ -119,5 +124,6 @@
   .talent-step { flex-flow: row wrap; align-items: stretch; }
   .talent-step > .talent-node { flex: 1 1 180px; }
   .talent-step::before { left: 14px; top: -8px; width: 3px; height: 8px; }
+  .talent-capstones { grid-column: 1; grid-template-columns: minmax(0, 1fr); }
   .talent-step-name { display: block; flex: 1 0 100%; font: 700 11px var(--carved-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--parchment-dim); }
 }

@@ -1,8 +1,8 @@
 /*
  * The cards. Each side has, for every mana cost from 1 to 10, one warrior, one archer and one
  * cleric (numbers 1 to 30), ten more added in December 2026 (31 to 40), one for each cost, and
- * fifteen more from 18 December 2026 (41 to 55): eight spells and seven units, and two area spells
- * of 19 December 2026 (56 and 57).
+ * fifteen more from 18 December 2026 (41 to 55): eight spells and seven units, two area spells
+ * of 19 December 2026 (56 and 57) and a spell for each cost from 23 December 2026 (58 to 67).
  * The same table is in the backend's CardCatalogService, which decides the online matches.
  *
  * ── What a unit is worth ────────────────────────────────────────────────────────────────────────
@@ -17,7 +17,9 @@
  *   hero, 1 · destroying the enemy unit with most attack 9 · freezing every enemy 4 · armor ½ ·
  *   healing every ally and the hero 1½ a point · a 2/2 that comes along 4, or in its last words 1½ ·
  *   a fallen unit back on the field 5 · last words to every enemy unit 1½ a point · coming back once
- *   with n of life, half of n and of its attack. An archer hits from behind the line: 1 point, 2 from 6 mana on.
+ *   with n of life, half of n and of its attack (or healing) · drain 1½ a point · a shield on the
+ *   others 4 · freezing the enemy unit with most attack 2 · one attack less to every enemy unit 2½.
+ *   An archer hits from behind the line: 1 point, 2 from 6 mana on.
  * Every unit is within half a point of its budget.
  *
  * ── What a spell is worth ───────────────────────────────────────────────────────────────────────
@@ -28,6 +30,9 @@
  *   Lifesteal to a unit 2.5 · +1/+1 to a unit 2 · +1/+1 to every ally 3 and 1 more · Taunt and +0/+1 to a melee unit 1 and 1
  *   a point · freezing a unit 2, every enemy unit 5.5 · destroying a unit 14.5 · sending one back 7 ·
  *   each 2/2 summoned 4.5 · each point of life the caster pays −¼ (life is a resource: Life Tap).
+ *   From 23 December 2026: healing every ally and the hero 1½ a point · every unit acting again 5 ·
+ *   a shield on every unit 6 · silencing 3 · a copy of an ally 10 · doubling one 10 · each fallen unit
+ *   back 5 · destroying every unit 14 · taking an enemy unit 20 · one attack less to every enemy 2½.
  * Damage to part of the field, a point: the enemy back line 1.75 (it reaches the clerics and archers
  * that melee cannot), the enemy front line 1.5 (the one anybody can reach), every unit of both sides
  * 2 (less than the 2.5 of the enemy's alone, because it costs the caster's own units, but not much
@@ -36,6 +41,13 @@
  *   Névoa Ácida 3 × 2 + 2.5 = 8.5 of 9 · Mãos da Cripta 6 × 1.5 + 2 = 11 of 11.
  * Area damage reaches immune units, which are only safe from being aimed at, and whoever dies of it
  * says no last words.
+ *
+ * ── Tempo, value and quadrants (review of 23 December 2026) ─────────────────────────────────────
+ * The budget is only the start. Tempo is what a card does to the board on the turn it is played;
+ * value is how many of the opponent's cards one card answers (draws, last words, soldiers, coming
+ * back). "Quadrant theory" asks what a card does while the board is being built, at a standstill,
+ * ahead and behind: a good card does something in most of them. Armor on an expensive body only
+ * helped whoever was behind, so those three cards now touch the board, draw or protect it.
  *
  * ── Coherence ───────────────────────────────────────────────────────────────────────────────────
  * Each class does what its place on the field allows: warriors hold the line (Taunt, Charge),
@@ -70,6 +82,8 @@ const SIZED = {
   BATTLECRY_SUMMON: (value) => ({ ...onPlay, effect: 'SUMMON_ALLIES', value, icon: 'helm', description: value === 1 ? 'Chega com 1 soldado 2/2' : `Chega com ${value} soldados 2/2` }),
   BATTLECRY_HEAL_ALL: (value) => ({ ...onPlay, effect: 'HEAL_ALL_ALLIES', value, icon: 'cross', description: `Cura ${value} de vida do seu herói e de todos os outros aliados` }),
   BATTLECRY_RAISE: (value) => ({ ...onPlay, effect: 'RAISE_FALLEN', value, icon: 'tomb', description: value === 1 ? 'Traz de volta ao campo a sua unidade caída de maior custo' : `Traz de volta ao campo as suas ${value} unidades caídas de maior custo` }),
+  BATTLECRY_DRAIN: (value) => ({ ...onPlay, effect: 'DRAIN_ENEMY_HERO', value, icon: 'drop', description: `Causa ${value} de dano ao herói inimigo e cura ${value} do seu` }),
+  BATTLECRY_WEAKEN_ALL: (value) => ({ ...onPlay, effect: 'WEAKEN_ENEMIES', value, icon: 'skull', description: `As unidades inimigas perdem ${value} de ataque` }),
   DEATHRATTLE_DAMAGE_ALL: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_DAMAGE_ALL', value, icon: 'skull', description: `Ao morrer, causa ${value} de dano a todas as unidades inimigas` }),
   DEATHRATTLE_SUMMON: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_SUMMON', value, icon: 'helm', description: value === 1 ? 'Ao morrer, deixa 1 soldado 2/2 no lugar' : `Ao morrer, deixa ${value} soldados 2/2 no lugar` }),
   DEATHRATTLE_REBORN: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_REBORN', value, icon: 'flame', description: `Ao morrer, renasce uma vez com ${value} de vida` }),
@@ -100,7 +114,10 @@ const SPELLS = {
   SPELL_RALLY: spell('SPELL_RALLY', 'chevrons', null, v => `Suas unidades ganham +${v}/+${v}`),
   SPELL_GUARD: spell('SPELL_GUARD', 'shield', 'allyMelee', v => `Uma unidade aliada corpo a corpo ganha Taunt e +0/+${v}`),
   SPELL_FREEZE: spell('SPELL_FREEZE', 'snow', 'enemyUnit', v => `Causa ${v} de dano a uma unidade inimiga e a congela`),
-  SPELL_SUMMON: spell('SPELL_SUMMON', 'helm', null, v => `Invoca ${v} soldados 2/2`),
+  SPELL_SUMMON: spell('SPELL_SUMMON', 'helm', null, v => v === 1 ? 'Invoca 1 soldado 2/2' : `Invoca ${v} soldados 2/2`),
+  SPELL_HEAL_ALL: spell('SPELL_HEAL_ALL', 'cross', null, v => `Cura ${v} de vida do seu herói e de todas as suas unidades`),
+  SPELL_RAISE: spell('SPELL_RAISE', 'tomb', null, v => v === 1 ? 'Traz de volta ao campo a sua unidade caída de maior custo' : `Traz de volta ao campo as suas ${v} unidades caídas de maior custo`),
+  SPELL_WEAKEN_ALL: spell('SPELL_WEAKEN_ALL', 'skull', null, v => `As unidades inimigas perdem ${v} de ataque`),
 }
 // The ones without a size
 const SPELL_FLAGS = {
@@ -108,6 +125,13 @@ const SPELL_FLAGS = {
   SPELL_DESTROY: { type: 'SPELL', effect: 'SPELL_DESTROY', icon: 'skull', target: 'enemyUnit', description: 'Destrói uma unidade inimiga' },
   SPELL_BOUNCE: { type: 'SPELL', effect: 'SPELL_BOUNCE', icon: 'back', target: 'enemyUnit', description: 'Devolve uma unidade inimiga para a mão do dono' },
   SPELL_LIFESTEAL: { type: 'SPELL', effect: 'SPELL_LIFESTEAL', icon: 'drop', target: 'allyFighter', description: 'Uma unidade aliada que ataca ganha Lifesteal' },
+  SPELL_READY: { type: 'SPELL', effect: 'SPELL_READY', icon: 'lance', target: null, description: 'Suas unidades podem atacar (de novo) neste turno' },
+  SPELL_SHIELD: { type: 'SPELL', effect: 'SPELL_SHIELD', icon: 'ward', target: null, description: 'Suas unidades não sofrem dano até o seu próximo turno' },
+  SPELL_SILENCE: { type: 'SPELL', effect: 'SPELL_SILENCE', icon: 'back', target: 'enemyUnit', description: 'Uma unidade inimiga perde todos os efeitos' },
+  SPELL_COPY: { type: 'SPELL', effect: 'SPELL_COPY', icon: 'cards', target: 'allyUnit', description: 'Invoca uma cópia de uma unidade aliada' },
+  SPELL_DOUBLE: { type: 'SPELL', effect: 'SPELL_DOUBLE', icon: 'chevrons', target: 'allyUnit', description: 'Uma unidade aliada dobra o ataque ou a cura, e a vida' },
+  SPELL_DESTROY_ALL: { type: 'SPELL', effect: 'SPELL_DESTROY_ALL', icon: 'skull', target: null, description: 'Destrói todas as unidades em campo, as suas também' },
+  SPELL_STEAL: { type: 'SPELL', effect: 'SPELL_STEAL', icon: 'hand', target: 'enemyUnit', description: 'Uma unidade inimiga passa para o seu lado' },
 }
 
 // Without a number in the key: what they were worth in the online matches of before the numbers
@@ -120,8 +144,12 @@ export const CARD_EFFECTS = {
   LIFESTEAL: { type: 'PASSIVE', effect: 'LIFESTEAL', description: 'Cura o herói ao atacar', icon: 'drop' },
   BATTLECRY_EXECUTE: { ...onPlay, effect: 'DESTROY_STRONGEST', icon: 'skull', description: 'Destrói a unidade inimiga com mais ataque' },
   BATTLECRY_FREEZE_ALL: { ...onPlay, effect: 'FREEZE_ALL_ENEMIES', icon: 'snow', description: 'Congela todas as unidades inimigas' },
+  BATTLECRY_FREEZE_STRONGEST: { ...onPlay, effect: 'FREEZE_STRONGEST', icon: 'snow', description: 'Congela a unidade inimiga com mais ataque' },
+  BATTLECRY_SHIELD: { ...onPlay, effect: 'SHIELD_ALLIES', icon: 'ward', description: 'Suas outras unidades não sofrem dano até o seu próximo turno' },
   // Not on any card: what a unit hit by ice carries until its next turn has passed
   FROZEN: { type: 'STATUS', effect: 'FROZEN', description: 'Congelada: não age no próximo turno', icon: 'snow' },
+  // Not on any card either: what a shield spell or battlecry leaves on the units
+  SHIELDED: { type: 'STATUS', effect: 'SHIELDED', description: 'Protegida: não sofre dano até o próximo turno do dono', icon: 'ward' },
   ...Object.fromEntries(Object.entries(PLAIN).map(([key, value]) => [key, SIZED[key](value)])),
   ...Object.fromEntries(Object.entries(SIZED).flatMap(([key, make]) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [`${key}_${n}`, make(n)]))),
   ...SPELL_FLAGS,
@@ -140,6 +168,9 @@ const summon = (n) => `BATTLECRY_SUMMON_${n}`
 const healAll = (n) => `BATTLECRY_HEAL_ALL_${n}`
 const raise = (n) => `BATTLECRY_RAISE_${n}`
 const execute = 'BATTLECRY_EXECUTE', freezeAll = 'BATTLECRY_FREEZE_ALL'
+const freezeStrongest = 'BATTLECRY_FREEZE_STRONGEST', shieldOthers = 'BATTLECRY_SHIELD'
+const drainFoe = (n) => `BATTLECRY_DRAIN_${n}`
+const weaken = (n) => `BATTLECRY_WEAKEN_ALL_${n}`
 const lastAll = (n) => `DEATHRATTLE_DAMAGE_ALL_${n}`
 const lastSummon = (n) => `DEATHRATTLE_SUMMON_${n}`
 const reborn = (n) => `DEATHRATTLE_REBORN_${n}`
@@ -169,10 +200,10 @@ const deck = (side, rows) => rows.map(([number, unit, mana, power, defense, effe
 export const CARD_OPTIONS = {
   P1: deck('p1', [
     [1, 'WARRIOR', 1, 2, 4, [taunt], 'old', 'Velho Broquel', 'Escudeiro há quarenta anos. Sobreviveu aos três cavaleiros que serviu.'],
-    [2, 'ARCHER', 1, 2, 2, [hitAll(1)], 'kid', 'Fundeiro da Vila', 'Começou pelas janelas da vila. Hoje acerta elmos.'],
+    [2, 'ARCHER', 1, 2, 2, [strike(2)], 'kid', 'Fundeiro da Vila', 'Começou pelas janelas da vila. Hoje acerta elmos.'],
     [3, 'CLERIC', 1, 3, 3, [heal(2)], 'man', 'Irmão Esmoler', 'Divide o pão com os feridos. Quase sempre em partes iguais.'],
     [4, 'WARRIOR', 2, 4, 3, [charge], 'kid', 'Escudeiro Afoito', 'Chega antes da ordem. Às vezes, antes do inimigo também.'],
-    [5, 'ARCHER', 2, 3, 4, [drain], 'woman', 'Besteira da Torre', 'Ninguém questiona a mira dela. Não duas vezes.'],
+    [5, 'ARCHER', 2, 3, 3, [strike(2)], 'woman', 'Besteira da Torre', 'Ninguém questiona a mira dela. Não duas vezes.'],
     [7, 'CLERIC', 2, 3, 5, [heal(2)], 'woman', 'Irmã Muralha', 'Reza com as duas mãos e bloqueia com o resto.'],
     [6, 'WARRIOR', 3, 4, 6, [taunt], 'woman', 'Ferreira da Muralha', 'Forjou o próprio escudo, o portão da vila e a paciência do genro.'],
     [8, 'ARCHER', 3, 4, 4, [hitAll(1)], 'man', 'Sargento Saraivada', 'Atira para o céu e deixa a gravidade escolher. Ela nunca erra.'],
@@ -181,16 +212,16 @@ export const CARD_OPTIONS = {
     [11, 'ARCHER', 4, 5, 5, [drain], 'man', 'Barbeiro Sangrador', 'Barbeiro, cirurgião e arqueiro. Cobra em sangue, à vista.'],
     [12, 'CLERIC', 4, 5, 6, [heal(4)], 'old', 'Padre Unguento', 'Se arde, está curando. Se não arde, ele insiste.'],
     [13, 'WARRIOR', 5, 5, 6, [rally(1)], 'horn', 'Capitã do Clarim', 'Quando ela grita, até o medo entra em forma.'],
-    [14, 'ARCHER', 5, 7, 5, [last(3)], 'fire', 'Mestre da Pólvora', 'O testamento dele tem uma palavra só: afastem-se.'],
-    [15, 'CLERIC', 5, 5, 9, [immune], 'man', 'Bispo Baluarte', 'Ninguém passa sem antes ouvir o sermão inteiro.'],
+    [14, 'ARCHER', 5, 6, 5, [lastAll(2)], 'fire', 'Mestre da Pólvora', 'O testamento dele tem uma palavra só: afastem-se.'],
+    [15, 'CLERIC', 5, 5, 8, [freezeStrongest], 'man', 'Bispo Baluarte', 'Ninguém passa sem antes ouvir o sermão inteiro.'],
     [16, 'WARRIOR', 6, 7, 7, [charge], 'horse', 'Duque Desenfreado', 'Comprou o melhor cavalo do reino. O freio ficou para depois.'],
     [17, 'ARCHER', 6, 7, 6, [immune], 'magic', 'Vigia Invisível', 'Ninguém o viu chegar. O taverneiro também nunca o viu pagar.'],
     [18, 'CLERIC', 6, 6, 7, [draw(2)], 'old', 'Abade Arquivista', 'Emprestou um livro em 1132. Ainda anota os juros.'],
-    [19, 'WARRIOR', 7, 6, 7, [taunt, rally(1), armor(4)], 'iron', 'Marechala de Ferro', 'Nunca recuou um passo. O joelho também não dobra mais.'],
+    [19, 'WARRIOR', 7, 6, 6, [taunt, rally(1), summon(1)], 'iron', 'Marechala de Ferro', 'Nunca recuou um passo. O joelho também não dobra mais.'],
     [20, 'ARCHER', 7, 6, 5, [hitAll(2), strike(4)], 'thunder', 'Senhora das Tormentas', 'Nunca erra a previsão do tempo, porque é ela quem o faz.'],
     [21, 'CLERIC', 7, 7, 8, [immune, healAll(3)], 'choir', 'Santa Paciência', 'Três mil milagres. Dois mil foram aguentar o coro.'],
     [22, 'WARRIOR', 8, 7, 9, [charge, drain, face(2)], 'man', 'Barão de Sangue', 'Abre caminho em batalhas e em filas com a mesma técnica.'],
-    [23, 'ARCHER', 8, 8, 8, [draw(2), armor(4)], 'dragon', 'Dragão Usurário', 'Guarda ouro, cartas e rancores. Todos rendem juros.'],
+    [23, 'ARCHER', 8, 7, 7, [draw(2), strike(4)], 'dragon', 'Dragão Usurário', 'Guarda ouro, cartas e rancores. Todos rendem juros.'],
     [29, 'CLERIC', 8, 8, 10, [freezeAll, draw(1)], 'magic', 'Oráculo Implacável', 'Você perguntou. Esse foi o seu erro.'],
     [24, 'WARRIOR', 9, 10, 10, [taunt, immune, lastSummon(2)], 'iron', 'Colosso de Bronze', 'Por fora, bronze e glória. Por dentro, dois anões e muita alavanca.'],
     [25, 'ARCHER', 9, 8, 8, [drain, reborn(5)], 'bird', 'Fênix Rancorosa', 'Morreu ontem, e anteontem. Lembra-se de quem a matou em cada vez.'],
@@ -223,34 +254,45 @@ export const CARD_OPTIONS = {
     [51, 'WARRIOR', 3, 2, 7, [taunt], 'iron', 'Guarda do Portão', 'Recebeu ordem de não deixar ninguém passar. Nem o almoço.'],
     [52, 'WARRIOR', 4, 5, 5, [charge], 'horse', 'Lanceiro Veterano', 'Trinta anos de cavalaria. O cavalo tem vinte.'],
     [53, 'CLERIC', 5, 5, 8, [heal(4)], 'woman', 'Irmã da Misericórdia', 'Não pergunta de que lado você está. Só onde dói.'],
-    [54, 'ARCHER', 6, 6, 7, [hitAll(1)], 'man', 'Mestre Balestreiro', 'Ensinou metade do reino a atirar. A outra metade foi alvo.'],
-    [55, 'WARRIOR', 8, 8, 9, [taunt, drain, armor(5)], 'choir', 'Paladino Juramentado', 'Jurou proteger os fracos. Os fracos agradecem de longe.'],
+    [54, 'ARCHER', 6, 5, 6, [rally(1)], 'man', 'Mestre Balestreiro', 'Ensinou metade do reino a atirar. A outra metade foi alvo.'],
+    [55, 'WARRIOR', 8, 8, 8, [taunt, drain, shieldOthers], 'choir', 'Paladino Juramentado', 'Jurou proteger os fracos. Os fracos agradecem de longe.'],
     // Added on 19 December 2026: damage to part of the field
     [56, 'SPELL', 3, 0, 0, [S('SPELL_DAMAGE_RANGED', 4), S('SPELL_FACE', 2)], 'magic', 'Chuva de Flechas', 'A previsão era de sol. O capitão discordou.'],
     [57, 'SPELL', 6, 0, 0, [S('SPELL_DAMAGE_ALL', 5), S('SPELL_FACE', 2)], 'choir', 'Sol do Juízo', 'Nasce uma vez só. Para alguns, também é a última.'],
+    // Added on 23 December 2026: a spell for each cost, each one doing something no other does
+    [58, 'SPELL', 1, 0, 0, [S('SPELL_HEAL_ALL', 3)], 'choir', 'Água Benta', 'Benzida três vezes. Duas por precaução.'],
+    [59, 'SPELL', 2, 0, 0, [S('SPELL_READY'), S('SPELL_ARMOR', 2)], 'horn', 'Marcha Real', 'O rei marcha na frente. Na frente da retaguarda.'],
+    [60, 'SPELL', 3, 0, 0, [S('SPELL_SHIELD'), S('SPELL_ARMOR', 3)], 'iron', 'Muralha de Fé', 'Nenhuma flecha atravessa quem reza. Convém rezar atrás de um escudo.'],
+    [61, 'SPELL', 4, 0, 0, [S('SPELL_SILENCE'), S('SPELL_STRIKE', 6)], 'old', 'Excomunhão', 'Perdeu os sacramentos, as bênçãos e a paciência.'],
+    [62, 'SPELL', 5, 0, 0, [S('SPELL_COPY'), S('SPELL_ARMOR', 4)], 'man', 'Dublê do Rei', 'Igual ao original em tudo, menos na assinatura.'],
+    [63, 'SPELL', 6, 0, 0, [S('SPELL_DOUBLE'), S('SPELL_LIFESTEAL'), S('SPELL_DRAW', 1)], 'horn', 'Coroação', 'A coroa pesa. Quem aguenta, cresce.'],
+    [64, 'SPELL', 7, 0, 0, [S('SPELL_RALLY', 3), S('SPELL_READY'), S('SPELL_ARMOR', 2)], 'horse', 'Cruzada', 'Partiram mil. Voltaram com histórias.'],
+    [65, 'SPELL', 8, 0, 0, [S('SPELL_RAISE', 3), S('SPELL_HEAL_ALL', 3)], 'choir', 'Chamado dos Mártires', 'Eles não reclamam. Já reclamaram em vida.'],
+    [66, 'SPELL', 9, 0, 0, [S('SPELL_HEAL_ALL', 6), S('SPELL_SHIELD'), S('SPELL_DRAW', 2)], 'choir', 'Milagre', 'Acontece uma vez por século. O século começou agora.'],
+    [67, 'SPELL', 10, 0, 0, [S('SPELL_DESTROY_ALL'), S('SPELL_SUMMON', 2)], 'thunder', 'Juízo Final', 'Todos são chamados. Dois voltam.'],
   ]),
   P2: deck('p2', [
     [1, 'WARRIOR', 1, 3, 3, [last(1)], 'bones', 'Esqueleto Errante', 'Perde a cabeça com facilidade. Depois a arremessa em você.'],
-    [2, 'ARCHER', 1, 3, 2, [drain], 'goblin', 'Goblin da Zarabatana', 'Sopra dardos envenenados. Nunca lavou a zarabatana.'],
+    [2, 'ARCHER', 1, 3, 2, [strike(1)], 'goblin', 'Goblin da Zarabatana', 'Sopra dardos envenenados. Nunca lavou a zarabatana.'],
     [3, 'CLERIC', 1, 3, 3, [last(1)], 'undead', 'Acólito Morto-Vivo', 'Ainda carrega a vela da própria missa de sétimo dia.'],
     [4, 'WARRIOR', 2, 3, 5, [taunt], 'undead', 'Zumbi Arrastado', 'Levantou da cova e pediu mais cinco minutos. Ninguém discutiu.'],
-    [5, 'ARCHER', 2, 3, 3, [hitAll(1)], 'bug', 'Aranha Tecelã', 'Tece teias nas vigas do castelo. O castelo agora é dela.'],
+    [5, 'ARCHER', 2, 3, 3, [freezeStrongest], 'bug', 'Aranha Tecelã', 'Tece teias nas vigas do castelo. O castelo agora é dela.'],
     [7, 'CLERIC', 2, 3, 4, [draw(1)], 'bird', 'Corvo Escrivão', 'Anota as suas últimas palavras antes de você dizê-las.'],
     [6, 'WARRIOR', 3, 5, 4, [charge], 'orc', 'Orc Berserker', 'Contaram até três para ele se acalmar. Ele só sabe contar até dois.'],
     [8, 'ARCHER', 3, 4, 5, [drain], 'woman', 'Vampira da Corte', 'O beijo é cortesia da casa. O sangue entra na conta.'],
-    [9, 'CLERIC', 3, 4, 5, [heal(4)], 'undead', 'Necromante Insone', 'Acorda os mortos no grito e depois reclama do barulho.'],
+    [9, 'CLERIC', 3, 3, 4, [summon(1)], 'undead', 'Necromante Insone', 'Acorda os mortos no grito e depois reclama do barulho.'],
     [10, 'WARRIOR', 4, 5, 6, [taunt], 'iron', 'Cavaleiro do Breu', 'Perdeu a cabeça e ainda procura o elmo.'],
-    [11, 'ARCHER', 4, 6, 4, [last(3)], 'slime', 'Bruxa do Caldeirão', 'A receita pede uma pitada de você.'],
-    [12, 'CLERIC', 4, 5, 6, [draw(1)], 'man', 'Médico da Peste', 'O diagnóstico é sempre o mesmo. A conta também.'],
+    [11, 'ARCHER', 4, 5, 4, [drainFoe(2)], 'slime', 'Bruxa do Caldeirão', 'A receita pede uma pitada de você.'],
+    [12, 'CLERIC', 4, 5, 6, [hitAll(1)], 'man', 'Médico da Peste', 'O diagnóstico é sempre o mesmo. A conta também.'],
     [13, 'WARRIOR', 5, 6, 5, [rally(1)], 'orc', 'Chefe Quebra-Ossos', 'Motiva a tropa com um prêmio simples: quem fica, vive.'],
     [14, 'WARRIOR', 5, 7, 4, [charge], 'beast', 'Devorador Faminto', 'Começou pela entrada. A entrada era o portão.'],
-    [15, 'CLERIC', 5, 6, 7, [heal(4)], 'slime', 'Druida do Fungo', 'É tóxico, mas chama isso de sinceridade.'],
-    [16, 'WARRIOR', 6, 7, 7, [last(4)], 'troll', 'Abominação Costurada', 'Feita de sete homens. Nenhum concorda sobre o jantar.'],
+    [15, 'CLERIC', 5, 5, 7, [weaken(1)], 'slime', 'Druida do Fungo', 'É tóxico, mas chama isso de sinceridade.'],
+    [16, 'WARRIOR', 6, 7, 7, [lastSummon(2)], 'troll', 'Abominação Costurada', 'Feita de sete homens. Nenhum concorda sobre o jantar.'],
     [17, 'ARCHER', 6, 7, 6, [hitAll(1)], 'goblin', 'Diabrete Aprendiz', 'Ainda não pode torturar sem supervisão. Compensa no entusiasmo.'],
-    [18, 'CLERIC', 6, 7, 7, [heal(6)], 'bones', 'Lich Febril', 'Morreu há seis séculos e ainda acha que é só um resfriado.'],
+    [18, 'CLERIC', 6, 6, 6, [reborn(4)], 'bones', 'Lich Febril', 'Morreu há seis séculos e ainda acha que é só um resfriado.'],
     [19, 'WARRIOR', 7, 6, 7, [taunt, charge, lastSummon(2)], 'bones', 'General da Lápide', 'Carrega a própria lápide nas costas, para economizar a viagem.'],
     [20, 'ARCHER', 7, 6, 7, [freezeAll, draw(1)], 'slime', 'Olho Vigilante', 'Um olho só, e ainda assim sabe tudo o que você tem na mão.'],
-    [21, 'CLERIC', 7, 7, 10, [immune, armor(4)], 'rock', 'Gárgula Devota', 'De dia, enfeita a catedral. De noite, recolhe o dízimo.'],
+    [21, 'CLERIC', 7, 5, 8, [immune, drainFoe(4)], 'rock', 'Gárgula Devota', 'De dia, enfeita a catedral. De noite, recolhe o dízimo.'],
     [22, 'WARRIOR', 8, 7, 8, [drain, taunt, reborn(2)], 'man', 'Conde Carmesim', 'Não aparece no espelho. Ainda assim, o cabelo está impecável.'],
     [23, 'ARCHER', 8, 7, 7, [hitAll(4)], 'dragon', 'Dragão da Brasa', 'Diz que é fogo sagrado. O curandeiro diz que é azia.'],
     [29, 'CLERIC', 8, 7, 9, [draw(2), face(4)], 'magic', 'Vidente Agourenta', 'Vê o seu futuro e sente muito.'],
@@ -262,9 +304,9 @@ export const CARD_OPTIONS = {
     [30, 'CLERIC', 10, 10, 9, [immune, raise(2)], 'fire', 'Matriarca das Trevas', 'Já comeu? Então come mais. Ela insiste, e as trevas também.'],
     // Added in December 2026
     [31, 'WARRIOR', 1, 3, 2, [charge], 'goblin', 'Saqueador Goblin', 'Rouba primeiro e não pergunta nunca.'],
-    [32, 'CLERIC', 2, 3, 5, [last(1)], 'undead', 'Coveiro Devoto', 'Enterra os mortos com carinho. Eles insistem em voltar.'],
+    [32, 'CLERIC', 2, 3, 5, [lastSummon(1)], 'undead', 'Coveiro Devoto', 'Enterra os mortos com carinho. Eles insistem em voltar.'],
     [33, 'ARCHER', 3, 5, 4, [immune], 'bug', 'Mariposa Sombria', 'Atraída pela luz. Principalmente a dos seus olhos.'],
-    [34, 'WARRIOR', 4, 5, 6, [hitAll(1)], 'beast', 'Lobisomem Uivante', 'Uiva para a lua. A lua já pediu silêncio.'],
+    [34, 'WARRIOR', 4, 5, 6, [weaken(1)], 'beast', 'Lobisomem Uivante', 'Uiva para a lua. A lua já pediu silêncio.'],
     [35, 'CLERIC', 5, 5, 7, [draw(1), immune], 'magic', 'Sacerdotisa Velada', 'Ninguém viu o rosto dela. Quem viu, não comenta.'],
     [36, 'ARCHER', 6, 6, 5, [rally(1)], 'orc', 'Arauto Orc', 'Toca o tambor de guerra com os ossos do último arauto.'],
     [37, 'WARRIOR', 7, 7, 7, [drain, lastAll(3)], 'undead', 'Cavaleiro da Peste', 'Por onde passa, a grama não cresce. O aluguel também não.'],
@@ -290,6 +332,17 @@ export const CARD_OPTIONS = {
     // Added on 19 December 2026: damage to part of the field
     [56, 'SPELL', 3, 0, 0, [S('SPELL_DAMAGE_EVERYONE', 3), S('SPELL_DRAW', 1)], 'slime', 'Névoa Ácida', 'Não escolhe lado. É a única coisa justa neste calabouço.'],
     [57, 'SPELL', 4, 0, 0, [S('SPELL_DAMAGE_MELEE', 6), S('SPELL_ARMOR', 2)], 'undead', 'Mãos da Cripta', 'Elas só querem companhia. E os seus tornozelos.'],
+    // Added on 23 December 2026: a spell for each cost, each one doing something no other does
+    [58, 'SPELL', 1, 0, 0, [S('SPELL_WEAKEN_ALL', 1), S('SPELL_FACE', 2)], 'magic', 'Mau-Olhado', 'Um olhar atravessado. Literalmente.'],
+    [59, 'SPELL', 2, 0, 0, [S('SPELL_SUMMON', 1), S('SPELL_DRAW', 1), S('SPELL_SELF', 2)], 'undead', 'Oferenda Sombria', 'O altar aceita sangue. Moedas, não.'],
+    [60, 'SPELL', 3, 0, 0, [S('SPELL_SILENCE'), S('SPELL_STRIKE', 5)], 'bones', 'Mordaça Tumular', 'O silêncio dos mortos, emprestado por um instante.'],
+    [61, 'SPELL', 4, 0, 0, [S('SPELL_FACE', 6), S('SPELL_DRAW', 2)], 'bird', 'Dízimo de Sangue', 'A cripta cobra dez por cento. De tudo. Em sangue.'],
+    [62, 'SPELL', 5, 0, 0, [S('SPELL_RAISE', 2), S('SPELL_FACE', 3)], 'bones', 'Ritual dos Ossos', 'Falta um fêmur. Ninguém vai notar.'],
+    [63, 'SPELL', 6, 0, 0, [S('SPELL_DAMAGE_ALL', 3), S('SPELL_WEAKEN_ALL', 2), S('SPELL_FACE', 2)], 'slime', 'Peste Negra', 'Primeiro a tosse. Depois o silêncio.'],
+    [64, 'SPELL', 7, 0, 0, [S('SPELL_FREEZE_ALL'), S('SPELL_DAMAGE_ALL', 4), S('SPELL_FACE', 2)], 'magic', 'Eclipse', 'O sol se apagou para não ter que ver.'],
+    [65, 'SPELL', 8, 0, 0, [S('SPELL_STEAL')], 'magic', 'Dominação', 'Ninguém muda de lado por vontade própria. Melhor assim.'],
+    [66, 'SPELL', 9, 0, 0, [S('SPELL_SUMMON', 4), S('SPELL_DRAW', 1)], 'undead', 'Exército das Sombras', 'Marcham sem fazer barulho. Os vivos fazem por eles.'],
+    [67, 'SPELL', 10, 0, 0, [S('SPELL_DAMAGE_ALL', 7), S('SPELL_FACE', 5)], 'dragon', 'Apocalipse', 'O fim do mundo chegou cedo. Não havia lugar sentado.'],
   ]),
 }
 

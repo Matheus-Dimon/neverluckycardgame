@@ -4,7 +4,9 @@
  * build that breaks these rules.
  *
  * - Three paths run down each tree, and each is about one thing (`about`): the damage of powers, spells
- *   and card effects; the attack and life of the cards; more mana to start with and lower costs.
+ *   and card effects; the attack and life of the cards; more mana and cards to start with and lower costs.
+ * - At the end of each path, with its five rows taken, waits one of three powers of its own, free: only
+ *   one in the whole tree, and it takes the place of the hero's power.
  * - TALENT_POINTS to spend: one path whole (PATH_POINTS) and half of another.
  * - Each row of a path is a crossroads of three talents: only one of them can be held. A talent takes
  *   two ranks of 1 point, or one rank of 2 (`cost`), so every row is worth 2 points.
@@ -14,12 +16,13 @@
  * No talent depends on luck. No build raises the damage of the powers by more than PATH limits
  * (see tests/talents.test.mjs), and nothing a card or a power costs goes under 1.
  */
-import { heroOf } from './constants.js'
+import { HERO_BONUS, heroOf } from './constants.js'
 
 export const TALENT_POINTS = 15
 export const PATH_POINTS = 10
 export const TIER_GATE = 2
 export const TIERS = 5
+export const CAPSTONE_TIER = TIERS + 1
 
 /*
  * gives: what each rank adds —
@@ -32,10 +35,14 @@ export const TIERS = 5
  *   spellDamage (each spell that deals damage) · spellBurn (damage to the enemy hero for each spell cast) · spellArmor, spellHeal (for each spell cast) ·
  *   effectDamage (the damage the battlecries and last words of the units deal) · spellDiscount (mana off the
  *   spells), smallDiscount, midDiscount, bigDiscount (mana off the units of SMALL or less, in between, of BIG
- *   or more) · altPower (the other ability).
+ *   or more) · altPower (the other ability) · special (the power of the end of a path: the node's id is
+ *   the power's, see HEROES.specials).
  */
 const node = (id, tier, path, name, icon, gives, max) =>
   ({ id, tier, path, name, icon, gives, max, cost: max === 1 ? 2 : 1, fork: `${path}${tier}` })
+
+// One point of damage to all three: the powers, the spells and the effects of the cards
+const ALL_DAMAGE = { powerDamage: 1, spellDamage: 1, effectDamage: 1 }
 
 export const TREES = {
   WARRIOR: {
@@ -43,22 +50,22 @@ export const TREES = {
     paths: [
       { id: 'magic', name: 'Fúria', icon: 'burst', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'blood' },
       { id: 'army', name: 'Hoste', icon: 'flag', about: 'Ataque e vida das suas cartas', tone: 'steel' },
-      { id: 'mana', name: 'Comando', icon: 'horn', about: 'Mana inicial e custos menores', tone: 'arcane' },
+      { id: 'mana', name: 'Comando', icon: 'horn', about: 'Mana, cartas na mão e custos menores', tone: 'arcane' },
     ],
     nodes: [
       node('w_d1a', 1, 'magic', 'Cicatrizes', 'drop', { powerBurn: 1 }, 2),
       node('w_d1b', 1, 'magic', 'Aço Explosivo', 'burst', { effectDamage: 1 }, 2),
       node('w_d1c', 1, 'magic', 'Runas de Guerra', 'rune', { spellDamage: 1 }, 2),
-      node('w_d2a', 2, 'magic', 'Braço Pesado', 'fist', { powerDamage: 1 }, 1),
+      node('w_d2a', 2, 'magic', 'Braço Pesado', 'fist', ALL_DAMAGE, 1),
       node('w_d2b', 2, 'magic', 'Sede de Batalha', 'skull', { effectDamage: 1 }, 1),
       node('w_d2c', 2, 'magic', 'Ordem de Ataque', 'scroll', { spellBurn: 1 }, 2),
       node('w_d3a', 3, 'magic', 'Troféus de Guerra', 'tomb', { powerBurn: 1 }, 2),
       node('w_d3b', 3, 'magic', 'Estilhaços', 'flame', { effectDamage: 1 }, 1),
       node('w_d3c', 3, 'magic', 'Manual de Cerco', 'book', { spellDamage: 1 }, 1),
-      node('w_d4a', 4, 'magic', 'Mestre de Armas', 'fist', { powerDamage: 1 }, 1),
+      node('w_d4a', 4, 'magic', 'Mestre de Armas', 'fist', ALL_DAMAGE, 1),
       node('w_d4b', 4, 'magic', 'Lâmina Consagrada', 'sun', { spellDamage: 2 }, 1),
       node('w_d4c', 4, 'magic', 'Ferocidade', 'swords', { effectDamage: 1, spellBurn: 1 }, 1),
-      node('w_d5a', 5, 'magic', 'Carrasco', 'crown', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('w_d5a', 5, 'magic', 'Carrasco', 'crown', { ...ALL_DAMAGE, powerBurn: 1 }, 1),
       node('w_d5b', 5, 'magic', 'Fim dos Tempos', 'star', { spellDamage: 2, spellBurn: 1 }, 1),
       node('w_d5c', 5, 'magic', 'Apocalipse de Ferro', 'burst', { effectDamage: 2 }, 1),
       node('w_u1a', 1, 'army', 'Fileiras Firmes', 'shield', { meleeHp: 1 }, 2),
@@ -87,15 +94,15 @@ export const TREES = {
       node('w_m3c', 3, 'mana', 'Mapa de Campanha', 'rune', { spellDiscount: 1 }, 1),
       node('w_m4a', 4, 'mana', 'Marcha Forçada', 'chevrons', { midDiscount: 1 }, 1),
       node('w_m4b', 4, 'mana', 'Reflexo de Veterano', 'horn', { powerDiscount: 1 }, 1),
-      node('w_m4c', 4, 'mana', 'Cofre de Guerra', 'mana', { startMana: 1 }, 1),
-      node('w_m5a', 5, 'mana', 'Grande Estrategista', 'crown', { startMana: 1 }, 1),
+      node('w_m4c', 4, 'mana', 'Cofre de Guerra', 'chest', { openingCards: 1 }, 1),
+      node('w_m5a', 5, 'mana', 'Grande Estrategista', 'crown', { openingCards: 1, midDiscount: 1 }, 1),
       node('w_m5b', 5, 'mana', 'Legião Barata', 'flag', { smallDiscount: 1, midDiscount: 1 }, 1),
       node('w_m5c', 5, 'mana', 'Máquinas de Cerco', 'gate', { bigDiscount: 1, spellDiscount: 1 }, 1),
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { w_u1a: 2, w_u2b: 2, w_u3b: 2, w_u4a: 1, w_u5a: 1, w_m1a: 1, w_m2b: 1, w_m3b: 1 },
-      value: { w_u1a: 2, w_u2a: 2, w_u3a: 1, w_m1a: 1, w_m2b: 1, w_m3a: 1, w_m4c: 1, w_m5a: 1 },
+      tempo: { w_u1a: 2, w_u2b: 2, w_u3b: 2, w_u4a: 1, w_u5a: 1, w_m1a: 1, w_m2b: 1, w_m3b: 1, hero_warrior_banner: 1 },
+      value: { w_u1a: 2, w_u2a: 2, w_u3a: 1, w_m1a: 1, w_m2b: 1, w_m3a: 1, w_m4c: 1, w_m5a: 1, hero_warrior_reserves: 1 },
     },
   },
   MAGE: {
@@ -103,22 +110,22 @@ export const TREES = {
     paths: [
       { id: 'magic', name: 'Chama', icon: 'flame', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'ember' },
       { id: 'army', name: 'Conclave', icon: 'ward', about: 'Ataque e vida das suas cartas', tone: 'life' },
-      { id: 'mana', name: 'Arcano', icon: 'rune', about: 'Mana inicial e custos menores', tone: 'arcane' },
+      { id: 'mana', name: 'Arcano', icon: 'rune', about: 'Mana, cartas na mão e custos menores', tone: 'arcane' },
     ],
     nodes: [
       node('m_d1a', 1, 'magic', 'Mente Afiada', 'flame', { spellDamage: 1 }, 2),
       node('m_d1b', 1, 'magic', 'Faíscas', 'burst', { effectDamage: 1 }, 2),
       node('m_d1c', 1, 'magic', 'Véu Cortante', 'rune', { powerBurn: 1 }, 2),
-      node('m_d2a', 2, 'magic', 'Combustão', 'burst', { powerDamage: 1 }, 1),
+      node('m_d2a', 2, 'magic', 'Combustão', 'burst', ALL_DAMAGE, 1),
       node('m_d2b', 2, 'magic', 'Ignição', 'sun', { effectDamage: 1 }, 1),
       node('m_d2c', 2, 'magic', 'Pergaminho em Brasa', 'scroll', { spellBurn: 1 }, 2),
       node('m_d3a', 3, 'magic', 'Cinzas Vivas', 'drop', { powerBurn: 1 }, 2),
       node('m_d3b', 3, 'magic', 'Maldição Ardente', 'skull', { effectDamage: 1 }, 1),
       node('m_d3c', 3, 'magic', 'Arcano Profundo', 'star', { spellDamage: 1 }, 1),
       node('m_d4a', 4, 'magic', 'Lança de Gelo', 'snow', { altPower: 1 }, 1),
-      node('m_d4b', 4, 'magic', 'Sobrecarga', 'burst', { powerDamage: 1 }, 1),
+      node('m_d4b', 4, 'magic', 'Sobrecarga', 'burst', ALL_DAMAGE, 1),
       node('m_d4c', 4, 'magic', 'Biblioteca Proibida', 'book', { spellDamage: 2 }, 1),
-      node('m_d5a', 5, 'magic', 'Chama Eterna', 'sun', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('m_d5a', 5, 'magic', 'Chama Eterna', 'sun', { ...ALL_DAMAGE, powerBurn: 1 }, 1),
       node('m_d5b', 5, 'magic', 'Arquimago', 'crown', { spellDamage: 2, spellBurn: 1 }, 1),
       node('m_d5c', 5, 'magic', 'Cataclismo', 'skull', { effectDamage: 2 }, 1),
       node('m_u1a', 1, 'army', 'Cinza Cortante', 'swords', { bigAtk: 1, bigHp: 1 }, 2),
@@ -145,17 +152,17 @@ export const TREES = {
       node('m_m3a', 3, 'mana', 'Foco Gélido', 'snow', { powerDiscount: 1 }, 1),
       node('m_m3b', 3, 'mana', 'Constelação', 'star', { bigDiscount: 1 }, 2),
       node('m_m3c', 3, 'mana', 'Clarividência', 'eye', { spellDiscount: 1 }, 1),
-      node('m_m4a', 4, 'mana', 'Poço Profundo', 'mana', { startMana: 1 }, 1),
+      node('m_m4a', 4, 'mana', 'Poço Profundo', 'scroll', { openingCards: 1 }, 1),
       node('m_m4b', 4, 'mana', 'Ritual Lunar', 'moon', { midDiscount: 1 }, 1),
       node('m_m4c', 4, 'mana', 'Canalização', 'burst', { powerDiscount: 1 }, 1),
-      node('m_m5a', 5, 'mana', 'Senhor do Fluxo', 'crown', { startMana: 1 }, 1),
+      node('m_m5a', 5, 'mana', 'Senhor do Fluxo', 'crown', { openingCards: 1, spellDiscount: 1 }, 1),
       node('m_m5b', 5, 'mana', 'Grande Grimório', 'book', { spellDiscount: 1, midDiscount: 1 }, 1),
       node('m_m5c', 5, 'mana', 'Portal Aberto', 'gate', { bigDiscount: 1, smallDiscount: 1 }, 1),
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_d4b: 1, m_d5a: 1, m_m1a: 1, m_m2a: 1, m_m3b: 1 },
-      value: { m_d1a: 2, m_d2a: 1, m_d3a: 1, m_m1a: 1, m_m2a: 1, m_m3a: 1, m_m4a: 1, m_m5a: 1 },
+      tempo: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_d4b: 1, m_d5a: 1, m_m1a: 1, m_m2a: 1, m_m3b: 1, hero_mage_firerain: 1 },
+      value: { m_d1a: 2, m_d2a: 1, m_d3a: 1, m_m1a: 1, m_m2a: 1, m_m3a: 1, m_m4a: 1, m_m5a: 1, hero_mage_prism: 1 },
     },
   },
   ARCHER: {
@@ -163,22 +170,22 @@ export const TREES = {
     paths: [
       { id: 'magic', name: 'Caçada', icon: 'target', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'blood' },
       { id: 'army', name: 'Pontaria', icon: 'bow', about: 'Ataque e vida das suas cartas', tone: 'steel' },
-      { id: 'mana', name: 'Ermo', icon: 'moon', about: 'Mana inicial e custos menores', tone: 'life' },
+      { id: 'mana', name: 'Ermo', icon: 'moon', about: 'Mana, cartas na mão e custos menores', tone: 'life' },
     ],
     nodes: [
       node('a_d1a', 1, 'magic', 'Caça e Sangue', 'drop', { powerBurn: 1 }, 2),
       node('a_d1b', 1, 'magic', 'Pontas Explosivas', 'burst', { effectDamage: 1 }, 2),
       node('a_d1c', 1, 'magic', 'Rastro', 'flame', { spellDamage: 1 }, 2),
-      node('a_d2a', 2, 'magic', 'Ponta Farpada', 'target', { powerDamage: 1 }, 1),
+      node('a_d2a', 2, 'magic', 'Ponta Farpada', 'target', ALL_DAMAGE, 1),
       node('a_d2b', 2, 'magic', 'Armadilhas', 'chain', { effectDamage: 1 }, 1),
       node('a_d2c', 2, 'magic', 'Marca do Caçador', 'scroll', { spellBurn: 1 }, 2),
       node('a_d3a', 3, 'magic', 'Presa Abatida', 'tomb', { powerBurn: 1 }, 2),
       node('a_d3b', 3, 'magic', 'Veneno de Víbora', 'skull', { effectDamage: 1 }, 1),
       node('a_d3c', 3, 'magic', 'Setas Rúnicas', 'rune', { spellDamage: 1 }, 1),
       node('a_d4a', 4, 'magic', 'Disparo Perfurante', 'target', { altPower: 1 }, 1),
-      node('a_d4b', 4, 'magic', 'Primeiro Disparo', 'bow', { powerDamage: 1 }, 1),
+      node('a_d4b', 4, 'magic', 'Primeiro Disparo', 'bow', ALL_DAMAGE, 1),
       node('a_d4c', 4, 'magic', 'Flecha Solar', 'sun', { spellDamage: 2 }, 1),
-      node('a_d5a', 5, 'magic', 'Predador', 'eye', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('a_d5a', 5, 'magic', 'Predador', 'eye', { ...ALL_DAMAGE, powerBurn: 1 }, 1),
       node('a_d5b', 5, 'magic', 'Tempestade de Setas', 'rain', { spellDamage: 2, spellBurn: 1 }, 1),
       node('a_d5c', 5, 'magic', 'Carnificina', 'burst', { effectDamage: 2 }, 1),
       node('a_u1a', 1, 'army', 'Olho Treinado', 'eye', { rangedAtk: 1 }, 2),
@@ -205,20 +212,29 @@ export const TREES = {
       node('a_m3a', 3, 'mana', 'Mira Rápida', 'target', { powerDiscount: 1 }, 1),
       node('a_m3b', 3, 'mana', 'Domador', 'skull', { bigDiscount: 1 }, 2),
       node('a_m3c', 3, 'mana', 'Fogueira', 'flame', { spellDiscount: 1 }, 1),
-      node('a_m4a', 4, 'mana', 'Caça Noturna', 'moon', { startMana: 1 }, 1),
+      node('a_m4a', 4, 'mana', 'Caça Noturna', 'moon', { openingCards: 1 }, 1),
       node('a_m4b', 4, 'mana', 'Corda Leve', 'bow', { powerDiscount: 1 }, 1),
       node('a_m4c', 4, 'mana', 'Emboscada', 'chevrons', { midDiscount: 1 }, 1),
-      node('a_m5a', 5, 'mana', 'Espírito do Ermo', 'crown', { startMana: 1 }, 1),
+      node('a_m5a', 5, 'mana', 'Espírito do Ermo', 'crown', { openingCards: 1, midDiscount: 1 }, 1),
       node('a_m5b', 5, 'mana', 'Bando Veloz', 'flag', { smallDiscount: 1, midDiscount: 1 }, 1),
       node('a_m5c', 5, 'mana', 'Chamado Ancestral', 'star', { bigDiscount: 1, spellDiscount: 1 }, 1),
     ],
     // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
     builds: {
-      tempo: { a_u1a: 2, a_u2a: 2, a_u3b: 2, a_u4a: 1, a_u5a: 1, a_m1a: 1, a_m2a: 1, a_m3b: 1 },
-      value: { a_d1b: 2, a_d2a: 1, a_d3a: 1, a_m1a: 1, a_m2a: 1, a_m3a: 1, a_m4a: 1, a_m5a: 1 },
+      tempo: { a_u1a: 2, a_u2a: 2, a_u3b: 2, a_u4a: 1, a_u5a: 1, a_m1a: 1, a_m2a: 1, a_m3b: 1, hero_archer_pack: 1 },
+      value: { a_d1b: 2, a_d2a: 1, a_d3a: 1, a_m1a: 1, a_m2a: 1, a_m3a: 1, a_m4a: 1, a_m5a: 1, hero_archer_ambush: 1 },
     },
   },
 }
+
+// The end of each path: see HEROES.specials. All on one fork: only one can be held
+for (const [heroId, tree] of Object.entries(TREES)) {
+  tree.nodes.push(...heroOf(heroId).specials.map(({ id, path, name, icon }) =>
+    ({ id, tier: CAPSTONE_TIER, path, name, icon, gives: { special: 1 }, max: 1, cost: 0, fork: 'capstone' })))
+}
+
+/** The line a talent shows when it gives the same damage to powers, spells and card effects. */
+const describeDamage = (v) => `Seus poderes, magias e efeitos de cartas causam +${v} de dano`
 
 const DESCRIBE = {
   heroHp: (v) => `+${v} de vida do herói no início`,
@@ -255,7 +271,11 @@ const DESCRIBE = {
 /** What one rank of a talent does, a line for each thing it gives, in Portuguese (translated by tr). */
 export function describeTalent(talent, heroId) {
   if (talent.gives.altPower) return [heroOf(heroId)?.altPower?.description || '']
-  return Object.entries(talent.gives).map(([kind, amount]) => DESCRIBE[kind](amount))
+  if (talent.gives.special) return [heroOf(heroId)?.specials.find(p => p.id === talent.id)?.description || '']
+  const { powerDamage, spellDamage, effectDamage, ...rest } = talent.gives
+  const lines = (gives) => Object.entries(gives).map(([kind, amount]) => DESCRIBE[kind](amount))
+  return powerDamage && powerDamage === spellDamage && powerDamage === effectDamage
+    ? [describeDamage(powerDamage), ...lines(rest)] : lines(talent.gives)
 }
 
 const treeOf = (heroId) => TREES[heroId] || null
@@ -315,26 +335,36 @@ export function changeRank(heroId, build, id, step, points = TALENT_POINTS) {
   else next[id] = rank
   // The other way at a crossroads: the one taken before is left
   if (step > 0) for (const other of treeOf(heroId).nodes) if (other.fork === t.fork && other.id !== id) delete next[other.id]
+  // The power of the end of a path goes with it: it costs nothing, so taking a point back is not held by it
+  if (step < 0) for (const other of treeOf(heroId).nodes) {
+    if (other.tier === CAPSTONE_TIER && other.id !== id && next[other.id] && !tierOpen(heroId, next, other.tier, other.path)) delete next[other.id]
+  }
   return validBuild(heroId, next, points) ? next : null
 }
 
-/** What a build adds up to, by kind (see TREES). Nothing for an unknown hero or a broken build. */
+/**
+ * What a build adds up to, by kind (see TREES). Only the hero's own passive for a broken build, and
+ * nothing for an unknown hero. The mage's passive is damage, so it is counted here with the talents.
+ */
 export function talentStats(heroId, build, points = TALENT_POINTS) {
-  const stats = { ...Object.fromEntries(Object.keys(DESCRIBE).map(kind => [kind, 0])), altPower: false }
+  const stats = { ...Object.fromEntries(Object.keys(DESCRIBE).map(kind => [kind, 0])), altPower: false, special: null }
+  if (heroOf(heroId)?.passive?.kind === 'arcana') for (const kind of Object.keys(ALL_DAMAGE)) stats[kind] += HERO_BONUS
   if (!validBuild(heroId, build, points)) return stats
   for (const [id, rank] of Object.entries(build || {})) {
     const { gives } = talentOf(heroId, id)
     if (gives.altPower) stats.altPower = true
+    else if (gives.special) stats.special = id
     else for (const [kind, amount] of Object.entries(gives)) stats[kind] += amount * rank
   }
   return stats
 }
 
-/** The power the hero brings with this build: its own, or the other one from the fourth row. */
+/** The power the hero brings with this build: the one of the end of a path, else the other one from the fourth row, else its own. */
 export function signaturePower(heroId, build, points = TALENT_POINTS) {
   const hero = heroOf(heroId)
   if (!hero) return null
-  return talentStats(heroId, build, points).altPower ? hero.altPower : hero.power
+  const { special, altPower } = talentStats(heroId, build, points)
+  return hero.specials.find(p => p.id === special) || (altPower ? hero.altPower : hero.power)
 }
 
 /** How the server gets a build: ["w_hide:3", ...]. */
@@ -372,15 +402,20 @@ export function saveBuild(heroId, build) {
 }
 
 /** The hero powers that deal damage: the talents' powerDamage adds to each of their targets. */
-export const DAMAGING_POWERS = ['damage', 'strike', 'double_shot', 'damage_all_enemies', 'frost', 'pierce', 'drain']
+export const DAMAGING_POWERS = ['damage', 'strike', 'smite', 'double_shot', 'damage_all_enemies', 'frost', 'pierce', 'drain', 'face']
 
 /** A power as the hero brings it with these talents: cheaper, or with more damage, and the text says how much. */
 export function boostPower(power, stats) {
   if (!power) return power
-  const extra = DAMAGING_POWERS.includes(power.effect) ? stats?.powerDamage || 0 : 0
+  const extra = [power, ...(power.then || [])].some(step => DAMAGING_POWERS.includes(step.effect)) ? stats?.powerDamage || 0 : 0
   const off = stats?.powerDiscount || 0
   if (!extra && !off) return power
-  const amount = power.amount || 0, boosted = { ...power, cost: Math.max(0, power.cost - off) }
-  // Only the number that is the damage changes (and the healing of a drain, which heals what it deals)
-  return !extra ? boosted : { ...boosted, amount: amount + extra, description: power.description.replace(new RegExp(power.effect === 'drain' ? `\\b${amount}\\b` : `\\b${amount}(?= de dano)`, 'g'), String(amount + extra)) }
+  const cheaper = { ...power, cost: Math.max(0, power.cost - off) }
+  if (!extra) return cheaper
+  const hit = (step) => DAMAGING_POWERS.includes(step.effect) ? { ...step, amount: step.amount + extra } : step
+  // Only the numbers of damage change, "N de dano" (and of a drain, what it deals and what it heals)
+  const description = power.effect === 'drain'
+    ? power.description.replace(new RegExp(`\\b${power.amount}\\b`, 'g'), String(power.amount + extra))
+    : power.description.replace(/\b\d+(?= de dano)/g, (n) => String(Number(n) + extra))
+  return { ...hit(cheaper), ...(power.then && { then: power.then.map(hit) }), description }
 }

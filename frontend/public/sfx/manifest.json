@@ -1281,6 +1281,59 @@
    "toll",
    "fire-cast"
   ],
+  "spell.p1_058": [
+   "bottle",
+   "bubble",
+   "heal-magic"
+  ],
+  "spell.p1_059": [
+   "toll",
+   "step",
+   "blade-draw"
+  ],
+  "spell.p1_060": [
+   "hit-stone",
+   "hit-metal",
+   "chime"
+  ],
+  "spell.p1_061": [
+   "creak",
+   "door",
+   "toll"
+  ],
+  "spell.p1_062": [
+   "cloth-move",
+   "sparkle"
+  ],
+  "spell.p1_063": [
+   "coin",
+   "metal-lock",
+   "toll",
+   "sparkle"
+  ],
+  "spell.p1_064": [
+   "step",
+   "blade-draw",
+   "toll"
+  ],
+  "spell.p1_065": [
+   "toll",
+   "arcane-swell",
+   "armor-move"
+  ],
+  "spell.p1_066": [
+   "arcane-swell",
+   "heal-magic",
+   "chime",
+   "sparkle"
+  ],
+  "spell.p1_067": [
+   "toll",
+   "rumble",
+   "crackle",
+   "impact-heavy",
+   "stone-break"
+  ],
   "spell.p2_041": [
    "card-slide",
    "dark-voice"
@@ -1322,6 +1375,60 @@
    "stone-break",
    "shade",
    "hit-wood"
+  ],
+  "spell.p2_058": [
+   "dark-voice",
+   "hit-crystal"
+  ],
+  "spell.p2_059": [
+   "blade-swoosh",
+   "hit-slime",
+   "dark-voice"
+  ],
+  "spell.p2_060": [
+   "stone-break",
+   "cloth-move",
+   "metal-lock"
+  ],
+  "spell.p2_061": [
+   "coin",
+   "bubble",
+   "hit-slime",
+   "card-slide"
+  ],
+  "spell.p2_062": [
+   "hit-bone",
+   "dark-cast",
+   "toll"
+  ],
+  "spell.p2_063": [
+   "wind",
+   "bubble",
+   "insect",
+   "shade"
+  ],
+  "spell.p2_064": [
+   "arcane-swell",
+   "wind",
+   "ice-crack",
+   "impact-deep"
+  ],
+  "spell.p2_065": [
+   "arcane-cast",
+   "armor-move",
+   "dark-voice"
+  ],
+  "spell.p2_066": [
+   "shade",
+   "step",
+   "dark-voice"
+  ],
+  "spell.p2_067": [
+   "roar",
+   "rumble",
+   "fire-burst",
+   "impact-heavy",
+   "stone-break"
   ]
  }
 }

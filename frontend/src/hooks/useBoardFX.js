@@ -22,7 +22,10 @@ const SNEEZE_LANDS = SNEEZE_AT / 1000 + 0.28
 /** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
 const CRUMBLE_AT = 0.55
 /** The powers drawn here, not by AnimationLayer. */
-const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana']
+const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana',
+  'face', 'fortify', 'ready', 'freeze_strongest']
+/** Everything a power does: its own effect and what comes with it (the specials). */
+const effectsOf = (power) => power ? [power.effect, ...(power.then || []).map(step => step.effect)] : []
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
@@ -175,7 +178,9 @@ function petrify(id, place) {
 function compare(state, before, now) {
   const struck = performance.now() - combatFX.struck < 600 // the last blow caused this
   const [mine, theirs] = PLAYERS.map(key => state[key])
-  const lastWords = PLAYERS.some(key => [...before[key].units.values()].some(({ unit }) => !now[key].units.has(unit.id) && unit.effects?.some(e => e.type === 'DEATHRATTLE')))
+  // A unit that changed sides (SPELL_STEAL) neither fell nor came from a hand
+  const onField = (board, id) => PLAYERS.some(key => board[key].units.has(id))
+  const lastWords = PLAYERS.some(key => [...before[key].units.values()].some(({ unit }) => !onField(now, unit.id) && unit.effects?.some(e => e.type === 'DEATHRATTLE')))
 
   const spell = state.lastSpell?.n !== before.spell ? state.lastSpell : null
   const area = spell?.effects.find(effect => AREA_LANDS[effect])
@@ -189,13 +194,15 @@ function compare(state, before, now) {
     const hero = heroPlace(key)
 
     // Powers without a target (the others fly from the hero, with AnimationLayer)
-    const powers = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id)?.effect)
-    const cast = powers.find(effect => UNTARGETED.includes(effect))
+    const spent = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id))
+    const primary = spent.map(power => power?.effect)
+    const powers = spent.flatMap(effectsOf)
+    const cast = primary.find(effect => UNTARGETED.includes(effect))
     const shown = cast && holograms.cast({ key, school: schoolOfPower(cast), duration: 420, heal: cast === 'armor' }) !== null
     if (!shown && is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
     for (const effect of powers) {
       // The light of the hero's look, for the powers that have no target (the others: AnimationLayer)
-      if (hero && UNTARGETED.includes(effect)) spellFX.aura(key, hero.x, hero.y)
+      if (hero && UNTARGETED.includes(effect) && primary.includes(effect)) spellFX.aura(key, hero.x, hero.y)
       if (effect === 'draw' && hero) combatFX.play('draw', hero.x, hero.y)
       if ((effect === 'mana_boost' || effect === 'max_mana') && hero) combatFX.play('mana', hero.x, hero.y)
       if (effect === 'max_mana' && hero) combatFX.play('buff', hero.x, hero.y, { delay: 0.25 })
@@ -206,6 +213,23 @@ function compare(state, before, now) {
           const place = is.units.get(unit.id)?.place
           if (place) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.06 })
         })
+      }
+      if (effect === 'ready' || effect === 'fortify') {
+        ;[...is.units.values()].forEach(({ place }, i) => {
+          if (!place) return
+          if (effect === 'ready') combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.05 })
+          else combatFX.play('shield', place.x, place.y, { delay: i * 0.05 })
+        })
+      }
+      if (effect === 'freeze_strongest') {
+        const foes = before[otherKey].units
+        const held = strongest({ field: { melee: [...foes.values()].map(f => f.unit), ranged: [] } })
+        const to = held && foes.get(held.id)?.place
+        if (to) combatFX.play('shock', to.x, to.y)
+      }
+      if (effect === 'face' && hero && primary.includes('face') && !reducedMotion()) {
+        const foe = heroPlace(otherKey)
+        if (foe) combatFX.projectile(hero, foe, 'fireball', 380)
       }
       if (effect === 'damage_all_enemies') {
         const sneezed = is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER) && !reducedMotion()
@@ -222,7 +246,7 @@ function compare(state, before, now) {
     // A wound with no blow of its own: last words, or the units hit by a card as it comes in.
     // The storm of the other side has already been drawn over each of them.
     const enemy = side ? mine : theirs
-    const enemyStorm = now[otherKey].used.some(id => !before[otherKey].used.includes(id) && enemy.heroPowers?.find(p => p.id === id)?.effect === 'damage_all_enemies')
+    const enemyStorm = now[otherKey].used.some(id => !before[otherKey].used.includes(id) && effectsOf(enemy.heroPowers?.find(p => p.id === id)).includes('damage_all_enemies'))
     // Zebedelfo's sneeze: its wounds show when it lands
     const areaAt = area && !reducedMotion() ? AREA_LANDS[area] : 0
     const sneezedAt = now[otherKey].used.includes(SNEEZE_POWER) && !before[otherKey].used.includes(SNEEZE_POWER) && !reducedMotion() ? SNEEZE_LANDS : 0
@@ -230,7 +254,7 @@ function compare(state, before, now) {
 
     // Who left the field
     for (const [id, { unit, place }] of was.units) {
-      if (is.units.has(id) || !place) continue
+      if (onField(now, id) || !place) continue
       petrify(id, place)
       if (unit.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.play('curse', place.x, place.y, { delay: 0.3 })
       lastWordsFX(unit, place, key, before)
@@ -240,11 +264,17 @@ function compare(state, before, now) {
     let arrivals = 0
     // Raised or reborn units do not do it again: only the one that came from the hand. Online, the
     // opponent's hand is not known: whoever raises the others, else the first that came in
-    const entered = [...is.units].filter(([id]) => !was.units.has(id))
+    const entered = [...is.units].filter(([id]) => !onField(before, id))
     const played = (entered.find(([id]) => was.hand.has(id))
       || (state.isMultiplayer && side && (entered.find(([, { unit }]) => has(unit, 'RAISE_FALLEN')) || entered[0])))?.[0]
     for (const [id, { unit, place }] of is.units) {
       if (was.units.has(id) || !place) continue
+      // Taken from the other side: no smoke of an arrival, only the hand that pulled it
+      if (onField(before, id)) {
+        combatFX.play('cast-trevas', place.x, place.y, { delay: 0.15 })
+        combatFX.play('curse', place.x, place.y, { delay: 0.3 })
+        continue
+      }
       const delay = arrivals++ * 0.08
       combatFX.play('summon', place.x, place.y + place.h * 0.42, { at: 0.75, delay })
       if (isLegendary(unit)) combatFX.legendaryReveal(place.x, place.y)
@@ -263,6 +293,8 @@ function compare(state, before, now) {
       const life = unit.defense - old.defense
       const stronger = (unit.attack || 0) > (old.attack || 0) || (unit.healValue || 0) > (old.healValue || 0)
       if (stronger) combatFX.play('buff', place.x, place.y)
+      else if ((unit.attack || 0) < (old.attack || 0)) combatFX.play('curse', place.x, place.y)
+      if (has(unit, 'SHIELDED') && !has(old, 'SHIELDED')) combatFX.play('ward', place.x, place.y)
       if (life < 0 && number(place, -life, 'damage', `card:${id}`, sneezedAt || areaAt) && !enemyStorm && !area) wound(place)
       if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y + place.h * 0.2, { at: 0.8 })
     }

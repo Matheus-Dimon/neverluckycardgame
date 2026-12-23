@@ -96,6 +96,16 @@ const SPELLS = {
   p1_048: [L('toll', 0, 0.75, 0.85), L('rumble', 0.15, 0.7)], // Ira Divina
   p1_056: several(5, i => L('arrow-release', i * 0.05, 0.75 - i * 0.07, 0.95 + i * 0.05)), // Chuva de Flechas
   p1_057: [L('arcane-swell', 0, 0.7, 1.2), L('toll', 0.05, 0.45, 1.25), L('fire-cast', 0.2, 0.5, 0.8)], // Sol do Juízo
+  p1_058: [L('bottle', 0, 0.8, 1.1), L('bubble', 0.16, 0.45, 1.3), L('heal-magic', 0.24, 0.55, 1.1)], // Água Benta
+  p1_059: [L('toll', 0, 0.3, 1.8), ...several(4, i => L('step', 0.08 + i * 0.17, 0.75, 0.9)), L('blade-draw', 0.76, 0.55)], // Marcha Real
+  p1_060: [...several(3, i => L('hit-stone', i * 0.11, 0.55 + i * 0.15, 0.95 - i * 0.1)), L('hit-metal', 0.36, 0.7, 0.7), L('chime', 0.4, 0.35, 0.9)], // Muralha de Fé: três pedras e um escudo
+  p1_061: [L('creak', 0, 0.5, 0.9, 0.4), L('door', 0.32, 0.75, 0.9), L('toll', 0.36, 0.6, 0.62)], // Excomunhão: a porta da igreja se fecha
+  p1_062: [L('cloth-move', 0, 0.8), L('cloth-move', 0.15, 0.7, 1.25), L('sparkle', 0.28, 0.45), L('sparkle', 0.38, 0.45, 1.33)], // Dublê do Rei
+  p1_063: [L('coin', 0, 0.6, 0.8), L('metal-lock', 0.12, 0.5, 1.2), L('toll', 0.2, 0.45, 1.35), ...glitter(0.2, 0.45)], // Coroação
+  p1_064: [...gallop(0, 8, 0.7), L('blade-draw', 0.3, 0.7, 0.85), L('toll', 0.55, 0.45, 1.5)], // Cruzada
+  p1_065: [L('toll', 0, 0.55, 0.9), L('arcane-swell', 0.1, 0.5, 0.75), L('toll', 0.42, 0.45, 1.05), L('armor-move', 0.5, 0.45, 0.8)], // Chamado dos Mártires
+  p1_066: [L('arcane-swell', 0, 0.7, 1.35), L('heal-magic', 0.15, 0.7), L('chime', 0.25, 0.5, 0.75), ...glitter(0.35, 0.5, 5)], // Milagre
+  p1_067: [L('toll', 0, 0.8, 0.65), L('rumble', 0.2, 0.9), L('crackle', 0.35, 0.7, 0.8), L('impact-heavy', 0.45, 1, 0.75), L('stone-break', 0.5, 0.7, 0.7)], // Juízo Final
   p2_041: [L('card-slide', 0, 0.7, 0.8), L('dark-voice', 0.06, 0.8)], // Pacto Sombrio
   p2_042: [L('cloth-move', 0, 0.4), L('ice-crack', 0.08, 0.8, 0.8), L('ice-crack', 0.16, 0.7, 1.1)], // Toque Gélido
   p2_043: [L('hit-slime', 0, 0.6, 0.7), L('bubble', 0.1, 0.7, 0.8)], // Drenar Vida
@@ -106,6 +116,16 @@ const SPELLS = {
   p2_048: [L('toll', 0, 0.6, 0.7), L('dark-voice', 0.1, 0.6, 0.7)], // Toque da Morte
   p2_056: [L('bottle', 0, 0.8, 0.9), L('bubble', 0.12, 0.8), L('bubble', 0.3, 0.6, 1.2)], // Névoa Ácida
   p2_057: [L('stone-break', 0, 0.7, 0.75), L('shade', 0.15, 0.5, 0.65), L('hit-wood', 0.2, 0.5, 0.7)], // Mãos da Cripta
+  p2_058: [L('dark-voice', 0, 0.5, 1.5), L('hit-crystal', 0.12, 0.5, 0.7)], // Mau-Olhado
+  p2_059: [L('blade-swoosh', 0, 0.6, 0.8), L('hit-slime', 0.14, 0.6, 0.8), L('dark-voice', 0.2, 0.55, 0.7)], // Oferenda Sombria
+  p2_060: [L('stone-break', 0, 0.45, 1.2), L('cloth-move', 0.1, 0.8, 0.6), L('metal-lock', 0.28, 0.6, 0.6)], // Mordaça Tumular
+  p2_061: [L('coin', 0, 0.45, 0.75), L('bubble', 0.1, 0.6, 0.6), L('hit-slime', 0.26, 0.5, 1.1), L('card-slide', 0.4, 0.7, 0.85)], // Dízimo de Sangue
+  p2_062: [...bones(0, 0.7), L('dark-cast', 0.2, 0.6, 0.9), L('toll', 0.42, 0.4, 0.75)], // Ritual dos Ossos
+  p2_063: [L('wind', 0, 0.6, 0.7), L('bubble', 0.1, 0.6, 0.6), L('insect', 0.2, 0.5, 0.8), L('bubble', 0.34, 0.6, 0.85), L('shade', 0.42, 0.4, 0.55)], // Peste Negra
+  p2_064: [L('arcane-swell', 0, 0.7, 0.6), L('wind', 0.15, 0.6, 0.6), ...several(3, i => L('ice-crack', 0.35 + i * 0.12, 0.5, 0.8 + i * 0.1)), L('impact-deep', 0.7, 0.7, 0.7)], // Eclipse
+  p2_065: [L('arcane-cast', 0, 0.7, 0.75), L('armor-move', 0.18, 0.6, 0.65), L('dark-voice', 0.3, 0.6, 1.25)], // Dominação: a vontade presa
+  p2_066: [L('shade', 0, 0.6, 0.7), ...several(6, i => L('step', 0.15 + i * 0.13, 0.65 - i * 0.05, 0.75)), L('dark-voice', 0.5, 0.5, 0.65)], // Exército das Sombras
+  p2_067: [L('roar', 0, 0.9, 0.7), L('rumble', 0.25, 1), L('fire-burst', 0.4, 0.85, 0.8), L('impact-heavy', 0.55, 1, 0.7), L('stone-break', 0.55, 0.7, 0.65)], // Apocalipse
 }
 
 const fixed = (...layers) => () => layers

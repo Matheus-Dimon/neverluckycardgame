@@ -195,8 +195,39 @@ class SpellsAndTalentsTest {
         me.getHeroPowers().add("p1_fireblast");
 
         MatchRules.heroPower(game, "player1", "p1_fireblast", null, true, null);
-        assertThat(enemy.getHp()).isEqualTo(30 - 4 - 1);
-        assertThat(MatchRules.spellPower(me)).isEqualTo(2);
+        assertThat(enemy.getHp()).isEqualTo(30 - 4 - 2);      // 1 of the talent, 1 of the mage
+        assertThat(MatchRules.spellPower(me)).isEqualTo(4);   // 2 + 1 of the talents, 1 of the mage
+    }
+
+    @Test
+    void thePowersOfTheEndsOfThePathsDoAllTheySay() {
+        me.setHero(Hero.WARRIOR);
+        me.setTalents(new ArrayList<>(List.of("w_m1a:1", "w_m2a:1", "w_m3a:1", "w_m4a:1", "w_m5a:1", "hero_warrior_reserves:1")));
+        assertThat(TalentTree.valid(Hero.WARRIOR, me.getTalents())).isTrue();
+        assertThat(MatchRules.hasPower(me, "hero_warrior_reserves")).isTrue();
+        assertThat(MatchRules.hasPower(me, "hero_warrior")).isFalse();
+        me.setHp(20);
+        me.getDeck().add(CardCatalogService.fresh("p1_001", 3));
+        me.getDeck().add(CardCatalogService.fresh("p1_002", 3));
+        MatchRules.heroPower(game, "player1", "hero_warrior_reserves", null, null, null);
+        assertThat(me.getHp()).isEqualTo(23);
+        assertThat(me.getHand()).hasSize(2);
+    }
+
+    @Test
+    void theMagesDamageTalentsRaiseEveryBlowOfASpecial() {
+        me.setHero(Hero.MAGE);
+        me.setTalents(new ArrayList<>(List.of("m_d1a:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "hero_mage_firerain:1")));
+        Card goblin = onField(enemy, "p2_016"); // 7/7
+        MatchRules.heroPower(game, "player1", "hero_mage_firerain", null, null, null);
+        assertThat(goblin.getDefense()).isEqualTo(7 - 6);              // 2, +3 of the talents, +1 of the mage
+        assertThat(enemy.getHp()).isEqualTo(30 - (3 + 4) - 3);         // the face, and the burn of the first power
+    }
+
+    @Test
+    void aSpecialWithoutTheWholePathCountsForNothing() {
+        assertThat(TalentTree.valid(Hero.ARCHER, List.of("a_m1a:1", "hero_archer_ambush:1"))).isFalse();
+        assertThat(TalentTree.signaturePower(Hero.ARCHER, List.of("a_m1a:1", "hero_archer_ambush:1"))).isEqualTo("hero_archer");
     }
 
     @Test
@@ -205,9 +236,9 @@ class SpellsAndTalentsTest {
         me.setTalents(new ArrayList<>(List.of("w_d1b:2")));
         Card goblin = onField(enemy, "p2_016"); // 7/7
         int life = goblin.getDefense();
-        Card slinger = inHand(me, "p1_002"); // 1 damage to every enemy unit on arriving
+        Card slinger = inHand(me, "p1_002"); // 2 damage to the enemy unit with the most attack on arriving
         MatchRules.playCard(game, "player1", slinger.getUniqueId(), null, null);
-        assertThat(goblin.getDefense()).isEqualTo(life - 3);
+        assertThat(goblin.getDefense()).isEqualTo(life - 4);
     }
 
     @Test
@@ -267,5 +298,57 @@ class SpellsAndTalentsTest {
         assertThat(enemy.getHp()).as("the first power of the turn").isEqualTo(30 - 3);
         MatchRules.heroPower(game, "player1", "p1_fireblast", null, true, null);
         assertThat(enemy.getHp()).as("the second one only does its own work").isEqualTo(27 - 5);
+    }
+
+    // ── 23 December 2026: shields, silence, theft and the end of every unit (the same cases in newCards.test.mjs)
+
+    @Test
+    void whoIsShieldedTakesNoDamageUntilTheOwnerPlaysAgain() {
+        Card mate = onField(me, "p1_004");
+        cast("p1_060", null, false); // Muralha de Fé
+        int life = mate.getDefense();
+        MatchRules.endTurn(game, "player1");
+        Card foe = onField(enemy, "p2_013");
+        MatchRules.attack(game, "player2", foe.getUniqueId(), mate.getUniqueId(), false);
+        assertThat(mate.getDefense()).isEqualTo(life);
+        MatchRules.endTurn(game, "player2");
+        assertThat(mate.getEffects()).doesNotContain("SHIELDED");
+    }
+
+    @Test
+    void silenceTakesEveryEffectAndTheBlowComesAfter() {
+        Card guard = onField(enemy, "p2_004"); // Taunt
+        guard.setDefense(20);
+        cast("p2_060", guard, false); // Mordaça Tumular
+        assertThat(guard.getEffects()).isEmpty();
+        assertThat(guard.getDefense()).isEqualTo(15);
+    }
+
+    @Test
+    void theStolenUnitChangesSidesAndWaits() {
+        Card prey = onField(enemy, "p2_013");
+        cast("p2_065", prey, false); // Dominação
+        assertThat(MatchRules.field(enemy)).isEmpty();
+        assertThat(MatchRules.field(me)).containsExactly(prey);
+        assertThat(prey.getCanAttack()).isFalse();
+    }
+
+    @Test
+    void theLastJudgmentSweepsBothSidesAndLeavesTwoSoldiers() {
+        onField(me, "p1_004");
+        onField(enemy, "p2_013");
+        onField(enemy, "p2_004");
+        cast("p1_067", null, false);
+        assertThat(MatchRules.field(enemy)).isEmpty();
+        assertThat(MatchRules.field(me)).hasSize(2).allMatch(c -> c.getCardId().equals("p1_t01"));
+    }
+
+    @Test
+    void theWeakeningTakesAttackNeverBelowNothing() {
+        Card goblin = onField(enemy, "p2_002");
+        int attack = goblin.getAttack();
+        cast("p2_058", null, false); // Mau-Olhado
+        assertThat(goblin.getAttack()).isEqualTo(Math.max(0, attack - 1));
+        assertThat(enemy.getHp()).isEqualTo(28);
     }
 }

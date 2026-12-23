@@ -151,18 +151,18 @@ test('every file has its two formats and its origin in LICENSES.md, from the all
 })
 
 test('every named spell has a sound of its own, unlike any other', () => {
-  // The rows of the two catalogs, in the order they are written: ten spells in each
+  // The rows of the two catalogs, in the order they are written: twenty spells in each
   const source = readFileSync(new URL('../src/utils/cards.js', import.meta.url), 'utf8')
   const numbers = [...source.matchAll(/^ *\[(\d+), 'SPELL'/gm)].map(m => m[1].padStart(3, '0'))
   const spells = new Set(numbers.map((n, i) => `p${i < numbers.length / 2 ? 1 : 2}_${n}`))
-  assert.equal(spells.size, 20)
+  assert.equal(spells.size, 40)
   const seen = new Set()
   for (const id of spells) {
     const recipe = game.RECIPES[`spell.${id}`]
     assert.ok(recipe, id)
     seen.add(JSON.stringify(recipe({})))
   }
-  assert.equal(seen.size, 20)
+  assert.equal(seen.size, 40)
 })
 
 test('the same event told twice at once is heard once', () => {

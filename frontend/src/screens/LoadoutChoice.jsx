@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import Icon from '../components/icons'
 import PresetCard from '../components/PresetCard'
 import SurrenderButton from '../components/SurrenderButton'
+import TurnTimer from '../components/TurnTimer'
 import usePresets, { PRESET_SLOTS, isReady } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
@@ -39,6 +40,14 @@ export default function LoadoutChoice() {
         <h2><Icon name="swords" />{t('presets.playTitle')}</h2>
         <p className="setup-subtitle">{t(ranked ? 'presets.rankedSubtitle' : 'presets.playSubtitle')}</p>
       </div>
+
+      {/* Ranked gives a limited time; the server counts it and chooses for whoever runs out */}
+      {ranked && state.turnEndsAt && (
+        <div className="deck-timer">
+          <TurnTimer endsAt={state.turnEndsAt} total={state.turnSeconds} label="ranked.deckTimeLeft" mine />
+          <p>{t('ranked.deckTimeNote')}</p>
+        </div>
+      )}
 
       {/* Outside ranked it never depends on the presets having loaded: playing must always be possible. */}
       {!ranked && (

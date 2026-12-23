@@ -32,9 +32,9 @@ test('three paths of five rows, three talents a row, and fifteen points are a pa
 
 // What each path is about, from its first talent to its last
 const ABOUT = {
-  magic: ['powerDamage', 'powerBurn', 'spellDamage', 'spellBurn', 'effectDamage', 'altPower'],
-  army: ['unitAtk', 'unitHp', 'meleeAtk', 'meleeHp', 'rangedAtk', 'smallAtk', 'smallHp', 'bigAtk', 'bigHp', 'tauntHp', 'healBonus', 'altPower'],
-  mana: ['startMana', 'powerDiscount', 'spellDiscount', 'smallDiscount', 'midDiscount', 'bigDiscount'],
+  magic: ['powerDamage', 'powerBurn', 'spellDamage', 'spellBurn', 'effectDamage', 'altPower', 'special'],
+  army: ['unitAtk', 'unitHp', 'meleeAtk', 'meleeHp', 'rangedAtk', 'smallAtk', 'smallHp', 'bigAtk', 'bigHp', 'tauntHp', 'healBonus', 'altPower', 'special'],
+  mana: ['startMana', 'openingCards', 'powerDiscount', 'spellDiscount', 'smallDiscount', 'midDiscount', 'bigDiscount', 'special'],
 }
 
 test('every talent of a path gives what the path is about', () => {
@@ -48,8 +48,9 @@ test('every talent of a path gives what the path is about', () => {
 test('the most a whole path can add stays within bounds', () => {
   for (const hero of heroes) {
     const most = (kind) => Array.from({ length: m.TIERS }, (_, i) => Math.max(0, ...m.TREES[hero].nodes.filter(n => n.tier === i + 1).map(n => (n.gives[kind] || 0) * n.max))).reduce((a, b) => a + b, 0)
-    assert.ok(most('powerDamage') <= 3 && most('startMana') <= 3 && most('powerDiscount') <= 2, hero)
-    assert.ok(most('spellDamage') <= 7 && most('effectDamage') <= 7 && most('spellDiscount') <= 4 && most('bigDiscount') <= 5, hero)
+    assert.ok(most('powerDamage') <= 3 && most('startMana') <= 1 && most('powerDiscount') <= 2, hero)
+    // Spells get the same point as powers and card effects, on top of what their own talents give
+    assert.ok(most('spellDamage') <= 8 && most('effectDamage') <= 7 && most('spellDiscount') <= 4 && most('bigDiscount') <= 5, hero)
   }
 })
 
@@ -144,7 +145,7 @@ test('the mana path lowers the costs, never under one, and the effects of the ca
   const theirs = side({}, { field: { melee: [{ ...card('p1_024'), id: 'wall' }], ranged: [] } })
   const state = match(side({ effectDamage: 2 }, { hand: [card('p1_002')] }), theirs)
   const after = m.reducer(state, { type: 'PLAY_CARD', payload: { playerKey: 'player1', cardId: 'p1_002_x' } })
-  assert.equal(after.player2.field.melee[0].defense, unit('p1_024').defense - 3)
+  assert.equal(after.player2.field.melee[0].defense, unit('p1_024').defense - 4) // it strikes for 2, and 2 more from the path
 })
 
 test('the powers cost less', () => {

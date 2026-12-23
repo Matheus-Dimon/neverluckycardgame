@@ -43,6 +43,9 @@ export const isImmune = (card, state) => !!card.immuneFirstTurn && (strictRules(
 
 export const isFrozen = (card) => !!card.effects?.some(e => e?.effect === 'FROZEN')
 
+/** Takes no damage until its owner's next turn (it can still be destroyed, and it still taunts). */
+export const isShielded = (card) => !!card.effects?.some(e => e?.effect === 'SHIELDED')
+
 /** The catalog id of a card in play: "p1_012" for "p1_012_1734..._7". */
 export const baseId = (card) => card.cardId || String(card.id).slice(0, 6)
 
@@ -58,12 +61,14 @@ export function canRevive(player) {
 /**
  * Who a spell of `key` can be aimed at now: [{ cardId } | { hero: 'player1' | 'player2' }].
  * Empty when there is nobody; null when the spell is aimed at nobody (see spellTarget in cards.js).
+ * card: a spell that copies or takes a unit only aims where its own side has room for it.
  */
-export function spellTargets(state, key, target) {
+export function spellTargets(state, key, target, card) {
   if (!target) return null
   const enemyKey = key === 'player1' ? 'player2' : 'player1'
   const own = unitsOf(state[key]), theirs = unitsOf(state[enemyKey])
-  const units = (list) => list.map(c => ({ cardId: c.id }))
+  const brings = card?.effects?.some(e => e?.effect === 'SPELL_COPY' || e?.effect === 'SPELL_STEAL')
+  const units = (list) => (brings ? list.filter(c => state[key].field[c.type.lane].length < MAX_LANE_SIZE) : list).map(c => ({ cardId: c.id }))
   switch (target) {
     case 'enemy': return [...units(theirs.filter(c => !isImmune(c, state))), { hero: enemyKey }]
     case 'enemyUnit': return units(theirs.filter(c => !isImmune(c, state)))

@@ -59,6 +59,8 @@ public class Card {
     public boolean isSpell()      { return unitType == UnitType.SPELL; }
     /** Iced by a spell or a power: it does not act in its owner's next turn (MatchRules.endTurn). */
     public boolean isFrozen()     { return effects != null && effects.contains("FROZEN"); }
+    /** Takes no damage until its owner's next turn (it can still be destroyed, and it still taunts). */
+    public boolean isShielded()   { return effects != null && effects.contains("SHIELDED"); }
 
     public boolean hasTaunt()     { return effects != null && effects.contains("TAUNT"); }
     public boolean hasCharge()    { return effects != null && effects.contains("CHARGE"); }

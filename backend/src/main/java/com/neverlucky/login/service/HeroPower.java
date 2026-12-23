@@ -1,12 +1,39 @@
 package com.neverlucky.login.service;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Cost and value of each hero power — mirrors HERO_POWER_OPTIONS and HEROES in
  * frontend/src/utils/constants.js. Both factions have the same powers.
+ *
+ * effect and then: only the powers of the ends of the talent paths (HEROES.specials) — their own
+ * effect, and what comes with it. The others are told apart by name (MatchRules.applyHeroPower).
  */
-record HeroPower(int cost, int amount, boolean needsTarget) {
+record HeroPower(int cost, int amount, boolean needsTarget, String effect, List<Step> then) {
+
+    /** What comes with the power of the end of a path, after its own effect. */
+    record Step(String effect, int amount) {}
+
+    private HeroPower(int cost, int amount, boolean needsTarget) {
+        this(cost, amount, needsTarget, null, List.of());
+    }
+
+    private static HeroPower special(int cost, String effect, int amount, boolean needsTarget, Step... then) {
+        return new HeroPower(cost, amount, needsTarget, effect, List.of(then));
+    }
+
+    private static Step step(String effect, int amount) {
+        return new Step(effect, amount);
+    }
+
+    /** The effects the talents' powerDamage raises (talents.js DAMAGING_POWERS). */
+    private static final Set<String> DAMAGE_EFFECTS = Set.of("damage", "smite", "double_shot", "damage_all_enemies", "frost", "drain", "face");
+
+    static boolean isDamage(String effect) {
+        return DAMAGE_EFFECTS.contains(effect);
+    }
 
     private static final Map<String, HeroPower> BY_NAME = Map.ofEntries(
             Map.entry("fireblast",      new HeroPower(2, 4, true)),
@@ -29,7 +56,35 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
             // The heroes' other abilities (Hero.altPowerId), from the fourth row of the talent tree
             Map.entry("hero_warrior_cry",   new HeroPower(3, 1, false)),
             Map.entry("hero_mage_frost",    new HeroPower(2, 3, true)),
-            Map.entry("hero_archer_pierce", new HeroPower(2, 4, true)));
+            Map.entry("hero_archer_pierce", new HeroPower(2, 4, true)),
+            // The ends of the paths, as constants.js writes them
+            Map.entry("hero_warrior_avalanche", special(4, "damage_all_enemies", 2, false, step("armor", 4))),
+            Map.entry("hero_warrior_headsman",  special(3, "smite", 8, true, step("draw", 1))),
+            Map.entry("hero_warrior_shout",     special(3, "face", 4, false, step("damage_all_enemies", 1))),
+            Map.entry("hero_warrior_guard",     special(4, "summon", 2, false, step("armor", 3))),
+            Map.entry("hero_warrior_line",      special(3, "fortify", 2, false, step("armor", 3))),
+            Map.entry("hero_warrior_banner",    special(5, "buff_all", 1, false, step("ready", 1))),
+            Map.entry("hero_warrior_march",     special(2, "ready", 1, false, step("armor", 2))),
+            Map.entry("hero_warrior_spoils",    special(2, "draw", 2, false, step("mana_boost", 1))),
+            Map.entry("hero_warrior_reserves",  special(3, "heal", 3, false, step("draw", 2))),
+            Map.entry("hero_mage_meteor",       special(5, "damage_all_enemies", 4, false)),
+            Map.entry("hero_mage_sunray",       special(4, "damage", 6, true)),
+            Map.entry("hero_mage_firerain",     special(4, "damage_all_enemies", 2, false, step("face", 3))),
+            Map.entry("hero_mage_servants",     special(5, "summon", 2, false, step("buff_all", 1))),
+            Map.entry("hero_mage_blessing",     special(4, "buff_all", 1, false, step("heal", 4))),
+            Map.entry("hero_mage_aegis",        special(3, "fortify", 2, false, step("draw", 1))),
+            Map.entry("hero_mage_prism",        special(2, "damage", 3, true, step("draw", 1))),
+            Map.entry("hero_mage_winter",       special(3, "frost", 2, true, step("draw", 1))),
+            Map.entry("hero_mage_flux",         special(2, "draw", 2, false)),
+            Map.entry("hero_archer_volley",     special(4, "double_shot", 5, true)),
+            Map.entry("hero_archer_fate",       special(5, "destroy", 1, true)),
+            Map.entry("hero_archer_bloodarrow", special(3, "drain", 4, false)),
+            Map.entry("hero_archer_pack",       special(4, "summon", 2, false, step("ready", 1))),
+            Map.entry("hero_archer_aim",        special(3, "ready", 1, false, step("draw", 1))),
+            Map.entry("hero_archer_shelter",    special(3, "fortify", 2, false, step("heal", 4))),
+            Map.entry("hero_archer_trap",       special(3, "freeze_strongest", 1, false, step("damage_all_enemies", 1))),
+            Map.entry("hero_archer_supplies",   special(3, "heal", 6, false, step("draw", 1))),
+            Map.entry("hero_archer_ambush",     special(3, "smite", 3, true, step("summon", 1))));
 
     /** The powers whose damage the talents' powerDamage raises (talents.js DAMAGING_POWERS). */
     private static final java.util.Set<String> DAMAGING = java.util.Set.of(
@@ -38,6 +93,21 @@ record HeroPower(int cost, int amount, boolean needsTarget) {
 
     static boolean dealsDamage(String powerId) {
         return DAMAGING.contains(nameOf(powerId));
+    }
+
+    /** What a special can bring to the enemy hero, with `extra` damage from the talents; 0 for the others. */
+    int reach(int extra) {
+        if (effect == null) return 0;
+        int total = toHero(effect, amount, extra);
+        for (Step step : then) total += toHero(step.effect(), step.amount(), extra);
+        return total;
+    }
+
+    private static int toHero(String effect, int amount, int extra) {
+        return switch (effect) {
+            case "damage", "double_shot", "face", "drain" -> amount + extra;
+            default -> 0;
+        };
     }
 
     /** "p1_fireblast" and "p2_fireblast" are the same power. */

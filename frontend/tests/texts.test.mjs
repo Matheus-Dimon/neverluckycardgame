@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { load } from './bundle.mjs'
 
 // What the tooltip of a card shows (CardTooltip): every effect has a description, and an English one
-const m = await load(`export { CARD_OPTIONS, CARD_EFFECTS } from './utils/constants.js'; export { TOKENS } from './utils/cards.js'; export { gameText } from './utils/gameText.js'`)
+const m = await load(`export { CARD_OPTIONS, CARD_EFFECTS, HEROES } from './utils/constants.js'; export { TOKENS } from './utils/cards.js'; export { gameText } from './utils/gameText.js'`)
 
 test('the legal pages and "how to play" say the same in both languages, and the rules of today', async () => {
   const { LEGAL, ABOUT, DECK_MIN, DECK_MAX, TALENT_POINTS, STARTING_HP, MAX_MANA, INITIAL_HAND, MAX_LANE_SIZE } = await load(`export { LEGAL } from './utils/legalTexts.js'
@@ -32,5 +32,11 @@ test('every effect of every card is described, in Portuguese and in English', ()
     if (!effect.description) missing.push(`${where}: no description`)
     else if (m.gameText('en', effect.description) === effect.description) missing.push(`${where}: ${effect.description}`)
   }
+  assert.deepEqual(missing, [])
+})
+
+test('every hero power of the ends of the paths has an English name and description', () => {
+  const missing = m.HEROES.flatMap(hero => hero.specials).flatMap(power =>
+    [power.name, power.description].filter(text => m.gameText('en', text) === text))
   assert.deepEqual(missing, [])
 })

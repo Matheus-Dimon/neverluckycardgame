@@ -56,6 +56,10 @@
 .waiting-steps li:first-child { border-top: 0; box-shadow: none; color: var(--parchment); font-weight: 600; }
 .waiting-steps .done { color: var(--gold-light); }
 
+/* The time to choose a ranked deck (the bar itself is .turn-timer, in board.css) */
+.deck-timer { width: min(420px, 100%); margin: 0 auto 22px; text-align: center; }
+.deck-timer p { margin: 6px 0 0; color: var(--parchment-dim); font-size: 15px; text-shadow: 0 1px 3px #000; }
+
 @media (max-width: 860px) {
   .preset-grid { grid-template-columns: 1fr; }
   .preset-card:nth-child(2) { margin-top: 0; }

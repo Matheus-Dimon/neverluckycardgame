@@ -38,6 +38,13 @@ public interface GameRepository extends JpaRepository<Game, Long> {
                                       @Param("phase") Game.GamePhase phase,
                                       @Param("limit") java.time.Instant limit);
 
+    /** The ranked matches still choosing a deck since before `limit` (GameService.timeOutDeckChoice). */
+    @Query("select g.id from Game g where g.ranked = true and g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE "
+            + "and g.gamePhase in (com.neverlucky.login.model.Game.GamePhase.PASSIVE_SKILLS, "
+            + "com.neverlucky.login.model.Game.GamePhase.SETUP, com.neverlucky.login.model.Game.GamePhase.HERO_POWER_OPTIONS) "
+            + "and g.turnStartedAt <= :limit")
+    List<Long> findDeckChoicesStartedBefore(@Param("limit") java.time.Instant limit);
+
     String PHASE = "com.neverlucky.login.model.Game.GamePhase.";
     String TURN = "com.neverlucky.login.model.Game.Turn.";
 

@@ -176,7 +176,7 @@ test('immunity of the first turn does not stop last words (nor on the server)', 
 })
 
 test('the text says who is hit', () => {
-  const card = CARD_OPTIONS.P1.find(c => c.effects?.some(e => e.type === 'DEATHRATTLE'))
+  const card = CARD_OPTIONS.P1.find(c => c.effects?.some(e => e.effect === 'DAMAGE_TARGET_ENEMY' && e.type === 'DEATHRATTLE'))
   const words = card.effects.find(e => e.type === 'DEATHRATTLE')
   assert.match(words.description, /inimigo com menos vida/)
   assert.equal(words.requiresTarget, undefined)

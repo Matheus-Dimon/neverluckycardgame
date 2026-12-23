@@ -57,6 +57,11 @@ public class GameService {
     static final Duration TURN_TIME = Duration.ofSeconds(60);
     /** A move sent at the last second still arrives before the turn is passed for the player. */
     static final Duration TURN_GRACE = Duration.ofSeconds(2);
+    /** In a ranked match, how long both have to choose a deck before the server takes a saved one. */
+    static final Duration DECK_CHOICE_TIME = Duration.ofSeconds(45);
+    /** The steps of the setup that a saved deck does at once. */
+    private static final Set<Game.GamePhase> DECK_STEPS = EnumSet.of(Game.GamePhase.PASSIVE_SKILLS,
+            Game.GamePhase.SETUP, Game.GamePhase.HERO_POWER_OPTIONS);
     /** Turns in a row that run out of time: whoever lets this many pass has left and loses. */
     static final int MAX_IDLE_TURNS = 3;
     /** The bot waits as a person would, so its moves can be followed on the other screen. */
@@ -81,6 +86,10 @@ public class GameService {
     // The time of the turns. Optional for the same reason: without one, the system's.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private Clock clock;
+
+    // The saved talent trees, for a deck taken when the time to choose runs out. Optional too.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TalentService talents;
 
     private Instant now() {
         return (clock != null ? clock : Clock.systemUTC()).instant();
@@ -204,6 +213,7 @@ public class GameService {
         game.setGameOver(false);
         game.setPlayer1State(emptyPlayerState());
         game.setPlayer2State(emptyPlayerState());
+        game.setTurnStartedAt(now()); // the time to choose a deck runs from here
 
         return convertToDTO(gameRepository.save(game), null);
     }
@@ -299,15 +309,17 @@ public class GameService {
         presets.requireValidDeck(preset.deckCards());
         presets.requireValidPowers(preset.heroPowers());
         Game game = findGameInSetup(gameId);
-        PlayerState ps = resolveState(game, playerKey);
+        applyPreset(game, resolveState(game, playerKey), preset, talents);
 
+        return finishSetupStep(game, userId);
+    }
+
+    private void applyPreset(Game game, PlayerState ps, PresetDTO preset, List<String> build) {
         ps.setHero(preset.hero());
-        ps.setTalents(requireValidTalents(preset.hero(), talents));
+        ps.setTalents(requireValidTalents(preset.hero(), build));
         ps.setPassiveSkills(new ArrayList<>(preset.passiveSkills()));
         buildDeck(ps, preset.deckCards(), game.getTurnCount());
         ps.setHeroPowers(new ArrayList<>(preset.heroPowers()));
-
-        return finishSetupStep(game, userId);
     }
 
     private static List<String> requireValidTalents(Hero hero, List<String> talents) {
@@ -440,6 +452,45 @@ public class GameService {
             passTurn(game, playerKey);
             publish(game, GameActionDTO.timedOut(playerKey), null);
         }
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // THE TIME TO CHOOSE A DECK (ranked)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** The ranked matches whose time to choose a deck ran out. */
+    @Transactional(readOnly = true)
+    public List<Long> overdueDeckChoices() {
+        return gameRepository.findDeckChoicesStartedBefore(now().minus(DECK_CHOICE_TIME).minus(TURN_GRACE));
+    }
+
+    /**
+     * Time is up: whoever has not chosen a deck plays with the first saved one that is ready, and with
+     * the talent tree saved for its hero. It happens once: a player with no ready deck is left as they
+     * are, and the other may claim the victory, as before. Returns whether the time was up.
+     */
+    public boolean timeOutDeckChoice(Long gameId) {
+        Game game = findGameForUpdate(gameId);
+        if (game.getStatus() != Game.GameStatus.ACTIVE || Boolean.TRUE.equals(game.getGameOver())
+                || !Boolean.TRUE.equals(game.getRanked()) || !DECK_STEPS.contains(game.getGamePhase())
+                || game.getTurnStartedAt() == null
+                || now().isBefore(game.getTurnStartedAt().plus(DECK_CHOICE_TIME).plus(TURN_GRACE)))
+            return false;
+        game.setTurnStartedAt(null);
+        boolean applied = false;
+        for (String key : List.of("player1", "player2")) {
+            User user = seat(game, key);
+            PlayerState ps = resolveState(game, key);
+            if (user.isBot() || (skillsDone(ps) && deckDone(ps) && powersDone(ps))) continue;
+            Optional<PresetDTO> ready = presets.firstReady(user.getId());
+            if (ready.isEmpty()) continue;
+            List<String> build = talents == null ? List.of()
+                    : talents.list(user.getId()).getOrDefault(ready.get().hero(), List.of());
+            applyPreset(game, ps, ready.get(), build);
+            applied = true;
+        }
+        if (applied) finishSetupStep(game, null);
         return true;
     }
 
@@ -626,8 +677,10 @@ public class GameService {
             game.setGamePhase(Game.GamePhase.SETUP);
         if (completedPhase(game, Game.GamePhase.SETUP))
             game.setGamePhase(Game.GamePhase.HERO_POWER_OPTIONS);
-        if (completedPhase(game, Game.GamePhase.HERO_POWER_OPTIONS))
+        if (completedPhase(game, Game.GamePhase.HERO_POWER_OPTIONS)) {
             game.setGamePhase(Game.GamePhase.TURN_CHOICE);
+            game.setTurnStartedAt(null); // both decks are chosen: that time is over
+        }
         if (completedPhase(game, Game.GamePhase.TURN_CHOICE)) {
             decideWhoStarts(game);
             drawInitialHands(game);
@@ -815,10 +868,11 @@ public class GameService {
         dto.setRanked(game.getRanked());
         dto.setPlayer1RankChange(game.getPlayer1RankChange());
         dto.setPlayer2RankChange(game.getPlayer2RankChange());
-        if (game.getGamePhase() == Game.GamePhase.PLAYING && !Boolean.TRUE.equals(game.getGameOver())
-                && game.getTurnStartedAt() != null)
-            dto.setTurnEndsAt(game.getTurnStartedAt().plus(TURN_TIME).toEpochMilli());
-        dto.setTurnSeconds((int) TURN_TIME.toSeconds());
+        // The turn of the match or, in a ranked one before it, the time left to choose a deck
+        Duration time = DECK_STEPS.contains(game.getGamePhase()) && game.getTurnStartedAt() != null ? DECK_CHOICE_TIME : TURN_TIME;
+        if (!Boolean.TRUE.equals(game.getGameOver()) && game.getTurnStartedAt() != null)
+            dto.setTurnEndsAt(game.getTurnStartedAt().plus(time).toEpochMilli());
+        dto.setTurnSeconds((int) time.toSeconds());
         dto.setServerTime(now().toEpochMilli());
 
         if (game.getPlayer1() != null) {

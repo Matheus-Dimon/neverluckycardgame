@@ -29,10 +29,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class MatchRulesTest {
 
-    // 2/4, 4/4, heals 3 (3 of defense), 4/3 with charge, 3/4 with lifesteal, 6/6, 7/5 that deals 3 on dying,
-    // and 3/3 that deals 1 on dying
+    // 2/4, 4/4, heals 3 (3 of defense), 4/3 with charge, 5/5 archer with lifesteal, 6/6 with Taunt that deals
+    // 2 on dying, and 3/3 that deals 1 on dying
     private static final String TAUNT = "p1_001", ARCHER = "p1_008", CLERIC = "p1_003", WARRIOR = "p1_004",
-            VAMPIRIC_ARCHER = "p1_005", IMMUNE = "p1_010", DEATHRATTLE_ARCHER = "p1_014", SKELETON = "p2_001";
+            VAMPIRIC_ARCHER = "p1_011", IMMUNE = "p1_010", DEATHRATTLE_GUARD = "p1_035", SKELETON = "p2_001";
     /** A deck the setup accepts; tauntDeck then puts the one of these tests in its place. */
     private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
@@ -77,10 +77,11 @@ class MatchRulesTest {
 
     @Test
     void deathrattleHitsTheEnemyOfTheDeadUnit() {
-        String attacker = onMyField("p1_011"), dying = onEnemyField(DEATHRATTLE_ARCHER), bystander = onEnemyField(WARRIOR);
+        String attacker = onMyField("p1_011"), dying = onEnemyField(DEATHRATTLE_GUARD), bystander = onEnemyField(WARRIOR);
+        arrange((me, enemy) -> enemy.getMeleeField().stream().filter(c -> c.getUniqueId().equals(dying)).forEach(c -> c.setDefense(5)));
 
         GameDTO after = attack(attacker, dying); // 5 damage, 5 of defense
-        assertThat(unit(after.getPlayer1State(), attacker).getDefense()).isEqualTo(5 - 3);
+        assertThat(unit(after.getPlayer1State(), attacker).getDefense()).isEqualTo(5 - 2);
         assertThat(unit(after.getPlayer2State(), bystander).getDefense()).isEqualTo(3);
     }
 
@@ -150,7 +151,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.setHp(50));
         assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(50);
         arrange((me, enemy) -> me.setHp(20));
-        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(23);
+        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(25);
     }
 
     // ── cards and hero powers ───────────────────────────────────────────────
