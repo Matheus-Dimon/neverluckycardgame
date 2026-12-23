@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
+import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.function.Function;
 
@@ -18,7 +18,7 @@ public class JwtUtil {
     @Value("${app.jwt.secret:}")
     private String jwtSecret;
 
-    private Key secretKey;
+    private SecretKey secretKey;
 
     private static final long JWT_EXPIRATION = 1000L * 60 * 60 * 24; // 24h
 
@@ -49,10 +49,10 @@ public class JwtUtil {
     /** A token that works while the account's User.tokenVersion is still `version`. */
     public String generateToken(String username, int version) {
         return Jwts.builder()
-                .setSubject(username)
+                .subject(username)
                 .claim(VERSION, version)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION))
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION))
                 .signWith(secretKey)
                 .compact();
     }
@@ -80,11 +80,11 @@ public class JwtUtil {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(secretKey)
+        return Jwts.parser()
+                .verifyWith(secretKey)
                 .build()
-                .parseClaimsJws(stripBearer(token))
-                .getBody();
+                .parseSignedClaims(stripBearer(token))
+                .getPayload();
     }
 
     public boolean isTokenExpired(String token) {
