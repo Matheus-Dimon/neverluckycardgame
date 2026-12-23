@@ -66,7 +66,7 @@ class BotBrainTest {
     @Test
     void itTakesAValidDeckWithEveryHero() {
         for (Hero hero : Hero.values()) {
-            BotBrain.Setup setup = BotBrain.setup(hero, catalog.all());
+            BotBrain.Setup setup = BotBrain.setup(hero, BotBrain.Style.TEMPO);
             assertThat(setup.hero()).isEqualTo(hero);
             assertThat(setup.deck()).hasSize(PresetService.DECK_MAX).allMatch(id -> id.startsWith("p1_") && catalog.exists(id));
             assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
@@ -75,19 +75,41 @@ class BotBrainTest {
         }
     }
 
+    @Test
+    void itHasTwoDecksForEveryClass() {
+        for (Hero hero : Hero.values()) {
+            BotBrain.Setup tempo = BotBrain.setup(hero, BotBrain.Style.TEMPO);
+            BotBrain.Setup value = BotBrain.setup(hero, BotBrain.Style.VALUE);
+            for (BotBrain.Setup setup : List.of(tempo, value)) {
+                assertThat(setup.deck()).hasSize(PresetService.DECK_MAX);
+                assertThat(TalentTree.valid(hero, setup.talents())).isTrue();
+                assertThat(setup.deck()).allMatch(id -> id.startsWith("p1_") && catalog.exists(id) && !CardCatalogService.isToken(id));
+                assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
+                assertThat(setup.passives()).hasSize(3).doesNotHaveDuplicates();
+                assertThat(setup.powers()).hasSize(3).allSatisfy(HeroPower::requireChoosable);
+            }
+            assertThat(tempo.deck()).as(hero + ": two different decks").isNotEqualTo(value.deck());
+        }
+        assertThat(BotBrain.Style.of(2L)).isEqualTo(BotBrain.Style.TEMPO);
+        assertThat(BotBrain.Style.of(3L)).isEqualTo(BotBrain.Style.VALUE);
+    }
+
     /** The deck is a plan: what it means to play on each turn has been drawn by then, and the mana pays for it. */
     @Test
     void itsDeckSpendsTheManaOfTheFirstTurns() {
         for (Hero hero : Hero.values()) {
-            BotBrain.Setup setup = BotBrain.setup(hero, catalog.all());
+            for (BotBrain.Style style : BotBrain.Style.values()) {
+            BotBrain.Setup setup = BotBrain.setup(hero, style);
             PlayerState ps = state();
             ps.setPassiveSkills(new ArrayList<>(setup.passives()));
+            ps.setHero(hero);
+            ps.setTalents(new ArrayList<>(setup.talents()));
             List<Card> hand = new ArrayList<>();
             Iterator<String> deck = setup.deck().iterator();
             for (int i = 0; i < GameService.INITIAL_HAND; i++) hand.add(catalog.buildCard(deck.next(), 1));
             for (int turn = 1; turn <= 8; turn++) {
                 if (turn > 1) hand.add(catalog.buildCard(deck.next(), 1));
-                int mana = Math.min(10, turn + 1); // Poder Divino: one more from the start
+                int mana = Math.min(10, turn + 1); // one more from the start, which every setup has one way or another
                 hand.sort(Comparator.comparingInt((Card c) -> -MatchRules.costOf(c, ps)));
                 boolean played = false;
                 for (Card card : List.copyOf(hand)) {
@@ -97,7 +119,8 @@ class BotBrainTest {
                     hand.remove(card);
                     played = true;
                 }
-                assertThat(played).as(hero + " plays a card on turn " + turn).isTrue();
+                assertThat(played).as(hero + " " + style + " plays a card on turn " + turn).isTrue();
+            }
             }
         }
     }
@@ -191,7 +214,7 @@ class BotBrainTest {
         Game game = match();
         int side = 0;
         for (PlayerState ps : List.of(game.getPlayer1State(), game.getPlayer2State())) {
-            BotBrain.Setup setup = BotBrain.setup(side++ == 0 ? hero1 : hero2, catalog.all());
+            BotBrain.Setup setup = BotBrain.setup(side++ == 0 ? hero1 : hero2, side == 1 ? BotBrain.Style.TEMPO : BotBrain.Style.VALUE);
             ps.setHero(setup.hero());
             ps.getPassiveSkills().addAll(setup.passives());
             ps.getHeroPowers().addAll(setup.powers());

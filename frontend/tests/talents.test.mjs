@@ -5,6 +5,7 @@ import { load } from './bundle.mjs'
 
 const m = await load(`
   export * from './utils/talents.js'
+  export { cardCost } from './utils/helpers.js'
   export { gameText } from './utils/gameText.js'
   export { HEROES, HERO_POWER_OPTIONS } from './utils/constants.js'
   export { CARD_OPTIONS } from './utils/cards.js'
@@ -12,70 +13,61 @@ const m = await load(`
 `)
 const heroes = Object.keys(m.TREES)
 
-test('three paths, a crossroads from the second row on, and points for less than half of the tree', () => {
+test('three paths of five rows, three talents a row, and fifteen points are a path and a half', () => {
+  assert.equal(m.TALENT_POINTS, 15)
   for (const hero of heroes) {
     const { paths, nodes } = m.TREES[hero]
     assert.equal(paths.length, 3)
-    for (const n of nodes) assert.ok(paths.some(p => p.id === n.path), n.id)
-    for (let tier = 2; tier <= m.TIERS; tier++) {
-      const ways = nodes.filter(n => n.tier === tier && n.fork)
-      assert.deepEqual(ways.map(n => n.path), paths.map(p => p.id), `${hero} row ${tier}`)
+    for (const path of paths) for (let tier = 1; tier <= m.TIERS; tier++) {
+      const row = nodes.filter(n => n.path === path.id && n.tier === tier)
+      assert.equal(row.length, 3, `${hero} ${path.id} row ${tier}`)
+      for (const n of row) assert.equal(n.max * n.cost, m.TIER_GATE, n.id)
+      if (tier === 3) assert.ok(row.some(n => n.cost === 1), `${hero} ${path.id}: the half path takes its fifth point here`)
     }
-    const all = nodes.reduce((sum, n) => sum + n.max, 0)
-    assert.ok(m.TALENT_POINTS * 2 < all + 1, `${hero}: ${all}`)
-    assert.ok(m.fullTreePoints(hero) > m.TALENT_POINTS)
+    assert.equal(new Set(nodes.map(n => n.id)).size, nodes.length)
+    assert.equal(m.fullTreePoints(hero), 3 * m.PATH_POINTS)
+    assert.equal(m.TALENT_POINTS, m.PATH_POINTS * 1.5)
   }
 })
 
 // What each path is about, from its first talent to its last
 const ABOUT = {
-  heroLife: ['heroHp', 'armor', 'turnArmor', 'powerHeal', 'spellArmor', 'spellHeal'],
-  unitLife: ['unitHp', 'meleeHp', 'smallHp', 'bigHp', 'tauntHp', 'healBonus'],
-  attack: ['unitAtk', 'meleeAtk', 'rangedAtk', 'smallAtk', 'bigAtk'],
-  magic: ['powerDamage', 'powerBurn', 'powerDiscount', 'spellDamage', 'spellBurn'],
-}
-const PATHS = {
-  guard: ['heroLife'], fury: ['attack', 'magic'], host: ['unitLife'], fire: ['attack', 'magic'], arcane: ['magic'], ward: ['heroLife'],
-  marks: ['attack'], hunt: ['magic'], wild: ['heroLife'],
+  magic: ['powerDamage', 'powerBurn', 'spellDamage', 'spellBurn', 'effectDamage', 'altPower'],
+  army: ['unitAtk', 'unitHp', 'meleeAtk', 'meleeHp', 'rangedAtk', 'smallAtk', 'smallHp', 'bigAtk', 'bigHp', 'tauntHp', 'healBonus', 'altPower'],
+  mana: ['startMana', 'powerDiscount', 'spellDiscount', 'smallDiscount', 'midDiscount', 'bigDiscount'],
 }
 
-test('every talent of a path gives what the path is about, and a path has more than one way of giving it', () => {
+test('every talent of a path gives what the path is about', () => {
   for (const hero of heroes) for (const path of m.TREES[hero].paths) {
-    const allowed = [...PATHS[path.id].flatMap(about => ABOUT[about]), 'altPower']
     const nodes = m.TREES[hero].nodes.filter(n => n.path === path.id)
-    for (const n of nodes) for (const kind of Object.keys(n.gives)) assert.ok(allowed.includes(kind), `${n.id}: ${kind} in ${path.id}`)
-    assert.ok(new Set(nodes.flatMap(n => Object.keys(n.gives))).size >= 4, path.id)
+    for (const n of nodes) for (const kind of Object.keys(n.gives)) assert.ok(ABOUT[path.id].includes(kind), `${n.id}: ${kind} in ${path.id}`)
     assert.ok(path.about && path.tone, path.id)
   }
 })
 
-test('no tree raises the damage of the powers by more than two, nor burns more than three at a time', () => {
+test('the most a whole path can add stays within bounds', () => {
   for (const hero of heroes) {
-    const sum = (kind) => m.TREES[hero].nodes.reduce((all, n) => all + (n.gives[kind] || 0) * n.max, 0)
-    assert.ok(sum('powerDamage') <= 2 && sum('powerBurn') <= 3 && sum('spellBurn') <= 2 && sum('powerDiscount') <= 1, hero)
+    const most = (kind) => Array.from({ length: m.TIERS }, (_, i) => Math.max(0, ...m.TREES[hero].nodes.filter(n => n.tier === i + 1).map(n => (n.gives[kind] || 0) * n.max))).reduce((a, b) => a + b, 0)
+    assert.ok(most('powerDamage') <= 3 && most('startMana') <= 3 && most('powerDiscount') <= 2, hero)
+    assert.ok(most('spellDamage') <= 7 && most('effectDamage') <= 7 && most('spellDiscount') <= 4 && most('bigDiscount') <= 5, hero)
   }
 })
 
-test('the usual build follows the rules, and so do the builds saved before the paths', () => {
-  for (const hero of heroes) {
-    const build = m.defaultBuild(hero)
-    assert.ok(m.validBuild(hero, build), hero)
+test('the usual builds follow the rules', () => {
+  for (const hero of heroes) for (const style of ['tempo', 'value']) {
+    const build = m.defaultBuild(hero, style)
+    assert.ok(m.validBuild(hero, build), `${hero} ${style}`)
     assert.equal(m.spent(hero, build), m.TALENT_POINTS)
   }
-  assert.ok(m.validBuild('WARRIOR', { w_hide: 3, w_arm: 1, w_edge: 1, w_drill: 1, w_bulwark: 2, w_wrath: 1, w_cry: 1 }))
-  assert.ok(m.validBuild('MAGE', { m_mind: 1, m_ward: 2, m_burn: 1, m_grace: 2, m_deep: 1, m_stone: 2, m_frost: 1 }))
-  assert.ok(m.validBuild('ARCHER', { a_eye: 2, a_light: 1, a_barb: 1, a_balm: 1, a_watch: 1, a_true: 1, a_survivor: 2, a_pierce: 1 }))
 })
 
-test('at a crossroads one way shuts the others, and the last row asks for its own path', () => {
-  const start = { w_hide: 3, w_tower: 1 }
-  assert.equal(m.validBuild('WARRIOR', { ...start, w_hunt: 1 }), false)
-  assert.deepEqual(m.changeRank('WARRIOR', start, 'w_hunt', 1), { w_hide: 3, w_hunt: 1 })
-  // Twelve points, three of them in the Guard: its last talent stays shut, the Host's opens
-  const host = { ...m.defaultBuild('WARRIOR') }
-  delete host.w_warlord
-  assert.equal(m.changeRank('WARRIOR', host, 'w_colossus', 1), null)
-  assert.ok(m.changeRank('WARRIOR', host, 'w_warlord', 1))
+test('one talent a row, and a row opens by the points of its own path', () => {
+  assert.equal(m.validBuild('WARRIOR', { w_u1a: 2, w_u1b: 1 }), false)
+  assert.equal(m.validBuild('WARRIOR', { w_u1a: 2, w_m2a: 1 }), false)
+  assert.equal(m.validBuild('WARRIOR', { w_u1a: 1, w_u2a: 1 }), false)
+  assert.deepEqual(m.changeRank('WARRIOR', { w_u1a: 2 }, 'w_u1b', 1), { w_u1b: 1 })
+  assert.equal(m.changeRank('WARRIOR', {}, 'w_u2a', 1), null)
+  assert.equal(m.validBuild('WARRIOR', { w_hide: 3 }), false) // a build from before the three paths
 })
 
 test('everything the tree says is said in English too', () => {
@@ -84,7 +76,7 @@ test('everything the tree says is said in English too', () => {
     const { paths, nodes } = m.TREES[hero]
     for (const text of [...paths.flatMap(p => [p.name, p.about]), ...nodes.flatMap(n => [n.name, ...m.describeTalent(n, hero)])]) {
       if (!text) missing.push(hero)
-      else if (text !== 'Fervor' && m.gameText('en', text) === text) missing.push(text)
+      else if (!['Fervor', 'Conclave', 'Behemoths'].includes(text) && m.gameText('en', text) === text) missing.push(text)
     }
   }
   assert.deepEqual(missing, [])
@@ -94,11 +86,11 @@ test('the server has the same tree', () => {
   const java = readFileSync(new URL('../../backend/src/main/java/com/neverlucky/login/service/TalentTree.java', import.meta.url), 'utf8')
   const snake = (kind) => kind.replace(/[A-Z]/g, c => '_' + c).toUpperCase()
   const ours = heroes.flatMap(hero => m.TREES[hero].nodes.map(n =>
-    `t("${n.id}", ${n.tier}, "${n.path}", Map.of(${Object.entries(n.gives).map(([k, v]) => `Kind.${snake(k)}, ${v}`).join(', ')}), ${n.max}, ${n.fork ? `"${n.fork}"` : 'null'})`))
-  const theirs = java.match(/t\("\w+", \d, .*(?=\)[,)]).\)?|t\("\w+", \d, .*?(?:null|"\w")\)/g).map(line => line.replace(/\)+$/, ')'))
-  assert.deepEqual(theirs, ours)
-  for (const hero of heroes) assert.ok(java.includes(`Hero.${hero}, List.of(${m.encodeBuild(m.defaultBuild(hero)).map(e => `"${e}"`).join(', ')})`), hero)
-  for (const key of ['TALENT_POINTS', 'TIER_GATE', 'PATH_GATE', 'TIERS']) assert.ok(java.includes(`${key} = ${m[key]};`), key)
+    `t("${n.id}", ${n.tier}, "${n.path}", Map.of(${Object.entries(n.gives).map(([k, v]) => `Kind.${snake(k)}, ${v}`).join(', ')}), ${n.max})`))
+  assert.deepEqual(java.match(/t\("\w+", \d, "\w+", Map\.of\([^)]*\), \d\)/g), ours)
+  const list = (build) => `List.of(${m.encodeBuild(build).map(e => `"${e}"`).join(', ')})`
+  for (const hero of heroes) for (const style of ['tempo', 'value']) assert.ok(java.includes(list(m.defaultBuild(hero, style))), `${hero} ${style}`)
+  for (const key of ['TALENT_POINTS', 'PATH_POINTS', 'TIER_GATE', 'TIERS']) assert.ok(java.includes(`${key} = ${m[key]};`), key)
 })
 
 /* ── In a match ── */
@@ -138,6 +130,21 @@ test('a spell burns the enemy hero, and the first power of a turn does, and only
   assert.equal(first.player2.hp, 17)
   assert.equal(use(first, heroPowers[1]).player1.usedHeroPowers.length, 2)
   assert.equal(use(first, heroPowers[1]).player2.hp, 17)
+})
+
+test('the mana path lowers the costs, never under one, and the effects of the cards hit harder', () => {
+  const unit = (id) => m.CARD_OPTIONS.P1.find(c => c.id === id)
+  const player = side({ spellDiscount: 1, smallDiscount: 1, midDiscount: 1, bigDiscount: 2 })
+  assert.equal(m.cardCost(player, unit('p1_048')), 5) // a spell of 6
+  assert.equal(m.cardCost(player, unit('p1_041')), 1) // a spell of 1
+  assert.equal(m.cardCost(player, unit('p1_004')), 1) // a unit of 2
+  assert.equal(m.cardCost(player, unit('p1_016')), 5) // a unit of 6
+  assert.equal(m.cardCost(player, unit('p1_024')), 7) // a unit of 9
+
+  const theirs = side({}, { field: { melee: [{ ...card('p1_024'), id: 'wall' }], ranged: [] } })
+  const state = match(side({ effectDamage: 2 }, { hand: [card('p1_002')] }), theirs)
+  const after = m.reducer(state, { type: 'PLAY_CARD', payload: { playerKey: 'player1', cardId: 'p1_002_x' } })
+  assert.equal(after.player2.field.melee[0].defense, unit('p1_024').defense - 3)
 })
 
 test('the powers cost less', () => {

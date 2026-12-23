@@ -30,8 +30,8 @@ class TalentServiceTest {
 
     @Test
     void eachHeroKeepsItsOwnTreeInOneAccountOnly() {
-        List<String> warrior = TalentTree.defaultBuild(Hero.WARRIOR), mage = TalentTree.defaultBuild(Hero.MAGE);
-        talents.save(ana, Hero.WARRIOR, List.of("w_ranks:1"));
+        List<String> warrior = TalentTree.defaultBuild(Hero.WARRIOR, 0), mage = TalentTree.defaultBuild(Hero.MAGE, 0);
+        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:1"));
         talents.save(ana, Hero.WARRIOR, warrior); // replaces, never adds a second one
         talents.save(ana, Hero.MAGE, mage);
 
@@ -41,17 +41,17 @@ class TalentServiceTest {
 
     @Test
     void takingEveryPointBackIsSavedToo() {
-        talents.save(ana, Hero.ARCHER, TalentTree.defaultBuild(Hero.ARCHER));
+        talents.save(ana, Hero.ARCHER, TalentTree.defaultBuild(Hero.ARCHER, 0));
         talents.save(ana, Hero.ARCHER, List.of());
         assertThat(talents.list(ana)).containsEntry(Hero.ARCHER, List.of());
     }
 
     @Test
     void aTreeThatBreaksTheRulesIsRefusedAndTheOldOneStays() {
-        talents.save(ana, Hero.WARRIOR, List.of("w_ranks:1"));
-        for (List<String> bad : List.of(List.of("w_warlord:1"), List.of("m_mind:1"), List.of("w_ranks:9"), List.of("lixo")))
+        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:1"));
+        for (List<String> bad : List.of(List.of("w_u5a:1"), List.of("m_d1a:1"), List.of("w_u1a:9"), List.of("lixo")))
             assertThatThrownBy(() -> talents.save(ana, Hero.WARRIOR, bad)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(talents.list(ana)).containsEntry(Hero.WARRIOR, List.of("w_ranks:1"));
+        assertThat(talents.list(ana)).containsEntry(Hero.WARRIOR, List.of("w_u1a:1"));
     }
 
     private Long user() {

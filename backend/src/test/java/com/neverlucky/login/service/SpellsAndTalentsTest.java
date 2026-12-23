@@ -147,49 +147,77 @@ class SpellsAndTalentsTest {
 
     @Test
     void theTalentTreeFollowsItsRules() {
-        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_hide:3", "w_arm:1"))).isTrue();
-        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_arm:1"))).isFalse();             // row 2 closed
-        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_hide:4"))).isFalse();            // past its max
-        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("m_mind:1"))).isFalse();            // another tree
-        assertThat(TalentTree.valid(Hero.WARRIOR, TalentTree.defaultBuild(Hero.WARRIOR))).isTrue();
-        List<String> both = new ArrayList<>(TalentTree.defaultBuild(Hero.WARRIOR));
-        both.add("w_master:1");
-        assertThat(TalentTree.valid(Hero.WARRIOR, both)).isFalse();                          // one of the last row
-        for (Hero hero : Hero.values()) assertThat(TalentTree.valid(hero, TalentTree.defaultBuild(hero))).isTrue();
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_u1a:2", "w_u2a:1"))).isTrue();
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_u1a:1", "w_u2a:1"))).isFalse();  // row 2 closed
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_u1a:2", "w_m2a:1"))).isFalse();  // by its own path only
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_u1a:2", "w_u1b:1"))).isFalse();  // one of each row
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_u1a:3"))).isFalse();             // past its max
+        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("m_d1a:1"))).isFalse();             // another tree
+        for (Hero hero : Hero.values())
+            for (int style = 0; style < 2; style++)
+                assertThat(TalentTree.valid(hero, TalentTree.defaultBuild(hero, style))).as(hero + " " + style).isTrue();
     }
 
     @Test
-    void talentsShapeTheHeroAndTheUnits() {
+    void fifteenPointsAreAPathAndAHalf() {
+        List<String> army = List.of("w_u1a:2", "w_u2a:2", "w_u3a:2", "w_u4a:1", "w_u5a:1");        // 10
+        List<String> half = new ArrayList<>(army);
+        half.addAll(List.of("w_m1a:1", "w_m2a:1", "w_m3a:1"));                                    // 16
+        assertThat(TalentTree.valid(Hero.WARRIOR, army)).isTrue();
+        assertThat(TalentTree.valid(Hero.WARRIOR, half)).isFalse();
+        half.set(half.size() - 1, "w_d1a:1");                                                     // 15
+        assertThat(TalentTree.valid(Hero.WARRIOR, half)).isTrue();
+    }
+
+    @Test
+    void talentsShapeTheUnits() {
         me.setHero(Hero.WARRIOR);
-        me.setTalents(new ArrayList<>(List.of("w_hide:3", "w_edge:1", "w_drill:1", "w_iron:1", "w_wrath:1", "w_bulwark:2", "w_cry:1")));
+        me.setTalents(new ArrayList<>(List.of("w_u1b:2", "w_u2b:2", "w_u3a:2", "w_u4c:1")));
         assertThat(TalentTree.valid(Hero.WARRIOR, me.getTalents())).isTrue();
 
-        MatchRules.applyStartingTalents(me);
-        assertThat(me.getHp()).isEqualTo(30 + 9 + 8);
-        assertThat(me.getArmor()).isEqualTo(3);
-
-        Card squire = inHand(me, "p1_004"); // 4/3 melee
+        Card squire = inHand(me, "p1_004"); // 4/3 melee, cost 2
         MatchRules.playCard(game, "player1", squire.getUniqueId(), null, null);
-        // +1 attack (melee) +1 attack (all) +1 defense (talent) +1 defense (the warrior's own passive)
-        assertThat(squire.getAttack()).isEqualTo(6);
-        assertThat(squire.getDefense()).isEqualTo(5);
+        // +2 attack (small) +2 attack (melee) +1 defense (the warrior's own passive)
+        assertThat(squire.getAttack()).isEqualTo(8);
+        assertThat(squire.getDefense()).isEqualTo(4);
 
-        // The last row swapped the hero's power for Brado de Guerra
+        // The fourth row swapped the hero's power for Brado de Guerra
         assertThat(MatchRules.hasPower(me, "hero_warrior_cry")).isTrue();
         assertThat(MatchRules.hasPower(me, "hero_warrior")).isFalse();
         MatchRules.heroPower(game, "player1", "hero_warrior_cry", null, null, null);
-        assertThat(squire.getAttack()).isEqualTo(7);
+        assertThat(squire.getAttack()).isEqualTo(9);
     }
 
     @Test
     void powerDamageRaisesTheDamagingPowers() {
         me.setHero(Hero.MAGE);
-        me.setTalents(new ArrayList<>(List.of("m_mind:1", "m_ward:2", "m_burn:1", "m_grace:2", "m_deep:1", "m_stone:2", "m_overload:1")));
+        me.setTalents(new ArrayList<>(List.of("m_d1a:2", "m_d2a:1")));
         me.getHeroPowers().add("p1_fireblast");
 
         MatchRules.heroPower(game, "player1", "p1_fireblast", null, true, null);
-        assertThat(enemy.getHp()).isEqualTo(30 - 4 - 2);
+        assertThat(enemy.getHp()).isEqualTo(30 - 4 - 1);
         assertThat(MatchRules.spellPower(me)).isEqualTo(2);
+    }
+
+    @Test
+    void cardEffectsHitHarder() {
+        me.setHero(Hero.WARRIOR);
+        me.setTalents(new ArrayList<>(List.of("w_d1b:2")));
+        Card goblin = onField(enemy, "p2_016"); // 7/7
+        int life = goblin.getDefense();
+        Card slinger = inHand(me, "p1_002"); // 1 damage to every enemy unit on arriving
+        MatchRules.playCard(game, "player1", slinger.getUniqueId(), null, null);
+        assertThat(goblin.getDefense()).isEqualTo(life - 3);
+    }
+
+    @Test
+    void theManaPathLowersTheCostsButNeverUnderOne() {
+        me.setHero(Hero.MAGE);
+        me.setTalents(new ArrayList<>(List.of("m_m1b:2", "m_m2a:1")));
+        assertThat(MatchRules.costOf(CardCatalogService.fresh("p1_048", 0), me)).isEqualTo(5); // a spell of 6
+        assertThat(MatchRules.costOf(CardCatalogService.fresh("p1_041", 0), me)).isEqualTo(1); // a spell of 1
+        assertThat(MatchRules.costOf(CardCatalogService.fresh("p1_024", 0), me)).isEqualTo(7); // a unit of 9
+        assertThat(MatchRules.costOf(CardCatalogService.fresh("p1_016", 0), me)).isEqualTo(6); // a unit of 6
     }
 
     @Test
@@ -212,7 +240,7 @@ class SpellsAndTalentsTest {
     @Test
     void piercingShotGoesThroughToTheHero() {
         me.setHero(Hero.ARCHER);
-        me.setTalents(new ArrayList<>(List.of("a_eye:2", "a_light:1", "a_barb:1", "a_watch:2", "a_true:1", "a_survivor:2", "a_pierce:1")));
+        me.setTalents(new ArrayList<>(List.of("a_d1b:2", "a_d2a:1", "a_d3b:1", "a_d4a:1")));
         Card goblin = onField(enemy, "p2_031"); // 2 defense
         MatchRules.heroPower(game, "player1", "hero_archer_pierce", goblin.getUniqueId(), false, null);
         assertThat(MatchRules.field(enemy)).isEmpty();
@@ -220,50 +248,24 @@ class SpellsAndTalentsTest {
     }
 
     @Test
-    void theThreePathsAndTheirCrossroads() {
-        // One talent of each crossroads, and the last row only for who has five points in its path
-        assertThat(TalentTree.valid(Hero.WARRIOR, List.of("w_hide:3", "w_tower:1", "w_hunt:1"))).isFalse();
-        List<String> host = new ArrayList<>(TalentTree.defaultBuild(Hero.WARRIOR));
-        host.remove("w_warlord:1");
-        assertThat(TalentTree.valid(Hero.WARRIOR, host)).isTrue();
-        host.add("w_colossus:1");
-        assertThat(TalentTree.valid(Hero.WARRIOR, host)).isFalse();
-    }
-
-    @Test
-    void whatTheNewTalentsGiveInAMatch() {
-        // The mage's burning scroll and library: every spell burns the enemy hero
+    void everySpellBurnsTheEnemyHero() {
         me.setHero(Hero.MAGE);
-        me.setTalents(TalentTree.defaultBuild(Hero.MAGE));
+        me.setTalents(new ArrayList<>(List.of("m_d1a:2", "m_d2c:2")));
         cast("p1_045", onField(enemy, "p1_016"), false);
         assertThat(enemy.getHp()).isEqualTo(30 - 2);
-        assertThat(me.getArmor()).isZero();
-
-        enemy.setHero(Hero.WARRIOR);
-        enemy.setTalents(new ArrayList<>(List.of("w_hide:3", "w_iron:1", "w_tower:2", "w_mend:1", "w_bulwark:2", "w_oath:1", "w_wall:1", "w_ranks:1", "w_colossus:1")));
-        assertThat(TalentTree.valid(Hero.WARRIOR, enemy.getTalents())).isTrue();
-        MatchRules.endTurn(game, "player1");
-        assertThat(enemy.getArmor()).isEqualTo(2);
-
-        PlayerState host = player();
-        host.setHero(Hero.WARRIOR);
-        host.setTalents(TalentTree.defaultBuild(Hero.WARRIOR));
-        MatchRules.applyStartingTalents(host);
-        assertThat(host.getHp()).isEqualTo(30 + 3);
     }
 
     @Test
-    void thePredatorPaysLessAndItsFirstPowerOfTheTurnBurnsTheHero() {
+    void thePowersPayLessAndTheFirstOfTheTurnBurnsTheHero() {
         me.setHero(Hero.ARCHER);
-        me.getHeroPowers().add("p1_call");
-        int full = MatchRules.powerCost("hero_archer_pierce", me);
-        me.setTalents(new ArrayList<>(List.of("a_leech:2", "a_trail:1", "a_barb:1", "a_snare:1", "a_watch:1", "a_swift:1", "a_true:1", "a_kit:1", "a_pierce:1", "a_light:2", "a_apex:1")));
+        me.getHeroPowers().addAll(List.of("p1_call", "p1_fireblast"));
+        int full = MatchRules.powerCost("p1_fireblast", me);
+        me.setTalents(new ArrayList<>(List.of("a_m1a:1", "a_m2a:1", "a_m3a:1", "a_d1a:2", "a_d2a:1", "a_d3a:1")));
         assertThat(TalentTree.valid(Hero.ARCHER, me.getTalents())).isTrue();
-        assertThat(MatchRules.powerCost("hero_archer_pierce", me)).isEqualTo(full - 1);
+        assertThat(MatchRules.powerCost("p1_fireblast", me)).isEqualTo(full - 1);
         MatchRules.heroPower(game, "player1", "p1_call", null, null, null);
         assertThat(enemy.getHp()).as("the first power of the turn").isEqualTo(30 - 3);
-        Card goblin = onField(enemy, "p2_031"); // 2 defense; 4 + 2 of the talents go through it
-        MatchRules.heroPower(game, "player1", "hero_archer_pierce", goblin.getUniqueId(), false, null);
-        assertThat(enemy.getHp()).as("the second one only does its own work").isEqualTo(27 - 4);
+        MatchRules.heroPower(game, "player1", "p1_fireblast", null, true, null);
+        assertThat(enemy.getHp()).as("the second one only does its own work").isEqualTo(27 - 5);
     }
 }

@@ -478,7 +478,8 @@ public class GameService {
             if (bot.getWantsFirst() == null) {
                 // One step of the setup at a time, like a person on the setup screens: only the
                 // step the match is at, after a moment, and under the rules of a saved setup.
-                BotBrain.Setup setup = BotBrain.setup(BotService.heroOf(seat(game, botKey).getUsername()), catalog.all());
+                BotBrain.Setup setup = BotBrain.setup(BotService.heroOf(seat(game, botKey).getUsername()),
+                        BotBrain.Style.of(game.getId()));
                 boolean did = false;
                 for (Game.GamePhase phase : SETUP_STEPS) {
                     if (completed(bot, phase)) continue;

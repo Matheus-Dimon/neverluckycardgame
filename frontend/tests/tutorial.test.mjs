@@ -31,16 +31,17 @@ test('a player who does what each step asks, with any hero, walks out with a who
     const act = (type, payload) => { state = m.reducer(state, { type, payload }) }
     const note = (payload) => act('TUTORIAL_NOTE', payload)
     const build = {}
-    const put = (node) => { const next = m.changeRank(hero.id, build, node.id, 1); if (next) { for (const id of Object.keys(build)) delete build[id]; Object.assign(build, next) } return !!next }
+    // Only a click that adds points: another talent of the same row just swaps places with the one taken
+    const put = (node) => { const next = m.changeRank(hero.id, build, node.id, 1); if (!next || m.spent(hero.id, next) <= m.spent(hero.id, build)) return false; for (const id of Object.keys(build)) delete build[id]; Object.assign(build, next); return true }
     const nodes = m.TREES[hero.id].nodes
     const confirm = { HERO: () => act('CONFIRM_HERO') }
     // What the player does at each 'do' step, in order
     const acts = [
       () => act('SET_SELECTED_HERO', hero.id),
       () => note({ tree: true }),
-      () => { while (m.spent(hero.id, build) < 3) assert.ok(nodes.filter(n => n.tier === 1).some(put)); note({ build: { ...build } }) },
-      () => { assert.ok(put(nodes.find(n => n.tier === 2 && n.fork))); note({ build: { ...build } }) },
-      () => { while (m.spent(hero.id, build) < m.TALENT_POINTS) assert.ok(nodes.some(n => !(n.fork && nodes.some(o => o !== n && o.fork === n.fork && build[o.id])) && put(n)), 'a dead end'); note({ build: { ...build }, tree: false }) },
+      () => { while (m.spent(hero.id, build) < 2) assert.ok(nodes.filter(n => n.tier === 1).some(put)); note({ build: { ...build } }) },
+      () => { assert.ok(nodes.filter(n => n.tier === 2).some(put)); note({ build: { ...build } }) },
+      () => { while (m.spent(hero.id, build) < m.TALENT_POINTS) assert.ok(nodes.some(put), 'a dead end'); note({ build: { ...build }, tree: false }) },
       confirm.HERO,
       () => { act('SET_SELECTED_PASSIVE_SKILLS', m.HERO_PASSIVE_OPTIONS.P1.slice(0, 3).map(p => p.id)); act('GO_TO_DECK_SETUP') },
       () => act('SET_SELECTED_DECK_CARDS', m.CARD_OPTIONS.P1.filter(card => card.mana <= 2).slice(0, 3).map(card => card.id)),

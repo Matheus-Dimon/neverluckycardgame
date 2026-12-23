@@ -23,28 +23,28 @@ const sent = () => new Promise(resolve => setTimeout(resolve, 650))
 beforeEach(() => { store.clear(); offline = false; for (const k of Object.keys(accounts)) delete accounts[k] })
 
 test('what was only on the device goes to the account, and another device receives it', async () => {
-  m.saveBuild('WARRIOR', { w_ranks: 2 })
+  m.saveBuild('WARRIOR', { w_u1a: 2 })
   enter('ana')
   await m.syncTalents()
-  assert.deepEqual(accounts.ana, { WARRIOR: ['w_ranks:2'] })
+  assert.deepEqual(accounts.ana, { WARRIOR: ['w_u1a:2'] })
 
   store.clear() // another device
   enter('ana')
   await m.syncTalents()
-  assert.deepEqual(m.loadBuild('WARRIOR'), { w_ranks: 2 })
+  assert.deepEqual(m.loadBuild('WARRIOR'), { w_u1a: 2 })
 })
 
 test('a change goes up on its own, and one made without connection goes up later', async () => {
   enter('ana')
   await m.syncTalents()
-  m.keepTalents('MAGE', { m_mind: 1 })
+  m.keepTalents('MAGE', { m_d1a: 1 })
   await sent()
-  assert.deepEqual(accounts.ana.MAGE, ['m_mind:1'])
+  assert.deepEqual(accounts.ana.MAGE, ['m_d1a:1'])
 
   offline = true
   m.keepTalents('MAGE', {})
   await sent()
-  assert.deepEqual(accounts.ana.MAGE, ['m_mind:1'])
+  assert.deepEqual(accounts.ana.MAGE, ['m_d1a:1'])
   offline = false
   await m.syncTalents() // the older tree of the account does not undo it
   assert.deepEqual(accounts.ana.MAGE, [])
@@ -54,7 +54,7 @@ test('a change goes up on its own, and one made without connection goes up later
 test('two accounts on the same device never mix their trees', async () => {
   enter('ana')
   await m.syncTalents()
-  m.keepTalents('ARCHER', { a_eye: 2 })
+  m.keepTalents('ARCHER', { a_u1a: 2 })
   await sent()
   enter('bia')
   await m.syncTalents()
@@ -62,5 +62,5 @@ test('two accounts on the same device never mix their trees', async () => {
   assert.deepEqual(accounts.bia, {})
   enter('ana')
   await m.syncTalents()
-  assert.deepEqual(m.loadBuild('ARCHER'), { a_eye: 2 })
+  assert.deepEqual(m.loadBuild('ARCHER'), { a_u1a: 2 })
 })

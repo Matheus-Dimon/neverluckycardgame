@@ -23,8 +23,19 @@ import static com.neverlucky.login.service.MatchRules.*;
  * the turn that leaves it best after that answer. Lethal is always seen. After each move the turn is
  * searched again, because a card drawn changes the plan.
  *
- * The deck is planned too (DeckPlan): nothing here is drawn by luck, so the bot knows which card it
- * will hold on which turn, and orders the deck so that every turn spends its mana as well as it can.
+ * It judges a board by the theory of tempo and value of card games (Mike Flores, "Who's the Beatdown?",
+ * 1999 and 2012; Reid Duke, "Role Assignment", 2015):
+ * - in every match one side is the beatdown, who must win before the other does, and one the control,
+ *   who must survive and then win on cards. The role is read again from the board at every move
+ *   (aggression), starting from what the deck was built for (Style);
+ * - the beatdown counts the enemy's life and its own pressure for more and trades less; the control
+ *   counts its own life, the enemy's units and the cards in hand for more, and trades at once;
+ * - mana left unspent is tempo thrown away, most of all in the first turns;
+ * - an empty enemy board is initiative;
+ * - since no card is drawn by luck, it plays on to its own next turn, with the cards it will draw.
+ *
+ * Its decks are ordered for it: nothing here is drawn by luck, so each one knows which card it will
+ * hold on which turn.
  */
 final class BotBrain {
 
@@ -40,17 +51,38 @@ final class BotBrain {
                  List<String> talents) {}
 
     /**
+     * The two kinds of deck each class has. aggression: the role it was built for, from control (-1) to
+     * beatdown (+1).
+     */
+    enum Style {
+        TEMPO(0.45), VALUE(-0.35);
+
+        final double aggression;
+
+        Style(double aggression) {
+            this.aggression = aggression;
+        }
+
+        /** The style of that match: the same from the setup to the last move, and both in turn. */
+        static Style of(Long gameId) {
+            return gameId != null && gameId % 2 == 1 ? VALUE : TEMPO;
+        }
+    }
+
+    /**
      * How hard it thinks. beam: turns kept at each step of the search. depth: how many moves it looks
      * ahead. nanos: the time it may take in all. answers: how many of the best turns are played on
      * until the enemy's answer (0: none), and answerBeam how many lines of that answer are kept.
      */
     record Effort(int beam, int depth, long nanos, int answers, int answerBeam) {}
 
-    static final Effort EFFORT = new Effort(24, 30, 400_000_000L, 10, 3);
+    static final Effort EFFORT = new Effort(48, 30, 1_100_000_000L, 18, 6);
 
     private static final double WIN = 1_000_000;
     /** How much of a turn's worth is the board after the enemy's answer; the rest is the board as the turn ends. */
-    private static final double ANSWER_WEIGHT = 0.5;
+    private static final double ANSWER_WEIGHT = 0.6;
+    /** Of the worth of the answered board, how much is what the bot can then do on its next turn. */
+    private static final double FOLLOW_WEIGHT = 0.5;
 
     // ─────────────────────────────────────────────────────────────────────────
     // SETUP
@@ -59,28 +91,55 @@ final class BotBrain {
     static final int DECK_SIZE = PresetService.DECK_MAX;
     static final int MAX_COPIES = PresetService.MAX_CARD_COPIES;
 
-    private static final Map<Hero, List<String>> DECKS = new java.util.concurrent.ConcurrentHashMap<>();
+    private record Loadout(List<String> passives, List<String> powers, List<String> deck, List<String> talents) {}
 
     /**
-     * What the bot takes into the match. The passives and powers of each hero came out of thousands of
-     * matches of the bot against itself (20 December 2026), each set with the deck planned for it and
-     * against rivals with other heroes, decks, passives and powers; the deck is worked out here.
+     * What the bot takes into the match: two decks for each hero, one that presses and one that outlasts.
+     * They were evolved by matches of the bot against itself (23 December 2026): a card, its place in the
+     * deck, a passive, a power or a talent changed at a time, and kept when it won more. The order of
+     * the cards is the order they are drawn in.
      */
-    static Setup setup(Hero hero, List<CardDef> catalog) {
-        List<String> passives = switch (hero) {
-            case WARRIOR -> List.of("passive_hero_power_cheap", "passive_hp_boost", "passive_mana_regen");
-            case MAGE -> List.of("passive_hero_power_cheap", "passive_charge_melee", "passive_mana_regen");
-            case ARCHER -> List.of("passive_hero_power_cheap", "passive_cheaper_minions", "passive_mana_regen");
-        };
-        List<String> powers = switch (hero) {
-            case WARRIOR -> List.of("p1_fireblast", "p1_damage_all", "p1_draw");
-            case MAGE -> List.of("p1_fireblast", "p1_damage_all", "p1_mana_boost");
-            case ARCHER -> List.of("p1_divine_healing", "p1_resurrect", "p1_call");
-        };
-        List<String> talents = TalentTree.defaultBuild(hero);
-        // The same question has the same answer: it is worked out once for each hero
-        List<String> deck = DECKS.computeIfAbsent(hero, h -> DeckPlan.build(h, passives, talents, catalog));
-        return new Setup(hero, passives, deck, powers, true, talents);
+    private static final Map<String, Loadout> LOADOUTS = Map.ofEntries(
+            Map.entry(Hero.WARRIOR + "-" + Style.TEMPO, new Loadout(
+                    List.of("passive_cheaper_minions", "passive_hp_hero", "passive_hero_power_cheap"),
+                    List.of("p1_mana_boost", "p1_resurrect", "p1_divine_healing"),
+                    List.of("p1_021", "p1_001", "p1_031", "p1_052", "p1_052", "p1_002", "p1_013", "p1_022", "p1_041", "p1_022",
+                            "p1_009", "p1_002", "p1_022", "p1_042", "p1_018", "p1_043", "p1_033", "p1_056", "p1_030", "p1_042"),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3c:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1"))),
+            Map.entry(Hero.WARRIOR + "-" + Style.VALUE, new Loadout(
+                    List.of("passive_hero_power_cheap", "passive_armor_start", "passive_charge_melee"),
+                    List.of("p1_divine_healing", "p1_empower", "p1_call"),
+                    List.of("p1_032", "p1_032", "p1_035", "p1_044", "p1_032", "p1_007", "p1_029", "p1_055", "p1_016", "p1_012",
+                            "p1_019", "p1_035", "p1_013", "p1_024", "p1_029", "p1_044", "p1_007", "p1_057", "p1_034", "p1_010"),
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1"))),
+            Map.entry(Hero.MAGE + "-" + Style.TEMPO, new Loadout(
+                    List.of("passive_hero_power_cheap", "passive_armor_start", "passive_mana_regen"),
+                    List.of("p1_resurrect", "p1_armor", "p1_siphon"),
+                    List.of("p1_051", "p1_042", "p1_011", "p1_056", "p1_001", "p1_004", "p1_052", "p1_004", "p1_022", "p1_046",
+                            "p1_031", "p1_051", "p1_022", "p1_020", "p1_003", "p1_016", "p1_005", "p1_024", "p1_023", "p1_013"),
+                    List.of("m_d1c:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1"))),
+            Map.entry(Hero.MAGE + "-" + Style.VALUE, new Loadout(
+                    List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
+                    List.of("p1_divine_healing", "p1_fireblast", "p1_armor"),
+                    List.of("p1_045", "p1_039", "p1_028", "p1_046", "p1_046", "p1_007", "p1_042", "p1_036", "p1_034", "p1_016",
+                            "p1_009", "p1_036", "p1_056", "p1_005", "p1_010", "p1_008", "p1_054", "p1_038", "p1_056", "p1_002"),
+                    List.of("m_d1a:2", "m_d2c:2", "m_d3a:1", "m_m1c:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1"))),
+            Map.entry(Hero.ARCHER + "-" + Style.TEMPO, new Loadout(
+                    List.of("passive_hp_hero", "passive_hero_power_cheap", "passive_mana_regen"),
+                    List.of("p1_fireblast", "p1_resurrect", "p1_mana_boost"),
+                    List.of("p1_032", "p1_010", "p1_001", "p1_055", "p1_004", "p1_020", "p1_041", "p1_031", "p1_023", "p1_031",
+                            "p1_040", "p1_033", "p1_044", "p1_053", "p1_045", "p1_003", "p1_038", "p1_041", "p1_007", "p1_045"),
+                    List.of("a_u1c:2", "a_u2c:2", "a_u3b:2", "a_u4b:1", "a_u5a:1", "a_m1a:1", "a_m2c:2", "a_m3b:1"))),
+            Map.entry(Hero.ARCHER + "-" + Style.VALUE, new Loadout(
+                    List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
+                    List.of("p1_armor", "p1_mana_boost", "p1_draw"),
+                    List.of("p1_053", "p1_045", "p1_002", "p1_008", "p1_008", "p1_050", "p1_053", "p1_022", "p1_024", "p1_022",
+                            "p1_034", "p1_022", "p1_013", "p1_054", "p1_044", "p1_052", "p1_025", "p1_008", "p1_020", "p1_046"),
+                    List.of("a_d1b:2", "a_d2b:1", "a_d3a:1", "a_m1c:2", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1"))));
+
+    static Setup setup(Hero hero, Style style) {
+        Loadout l = LOADOUTS.get(hero + "-" + style);
+        return new Setup(hero, l.passives(), l.deck(), l.powers(), true, l.talents());
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -171,8 +230,20 @@ final class BotBrain {
         Node start = new Node(answer, null, evaluate(answer, enemyKey));
         Best best = new Best(1);
         best.add(start);
-        if (search(start, enemyKey, effort.answerBeam(), 14, System.nanoTime() + effort.nanos() / 8, best) != null) return -WIN;
-        return evaluate(best.nodes.get(0).state(), botKey, true);
+        long slice = effort.nanos() / (2L * Math.max(1, effort.answers()));
+        if (search(start, enemyKey, effort.answerBeam(), 14, System.nanoTime() + slice, best) != null) return -WIN;
+        Game answered = best.nodes.get(0).state();
+        double now = evaluate(answered, botKey, true);
+
+        // Its own next turn: the card it will draw is known (its deck is its own to read)
+        Game next = copy(answered);
+        MatchRules.endTurn(next, enemyKey);
+        Node from = new Node(next, null, evaluate(next, botKey));
+        Best follow = new Best(1);
+        follow.add(from);
+        if (search(from, botKey, effort.answerBeam(), 10, System.nanoTime() + slice, follow) != null)
+            return (1 - FOLLOW_WEIGHT) * now + FOLLOW_WEIGHT * WIN / 100; // a kill in two turns, if nothing changes
+        return (1 - FOLLOW_WEIGHT) * now + FOLLOW_WEIGHT * follow.nodes.get(0).score();
     }
 
     /** Every move worth trying now; a few may still break a rule, and apply refuses them. */
@@ -309,22 +380,51 @@ final class BotBrain {
         if (me.getHp() <= 0) return -WIN;
         int myLife = me.getHp() + me.getArmor(), theirLife = enemy.getHp() + enemy.getArmor();
 
-        double score = life(myLife) - life(theirLife);
-        for (Card unit : field(me)) score += unitValue(unit);
-        for (Card unit : field(enemy)) score -= unitValue(unit) * (toMove ? 1.0 : 1.1); // theirs act first
-        score += 1.5 * (Math.min(me.getHand().size(), 8) - Math.min(enemy.getHand().size(), 8));
+        double aggression = aggression(game, me, enemy);
+        // The beatdown weighs the enemy's life and its own units; the control, its life, the enemy's
+        // units and the cards it still holds
+        double score = life(myLife) * (1 - 0.35 * aggression) - life(theirLife) * (1 + 0.6 * aggression);
+        for (Card unit : field(me)) score += unitValue(unit) * (1 + 0.1 * aggression);
+        for (Card unit : field(enemy)) // theirs act first
+            score -= unitValue(unit) * (1 - 0.2 * aggression) * (toMove ? 1.0 : 1.15);
+        // Value: the cards in hand, which count for more as the match goes on
+        double card = (2.0 - 0.8 * aggression) * Math.min(1.5, 0.7 + 0.08 * game.getTurnCount());
+        score += card * (Math.min(me.getHand().size(), 8) - Math.min(enemy.getHand().size(), 8));
+        // Initiative: the board is one side's alone
+        if (field(enemy).isEmpty() && !field(me).isEmpty()) score += 4;
+        if (field(me).isEmpty() && !field(enemy).isEmpty()) score -= 4;
 
         if (toMove) {
             if (reach(me, enemy, false) >= theirLife) score += 80;
             if (reach(enemy, me, true) >= myLife) score -= 10;
             return score;
         }
+        // Tempo: mana left on the table as the turn ends is gone, and early on it is never made up
+        if (game.getTurn() == (key.equals("player1") ? Game.Turn.PLAYER1 : Game.Turn.PLAYER2))
+            score -= me.getMana() * (me.getMaxMana() <= 6 ? 1.6 : 0.8);
         // What the enemy can do back on their turn, and what the bot can do on the next one
         int danger = reach(enemy, me, true);
         if (danger >= myLife) score -= 80;
-        else score -= danger * (myLife <= 15 ? 0.6 : 0.2);
+        else score -= danger * (myLife <= 15 ? 0.6 : 0.2) * (1 - 0.4 * aggression);
         if (reach(me, enemy, false) >= theirLife) score += 25;
         return score;
+    }
+
+    /**
+     * Who's the beatdown, from -1 (control) to +1 (beatdown): the role of the deck, corrected by who
+     * would get to kill first with what is on the board now. It is read again at every position.
+     */
+    static double aggression(Game game, PlayerState me, PlayerState enemy) {
+        double mine = turnsToKill(me, enemy), theirs = turnsToKill(enemy, me);
+        double clock = (theirs - mine) / (theirs + mine); // positive: the bot gets there first
+        return Math.max(-1, Math.min(1, Style.of(game.getId()).aggression + 1.2 * clock));
+    }
+
+    private static double turnsToKill(PlayerState attacker, PlayerState defender) {
+        double damage = 2; // what powers and new cards bring even to an empty board
+        for (Card unit : field(attacker))
+            if (unit.getUnitType() != Card.UnitType.CLERIC) damage += unit.getAttack();
+        return Math.max(1, (defender.getHp() + defender.getArmor()) / damage);
     }
 
     /** Life is worth more the less of it there is: near death every point counts. */

@@ -6,118 +6,193 @@ import java.util.*;
 
 /**
  * The talent tree of each hero — mirrors frontend/src/utils/talents.js, which explains the rules:
- * TALENT_POINTS to spend, at most `max` in each talent, a row opens with TIER_GATE points per row
- * above it, talents with the same `fork` shut each other out, and the last row asks for PATH_GATE
- * points in the talent's own path. A build travels as ["w_hide:3", "w_ranks:2"].
+ * TALENT_POINTS to spend; each row of a path is a crossroads of three talents, of two ranks of 1 point
+ * or one rank of 2 (cost); a row opens with TIER_GATE points per row above it in the same path.
+ * A build travels as ["w_u1a:2", "w_m1a:1"].
  */
 final class TalentTree {
 
     private TalentTree() {}
 
-    static final int TALENT_POINTS = 14;
-    static final int TIER_GATE = 3;
-    static final int PATH_GATE = 5;
+    static final int TALENT_POINTS = 15;
+    static final int PATH_POINTS = 10;
+    static final int TIER_GATE = 2;
     static final int TIERS = 5;
 
     enum Kind {
         HERO_HP, ARMOR, TURN_ARMOR, START_MANA, OPENING_CARDS, UNIT_HP, UNIT_ATK, MELEE_HP, MELEE_ATK,
         RANGED_ATK, SMALL_HP, SMALL_ATK, BIG_HP, BIG_ATK, TAUNT_HP, HEAL_BONUS,
-        POWER_DAMAGE, POWER_BURN, POWER_HEAL, POWER_DISCOUNT, SPELL_DAMAGE, SPELL_BURN, SPELL_ARMOR, SPELL_HEAL, ALT_POWER
+        POWER_DAMAGE, POWER_BURN, POWER_HEAL, POWER_DISCOUNT, SPELL_DAMAGE, SPELL_BURN, SPELL_ARMOR, SPELL_HEAL, ALT_POWER,
+        EFFECT_DAMAGE, SPELL_DISCOUNT, SMALL_DISCOUNT, MID_DISCOUNT, BIG_DISCOUNT
     }
 
-    record Talent(String id, int tier, String path, Map<Kind, Integer> gives, int max, String fork) {}
+    record Talent(String id, int tier, String path, Map<Kind, Integer> gives, int max) {
+        /** Points each rank takes: every row of a path is worth two. */
+        int cost() { return max == 1 ? 2 : 1; }
+    }
 
-    private static Talent t(String id, int tier, String path, Map<Kind, Integer> gives, int max, String fork) {
-        return new Talent(id, tier, path, gives, max, fork);
+    private static Talent t(String id, int tier, String path, Map<Kind, Integer> gives, int max) {
+        return new Talent(id, tier, path, gives, max);
     }
 
     private static final Map<Hero, List<Talent>> TREES = Map.of(
             Hero.WARRIOR, List.of(
-                    t("w_hide", 1, "guard", Map.of(Kind.HERO_HP, 3), 3, null),
-                    t("w_plate", 1, "guard", Map.of(Kind.ARMOR, 3), 2, null),
-                    t("w_scars", 1, "fury", Map.of(Kind.POWER_BURN, 1), 2, null),
-                    t("w_blood", 1, "fury", Map.of(Kind.SMALL_ATK, 1), 1, null),
-                    t("w_ranks", 1, "host", Map.of(Kind.MELEE_HP, 1), 2, null),
-                    t("w_muster", 1, "host", Map.of(Kind.TAUNT_HP, 2), 1, null),
-                    t("w_iron", 2, "guard", Map.of(Kind.ARMOR, 3), 1, null),
-                    t("w_arm", 2, "fury", Map.of(Kind.POWER_DAMAGE, 1), 1, null),
-                    t("w_edge", 2, "fury", Map.of(Kind.MELEE_ATK, 1), 1, null),
-                    t("w_drill", 2, "host", Map.of(Kind.UNIT_HP, 1), 1, null),
-                    t("w_tower", 2, "guard", Map.of(Kind.SPELL_ARMOR, 1), 2, "a"),
-                    t("w_hunt", 2, "fury", Map.of(Kind.BIG_ATK, 1), 2, "a"),
-                    t("w_veterans", 2, "host", Map.of(Kind.BIG_HP, 1), 2, "a"),
-                    t("w_bulwark", 3, "guard", Map.of(Kind.HERO_HP, 4), 2, null),
-                    t("w_wall", 3, "guard", Map.of(Kind.ARMOR, 4), 1, null),
-                    t("w_wrath", 3, "fury", Map.of(Kind.UNIT_ATK, 1), 1, null),
-                    t("w_levy", 3, "host", Map.of(Kind.SMALL_HP, 1), 2, null),
-                    t("w_mend", 3, "guard", Map.of(Kind.TURN_ARMOR, 1), 1, "b"),
-                    t("w_trophy", 3, "fury", Map.of(Kind.POWER_BURN, 1), 1, "b"),
-                    t("w_supply", 3, "host", Map.of(Kind.HEAL_BONUS, 2), 1, "b"),
-                    t("w_oath", 4, "guard", Map.of(Kind.HERO_HP, 6, Kind.ARMOR, 3), 1, "c"),
-                    t("w_master", 4, "fury", Map.of(Kind.POWER_DAMAGE, 1), 1, "c"),
-                    t("w_cry", 4, "host", Map.of(Kind.ALT_POWER, 1), 1, "c"),
-                    t("w_colossus", 5, "guard", Map.of(Kind.TURN_ARMOR, 1, Kind.HERO_HP, 4), 1, "d"),
-                    t("w_headsman", 5, "fury", Map.of(Kind.POWER_DISCOUNT, 1, Kind.MELEE_ATK, 1), 1, "d"),
-                    t("w_warlord", 5, "host", Map.of(Kind.UNIT_HP, 1, Kind.MELEE_HP, 1), 1, "d")),
+                    t("w_d1a", 1, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("w_d1b", 1, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 2),
+                    t("w_d1c", 1, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 2),
+                    t("w_d2a", 2, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("w_d2b", 2, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("w_d2c", 2, "magic", Map.of(Kind.SPELL_BURN, 1), 2),
+                    t("w_d3a", 3, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("w_d3b", 3, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("w_d3c", 3, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 1),
+                    t("w_d4a", 4, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("w_d4b", 4, "magic", Map.of(Kind.SPELL_DAMAGE, 2), 1),
+                    t("w_d4c", 4, "magic", Map.of(Kind.EFFECT_DAMAGE, 1, Kind.SPELL_BURN, 1), 1),
+                    t("w_d5a", 5, "magic", Map.of(Kind.POWER_DAMAGE, 1, Kind.POWER_BURN, 1), 1),
+                    t("w_d5b", 5, "magic", Map.of(Kind.SPELL_DAMAGE, 2, Kind.SPELL_BURN, 1), 1),
+                    t("w_d5c", 5, "magic", Map.of(Kind.EFFECT_DAMAGE, 2), 1),
+                    t("w_u1a", 1, "army", Map.of(Kind.MELEE_HP, 1), 2),
+                    t("w_u1b", 1, "army", Map.of(Kind.SMALL_ATK, 1), 2),
+                    t("w_u1c", 1, "army", Map.of(Kind.TAUNT_HP, 2), 2),
+                    t("w_u2a", 2, "army", Map.of(Kind.UNIT_HP, 1), 2),
+                    t("w_u2b", 2, "army", Map.of(Kind.MELEE_ATK, 1), 2),
+                    t("w_u2c", 2, "army", Map.of(Kind.SMALL_HP, 1, Kind.SMALL_ATK, 1), 2),
+                    t("w_u3a", 3, "army", Map.of(Kind.BIG_HP, 1, Kind.BIG_ATK, 1), 2),
+                    t("w_u3b", 3, "army", Map.of(Kind.HEAL_BONUS, 1), 2),
+                    t("w_u3c", 3, "army", Map.of(Kind.RANGED_ATK, 1), 2),
+                    t("w_u4a", 4, "army", Map.of(Kind.UNIT_ATK, 1), 1),
+                    t("w_u4b", 4, "army", Map.of(Kind.UNIT_HP, 2), 1),
+                    t("w_u4c", 4, "army", Map.of(Kind.ALT_POWER, 1), 1),
+                    t("w_u5a", 5, "army", Map.of(Kind.UNIT_ATK, 1, Kind.UNIT_HP, 1), 1),
+                    t("w_u5b", 5, "army", Map.of(Kind.BIG_ATK, 2, Kind.BIG_HP, 3), 1),
+                    t("w_u5c", 5, "army", Map.of(Kind.MELEE_ATK, 2, Kind.MELEE_HP, 2), 1),
+                    t("w_m1a", 1, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("w_m1b", 1, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("w_m1c", 1, "mana", Map.of(Kind.SMALL_DISCOUNT, 1), 1),
+                    t("w_m2a", 2, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("w_m2b", 2, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("w_m2c", 2, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 2),
+                    t("w_m3a", 3, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("w_m3b", 3, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("w_m3c", 3, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("w_m4a", 4, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("w_m4b", 4, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("w_m4c", 4, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("w_m5a", 5, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("w_m5b", 5, "mana", Map.of(Kind.SMALL_DISCOUNT, 1, Kind.MID_DISCOUNT, 1), 1),
+                    t("w_m5c", 5, "mana", Map.of(Kind.BIG_DISCOUNT, 1, Kind.SPELL_DISCOUNT, 1), 1)),
             Hero.MAGE, List.of(
-                    t("m_ash", 1, "fire", Map.of(Kind.BIG_ATK, 1), 2, null),
-                    t("m_cinder", 1, "fire", Map.of(Kind.SMALL_ATK, 1), 1, null),
-                    t("m_mind", 1, "arcane", Map.of(Kind.SPELL_DAMAGE, 1), 1, null),
-                    t("m_scroll", 1, "arcane", Map.of(Kind.SPELL_BURN, 1), 1, null),
-                    t("m_ward", 1, "ward", Map.of(Kind.ARMOR, 3), 2, null),
-                    t("m_vigor", 1, "ward", Map.of(Kind.HERO_HP, 3), 2, null),
-                    t("m_burn", 2, "fire", Map.of(Kind.POWER_DAMAGE, 1), 1, null),
-                    t("m_grace", 2, "ward", Map.of(Kind.POWER_HEAL, 1), 2, null),
-                    t("m_aegis", 2, "ward", Map.of(Kind.HERO_HP, 3), 1, null),
-                    t("m_pyre", 2, "fire", Map.of(Kind.RANGED_ATK, 1), 2, "a"),
-                    t("m_veil", 2, "arcane", Map.of(Kind.POWER_BURN, 1), 2, "a"),
-                    t("m_font", 2, "ward", Map.of(Kind.SPELL_HEAL, 1), 2, "a"),
-                    t("m_deep", 3, "arcane", Map.of(Kind.SPELL_DAMAGE, 1), 1, null),
-                    t("m_stone", 3, "ward", Map.of(Kind.HERO_HP, 4), 2, null),
-                    t("m_scholars", 3, "fire", Map.of(Kind.MELEE_ATK, 1), 1, null),
-                    t("m_fervor", 3, "fire", Map.of(Kind.UNIT_ATK, 1), 1, "b"),
-                    t("m_library", 3, "arcane", Map.of(Kind.SPELL_BURN, 1), 1, "b"),
-                    t("m_rune", 3, "ward", Map.of(Kind.TURN_ARMOR, 1), 1, "b"),
-                    t("m_overload", 4, "fire", Map.of(Kind.POWER_DAMAGE, 1), 1, "c"),
-                    t("m_frost", 4, "arcane", Map.of(Kind.ALT_POWER, 1), 1, "c"),
-                    t("m_sanctum", 4, "ward", Map.of(Kind.HERO_HP, 5, Kind.ARMOR, 3), 1, "c"),
-                    t("m_phoenix", 5, "fire", Map.of(Kind.POWER_DISCOUNT, 1, Kind.RANGED_ATK, 1), 1, "d"),
-                    t("m_archmage", 5, "arcane", Map.of(Kind.SPELL_DAMAGE, 1, Kind.POWER_BURN, 1), 1, "d"),
-                    t("m_eternal", 5, "ward", Map.of(Kind.TURN_ARMOR, 1, Kind.HERO_HP, 5), 1, "d")),
+                    t("m_d1a", 1, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 2),
+                    t("m_d1b", 1, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 2),
+                    t("m_d1c", 1, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("m_d2a", 2, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("m_d2b", 2, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("m_d2c", 2, "magic", Map.of(Kind.SPELL_BURN, 1), 2),
+                    t("m_d3a", 3, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("m_d3b", 3, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("m_d3c", 3, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 1),
+                    t("m_d4a", 4, "magic", Map.of(Kind.ALT_POWER, 1), 1),
+                    t("m_d4b", 4, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("m_d4c", 4, "magic", Map.of(Kind.SPELL_DAMAGE, 2), 1),
+                    t("m_d5a", 5, "magic", Map.of(Kind.POWER_DAMAGE, 1, Kind.POWER_BURN, 1), 1),
+                    t("m_d5b", 5, "magic", Map.of(Kind.SPELL_DAMAGE, 2, Kind.SPELL_BURN, 1), 1),
+                    t("m_d5c", 5, "magic", Map.of(Kind.EFFECT_DAMAGE, 2), 1),
+                    t("m_u1a", 1, "army", Map.of(Kind.BIG_ATK, 1, Kind.BIG_HP, 1), 2),
+                    t("m_u1b", 1, "army", Map.of(Kind.SMALL_ATK, 1), 2),
+                    t("m_u1c", 1, "army", Map.of(Kind.MELEE_HP, 1), 2),
+                    t("m_u2a", 2, "army", Map.of(Kind.RANGED_ATK, 1), 2),
+                    t("m_u2b", 2, "army", Map.of(Kind.HEAL_BONUS, 1), 2),
+                    t("m_u2c", 2, "army", Map.of(Kind.TAUNT_HP, 2), 2),
+                    t("m_u3a", 3, "army", Map.of(Kind.MELEE_ATK, 1), 2),
+                    t("m_u3b", 3, "army", Map.of(Kind.UNIT_HP, 1), 2),
+                    t("m_u3c", 3, "army", Map.of(Kind.SMALL_HP, 1, Kind.SMALL_ATK, 1), 2),
+                    t("m_u4a", 4, "army", Map.of(Kind.UNIT_ATK, 1), 1),
+                    t("m_u4b", 4, "army", Map.of(Kind.UNIT_HP, 2), 1),
+                    t("m_u4c", 4, "army", Map.of(Kind.BIG_ATK, 2, Kind.BIG_HP, 2), 1),
+                    t("m_u5a", 5, "army", Map.of(Kind.UNIT_ATK, 1, Kind.UNIT_HP, 1), 1),
+                    t("m_u5b", 5, "army", Map.of(Kind.BIG_ATK, 2, Kind.BIG_HP, 3), 1),
+                    t("m_u5c", 5, "army", Map.of(Kind.RANGED_ATK, 2, Kind.SMALL_ATK, 1), 1),
+                    t("m_m1a", 1, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("m_m1b", 1, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("m_m1c", 1, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("m_m2a", 2, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("m_m2b", 2, "mana", Map.of(Kind.SMALL_DISCOUNT, 1), 1),
+                    t("m_m2c", 2, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("m_m3a", 3, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("m_m3b", 3, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("m_m3c", 3, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("m_m4a", 4, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("m_m4b", 4, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("m_m4c", 4, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("m_m5a", 5, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("m_m5b", 5, "mana", Map.of(Kind.SPELL_DISCOUNT, 1, Kind.MID_DISCOUNT, 1), 1),
+                    t("m_m5c", 5, "mana", Map.of(Kind.BIG_DISCOUNT, 1, Kind.SMALL_DISCOUNT, 1), 1)),
             Hero.ARCHER, List.of(
-                    t("a_eye", 1, "marks", Map.of(Kind.RANGED_ATK, 1), 2, null),
-                    t("a_pack", 1, "marks", Map.of(Kind.SMALL_ATK, 1), 1, null),
-                    t("a_leech", 1, "hunt", Map.of(Kind.POWER_BURN, 1), 2, null),
-                    t("a_trail", 1, "hunt", Map.of(Kind.SPELL_BURN, 1), 1, null),
-                    t("a_light", 1, "wild", Map.of(Kind.HERO_HP, 3), 2, null),
-                    t("a_hide", 1, "wild", Map.of(Kind.ARMOR, 2), 2, null),
-                    t("a_barb", 2, "hunt", Map.of(Kind.POWER_DAMAGE, 1), 1, null),
-                    t("a_balm", 2, "wild", Map.of(Kind.POWER_HEAL, 1), 1, null),
-                    t("a_watch", 2, "wild", Map.of(Kind.ARMOR, 3), 2, null),
-                    t("a_scouts", 2, "marks", Map.of(Kind.BIG_ATK, 1), 2, "a"),
-                    t("a_snare", 2, "hunt", Map.of(Kind.SPELL_DAMAGE, 1), 1, "a"),
-                    t("a_fence", 2, "wild", Map.of(Kind.SPELL_HEAL, 1), 2, "a"),
-                    t("a_true", 3, "marks", Map.of(Kind.UNIT_ATK, 1), 1, null),
-                    t("a_kit", 3, "marks", Map.of(Kind.MELEE_ATK, 1), 1, null),
-                    t("a_survivor", 3, "wild", Map.of(Kind.HERO_HP, 4), 2, null),
-                    t("a_beasts", 3, "marks", Map.of(Kind.BIG_ATK, 1, Kind.SMALL_ATK, 1), 1, "b"),
-                    t("a_swift", 3, "hunt", Map.of(Kind.POWER_DAMAGE, 1), 1, "b"),
-                    t("a_bark", 3, "wild", Map.of(Kind.TURN_ARMOR, 1), 1, "b"),
-                    t("a_steel", 4, "marks", Map.of(Kind.MELEE_ATK, 1, Kind.BIG_ATK, 1), 1, "c"),
-                    t("a_pierce", 4, "hunt", Map.of(Kind.ALT_POWER, 1), 1, "c"),
-                    t("a_den", 4, "wild", Map.of(Kind.HERO_HP, 5, Kind.ARMOR, 3), 1, "c"),
-                    t("a_legion", 5, "marks", Map.of(Kind.RANGED_ATK, 1, Kind.SMALL_ATK, 1), 1, "d"),
-                    t("a_apex", 5, "hunt", Map.of(Kind.POWER_DISCOUNT, 1, Kind.POWER_BURN, 1), 1, "d"),
-                    t("a_ancient", 5, "wild", Map.of(Kind.TURN_ARMOR, 1, Kind.HERO_HP, 6), 1, "d")));
+                    t("a_d1a", 1, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("a_d1b", 1, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 2),
+                    t("a_d1c", 1, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 2),
+                    t("a_d2a", 2, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("a_d2b", 2, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("a_d2c", 2, "magic", Map.of(Kind.SPELL_BURN, 1), 2),
+                    t("a_d3a", 3, "magic", Map.of(Kind.POWER_BURN, 1), 2),
+                    t("a_d3b", 3, "magic", Map.of(Kind.EFFECT_DAMAGE, 1), 1),
+                    t("a_d3c", 3, "magic", Map.of(Kind.SPELL_DAMAGE, 1), 1),
+                    t("a_d4a", 4, "magic", Map.of(Kind.ALT_POWER, 1), 1),
+                    t("a_d4b", 4, "magic", Map.of(Kind.POWER_DAMAGE, 1), 1),
+                    t("a_d4c", 4, "magic", Map.of(Kind.SPELL_DAMAGE, 2), 1),
+                    t("a_d5a", 5, "magic", Map.of(Kind.POWER_DAMAGE, 1, Kind.POWER_BURN, 1), 1),
+                    t("a_d5b", 5, "magic", Map.of(Kind.SPELL_DAMAGE, 2, Kind.SPELL_BURN, 1), 1),
+                    t("a_d5c", 5, "magic", Map.of(Kind.EFFECT_DAMAGE, 2), 1),
+                    t("a_u1a", 1, "army", Map.of(Kind.RANGED_ATK, 1), 2),
+                    t("a_u1b", 1, "army", Map.of(Kind.SMALL_ATK, 1), 2),
+                    t("a_u1c", 1, "army", Map.of(Kind.MELEE_HP, 1), 2),
+                    t("a_u2a", 2, "army", Map.of(Kind.BIG_ATK, 1, Kind.BIG_HP, 1), 2),
+                    t("a_u2b", 2, "army", Map.of(Kind.HEAL_BONUS, 1), 2),
+                    t("a_u2c", 2, "army", Map.of(Kind.UNIT_HP, 1), 2),
+                    t("a_u3a", 3, "army", Map.of(Kind.MELEE_ATK, 1), 2),
+                    t("a_u3b", 3, "army", Map.of(Kind.SMALL_HP, 1, Kind.SMALL_ATK, 1), 2),
+                    t("a_u3c", 3, "army", Map.of(Kind.TAUNT_HP, 2), 2),
+                    t("a_u4a", 4, "army", Map.of(Kind.UNIT_ATK, 1), 1),
+                    t("a_u4b", 4, "army", Map.of(Kind.UNIT_HP, 2), 1),
+                    t("a_u4c", 4, "army", Map.of(Kind.BIG_ATK, 2, Kind.SMALL_ATK, 1), 1),
+                    t("a_u5a", 5, "army", Map.of(Kind.RANGED_ATK, 2, Kind.SMALL_ATK, 1), 1),
+                    t("a_u5b", 5, "army", Map.of(Kind.UNIT_ATK, 1, Kind.UNIT_HP, 1), 1),
+                    t("a_u5c", 5, "army", Map.of(Kind.BIG_ATK, 2, Kind.BIG_HP, 3), 1),
+                    t("a_m1a", 1, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("a_m1b", 1, "mana", Map.of(Kind.SMALL_DISCOUNT, 1), 1),
+                    t("a_m1c", 1, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("a_m2a", 2, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("a_m2b", 2, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("a_m2c", 2, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 2),
+                    t("a_m3a", 3, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("a_m3b", 3, "mana", Map.of(Kind.BIG_DISCOUNT, 1), 2),
+                    t("a_m3c", 3, "mana", Map.of(Kind.SPELL_DISCOUNT, 1), 1),
+                    t("a_m4a", 4, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("a_m4b", 4, "mana", Map.of(Kind.POWER_DISCOUNT, 1), 1),
+                    t("a_m4c", 4, "mana", Map.of(Kind.MID_DISCOUNT, 1), 1),
+                    t("a_m5a", 5, "mana", Map.of(Kind.START_MANA, 1), 1),
+                    t("a_m5b", 5, "mana", Map.of(Kind.SMALL_DISCOUNT, 1, Kind.MID_DISCOUNT, 1), 1),
+                    t("a_m5c", 5, "mana", Map.of(Kind.BIG_DISCOUNT, 1, Kind.SPELL_DISCOUNT, 1), 1)));
 
-    /** What the ranked bot brings (talents.js, build). */
-    private static final Map<Hero, List<String>> BUILDS = Map.of(
-            Hero.WARRIOR, List.of("w_ranks:2", "w_muster:1", "w_hide:1", "w_drill:1", "w_edge:1", "w_veterans:2", "w_wrath:1", "w_levy:2", "w_supply:1", "w_cry:1", "w_warlord:1"),
-            Hero.MAGE, List.of("m_mind:1", "m_scroll:1", "m_vigor:2", "m_burn:1", "m_aegis:1", "m_veil:2", "m_deep:1", "m_stone:2", "m_library:1", "m_frost:1", "m_archmage:1"),
-            Hero.ARCHER, List.of("a_eye:2", "a_pack:1", "a_light:2", "a_barb:1", "a_watch:1", "a_scouts:2", "a_true:1", "a_kit:1", "a_swift:1", "a_pierce:1", "a_legion:1"));
+    /** What the ranked bot brings in each of its styles (talents.js, builds). */
+    private static final Map<Hero, List<List<String>>> BUILDS = Map.of(
+            Hero.WARRIOR, List.of(
+                    List.of("w_u1a:2", "w_u2b:2", "w_u3b:2", "w_u4a:1", "w_u5a:1", "w_m1a:1", "w_m2b:1", "w_m3b:1"),
+                    List.of("w_u1a:2", "w_u2a:2", "w_u3a:1", "w_m1a:1", "w_m2b:1", "w_m3a:1", "w_m4c:1", "w_m5a:1")),
+            Hero.MAGE, List.of(
+                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:2", "m_d4b:1", "m_d5a:1", "m_m1a:1", "m_m2a:1", "m_m3b:1"),
+                    List.of("m_d1a:2", "m_d2a:1", "m_d3a:1", "m_m1a:1", "m_m2a:1", "m_m3a:1", "m_m4a:1", "m_m5a:1")),
+            Hero.ARCHER, List.of(
+                    List.of("a_u1a:2", "a_u2a:2", "a_u3b:2", "a_u4a:1", "a_u5a:1", "a_m1a:1", "a_m2a:1", "a_m3b:1"),
+                    List.of("a_d1b:2", "a_d2a:1", "a_d3a:1", "a_m1a:1", "a_m2a:1", "a_m3a:1", "a_m4a:1", "a_m5a:1")));
 
     private static Optional<Talent> talentOf(Hero hero, String id) {
         return TREES.getOrDefault(hero, List.of()).stream().filter(t -> t.id().equals(id)).findFirst();
+    }
+
+    static int costOf(Hero hero, String id) {
+        return talentOf(hero, id).map(Talent::cost).orElse(0);
     }
 
     /** ["w_hide:3"] → {w_hide=3}; null for an entry that is not "id:rank". */
@@ -142,26 +217,19 @@ final class TalentTree {
             Talent talent = talentOf(hero, entry.getKey()).orElse(null);
             int rank = entry.getValue();
             if (talent == null || rank < 1 || rank > talent.max()) return false;
-            if (spentBefore(hero, build, talent.tier()) < (talent.tier() - 1) * TIER_GATE) return false;
-            if (talent.tier() == TIERS && spentInPath(hero, build, talent.path()) < PATH_GATE) return false;
-            if (talent.fork() != null && !taken.add(talent.fork())) return false;
-            total += rank;
+            if (spentInPath(hero, build, talent.path(), talent.tier()) < (talent.tier() - 1) * TIER_GATE) return false;
+            if (!taken.add(talent.path() + talent.tier())) return false;
+            total += rank * talent.cost();
         }
         return total <= TALENT_POINTS;
     }
 
-    /** Points spent in one path, the last row apart. */
-    private static int spentInPath(Hero hero, Map<String, Integer> build, String path) {
+    /** Points spent in one path, in the rows before `tier`. */
+    private static int spentInPath(Hero hero, Map<String, Integer> build, String path, int tier) {
         int sum = 0;
         for (var entry : build.entrySet())
-            sum += talentOf(hero, entry.getKey()).filter(t -> t.path().equals(path) && t.tier() < TIERS).map(t -> entry.getValue()).orElse(0);
-        return sum;
-    }
-
-    private static int spentBefore(Hero hero, Map<String, Integer> build, int tier) {
-        int sum = 0;
-        for (var entry : build.entrySet())
-            sum += talentOf(hero, entry.getKey()).filter(t -> t.tier() < tier).map(t -> entry.getValue()).orElse(0);
+            sum += talentOf(hero, entry.getKey()).filter(t -> t.path().equals(path) && t.tier() < tier)
+                    .map(t -> entry.getValue() * t.cost()).orElse(0);
         return sum;
     }
 
@@ -198,8 +266,9 @@ final class TalentTree {
         return total(hero, talents, Kind.ALT_POWER) > 0 ? hero.altPowerId() : hero.powerId();
     }
 
-    /** The build of the ranked bot (talents.js defaultBuild). */
-    static List<String> defaultBuild(Hero hero) {
-        return new ArrayList<>(BUILDS.getOrDefault(hero, List.of()));
+    /** The build of the ranked bot in one of its styles (talents.js defaultBuild): 0 tempo, 1 value. */
+    static List<String> defaultBuild(Hero hero, int style) {
+        List<List<String>> builds = BUILDS.get(hero);
+        return builds == null ? new ArrayList<>() : new ArrayList<>(builds.get(style));
     }
 }

@@ -96,7 +96,7 @@ test('the rivals keep up: more of their life on each floor', () => {
 
 test('their units start weaker than in the Challenge and never stop getting stronger', () => {
   const { attackCut, unitLife, growth } = rogue.rogueRival(1)
-  assert.deepEqual([attackCut, unitLife, growth], [3, 0, 1])
+  assert.deepEqual([attackCut, unitLife, growth], [1, 0, 1])
   for (let floor = 2; floor <= 40; floor++) assert.ok(rogue.rogueRival(floor).attackCut <= rogue.rogueRival(floor - 1).attackCut)
   const deep = start(run({ floor: 20 })).player2
   assert.ok(deep.attackCut < 0 && deep.unitLife > 0)

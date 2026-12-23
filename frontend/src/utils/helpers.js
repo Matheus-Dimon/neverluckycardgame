@@ -1,4 +1,4 @@
-import { BIG } from './boons.js'
+import { BIG, SMALL } from './boons.js'
 import { heroOf, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA } from './constants.js'
 import { rivalIn } from './rivals.js'
 
@@ -38,15 +38,19 @@ export const makeStartingHeropower = (pool) => {
 export const hasPassive = (player, name) => !!player.passiveSkills?.some(id => id.includes(name))
 
 /**
- * What a card in the player's hand really costs, with the passives applied: Eficiência Tática takes
- * 1 from the units of cost 4 or more (not from spells). Always from the card's printed cost, so a card
- * that already shows the discount (see Board) is never discounted twice.
+ * What a card in the player's hand really costs, with the passives and talents applied: Eficiência
+ * Tática takes 1 from the units of cost 4 or more (not from spells), and the talents take from their
+ * own kind of card. A card never costs less than 1. Always from the card's printed cost, so a card that
+ * already shows the discount (see Board) is never discounted twice. Mirrors MatchRules.costOf.
  */
 export const cardCost = (player, card) => {
   const printed = card.printedMana ?? card.mana
-  if (card.kind === 'spell') return printed
-  const pact = printed >= BIG ? player.talents?.bigDiscount || 0 : 0 // an improvement of the Dungeon
-  return printed - (hasPassive(player, 'cheaper_minions') && printed >= PASSIVE.cheaperFrom ? 1 : 0) - pact
+  const t = player.talents || {}
+  const off = card.kind === 'spell'
+    ? t.spellDiscount || 0
+    : (hasPassive(player, 'cheaper_minions') && printed >= PASSIVE.cheaperFrom ? 1 : 0)
+      + ((printed >= BIG ? t.bigDiscount : printed <= SMALL ? t.smallDiscount : t.midDiscount) || 0)
+  return off ? Math.max(Math.min(1, printed), printed - off) : printed
 }
 
 /** How much more damage the player's spells deal: the passive and the talents. */

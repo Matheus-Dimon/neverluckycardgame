@@ -3,24 +3,22 @@
  * gets better at. Mirrored in the backend's TalentTree, which applies it online and refuses a
  * build that breaks these rules.
  *
- * - Three paths run down each tree, and each is about one thing (`about`): every talent of it gives that,
- *   from the first row to the last (checked by tests/talents.test.mjs). Nobody has to stay on one, but the last row asks for it.
- * - TALENT_POINTS to spend, at most `max` in each talent: not half of what the tree holds.
- * - A row opens when TIER_GATE points have been spent in the rows above it, for each row above.
- * - From the second row on there is a crossroads, one talent of each path: the ones with the same
- *   `fork` shut each other out. In the fourth row it decides the hero's own power, which one of them
- *   swaps for the other ability (altPower in constants.js).
- * - The last row is only a crossroads, and each of its talents opens with PATH_GATE points already in
- *   its own path.
+ * - Three paths run down each tree, and each is about one thing (`about`): the damage of powers, spells
+ *   and card effects; the attack and life of the cards; more mana to start with and lower costs.
+ * - TALENT_POINTS to spend: one path whole (PATH_POINTS) and half of another.
+ * - Each row of a path is a crossroads of three talents: only one of them can be held. A talent takes
+ *   two ranks of 1 point, or one rank of 2 (`cost`), so every row is worth 2 points.
+ * - A row opens when TIER_GATE points per row above it have been spent in that same path.
+ * - One talent of the fourth row swaps the hero's own power for the other ability (altPower).
  *
- * No talent depends on luck. The extra damage of the powers is held to +2 in every tree, so that a
- * power that comes back every turn never outgrows the cards.
+ * No talent depends on luck. No build raises the damage of the powers by more than PATH limits
+ * (see tests/talents.test.mjs), and nothing a card or a power costs goes under 1.
  */
 import { heroOf } from './constants.js'
 
-export const TALENT_POINTS = 14
-export const TIER_GATE = 3
-export const PATH_GATE = 5
+export const TALENT_POINTS = 15
+export const PATH_POINTS = 10
+export const TIER_GATE = 2
 export const TIERS = 5
 
 /*
@@ -32,120 +30,193 @@ export const TIERS = 5
  *   (units that taunt) · healBonus (healing of the clerics) · powerDamage (each hero power that deals damage,
  *   per target) · powerBurn (damage to the enemy hero with the first power of each turn) · powerHeal (life of the hero for each power used) · powerDiscount (mana off the powers) ·
  *   spellDamage (each spell that deals damage) · spellBurn (damage to the enemy hero for each spell cast) · spellArmor, spellHeal (for each spell cast) ·
- *   altPower (the other ability).
+ *   effectDamage (the damage the battlecries and last words of the units deal) · spellDiscount (mana off the
+ *   spells), smallDiscount, midDiscount, bigDiscount (mana off the units of SMALL or less, in between, of BIG
+ *   or more) · altPower (the other ability).
  */
-const node = (id, tier, path, name, icon, gives, max, fork = null) => ({ id, tier, path, name, icon, gives, max, fork })
+const node = (id, tier, path, name, icon, gives, max) =>
+  ({ id, tier, path, name, icon, gives, max, cost: max === 1 ? 2 : 1, fork: `${path}${tier}` })
 
 export const TREES = {
   WARRIOR: {
     name: 'Árvore do Baluarte',
     paths: [
-      { id: 'guard', name: 'Guarda', icon: 'shield', about: 'Vida e armadura do seu herói', tone: 'life' },
-      { id: 'fury', name: 'Fúria', icon: 'swords', about: 'Ataque das unidades e dano dos poderes', tone: 'blood' },
-      { id: 'host', name: 'Hoste', icon: 'flag', about: 'Vida das suas unidades', tone: 'steel' },
+      { id: 'magic', name: 'Fúria', icon: 'burst', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'blood' },
+      { id: 'army', name: 'Hoste', icon: 'flag', about: 'Ataque e vida das suas cartas', tone: 'steel' },
+      { id: 'mana', name: 'Comando', icon: 'horn', about: 'Mana inicial e custos menores', tone: 'arcane' },
     ],
     nodes: [
-      node('w_hide', 1, 'guard', 'Pele Curtida', 'heart', { heroHp: 3 }, 3),
-      node('w_plate', 1, 'guard', 'Escudo Erguido', 'helm', { armor: 3 }, 2),
-      node('w_scars', 1, 'fury', 'Cicatrizes', 'drop', { powerBurn: 1 }, 2),
-      node('w_blood', 1, 'fury', 'Sangue Quente', 'flame', { smallAtk: 1 }, 1),
-      node('w_ranks', 1, 'host', 'Fileiras Firmes', 'shield', { meleeHp: 1 }, 2),
-      node('w_muster', 1, 'host', 'Linha de Escudos', 'gate', { tauntHp: 2 }, 1),
-      node('w_iron', 2, 'guard', 'Cota de Malha', 'chain', { armor: 3 }, 1),
-      node('w_arm', 2, 'fury', 'Braço Pesado', 'fist', { powerDamage: 1 }, 1),
-      node('w_edge', 2, 'fury', 'Lâminas Afiadas', 'sword', { meleeAtk: 1 }, 1),
-      node('w_drill', 2, 'host', 'Disciplina', 'chevrons', { unitHp: 1 }, 1),
-      node('w_tower', 2, 'guard', 'Escudo Rúnico', 'rune', { spellArmor: 1 }, 2, 'a'),
-      node('w_hunt', 2, 'fury', 'Sede de Batalha', 'skull', { bigAtk: 1 }, 2, 'a'),
-      node('w_veterans', 2, 'host', 'Veteranos', 'medal', { bigHp: 1 }, 2, 'a'),
-      node('w_bulwark', 3, 'guard', 'Couraça de Batalha', 'heart', { heroHp: 4 }, 2),
-      node('w_wall', 3, 'guard', 'Muralha de Aço', 'gate', { armor: 4 }, 1),
-      node('w_wrath', 3, 'fury', 'Ira do Campeão', 'swords', { unitAtk: 1 }, 1),
-      node('w_levy', 3, 'host', 'Leva de Camponeses', 'hand', { smallHp: 1 }, 2),
-      node('w_mend', 3, 'guard', 'Armadura Remendada', 'ward', { turnArmor: 1 }, 1, 'b'),
-      node('w_trophy', 3, 'fury', 'Troféus de Guerra', 'tomb', { powerBurn: 1 }, 1, 'b'),
-      node('w_supply', 3, 'host', 'Curandeiros de Campo', 'cross', { healBonus: 2 }, 1, 'b'),
-      node('w_oath', 4, 'guard', 'Juramento de Pedra', 'rune', { heroHp: 6, armor: 3 }, 1, 'c'),
-      node('w_master', 4, 'fury', 'Mestre de Armas', 'fist', { powerDamage: 1 }, 1, 'c'),
-      node('w_cry', 4, 'host', 'Brado de Guerra', 'horn', { altPower: 1 }, 1, 'c'),
-      node('w_colossus', 5, 'guard', 'Muralha Viva', 'crown', { turnArmor: 1, heroHp: 4 }, 1, 'd'),
-      node('w_headsman', 5, 'fury', 'Carrasco', 'skull', { powerDiscount: 1, meleeAtk: 1 }, 1, 'd'),
-      node('w_warlord', 5, 'host', 'Senhor da Guerra', 'flag', { unitHp: 1, meleeHp: 1 }, 1, 'd'),
+      node('w_d1a', 1, 'magic', 'Cicatrizes', 'drop', { powerBurn: 1 }, 2),
+      node('w_d1b', 1, 'magic', 'Aço Explosivo', 'burst', { effectDamage: 1 }, 2),
+      node('w_d1c', 1, 'magic', 'Runas de Guerra', 'rune', { spellDamage: 1 }, 2),
+      node('w_d2a', 2, 'magic', 'Braço Pesado', 'fist', { powerDamage: 1 }, 1),
+      node('w_d2b', 2, 'magic', 'Sede de Batalha', 'skull', { effectDamage: 1 }, 1),
+      node('w_d2c', 2, 'magic', 'Ordem de Ataque', 'scroll', { spellBurn: 1 }, 2),
+      node('w_d3a', 3, 'magic', 'Troféus de Guerra', 'tomb', { powerBurn: 1 }, 2),
+      node('w_d3b', 3, 'magic', 'Estilhaços', 'flame', { effectDamage: 1 }, 1),
+      node('w_d3c', 3, 'magic', 'Manual de Cerco', 'book', { spellDamage: 1 }, 1),
+      node('w_d4a', 4, 'magic', 'Mestre de Armas', 'fist', { powerDamage: 1 }, 1),
+      node('w_d4b', 4, 'magic', 'Lâmina Consagrada', 'sun', { spellDamage: 2 }, 1),
+      node('w_d4c', 4, 'magic', 'Ferocidade', 'swords', { effectDamage: 1, spellBurn: 1 }, 1),
+      node('w_d5a', 5, 'magic', 'Carrasco', 'crown', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('w_d5b', 5, 'magic', 'Fim dos Tempos', 'star', { spellDamage: 2, spellBurn: 1 }, 1),
+      node('w_d5c', 5, 'magic', 'Apocalipse de Ferro', 'burst', { effectDamage: 2 }, 1),
+      node('w_u1a', 1, 'army', 'Fileiras Firmes', 'shield', { meleeHp: 1 }, 2),
+      node('w_u1b', 1, 'army', 'Sangue Quente', 'flame', { smallAtk: 1 }, 2),
+      node('w_u1c', 1, 'army', 'Linha de Escudos', 'gate', { tauntHp: 2 }, 2),
+      node('w_u2a', 2, 'army', 'Disciplina', 'chevrons', { unitHp: 1 }, 2),
+      node('w_u2b', 2, 'army', 'Lâminas Afiadas', 'sword', { meleeAtk: 1 }, 2),
+      node('w_u2c', 2, 'army', 'Leva de Camponeses', 'hand', { smallHp: 1, smallAtk: 1 }, 2),
+      node('w_u3a', 3, 'army', 'Veteranos', 'medal', { bigHp: 1, bigAtk: 1 }, 2),
+      node('w_u3b', 3, 'army', 'Curandeiros de Campo', 'cross', { healBonus: 1 }, 2),
+      node('w_u3c', 3, 'army', 'Besteiros de Elite', 'bow', { rangedAtk: 1 }, 2),
+      node('w_u4a', 4, 'army', 'Ira do Campeão', 'swords', { unitAtk: 1 }, 1),
+      node('w_u4b', 4, 'army', 'Guarda Juramentada', 'ward', { unitHp: 2 }, 1),
+      node('w_u4c', 4, 'army', 'Brado de Guerra', 'horn', { altPower: 1 }, 1),
+      node('w_u5a', 5, 'army', 'Senhor da Guerra', 'flag', { unitAtk: 1, unitHp: 1 }, 1),
+      node('w_u5b', 5, 'army', 'Titãs de Aço', 'helm', { bigAtk: 2, bigHp: 3 }, 1),
+      node('w_u5c', 5, 'army', 'Vanguarda Imortal', 'sword', { meleeAtk: 2, meleeHp: 2 }, 1),
+      node('w_m1a', 1, 'mana', 'Estandarte Erguido', 'mana', { startMana: 1 }, 1),
+      node('w_m1b', 1, 'mana', 'Soldo Adiantado', 'coins', { bigDiscount: 1 }, 2),
+      node('w_m1c', 1, 'mana', 'Recrutamento Rápido', 'hand', { smallDiscount: 1 }, 1),
+      node('w_m2a', 2, 'mana', 'Ordens Curtas', 'scroll', { spellDiscount: 1 }, 1),
+      node('w_m2b', 2, 'mana', 'Linha de Suprimentos', 'chain', { midDiscount: 1 }, 1),
+      node('w_m2c', 2, 'mana', 'Intendência', 'book', { spellDiscount: 1 }, 2),
+      node('w_m3a', 3, 'mana', 'Golpe Ensaiado', 'fist', { powerDiscount: 1 }, 1),
+      node('w_m3b', 3, 'mana', 'Arsenal Real', 'helm', { bigDiscount: 1 }, 2),
+      node('w_m3c', 3, 'mana', 'Mapa de Campanha', 'rune', { spellDiscount: 1 }, 1),
+      node('w_m4a', 4, 'mana', 'Marcha Forçada', 'chevrons', { midDiscount: 1 }, 1),
+      node('w_m4b', 4, 'mana', 'Reflexo de Veterano', 'horn', { powerDiscount: 1 }, 1),
+      node('w_m4c', 4, 'mana', 'Cofre de Guerra', 'mana', { startMana: 1 }, 1),
+      node('w_m5a', 5, 'mana', 'Grande Estrategista', 'crown', { startMana: 1 }, 1),
+      node('w_m5b', 5, 'mana', 'Legião Barata', 'flag', { smallDiscount: 1, midDiscount: 1 }, 1),
+      node('w_m5c', 5, 'mana', 'Máquinas de Cerco', 'gate', { bigDiscount: 1, spellDiscount: 1 }, 1),
     ],
-    // What the rivals of the solo duel and the ranked bot bring
-    build: { w_ranks: 2, w_muster: 1, w_hide: 1, w_drill: 1, w_edge: 1, w_veterans: 2, w_wrath: 1, w_levy: 2, w_supply: 1, w_cry: 1, w_warlord: 1 },
+    // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
+    builds: {
+      tempo: { w_u1a: 2, w_u2b: 2, w_u3b: 2, w_u4a: 1, w_u5a: 1, w_m1a: 1, w_m2b: 1, w_m3b: 1 },
+      value: { w_u1a: 2, w_u2a: 2, w_u3a: 1, w_m1a: 1, w_m2b: 1, w_m3a: 1, w_m4c: 1, w_m5a: 1 },
+    },
   },
   MAGE: {
     name: 'Árvore Arcana',
     paths: [
-      { id: 'fire', name: 'Chama', icon: 'flame', about: 'Ataque das unidades e dano dos poderes', tone: 'ember' },
-      { id: 'arcane', name: 'Arcano', icon: 'rune', about: 'Dano dos poderes e das magias', tone: 'arcane' },
-      { id: 'ward', name: 'Guardião', icon: 'ward', about: 'Vida, cura e armadura do seu herói', tone: 'life' },
+      { id: 'magic', name: 'Chama', icon: 'flame', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'ember' },
+      { id: 'army', name: 'Conclave', icon: 'ward', about: 'Ataque e vida das suas cartas', tone: 'life' },
+      { id: 'mana', name: 'Arcano', icon: 'rune', about: 'Mana inicial e custos menores', tone: 'arcane' },
     ],
     nodes: [
-      node('m_ash', 1, 'fire', 'Cinza Cortante', 'swords', { bigAtk: 1 }, 2),
-      node('m_cinder', 1, 'fire', 'Brasas Vivas', 'flame', { smallAtk: 1 }, 1),
-      node('m_mind', 1, 'arcane', 'Mente Afiada', 'flame', { spellDamage: 1 }, 1),
-      node('m_scroll', 1, 'arcane', 'Pergaminho em Brasa', 'scroll', { spellBurn: 1 }, 1),
-      node('m_ward', 1, 'ward', 'Barreira Arcana', 'ward', { armor: 3 }, 2),
-      node('m_vigor', 1, 'ward', 'Vigor do Estudioso', 'heart', { heroHp: 3 }, 2),
-      node('m_burn', 2, 'fire', 'Combustão', 'burst', { powerDamage: 1 }, 1),
-      node('m_grace', 2, 'ward', 'Graça Erudita', 'chalice', { powerHeal: 1 }, 2),
-      node('m_aegis', 2, 'ward', 'Égide Arcana', 'shield', { heroHp: 3 }, 1),
-      node('m_pyre', 2, 'fire', 'Flechas em Chamas', 'bow', { rangedAtk: 1 }, 2, 'a'),
-      node('m_veil', 2, 'arcane', 'Véu Cortante', 'rune', { powerBurn: 1 }, 2, 'a'),
-      node('m_font', 2, 'ward', 'Fonte da Vida', 'chalice', { spellHeal: 1 }, 2, 'a'),
-      node('m_deep', 3, 'arcane', 'Arcano Profundo', 'star', { spellDamage: 1 }, 1),
-      node('m_stone', 3, 'ward', 'Pele de Pedra', 'heart', { heroHp: 4 }, 2),
-      node('m_scholars', 3, 'fire', 'Lâminas em Brasa', 'sword', { meleeAtk: 1 }, 1),
-      node('m_fervor', 3, 'fire', 'Fervor', 'flame', { unitAtk: 1 }, 1, 'b'),
-      node('m_library', 3, 'arcane', 'Biblioteca Proibida', 'book', { spellBurn: 1 }, 1, 'b'),
-      node('m_rune', 3, 'ward', 'Runa de Guarda', 'shield', { turnArmor: 1 }, 1, 'b'),
-      node('m_overload', 4, 'fire', 'Sobrecarga', 'burst', { powerDamage: 1 }, 1, 'c'),
-      node('m_frost', 4, 'arcane', 'Lança de Gelo', 'snow', { altPower: 1 }, 1, 'c'),
-      node('m_sanctum', 4, 'ward', 'Santuário', 'gate', { heroHp: 5, armor: 3 }, 1, 'c'),
-      node('m_phoenix', 5, 'fire', 'Chama Eterna', 'sun', { powerDiscount: 1, rangedAtk: 1 }, 1, 'd'),
-      node('m_archmage', 5, 'arcane', 'Arquimago', 'star', { spellDamage: 1, powerBurn: 1 }, 1, 'd'),
-      node('m_eternal', 5, 'ward', 'Guardião Eterno', 'crown', { turnArmor: 1, heroHp: 5 }, 1, 'd'),
+      node('m_d1a', 1, 'magic', 'Mente Afiada', 'flame', { spellDamage: 1 }, 2),
+      node('m_d1b', 1, 'magic', 'Faíscas', 'burst', { effectDamage: 1 }, 2),
+      node('m_d1c', 1, 'magic', 'Véu Cortante', 'rune', { powerBurn: 1 }, 2),
+      node('m_d2a', 2, 'magic', 'Combustão', 'burst', { powerDamage: 1 }, 1),
+      node('m_d2b', 2, 'magic', 'Ignição', 'sun', { effectDamage: 1 }, 1),
+      node('m_d2c', 2, 'magic', 'Pergaminho em Brasa', 'scroll', { spellBurn: 1 }, 2),
+      node('m_d3a', 3, 'magic', 'Cinzas Vivas', 'drop', { powerBurn: 1 }, 2),
+      node('m_d3b', 3, 'magic', 'Maldição Ardente', 'skull', { effectDamage: 1 }, 1),
+      node('m_d3c', 3, 'magic', 'Arcano Profundo', 'star', { spellDamage: 1 }, 1),
+      node('m_d4a', 4, 'magic', 'Lança de Gelo', 'snow', { altPower: 1 }, 1),
+      node('m_d4b', 4, 'magic', 'Sobrecarga', 'burst', { powerDamage: 1 }, 1),
+      node('m_d4c', 4, 'magic', 'Biblioteca Proibida', 'book', { spellDamage: 2 }, 1),
+      node('m_d5a', 5, 'magic', 'Chama Eterna', 'sun', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('m_d5b', 5, 'magic', 'Arquimago', 'crown', { spellDamage: 2, spellBurn: 1 }, 1),
+      node('m_d5c', 5, 'magic', 'Cataclismo', 'skull', { effectDamage: 2 }, 1),
+      node('m_u1a', 1, 'army', 'Cinza Cortante', 'swords', { bigAtk: 1, bigHp: 1 }, 2),
+      node('m_u1b', 1, 'army', 'Brasas Vivas', 'flame', { smallAtk: 1 }, 2),
+      node('m_u1c', 1, 'army', 'Égide Arcana', 'shield', { meleeHp: 1 }, 2),
+      node('m_u2a', 2, 'army', 'Flechas em Chamas', 'bow', { rangedAtk: 1 }, 2),
+      node('m_u2b', 2, 'army', 'Graça Erudita', 'chalice', { healBonus: 1 }, 2),
+      node('m_u2c', 2, 'army', 'Sentinelas de Pedra', 'gate', { tauntHp: 2 }, 2),
+      node('m_u3a', 3, 'army', 'Lâminas em Brasa', 'sword', { meleeAtk: 1 }, 2),
+      node('m_u3b', 3, 'army', 'Pele de Pedra', 'heart', { unitHp: 1 }, 2),
+      node('m_u3c', 3, 'army', 'Aprendizes', 'hand', { smallHp: 1, smallAtk: 1 }, 2),
+      node('m_u4a', 4, 'army', 'Fervor', 'flame', { unitAtk: 1 }, 1),
+      node('m_u4b', 4, 'army', 'Runa de Guarda', 'ward', { unitHp: 2 }, 1),
+      node('m_u4c', 4, 'army', 'Servos Maiores', 'medal', { bigAtk: 2, bigHp: 2 }, 1),
+      node('m_u5a', 5, 'army', 'Guardião Eterno', 'crown', { unitAtk: 1, unitHp: 1 }, 1),
+      node('m_u5b', 5, 'army', 'Golens Arcanos', 'helm', { bigAtk: 2, bigHp: 3 }, 1),
+      node('m_u5c', 5, 'army', 'Coro de Fogo', 'bow', { rangedAtk: 2, smallAtk: 1 }, 1),
+      node('m_m1a', 1, 'mana', 'Fonte de Mana', 'mana', { startMana: 1 }, 1),
+      node('m_m1b', 1, 'mana', 'Tomos Pesados', 'book', { bigDiscount: 1 }, 2),
+      node('m_m1c', 1, 'mana', 'Fórmula Curta', 'scroll', { spellDiscount: 1 }, 1),
+      node('m_m2a', 2, 'mana', 'Glifo Econômico', 'rune', { spellDiscount: 1 }, 1),
+      node('m_m2b', 2, 'mana', 'Familiares', 'hand', { smallDiscount: 1 }, 1),
+      node('m_m2c', 2, 'mana', 'Elo Arcano', 'chain', { midDiscount: 1 }, 1),
+      node('m_m3a', 3, 'mana', 'Foco Gélido', 'snow', { powerDiscount: 1 }, 1),
+      node('m_m3b', 3, 'mana', 'Constelação', 'star', { bigDiscount: 1 }, 2),
+      node('m_m3c', 3, 'mana', 'Clarividência', 'eye', { spellDiscount: 1 }, 1),
+      node('m_m4a', 4, 'mana', 'Poço Profundo', 'mana', { startMana: 1 }, 1),
+      node('m_m4b', 4, 'mana', 'Ritual Lunar', 'moon', { midDiscount: 1 }, 1),
+      node('m_m4c', 4, 'mana', 'Canalização', 'burst', { powerDiscount: 1 }, 1),
+      node('m_m5a', 5, 'mana', 'Senhor do Fluxo', 'crown', { startMana: 1 }, 1),
+      node('m_m5b', 5, 'mana', 'Grande Grimório', 'book', { spellDiscount: 1, midDiscount: 1 }, 1),
+      node('m_m5c', 5, 'mana', 'Portal Aberto', 'gate', { bigDiscount: 1, smallDiscount: 1 }, 1),
     ],
-    // What the rivals of the solo duel and the ranked bot bring
-    build: { m_mind: 1, m_scroll: 1, m_vigor: 2, m_burn: 1, m_aegis: 1, m_veil: 2, m_deep: 1, m_stone: 2, m_library: 1, m_frost: 1, m_archmage: 1 },
+    // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
+    builds: {
+      tempo: { m_d1a: 2, m_d2a: 1, m_d3a: 2, m_d4b: 1, m_d5a: 1, m_m1a: 1, m_m2a: 1, m_m3b: 1 },
+      value: { m_d1a: 2, m_d2a: 1, m_d3a: 1, m_m1a: 1, m_m2a: 1, m_m3a: 1, m_m4a: 1, m_m5a: 1 },
+    },
   },
   ARCHER: {
     name: 'Árvore do Caçador',
     paths: [
-      { id: 'marks', name: 'Pontaria', icon: 'bow', about: 'Ataque das suas unidades', tone: 'steel' },
-      { id: 'hunt', name: 'Caçada', icon: 'target', about: 'Dano dos poderes e das magias', tone: 'blood' },
-      { id: 'wild', name: 'Ermo', icon: 'moon', about: 'Vida, cura e armadura do seu herói', tone: 'life' },
+      { id: 'magic', name: 'Caçada', icon: 'target', about: 'Dano dos poderes, das magias e dos efeitos de cartas', tone: 'blood' },
+      { id: 'army', name: 'Pontaria', icon: 'bow', about: 'Ataque e vida das suas cartas', tone: 'steel' },
+      { id: 'mana', name: 'Ermo', icon: 'moon', about: 'Mana inicial e custos menores', tone: 'life' },
     ],
     nodes: [
-      node('a_eye', 1, 'marks', 'Olho Treinado', 'eye', { rangedAtk: 1 }, 2),
-      node('a_pack', 1, 'marks', 'Matilha', 'swords', { smallAtk: 1 }, 1),
-      node('a_leech', 1, 'hunt', 'Caça e Sangue', 'drop', { powerBurn: 1 }, 2),
-      node('a_trail', 1, 'hunt', 'Rastro', 'flame', { spellBurn: 1 }, 1),
-      node('a_light', 1, 'wild', 'Passos Leves', 'heart', { heroHp: 3 }, 2),
-      node('a_hide', 1, 'wild', 'Couro de Caça', 'shield', { armor: 2 }, 2),
-      node('a_barb', 2, 'hunt', 'Ponta Farpada', 'target', { powerDamage: 1 }, 1),
-      node('a_balm', 2, 'wild', 'Unguento de Campo', 'cross', { powerHeal: 1 }, 1),
-      node('a_watch', 2, 'wild', 'Vigília', 'ward', { armor: 3 }, 2),
-      node('a_scouts', 2, 'marks', 'Presas Grandes', 'skull', { bigAtk: 1 }, 2, 'a'),
-      node('a_snare', 2, 'hunt', 'Armadilhas', 'chain', { spellDamage: 1 }, 1, 'a'),
-      node('a_fence', 2, 'wild', 'Ervas do Ermo', 'chalice', { spellHeal: 1 }, 2, 'a'),
-      node('a_true', 3, 'marks', 'Tiro Certeiro', 'bow', { unitAtk: 1 }, 1),
-      node('a_kit', 3, 'marks', 'Facas de Caça', 'sword', { meleeAtk: 1 }, 1),
-      node('a_survivor', 3, 'wild', 'Sobrevivente', 'heart', { heroHp: 4 }, 2),
-      node('a_beasts', 3, 'marks', 'Feras de Caça', 'skull', { bigAtk: 1, smallAtk: 1 }, 1, 'b'),
-      node('a_swift', 3, 'hunt', 'Primeiro Disparo', 'bow', { powerDamage: 1 }, 1, 'b'),
-      node('a_bark', 3, 'wild', 'Pele de Casca', 'shield', { turnArmor: 1 }, 1, 'b'),
-      node('a_steel', 4, 'marks', 'Ponta de Aço', 'sword', { meleeAtk: 1, bigAtk: 1 }, 1, 'c'),
-      node('a_pierce', 4, 'hunt', 'Disparo Perfurante', 'target', { altPower: 1 }, 1, 'c'),
-      node('a_den', 4, 'wild', 'Refúgio', 'moon', { heroHp: 5, armor: 3 }, 1, 'c'),
-      node('a_legion', 5, 'marks', 'Mil Flechas', 'rain', { rangedAtk: 1, smallAtk: 1 }, 1, 'd'),
-      node('a_apex', 5, 'hunt', 'Predador', 'eye', { powerDiscount: 1, powerBurn: 1 }, 1, 'd'),
-      node('a_ancient', 5, 'wild', 'Carvalho Ancião', 'crown', { turnArmor: 1, heroHp: 6 }, 1, 'd'),
+      node('a_d1a', 1, 'magic', 'Caça e Sangue', 'drop', { powerBurn: 1 }, 2),
+      node('a_d1b', 1, 'magic', 'Pontas Explosivas', 'burst', { effectDamage: 1 }, 2),
+      node('a_d1c', 1, 'magic', 'Rastro', 'flame', { spellDamage: 1 }, 2),
+      node('a_d2a', 2, 'magic', 'Ponta Farpada', 'target', { powerDamage: 1 }, 1),
+      node('a_d2b', 2, 'magic', 'Armadilhas', 'chain', { effectDamage: 1 }, 1),
+      node('a_d2c', 2, 'magic', 'Marca do Caçador', 'scroll', { spellBurn: 1 }, 2),
+      node('a_d3a', 3, 'magic', 'Presa Abatida', 'tomb', { powerBurn: 1 }, 2),
+      node('a_d3b', 3, 'magic', 'Veneno de Víbora', 'skull', { effectDamage: 1 }, 1),
+      node('a_d3c', 3, 'magic', 'Setas Rúnicas', 'rune', { spellDamage: 1 }, 1),
+      node('a_d4a', 4, 'magic', 'Disparo Perfurante', 'target', { altPower: 1 }, 1),
+      node('a_d4b', 4, 'magic', 'Primeiro Disparo', 'bow', { powerDamage: 1 }, 1),
+      node('a_d4c', 4, 'magic', 'Flecha Solar', 'sun', { spellDamage: 2 }, 1),
+      node('a_d5a', 5, 'magic', 'Predador', 'eye', { powerDamage: 1, powerBurn: 1 }, 1),
+      node('a_d5b', 5, 'magic', 'Tempestade de Setas', 'rain', { spellDamage: 2, spellBurn: 1 }, 1),
+      node('a_d5c', 5, 'magic', 'Carnificina', 'burst', { effectDamage: 2 }, 1),
+      node('a_u1a', 1, 'army', 'Olho Treinado', 'eye', { rangedAtk: 1 }, 2),
+      node('a_u1b', 1, 'army', 'Matilha', 'swords', { smallAtk: 1 }, 2),
+      node('a_u1c', 1, 'army', 'Couro de Caça', 'shield', { meleeHp: 1 }, 2),
+      node('a_u2a', 2, 'army', 'Presas Grandes', 'skull', { bigAtk: 1, bigHp: 1 }, 2),
+      node('a_u2b', 2, 'army', 'Unguento de Campo', 'cross', { healBonus: 1 }, 2),
+      node('a_u2c', 2, 'army', 'Passos Leves', 'heart', { unitHp: 1 }, 2),
+      node('a_u3a', 3, 'army', 'Facas de Caça', 'sword', { meleeAtk: 1 }, 2),
+      node('a_u3b', 3, 'army', 'Filhotes Ferozes', 'hand', { smallHp: 1, smallAtk: 1 }, 2),
+      node('a_u3c', 3, 'army', 'Cerca de Espinhos', 'gate', { tauntHp: 2 }, 2),
+      node('a_u4a', 4, 'army', 'Tiro Certeiro', 'bow', { unitAtk: 1 }, 1),
+      node('a_u4b', 4, 'army', 'Pele de Casca', 'ward', { unitHp: 2 }, 1),
+      node('a_u4c', 4, 'army', 'Feras de Caça', 'medal', { bigAtk: 2, smallAtk: 1 }, 1),
+      node('a_u5a', 5, 'army', 'Mil Flechas', 'rain', { rangedAtk: 2, smallAtk: 1 }, 1),
+      node('a_u5b', 5, 'army', 'Alfa da Matilha', 'crown', { unitAtk: 1, unitHp: 1 }, 1),
+      node('a_u5c', 5, 'army', 'Behemoths', 'helm', { bigAtk: 2, bigHp: 3 }, 1),
+      node('a_m1a', 1, 'mana', 'Acampamento Cedo', 'mana', { startMana: 1 }, 1),
+      node('a_m1b', 1, 'mana', 'Passo Silencioso', 'hand', { smallDiscount: 1 }, 1),
+      node('a_m1c', 1, 'mana', 'Peles Vendidas', 'coins', { bigDiscount: 1 }, 2),
+      node('a_m2a', 2, 'mana', 'Trilha Conhecida', 'chain', { midDiscount: 1 }, 1),
+      node('a_m2b', 2, 'mana', 'Instinto', 'scroll', { spellDiscount: 1 }, 1),
+      node('a_m2c', 2, 'mana', 'Armadilha Barata', 'cards', { spellDiscount: 1 }, 2),
+      node('a_m3a', 3, 'mana', 'Mira Rápida', 'target', { powerDiscount: 1 }, 1),
+      node('a_m3b', 3, 'mana', 'Domador', 'skull', { bigDiscount: 1 }, 2),
+      node('a_m3c', 3, 'mana', 'Fogueira', 'flame', { spellDiscount: 1 }, 1),
+      node('a_m4a', 4, 'mana', 'Caça Noturna', 'moon', { startMana: 1 }, 1),
+      node('a_m4b', 4, 'mana', 'Corda Leve', 'bow', { powerDiscount: 1 }, 1),
+      node('a_m4c', 4, 'mana', 'Emboscada', 'chevrons', { midDiscount: 1 }, 1),
+      node('a_m5a', 5, 'mana', 'Espírito do Ermo', 'crown', { startMana: 1 }, 1),
+      node('a_m5b', 5, 'mana', 'Bando Veloz', 'flag', { smallDiscount: 1, midDiscount: 1 }, 1),
+      node('a_m5c', 5, 'mana', 'Chamado Ancestral', 'star', { bigDiscount: 1, spellDiscount: 1 }, 1),
     ],
-    // What the rivals of the solo duel and the ranked bot bring
-    build: { a_eye: 2, a_pack: 1, a_light: 2, a_barb: 1, a_watch: 1, a_scouts: 2, a_true: 1, a_kit: 1, a_swift: 1, a_pierce: 1, a_legion: 1 },
+    // What the rivals of the solo duel and the ranked bot bring, one for each of the bot's styles
+    builds: {
+      tempo: { a_u1a: 2, a_u2a: 2, a_u3b: 2, a_u4a: 1, a_u5a: 1, a_m1a: 1, a_m2a: 1, a_m3b: 1 },
+      value: { a_d1b: 2, a_d2a: 1, a_d3a: 1, a_m1a: 1, a_m2a: 1, a_m3a: 1, a_m4a: 1, a_m5a: 1 },
+    },
   },
 }
 
@@ -174,6 +245,11 @@ const DESCRIBE = {
   spellBurn: (v) => `Cada magia lançada causa ${v} de dano ao herói inimigo`,
   spellArmor: (v) => `Cada magia lançada dá +${v} de armadura`,
   spellHeal: (v) => `Cada magia lançada cura ${v} de vida do seu herói`,
+  effectDamage: (v) => `Os efeitos das suas cartas causam +${v} de dano`,
+  spellDiscount: (v) => `Suas magias custam ${v} de mana a menos`,
+  smallDiscount: (v) => `Suas unidades de custo 2 ou menos custam ${v} de mana a menos`,
+  midDiscount: (v) => `Suas unidades de custo 3 a 6 custam ${v} de mana a menos`,
+  bigDiscount: (v) => `Suas unidades de custo 7 ou mais custam ${v} de mana a menos`,
 }
 
 /** What one rank of a talent does, a line for each thing it gives, in Portuguese (translated by tr). */
@@ -189,21 +265,18 @@ export const talentOf = (heroId, id) => treeOf(heroId)?.nodes.find(n => n.id ===
 export const spent = (heroId, build, beforeTier = Infinity) =>
   Object.entries(build || {}).reduce((sum, [id, rank]) => {
     const t = talentOf(heroId, id)
-    return t && t.tier < beforeTier ? sum + rank : sum
+    return t && t.tier < beforeTier ? sum + rank * t.cost : sum
   }, 0)
 
-/** Points spent in one path, the last row apart. */
-export const spentInPath = (heroId, build, path) =>
+/** Points spent in one path, in all or in the rows before `tier`. */
+export const spentInPath = (heroId, build, path, beforeTier = Infinity) =>
   Object.entries(build || {}).reduce((sum, [id, rank]) => {
     const t = talentOf(heroId, id)
-    return t && t.path === path && t.tier < TIERS ? sum + rank : sum
+    return t && t.path === path && t.tier < beforeTier ? sum + rank * t.cost : sum
   }, 0)
 
-/** Whether the row is open with this build. */
-export const tierOpen = (heroId, build, tier) => spent(heroId, build, tier) >= (tier - 1) * TIER_GATE
-
-/** Whether the talent's own path has come far enough for it: only the last row asks. */
-export const pathOpen = (heroId, build, talent) => talent.tier < TIERS || spentInPath(heroId, build, talent.path) >= PATH_GATE
+/** Whether the row of that path is open with this build. */
+export const tierOpen = (heroId, build, tier, path) => spentInPath(heroId, build, path, tier) >= (tier - 1) * TIER_GATE
 
 /**
  * Every point the tree can take: each talent at its most, and at each crossroads the one that takes most.
@@ -213,12 +286,8 @@ export function fullTreePoints(heroId) {
   const tree = treeOf(heroId)
   if (!tree) return 0
   const forks = {}
-  let plain = 0
-  for (const n of tree.nodes) {
-    if (n.fork) forks[n.fork] = Math.max(forks[n.fork] || 0, n.max)
-    else plain += n.max
-  }
-  return plain + Object.values(forks).reduce((sum, max) => sum + max, 0)
+  for (const n of tree.nodes) forks[n.fork] = Math.max(forks[n.fork] || 0, n.max * n.cost)
+  return Object.values(forks).reduce((sum, max) => sum + max, 0)
 }
 
 /** Whether the build follows every rule of the tree. points: how many may be spent. */
@@ -229,10 +298,9 @@ export function validBuild(heroId, build, points = TALENT_POINTS) {
   for (const [id, rank] of Object.entries(build || {})) {
     const t = talentOf(heroId, id)
     if (!t || !Number.isInteger(rank) || rank < 1 || rank > t.max) return false
-    if (!tierOpen(heroId, build, t.tier) || !pathOpen(heroId, build, t)) return false
-    if (t.fork && taken.has(t.fork)) return false
+    if (!tierOpen(heroId, build, t.tier, t.path) || taken.has(t.fork)) return false
     taken.add(t.fork)
-    total += rank
+    total += rank * t.cost
   }
   return total <= points
 }
@@ -246,7 +314,7 @@ export function changeRank(heroId, build, id, step, points = TALENT_POINTS) {
   if (rank <= 0) delete next[id]
   else next[id] = rank
   // The other way at a crossroads: the one taken before is left
-  if (step > 0 && t.fork) for (const other of treeOf(heroId).nodes) if (other.fork === t.fork && other.id !== id) delete next[other.id]
+  if (step > 0) for (const other of treeOf(heroId).nodes) if (other.fork === t.fork && other.id !== id) delete next[other.id]
   return validBuild(heroId, next, points) ? next : null
 }
 
@@ -277,7 +345,7 @@ export const decodeBuild = (list) => Object.fromEntries((list || []).map(entry =
 }))
 
 /** The build the rivals of the solo duel use, and the ranked bot (BotBrain mirrors it). */
-export const defaultBuild = (heroId) => ({ ...treeOf(heroId)?.build })
+export const defaultBuild = (heroId, style = 'tempo') => ({ ...treeOf(heroId)?.builds[style] })
 
 /* ── The player's builds, one per hero: this device's copy (talentSync.js) ─────────────── */
 const KEY = 'neverlucky.talents'

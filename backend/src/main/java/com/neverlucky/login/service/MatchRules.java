@@ -51,12 +51,21 @@ final class MatchRules {
         }
     }
 
-    /** The mana a card costs this player, passives included. */
+    /**
+     * The mana a card costs this player, passives and talents included; never less than 1.
+     * Mirrors cardCost in the frontend's helpers.js.
+     */
     static int costOf(Card card, PlayerState ps) {
-        int cost = card.getMana();
-        if (!card.isSpell() && hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2") && cost >= PASSIVE_CHEAPER_FROM)
-            cost--;
-        return cost;
+        int printed = card.getMana();
+        int off;
+        if (card.isSpell()) {
+            off = talent(ps, TalentTree.Kind.SPELL_DISCOUNT);
+        } else {
+            off = hasPassive(ps, "passive_cheaper_minions", "passive_cheaper_minions_p2") && printed >= PASSIVE_CHEAPER_FROM ? 1 : 0;
+            off += talent(ps, printed >= BIG ? TalentTree.Kind.BIG_DISCOUNT
+                    : printed <= SMALL ? TalentTree.Kind.SMALL_DISCOUNT : TalentTree.Kind.MID_DISCOUNT);
+        }
+        return off == 0 ? printed : Math.max(Math.min(1, printed), printed - off);
     }
 
     static void playCard(Game game, String playerKey, String cardId, String targetId, Boolean targetIsHero) {
@@ -164,7 +173,7 @@ final class MatchRules {
 
         for (String effect : List.copyOf(card.getEffects())) {
             switch (kindOf(effect)) {
-                case "BATTLECRY_DAMAGE_ALL" -> damageAll(opp, sizeOf(effect, BATTLECRY_DAMAGE), game);
+                case "BATTLECRY_DAMAGE_ALL" -> damageAll(opp, sizeOf(effect, BATTLECRY_DAMAGE) + effectPower(own), game);
                 case "BATTLECRY_BUFF_ALLIES" -> {
                     int buff = sizeOf(effect, BATTLECRY_BUFF);
                     buffField(own.getMeleeField(),  buff, buff, card.getUniqueId());
@@ -173,13 +182,13 @@ final class MatchRules {
                 case "BATTLECRY_DRAW" -> draw(own, sizeOf(effect, BATTLECRY_DRAW), game);
                 case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
                 // From 7 mana on (20 December 2026). They choose by themselves, always the same way
-                case "BATTLECRY_STRIKE" -> strongest(opp).ifPresent(unit -> damageUnit(unit, sizeOf(effect, 0), opp, own, game));
+                case "BATTLECRY_STRIKE" -> strongest(opp).ifPresent(unit -> damageUnit(unit, sizeOf(effect, 0) + effectPower(own), opp, own, game));
                 case "BATTLECRY_EXECUTE" -> strongest(opp).ifPresent(unit -> {
                     bury(unit, opp, game);
                     triggerDeathrattle(unit, own, opp, game);
                 });
                 case "BATTLECRY_FREEZE_ALL" -> field(opp).forEach(MatchRules::freeze);
-                case "BATTLECRY_FACE" -> damageHero(opp, sizeOf(effect, 0));
+                case "BATTLECRY_FACE" -> damageHero(opp, sizeOf(effect, 0) + effectPower(own));
                 case "BATTLECRY_ARMOR" -> own.setArmor(Math.min(MAX_ARMOR, own.getArmor() + sizeOf(effect, 0)));
                 case "BATTLECRY_SUMMON" -> summon(own, tokenFor(card.getCardId()), sizeOf(effect, 0), game);
                 case "BATTLECRY_HEAL_ALL" -> {
@@ -351,12 +360,12 @@ final class MatchRules {
         for (String effect : List.copyOf(dead.getEffects())) {
             switch (kindOf(effect)) {
                 case "DEATHRATTLE_DAMAGE" -> {
-                    int damage = sizeOf(effect, DEATHRATTLE_DAMAGE);
+                    int damage = sizeOf(effect, DEATHRATTLE_DAMAGE) + effectPower(owner);
                     field(enemy).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
                             target -> damageUnit(target, damage, enemy, owner, game),
                             () -> damageHero(enemy, damage));
                 }
-                case "DEATHRATTLE_DAMAGE_ALL" -> damageAll(enemy, sizeOf(effect, 0), game);
+                case "DEATHRATTLE_DAMAGE_ALL" -> damageAll(enemy, sizeOf(effect, 0) + effectPower(owner), game);
                 case "DEATHRATTLE_SUMMON" -> summon(owner, tokenFor(dead.getCardId()), sizeOf(effect, 0), game);
                 case "DEATHRATTLE_REBORN" -> reborn(dead, effect, owner, game);
                 default -> { }
@@ -680,6 +689,11 @@ final class MatchRules {
     /** How much more damage the player's hero powers deal, to each target. */
     static int powerDamage(PlayerState ps) {
         return TalentTree.total(ps.getHero(), ps.getTalents(), TalentTree.Kind.POWER_DAMAGE);
+    }
+
+    /** How much more damage the battlecries and last words of the player's units deal (talents). */
+    static int effectPower(PlayerState ps) {
+        return talent(ps, TalentTree.Kind.EFFECT_DAMAGE);
     }
 
     /** How much more damage the player's spells deal: the passive and the talents. */

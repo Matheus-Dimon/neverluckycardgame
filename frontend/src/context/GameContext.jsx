@@ -9,7 +9,7 @@ import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/o
 import { isPossible, planTurn, simpleAttack, worthCasting } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
-import { asRivals } from '../utils/challenge.js'
+import { MAX_SKILL, asRivals } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
@@ -167,6 +167,9 @@ function selectAIPowers() {
   return selected.slice(0, CHOSEN_POWERS)
 }
 
+/** The life the rival of the solo duel has on top of a hero's usual. */
+const SOLO_EDGE = 12
+
 // O rival do duelo solo também é um herói, e nunca o mesmo do jogador
 const selectAIHero = (mine) => HEROES[(HEROES.indexOf(mine) + 1) % HEROES.length]
 
@@ -302,20 +305,24 @@ function raiseFallen(state, key, count) {
   return next
 }
 
+/** How much more damage the battlecries and last words of the player's units deal (talents). */
+const effectPower = (player) => player.talents?.effectDamage || 0
+
 /**
  * What the cards from 7 mana on do as they arrive (MatchRules.applyBattlecry); null for the others.
  * They choose by themselves, always the same way, and reach immune units: nobody is aiming.
  */
 function arrival(state, { effect, value }, key, card) {
   const enemy = otherKey(key)
+  const more = effectPower(state[key])
   switch (effect) {
     case 'STRIKE_STRONGEST':
     case 'DESTROY_STRONGEST': {
       const target = strongest(state[enemy])
-      return target ? hurtUnit(state, enemy, target.id, effect === 'DESTROY_STRONGEST' ? Infinity : value) : state
+      return target ? hurtUnit(state, enemy, target.id, effect === 'DESTROY_STRONGEST' ? Infinity : value + more) : state
     }
     case 'FREEZE_ALL_ENEMIES': return { ...state, [enemy]: { ...state[enemy], field: mapField(state[enemy].field, freeze) } }
-    case 'DAMAGE_ENEMY_HERO': return hitHero(state, enemy, value)
+    case 'DAMAGE_ENEMY_HERO': return hitHero(state, enemy, value + more)
     case 'GAIN_ARMOR': return gainArmor(state, key, value)
     case 'SUMMON_ALLIES': return summon(state, key, tokenOf(card.id), value)
     case 'HEAL_ALL_ALLIES': return { ...state, [key]: { ...state[key], hp: state[key].hp + value,
@@ -343,7 +350,7 @@ function applyCardEffects(state, card, playerKey) {
       if (bigger) { newState = bigger; return }
       if (effect.effect === 'DAMAGE_ALL_ENEMIES') {
         // As MatchRules.damageAll: the dead go to the graveyard, without last words
-        newState = hurtAll(newState, opponentKey, effect.value)
+        newState = hurtAll(newState, opponentKey, effect.value + effectPower(newState[playerKey]))
       } else if (effect.effect === 'HEAL_HERO') {
         const player = {...newState[playerKey]}
         player.hp = player.hp + effect.value // SEM limite!
@@ -444,7 +451,8 @@ function hurtUnit(state, key, unitId, amount) {
 /** One of the last words of a unit of `key` that has just left the field: MatchRules.triggerDeathrattle. */
 function lastWords(next, key, unit, last) {
   const enemy = otherKey(key)
-  if (last.effect === 'DEATH_DAMAGE_ALL') return hurtAll(next, enemy, last.value)
+  const damage = (last.value || 0) + effectPower(next[key])
+  if (last.effect === 'DEATH_DAMAGE_ALL') return hurtAll(next, enemy, damage)
   if (last.effect === 'DEATH_SUMMON') return summon(next, key, tokenOf(unit.id), last.value)
   if (last.effect === 'DEATH_REBORN') {
     const owner = next[key], { lane } = unit.type
@@ -454,9 +462,9 @@ function lastWords(next, key, unit, last) {
     return { ...next, [key]: { ...owner, graveyard: owner.graveyard.filter(c => c.id !== unit.id), field: { ...owner.field, [lane]: [...owner.field[lane], again] } } }
   }
   const targets = unitsOf(next[enemy])
-  if (!targets.length) return hitHero(next, enemy, last.value)
+  if (!targets.length) return hitHero(next, enemy, damage)
   const weakest = targets.reduce((min, c) => c.defense < min.defense ? c : min, targets[0])
-  return hurtUnit(next, enemy, weakest.id, last.value)
+  return hurtUnit(next, enemy, weakest.id, damage)
 }
 
 /** Damage to every unit of `key`, or of one lane, as MatchRules.damageAll: those who die say no last words. */
@@ -1117,13 +1125,15 @@ export function reducer(state=initialState, action){
       const build = rogue?.run ? rogue.run.build : loadBuild(hero.id)
       const talents = withBoons(talentStats(hero.id, build, points), rogue?.run?.boons)
       const rivalBuild = rivalHero ? defaultBuild(rivalHero.id) : {}
-      const rivalTalents = talentStats(rivalHero?.id, rivalBuild)
       const rival = state.challenge ? rivalIn(state.challenge) : {
         passives: selectAIPassives().map(id => ({id})),
         deck: selectAIDeck(state.selectedDeckCards.length),
         powers: [signaturePower(rivalHero.id, rivalBuild), ...selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))]
-          .map(power => boostPower(power, rivalTalents))
+          .map(power => boostPower(power, talentStats(rivalHero.id, rivalBuild)))
       }
+      // The rivals of the Challenge, the Story and the Dungeon have talents of their own, in the same
+      // numbers as the player's; the rival of the solo duel is a hero with a hero's tree
+      const rivalTalents = state.challenge ? { ...talentStats(null, {}), ...rival.talents } : talentStats(rivalHero.id, rivalBuild)
       const rivalPassives = rival.passives.map(p => p.id)
 
       const p1 = withTalents(applyPassiveEffects({
@@ -1144,7 +1154,7 @@ export function reducer(state=initialState, action){
         // IA do modo solo começa com os mesmos recursos do jogador
         mana: STARTING_MANA,
         maxMana: STARTING_MANA,
-        heroPowers: rival.powers.map(p => ({...p})),
+        heroPowers: rival.powers.map(p => state.challenge ? boostPower(p, rivalTalents) : {...p}),
         deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck).map(card => asRivals(card, rival.attackCut, rival.unitLife)),
         // Só os rivais do Desafio têm: as unidades que ele põe em campo pelos poderes também perdem
         attackCut: rival.attackCut || 0,
@@ -1170,7 +1180,7 @@ export function reducer(state=initialState, action){
         challenge,
         player1: me,
         // No Desafio, o rival tem a própria vida e começa com mais mana
-        player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : p2,
+        player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : {...p2, hp: p2.hp + SOLO_EDGE},
         gamePhase: 'TURN_CHOICE',
         turnCount: 1,
         luckStreak: 0,
@@ -2016,7 +2026,8 @@ export function GameProvider({children}){
       await delay(800)
       if (cancelled) return
 
-      const skill = state.challenge ? rivalIn(state.challenge).skill : 0
+      // The tutorial has its own simple rival; the solo duel plays as well as it can
+      const skill = state.challenge ? rivalIn(state.challenge).skill : state.tutorialMode ? 0 : MAX_SKILL
       if (skill > 0) return runRival(skill)
 
       let mana = stateRef.current.player2.mana

@@ -6,7 +6,7 @@
  * The screens tell what is not in the state (the open tree, its points) in state.tutorialSetup.
  */
 import { CARD_OPTIONS, CHOSEN_POWERS, DECK_MAX, DECK_MIN, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS } from './constants.js'
-import { PATH_GATE, TALENT_POINTS, TIER_GATE, TREES, spent } from './talents.js'
+import { PATH_POINTS, TALENT_POINTS, TIER_GATE, TREES, spent } from './talents.js'
 
 const manaOf = (id) => CARD_OPTIONS.P1.find(card => card.id === id)?.mana ?? 0
 
@@ -48,7 +48,7 @@ export function completeDeck(chosen) {
 const sorted = (deck) => deck.every((id, i) => !i || manaOf(deck[i - 1]) <= manaOf(id))
 const lesson = (state) => state.tutorialSetup || {}
 const points = (state) => spent(state.selectedHero, lesson(state).build || {})
-const atCrossroads = (state) => !!TREES[state.selectedHero]?.nodes.some(node => node.fork && lesson(state).build?.[node.id])
+const atCrossroads = (state) => !!TREES[state.selectedHero]?.nodes.some(node => node.tier === 2 && lesson(state).build?.[node.id])
 
 export const SETUP_CHAPTERS = [
   {
@@ -89,28 +89,28 @@ export const SETUP_CHAPTERS = [
         type: 'do',
         title: { pt: 'Gaste os Primeiros Pontos', en: 'Spend the First Points' },
         text: {
-          pt: `A árvore tem três caminhos, cada um na sua faixa, com a sua cor e o que ele melhora escrito nela. Um clique põe um ponto; o sinal de menos tira. Cada etapa pede mais ${TIER_GATE} pontos nas anteriores para abrir.`,
-          en: `The tree has three paths, each in its own lane, with its own colour and what it improves written on it. A click adds a point; the minus sign takes it back. Each step asks for ${TIER_GATE} more points in the ones before it.`,
+          pt: `A árvore tem três caminhos: dano de poderes, magias e efeitos; ataque e vida das cartas; mana e custos menores. Um clique põe um ponto; o sinal de menos tira. Cada etapa pede mais ${TIER_GATE} pontos no mesmo caminho para abrir.`,
+          en: `The tree has three paths: damage of powers, spells and effects; attack and life of the cards; mana and lower costs. A click adds a point; the minus sign takes it back. Each step asks for ${TIER_GATE} more points in the same path.`,
         },
         hint: { pt: `Ponha ${TIER_GATE} pontos na primeira etapa`, en: `Put ${TIER_GATE} points in the first step` },
         done: (state) => points(state) >= TIER_GATE,
       },
       {
         type: 'do',
-        title: { pt: 'Escolha numa Encruzilhada', en: 'Choose at a Crossroads' },
+        title: { pt: 'Desça um Caminho', en: 'Go Down a Path' },
         text: {
-          pt: 'Da segunda etapa em diante há encruzilhadas, de borda tracejada: de três talentos, um em cada faixa, só um pode ser seu. Escolher outro troca, sem custo.',
-          en: 'From the second step on there are crossroads, with a dashed border: of three talents, one in each lane, only one can be yours. Choosing another one swaps them, at no cost.',
+          pt: 'Em cada etapa de um caminho há três talentos, e só um pode ser seu. Escolher outro troca, sem custo. Gastos os pontos da primeira etapa, a segunda se abre.',
+          en: 'At each step of a path there are three talents, and only one can be yours. Choosing another swaps them, at no cost. With the points of the first step spent, the second one opens.',
         },
-        hint: { pt: 'Escolha um talento da encruzilhada da segunda etapa', en: 'Choose a talent at the crossroads of the second step' },
+        hint: { pt: 'Escolha um talento da segunda etapa do mesmo caminho', en: 'Choose a talent in the second step of the same path' },
         done: atCrossroads,
       },
       {
         type: 'read',
         title: { pt: 'Siga um Caminho', en: 'Follow a Path' },
         text: {
-          pt: `A encruzilhada da quarta etapa decide qual poder o seu herói usa. O talento da última etapa pede ${PATH_GATE} pontos no mesmo caminho. Quem espalha demais os pontos não chega lá: escolha um caminho principal e complete com outro.`,
-          en: `The crossroads of the fourth step decides which power your hero uses. The talent of the last step asks for ${PATH_GATE} points in the same path. Whoever spreads the points too thin never gets there: choose a main path and fill in with another.`,
+          pt: `Um caminho completo custa ${PATH_POINTS} pontos. Com ${TALENT_POINTS}, você completa um e vai até a metade de outro. Na quarta etapa há um talento que troca o poder do seu herói.`,
+          en: `A whole path costs ${PATH_POINTS} points. With ${TALENT_POINTS}, you finish one and go halfway down another. In the fourth step one talent swaps your hero's power.`,
         },
       },
       {

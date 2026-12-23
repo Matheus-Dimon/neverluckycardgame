@@ -14,11 +14,11 @@ const other = (key) => (key === 'player1' ? 'player2' : 'player1')
 // width: how many lines of play it compares at each move.
 // foresees: whether it also considers how the player can answer with what is on the board.
 const SKILLS = {
-  1: { width: 1, foresees: false },
-  2: { width: 5, foresees: false },
-  3: { width: 20, foresees: true },
+  1: { width: 3, foresees: false },
+  2: { width: 10, foresees: true },
+  3: { width: 32, foresees: true },
 }
-const FORESEEN_LINES = 24
+const FORESEEN_LINES = 32
 
 const HARMFUL = ['damage', 'destroy', 'strike', 'double_shot', 'frost', 'pierce']
 const UNITS_ONLY = ['destroy', 'strike', 'frost', 'pierce', 'empower']
@@ -127,6 +127,8 @@ export function worthCasting(state, key, card) {
 }
 
 const WIN = 1e6
+/** What each point of mana not spent in the turn takes from a line's worth. */
+const IDLE_MANA = 0.6
 const unitValue = (c) => (c.healValue ? c.healValue * 0.7 : c.attack * 1.2) + c.defense * 0.8 + (c.effects?.length || 0)
 // The closer to zero, the more each point is worth
 const heroValue = (p) => 10 * Math.sqrt(p.hp + p.armor)
@@ -202,12 +204,14 @@ export async function planTurn(start, reduce, skill, side = AI) {
   }
 
   first.value = evaluate(first.state, side)
+  for (const line of all) line.value -= line.state[side].mana * IDLE_MANA
   all.sort((a, b) => b.value - a.value)
   if (!foresees) return all[0].moves
 
   let best = null
   for (const line of all.slice(0, FORESEEN_LINES)) {
-    const value = evaluate(afterAnswer(line.state, reduce, side), side)
+    // Tempo: mana left on the table is gone
+    const value = evaluate(afterAnswer(line.state, reduce, side), side) - line.state[side].mana * IDLE_MANA
     if (!best || value > best.value) best = { moves: line.moves, value }
     await breathe()
   }
