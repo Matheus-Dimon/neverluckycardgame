@@ -165,8 +165,8 @@ export const looksForStage = () => pendingLooks
 /**
  * A hologram outside the board, for the previews: the unit `cardId` as `skin` and `frame` would
  * show it, or the hero of `portrait`, whole, from head to foot. The figure stands on this element's
- * lower edge. name: what a hero answers to in `holograms.cast` and `hasHero`. yaw: turns the figure
- * to that angle (radians) instead of the slow look around.
+ * lower edge, standing. name: what a hero answers to in `holograms.cast` and `hasHero`. yaw: turns
+ * the figure to that angle (radians) instead of its own three quarters; it never turns by itself.
  */
 export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, side = 'mine', z = null, yaw = null, className = '' }) {
   const on = useHolograms(true)

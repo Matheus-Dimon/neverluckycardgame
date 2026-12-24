@@ -10,6 +10,14 @@ import { C, blob, ell, noise, poly, strands, stroke } from './card-kit.mjs'
 
 export const FLOOR = 56
 
+/* Which piece is being drawn, for the 3D figures (engine.mjs, trace): only recorded, never drawn */
+export const tagged = (p, part, draw) => {
+  const outer = p.part
+  p.part = part
+  draw()
+  p.part = outer
+}
+
 /** A pen that draws in the units above. */
 export function pen(p, cx, y0, k) {
   const at = (pts) => pts.map(([x, y, r]) => (r === undefined ? [cx + x * k, y0 + y * k] : [cx + x * k, y0 + y * k, r * k]))
@@ -33,7 +41,10 @@ const shift = (d, x) => pen(d.p, d.cx + x * d.k, d.y0, d.k)
 const pair = (fn) => { fn(1); fn(-1) } // the far leg first
 
 /** Cloth that falls from the waist to y `to`, torn at the hem. spread: how much wider it ends. */
-function drape(d, hw, to, colors, { spread = 1, torn = 4, light = 0, folds = 3, seed = 3, from = -16, gap = 0, trim } = {}) {
+function drape(d, hw, to, colors, options = {}) {
+  tagged(d.p, `drape${options.light < -0.2 ? '.back' : ''}`, () => cloth(d, hw, to, colors, options))
+}
+function cloth(d, hw, to, colors, { spread = 1, torn = 4, light = 0, folds = 3, seed = 3, from = -16, gap = 0, trim } = {}) {
   const edge = (x) => to - noise((x + 40) / 3.2, seed, 5) * torn - (gap && Math.abs(x) < gap ? (gap - Math.abs(x)) * 2.2 : 0)
   const half = (y) => hw * (1 + ((spread - 1) * Math.max(0, y)) / to)
   const fold = (x, y) => noise((x * (1 - (0.12 * Math.max(0, y)) / to) + 40) / 2.6, y / 34, seed) * folds * 1.6
@@ -140,7 +151,12 @@ const curve = (pts, n = 5) => {
 }
 
 /** A tail, from where it starts to its tip. points: [x, y, r]. */
-function tail(d, pts, colors, { spikes, tip, fur, light = 0 } = {}) {
+function tail(d, pts, colors, options = {}) {
+  // Its line, whole, for the 3D figure's tail
+  ;(d.p.tails ||= []).push(pts.map(([x, y, r]) => [d.cx + x * d.k, d.y0 + y * d.k, r * d.k]))
+  tagged(d.p, 'tail', () => tailOf(d, pts, colors, options))
+}
+function tailOf(d, pts, colors, { spikes, tip, fur, light = 0 } = {}) {
   const relief = fur ? strands(2.4, 1.8 * d.k, 4, 5) : scales(d.k)
   // From the tip up, so that each turn lies on the one behind it
   for (let i = pts.length - 2; i >= 0; i--) {
@@ -161,6 +177,9 @@ function tail(d, pts, colors, { spikes, tip, fur, light = 0 } = {}) {
 export const scales = (k = 1) => (x, y) => ((Math.floor(x / (2.3 * k)) + Math.floor(y / (2.3 * k))) % 2 ? 0.8 : -0.5) * k
 
 /* w: half the width of the figure where it is cut; c: the colours; o: the rest of the choice. */
+// Each leg on its own side (s: -1 left of the screen, 1 right), for the 3D figures
+for (const [name, draw] of Object.entries(LEG)) LEG[name] = (d, s, c) => tagged(d.p, s > 0 ? 'legR' : 'legL', () => draw(d, s, c))
+
 export const KIND = {
   plate(d, w, c, o) {
     if (!o.hero) drape(d, w * 0.96, 48, c.cape, { spread: 0.84, light: -0.3, torn: 7, seed: 8 })

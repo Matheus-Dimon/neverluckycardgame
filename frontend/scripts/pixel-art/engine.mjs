@@ -67,16 +67,19 @@ export const blob = (points, steps = 8) => {
   }
   return poly(out)
 }
-/** A line that gets thinner from one end to the other. points: [x, y, radius]. */
-export const stroke = (points, [x1, y1, x2, y2] = bounds(points)) => (x, y) => {
-  if (x < x1 || x > x2 || y < y1 || y > y2) return false
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [x1, y1, r1] = points[i], [x2, y2, r2] = points[i + 1]
-    const dx = x2 - x1, dy = y2 - y1
-    const t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1))
-    if (Math.hypot(x - x1 - dx * t, y - y1 - dy * t) <= r1 + (r2 - r1) * t) return true
+export const stroke = (points, [x1, y1, x2, y2] = bounds(points)) => {
+  const inside = (x, y) => {
+    if (x < x1 || x > x2 || y < y1 || y > y2) return false
+    for (let i = 0; i + 1 < points.length; i++) {
+      const [x1, y1, r1] = points[i], [x2, y2, r2] = points[i + 1]
+      const dx = x2 - x1, dy = y2 - y1
+      const t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1))
+      if (Math.hypot(x - x1 - dx * t, y - y1 - dy * t) <= r1 + (r2 - r1) * t) return true
+    }
+    return false
   }
-  return false
+  inside.spine = points // for the 3D figures: a limb is a tube along it
+  return inside
 }
 export const any = (...shapes) => (x, y) => shapes.some(s => s(x, y))
 export const both = (a, b) => (x, y) => a(x, y) && b(x, y)
@@ -95,6 +98,16 @@ const grade = ([r, g, b]) => {
   return [r, g, b].map((v, c) => (lum + (v - lum) * 0.88) * k + (1 - t) * [-1, 0, 3][c])
 }
 
+/** One dithered colour of a ramp at a pixel, graded as render() does: for textures made apart. */
+export const toned = (x, y, colors, level, dither = 0.45) =>
+  grade(colors[clamp(Math.round(clamp(level) * (colors.length - 1) + BAYER[(y % 4) * 4 + (x % 4)] * dither), 0, colors.length - 1)])
+
+/*
+ * With trace.on, a Picture also keeps every shape apart, as it was drawn, with what was later painted
+ * on it: the 3D figures are sculpted from these layers (src/holograms/model/sculpt.js). Off for the art.
+ */
+export const trace = { on: false }
+
 export class Picture {
   /** w, h: in the units of the drawing; the pixels are pw x ph. */
   constructor(w, h, density = DENSITY) {
@@ -111,6 +124,49 @@ export class Picture {
     // How far each pixel stands out (for the 3D holograms): each shape sits on what is under it and
     // bulges with its own relief, the same that shades it. Does not change the colours.
     this.depth = new Float32Array(size)
+    // Which piece is being drawn (card-kit names them), and the layers, when traced
+    this.part = null
+    this.inst = 0 // and which call of that piece: a shield's three discs are one thing
+    this.trace = trace.on ? { layers: [], owner: new Int32Array(size).fill(-1) } : null
+  }
+
+  /* What the composite shows at a pixel goes to the layer that is on top there */
+  keep(i) {
+    const k = this.trace.owner[i]
+    if (k < 0) return
+    const layer = this.trace.layers[k], at = layer.at.get(i)
+    layer.ramps[at] = this.ramps[i]
+    layer.fixed[at] = this.fixed[i]
+    layer.level[at] = this.level[i]
+  }
+
+  /** The layers of a traced drawing, in the order they were laid; marks painted on nothing come last. */
+  layers() {
+    const { layers, owner } = this.trace
+    const loose = { part: 'marks', pixels: [], ramps: [], fixed: [], level: [] }
+    for (let i = 0; i < owner.length; i++) {
+      if (owner[i] >= 0) this.keep(i)
+      else if (this.fixed[i] || this.ramps[i]) { loose.pixels.push(i); loose.ramps.push(this.ramps[i]); loose.fixed.push(this.fixed[i]); loose.level.push(this.level[i]) }
+    }
+    return loose.pixels.length ? [...layers, loose] : layers
+  }
+
+  /** The colour a traced pixel shows, with the dithering and the grade of render(). */
+  tone(i, colors, level, fixed, dither = 0.45) {
+    const x = i % this.pw, y = (i / this.pw) | 0
+    const at = BAYER[(y % 4) * 4 + (x % 4)]
+    let color = fixed
+    if (!color) {
+      if (!colors) return null
+      color = colors[clamp(Math.round(clamp(level) * (colors.length - 1) + at * dither), 0, colors.length - 1)]
+    }
+    for (const [gx, gy, r, tint, power] of this.glows) {
+      const d = Math.hypot(x / this.s - gx, y / this.s - gy) / r
+      if (d >= 1) continue
+      const k = Math.round(((1 - d) ** 2 * power + at * 0.1) * 8) / 8
+      if (k > 0) color = color.map((v, c) => v + (tint[c] - v * 0.25) * k)
+    }
+    return grade(color)
   }
 
   /** fn: (x, y, index of the pixel), for each pixel inside; x and y in the units of the drawing. */
@@ -178,9 +234,21 @@ export class Picture {
       return z
     }
 
+    let layer = null
+    if (this.trace) {
+      layer = { part: this.part, inst: this.inst, spine: shape.spine || null, ramp: colors, at: new Map(), pixels: [], ramps: [], fixed: [], level: [], lift: [] }
+      this.trace.layers.push(layer)
+    }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x
       if (!mask[i]) continue
+      if (layer) {
+        this.keep(i)
+        this.trace.owner[i] = this.trace.layers.length - 1
+        layer.at.set(i, layer.pixels.length)
+        layer.pixels.push(i)
+        layer.lift.push(Math.max(0, Math.min(10, height(x, y))))
+      }
       let value = flat
       if (value === null) {
         const nx = (-(height(x + 1, y) - height(x - 1, y)) * s) / 2, ny = (-(height(x, y + 1) - height(x, y - 1)) * s) / 2

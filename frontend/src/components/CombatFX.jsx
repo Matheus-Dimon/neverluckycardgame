@@ -8,21 +8,64 @@ import { density, films, numbers } from '../images/fx/fx.json'
 import { reducedMotion } from '../utils/heroMotion.js'
 import { spellFX } from './SpellFX.js'
 import { fxGone, fxSettled } from '../utils/gpuTurn.js'
+import { vfx } from '../vfx/engine.js'
+import { arc, scaleOf, wake } from '../vfx/kit.js'
+import {
+  bolt, buff, calm, curse, drain, element, gather, heal, jaws, legendary, puff, revive, rush, rushLines, seal, shield, soul, strike, ward, zap,
+} from '../vfx/effects.js'
 
 /**
- * CombatFX — the board's animations, in pixel art (PixiJS v8).
+ * CombatFX — the board's animations (PixiJS v8).
  *
- * One full-viewport canvas that plays the films drawn by scripts/pixel-art/fx.mjs. Effects are
- * placed in viewport (clientX/clientY) coordinates, so callers can feed them straight from
- * getBoundingClientRect(). Purely cosmetic and fully decoupled from game state.
+ * One full-viewport canvas: particles and ribbons (src/vfx) for blows, spells and healing, and the
+ * pixel art drawn by scripts/pixel-art/fx.mjs for what is an object (arrows, stones, hands, the card
+ * drawn, the mana crystal) and for the numbers. Effects are placed in viewport (clientX/clientY)
+ * coordinates, so callers can feed them straight from getBoundingClientRect(). Purely cosmetic and
+ * fully decoupled from game state. Without WebGL 2 only the pixel art is drawn.
  */
+
+/** The films still played; the others became particles. */
+const FILMS = ['hands', 'draw', 'mana', 'arrow', 'stone']
+
+/*
+ * What play() draws with particles, by name: (x, y, height of what it is on, ramp for calm).
+ * With less motion asked for, a still glow of that ramp stands for any of them.
+ */
+const EFFECTS = {
+  hit: [(x, y, h) => strike(x, y, h, { kind: 'blunt', angle: -Math.PI / 2 }), 'metal'],
+  slash: [(x, y, h) => strike(x, y, h, { kind: 'slash', angle: 0 }), 'metal'],
+  explosion: [(x, y, h) => element('fire', x, y, h), 'fire'],
+  shock: [(x, y, h) => element('ice', x, y, h), 'ice'],
+  frost: [(x, y, h) => element('ice', x, y, h), 'ice'],
+  storm: [(x, y, h) => element('lightning', x, y, h), 'bolt'],
+  holy: [(x, y, h) => element('holy', x, y, h), 'holy'],
+  shadow: [(x, y, h) => element('shadow', x, y, h), 'shadow'],
+  poison: [(x, y, h) => element('poison', x, y, h), 'poison'],
+  nature: [(x, y, h) => element('nature', x, y, h), 'leaf'],
+  arcane: [(x, y, h) => element('arcane', x, y, h), 'arcane'],
+  curse: [curse, 'shadow'],
+  heal: [heal, 'heal'],
+  drain: [drain, 'crimson'],
+  ward: [ward, 'holy'],
+  shield: [shield, 'armor'],
+  buff: [buff, 'gold'],
+  revive: [revive, 'heal'],
+  death: [soul, 'smoke'],
+  puff: [puff, 'dust'],
+  rush: [rush, 'metal'],
+  summon: [puff, 'dust'],
+  legendary: [legendary, 'gold'],
+  zap: [zap, 'bolt'],
+  'cast-luz': [(x, y, h) => seal(x, y, h, 'luz'), 'gold'],
+  'cast-trevas': [(x, y, h) => seal(x, y, h, 'trevas'), 'crimson'],
+}
 
 const files = import.meta.glob('../images/fx/*.webp', { eager: true, query: '?url', import: 'default' })
 
 // The files are read once; each canvas makes its own textures out of them
 let pictures = null
 const loadPictures = () => (pictures ||= Promise.all(
-  [...Object.keys(films), 'numeros-dano', 'numeros-cura', 'numeros-armadura'].map(async (name) => {
+  [...FILMS, 'numeros-dano', 'numeros-cura', 'numeros-armadura'].map(async (name) => {
     const image = new Image()
     image.src = files[`../images/fx/${name}.webp`]
     await image.decode()
@@ -48,8 +91,8 @@ const NUMBER_KIND = { damage: 'dano', heal: 'cura', armor: 'armadura' }
  */
 const NAMED_MARK_MS = 6000
 
-// What each projectile leaves behind, and how often (ms); an arrow leaves a thin streak (SpellFX)
-const TRAIL = { arrow: [null, 16], stone: ['puff', 90], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
+// Which element a conjured bolt is made of, when the caller does not say
+const BOLT = { spark: 'arcane', fireball: 'fire', healglow: 'holy' }
 // How each one covers its way: what is loosed or thrown keeps its speed, what is conjured gathers it
 const FLIGHT_EASE = { fireball: 'power1.in', healglow: 'sine.in', spark: 'sine.in' }
 
@@ -90,7 +133,15 @@ class CombatFXEngine {
       dot.alpha = 0.004
       dot.position.set(-4, -4)
       app.stage.addChild(dot)
+      try {
+        vfx.attach(app) // the particle shaders compile on this same frame
+        vfx.warm()
+      } catch (err) {
+        console.warn('Particles disabled:', err?.message || err)
+        vfx.detach()
+      }
       app.render()
+      vfx.settle()
       dot.destroy()
     } catch (err) {
       console.warn('CombatFX warm-up:', err?.message || err)
@@ -106,16 +157,14 @@ class CombatFXEngine {
     const { ticker, stage } = app
     let quiet = 0
     const wake = () => { quiet = 0; if (!ticker.started) ticker.start() }
-    for (const container of [stage, spellFX.layer]) {
-      if (!container) continue
-      for (const method of ['addChild', 'addChildAt']) {
-        const original = container[method].bind(container)
-        container[method] = (...args) => { wake(); return original(...args) }
-      }
+    for (const method of ['addChild', 'addChildAt']) {
+      const original = stage[method].bind(stage)
+      stage[method] = (...args) => { wake(); return original(...args) }
     }
+    vfx.onWake = wake
     // After the render of the frame (lower priority runs later): that frame was already empty
     ticker.add(() => {
-      const busy = stage.children.some(child => child !== spellFX.layer) || spellFX.layer?.children.length > 0
+      const busy = vfx.busy || stage.children.some(child => child !== vfx.root)
       if (busy) { quiet = 0; return }
       if (++quiet >= 3) ticker.stop()
     }, null, -100)
@@ -125,6 +174,8 @@ class CombatFXEngine {
   detach() {
     this.ready = false
     spellFX.detach()
+    vfx.onWake = null
+    vfx.detach()
     this.app = null
     for (const [first] of Object.values(this.textures)) first.source.destroy()
     this.textures = {}
@@ -162,6 +213,13 @@ class CombatFXEngine {
       gsap.delayedCall(delay, () => this.play(name, x, y, { at, scale, turn, flip, speed, size, squash }))
       return
     }
+    const effect = EFFECTS[name]
+    if (effect && vfx.ready) {
+      if (reducedMotion()) calm(x, y, size || 110, effect[1])
+      else effect[0](x, y, size || 110)
+      return
+    }
+    if (!this.textures[name]) return
     const sprite = new AnimatedSprite(this.textures[name])
     const px = this.pxFor(size) + scale
     sprite.anchor.set(0.5, at)
@@ -248,57 +306,84 @@ class CombatFXEngine {
   }
 
   /* ── contact ───────────────────────────────────────────────── */
-  /** size: height of what is hit (see pxFor). The flash is brightest at once and goes fast. */
-  impact(x, y, kind = 'strike', size = 0) {
+  /**
+   * size: height of what is hit. kind: strike, fire, magic, heal or curse.
+   * For a strike: blow (slash, claw, bite, stab, heavy, arrow, stone, blunt), angle it came from,
+   * material of the target and damage; for magic: school of the spell; power: less for each of many.
+   */
+  impact(x, y, kind = 'strike', size = 0, { school, blow, angle, material, damage, power } = {}) {
     this.struck = performance.now()
-    if (kind === 'fire') this.play('explosion', x, y, { size })
-    else if (kind === 'magic') this.play('shock', x, y, { size })
-    else if (kind === 'heal') this.play('heal', x, y, { at: 0.6, size })
-    else this.play('hit', x, y, { size, speed: 1.2 })
+    if (!this.ready || !vfx.ready) return
+    const h = size || 110
+    if (reducedMotion()) { calm(x, y, h, kind === 'heal' ? 'heal' : kind === 'fire' ? 'fire' : kind === 'strike' ? 'metal' : 'arcane'); return }
+    if (kind === 'heal') heal(x, y, h)
+    else if (kind === 'strike') strike(x, y, h, { kind: blow, angle, material, damage })
+    else if (kind === 'curse' && (!school || school === 'shadow' || school === 'arcane')) curse(x, y, h)
+    else element(school || (kind === 'fire' ? 'fire' : 'arcane'), x, y, h, { power })
   }
 
-  /** The cut follows the strike, in one of four directions. */
+  /** The cut alone, along the strike. */
   slash(x, y, angle = 0, size = 0) {
-    this.play('slash', x, y, { turn: Math.round(angle / (Math.PI / 2)), scale: size ? 0 : 1, size, speed: 1.2 })
+    if (vfx.ready && !reducedMotion()) arc(x, y, scaleOf(size || 110), angle)
+  }
+
+  /** What shows before a melee blow lands, `delay` s from now: the rush and, for a bite, the jaws. */
+  anticipate(blow, x, y, size, angle, delay) {
+    if (!this.ready || !vfx.ready || reducedMotion()) return
+    rushLines(x, y, size || 110, angle, Math.max(0, delay - 0.15))
+    if (blow === 'bite') jaws(x, y, size || 110, delay)
+  }
+
+  /** The element comes to the caster's hand before it flies (`dur` s). */
+  gather(school, x, y, size, dur) {
+    if (this.ready && vfx.ready && !reducedMotion()) gather(school, x, y, size || 110, dur)
   }
 
   /* ── what flies, with its trail ────────────────────────────── */
   /**
+   * Arrows and stones are drawn and leave a wake; spells are bolts of their school (particles).
    * caster: the hero whose look lights the trail (see SpellFX), if it is a power.
    * flight: ms in the air, for one that must land at an exact instant; else 62% of `duration`.
+   * size: height of the target. With less motion asked for nothing flies: only the impact shows.
    */
-  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0 } = {}) {
-    if (!this.ready) return
-    const textures = this.textures[kind] || this.textures.spark
-    const [trail, every] = TRAIL[kind] || TRAIL.spark
-    const head = new AnimatedSprite(textures)
-    head.anchor.set(0.5)
-    head.scale.set(this.px)
+  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0, school = null, size = 0 } = {}) {
+    if (!this.ready || reducedMotion()) return
+    const solid = kind === 'arrow' || kind === 'stone'
+    const textures = solid ? this.textures[kind] : null
+    const h = size || 100, s = scaleOf(h)
     const heading = Math.atan2(to.y - from.y, to.x - from.x)
-    if (kind === 'arrow') { // one picture for each direction
-      const turn = Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI * 2)
-      head.gotoAndStop(((Math.round(turn * textures.length) % textures.length) + textures.length) % textures.length)
-    } else {
-      head.animationSpeed = films[kind].fps / 60
-      head.play()
-    }
-    this.app.stage.addChild(head)
+    let head = null, flying = null, trail = null
+    if (solid) {
+      head = new AnimatedSprite(textures)
+      head.anchor.set(0.5)
+      head.scale.set(this.px)
+      if (kind === 'arrow') { // one picture for each direction
+        const turn = heading / (Math.PI * 2)
+        head.gotoAndStop(((Math.round(turn * textures.length) % textures.length) + textures.length) % textures.length)
+      } else {
+        head.animationSpeed = films[kind].fps / 60
+        head.play()
+      }
+      this.app.stage.addChild(head)
+      if (vfx.ready) trail = wake(s, kind === 'arrow' ? { ramp: 'steel', width: 11, last: 0.17, u: 0.05, erode: 0.1, reach: h * 0.95 } : { ramp: 'dust', width: 15, last: 0.15, u: 0.3, add: 0.25, erode: 0.45 })
+    } else if (vfx.ready) flying = bolt(school || BOLT[kind] || 'arcane', h)
 
     // What is thrown goes over the board in a low arc; arrows and spells go straight
     const high = kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0
     const way = { t: 0 }
-    let last = 0, lit = 0
+    let lit = 0, shed = 0
     const place = () => {
-      if (head.destroyed) return
-      head.position.set(this.snap(from.x + (to.x - from.x) * way.t), this.snap(from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high))
+      if (head?.destroyed) return
+      const x = from.x + (to.x - from.x) * way.t, y = from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high
       const now = performance.now()
-      if (caster && kind !== 'arrow') spellFX.trailAt(caster, head.x, head.y)
-      else if (caster && now - lit >= ARROW_WAKE) { lit = now; spellFX.trailAt(caster, head.x, head.y, true) }
-      if (now - last < every) return
-      last = now
-      if (!trail) { spellFX.streak(head.x, head.y, heading); return }
-      const spread = this.px * 3
-      this.play(trail, head.x + (Math.random() - 0.5) * spread, head.y + (Math.random() - 0.5) * spread)
+      if (head) head.position.set(this.snap(x), this.snap(y))
+      // the air an arrow cuts shows behind its feathers, not under the shaft
+      const tail = kind === 'arrow' ? h * 0.4 : 0
+      trail?.push(x - Math.cos(heading) * tail, y - Math.sin(heading) * tail)
+      flying?.step(x, y)
+      if (kind === 'stone' && vfx.ready && now - shed > 45) { shed = now; puff(x, y, h * 0.45) }
+      if (caster && kind !== 'arrow') spellFX.trailAt(caster, x, y)
+      else if (caster && now - lit >= ARROW_WAKE) { lit = now; spellFX.trailAt(caster, x, y, true) }
     }
     place()
     gsap.to(way, {
@@ -306,16 +391,25 @@ class CombatFXEngine {
       duration: Math.max(0.15, (flight || duration * 0.62) / 1000),
       ease: FLIGHT_EASE[kind] || 'none',
       onUpdate: place,
-      onComplete: () => this._kill(head),
+      onComplete: () => {
+        trail?.stop()
+        flying?.end()
+        if (!head) return
+        if (kind !== 'arrow' || head.destroyed) { this._kill(head); return }
+        // the arrow stays in what it hit for a moment
+        head.position.set(this.snap(to.x - Math.cos(heading) * h * 0.16), this.snap(to.y - Math.sin(heading) * h * 0.16))
+        gsap.to(head, { alpha: 0, duration: 0.16, delay: 0.26, ease: 'steps(3)', onComplete: () => this._kill(head) })
+      },
     })
   }
 
   /* ── summons, deaths and the rest ──────────────────────────── */
   cast(x, y, faction) { this.play(faction === 'trevas' ? 'cast-trevas' : 'cast-luz', x, y) }
-  death(x, y, { size = 0, delay = 0 } = {}) { this.play('death', x, y, { at: 0.6, size, delay }) }
+  /** size: of the smoke of a fall (about 0.6 of the card's height). */
+  death(x, y, { size = 0, delay = 0 } = {}) { this.play('death', x, y, { size: size ? size / 0.6 : 0, delay }) }
 
-  legendaryReveal(x, y) {
-    this.play('legendary', x, y)
+  legendaryReveal(x, y, size = 120) {
+    this.play('legendary', x, y, { size })
     this.screenFlash(0xf6d878, 0.16, 0.4)
   }
 
@@ -363,7 +457,7 @@ export default function CombatFXCanvas() {
   React.useEffect(() => {
     const host = hostRef.current
     if (!host) return
-    combatFX.host = host
+    combatFX.host = vfx.host = host
     let app = null
     let destroyed = false
 
@@ -388,6 +482,7 @@ export default function CombatFXCanvas() {
         fxSettled()
         const loaded = await pictures
         if (destroyed) {
+          vfx.detach()
           app.destroy(REMOVE_CANVAS)
           app = null
           return
@@ -397,6 +492,7 @@ export default function CombatFXCanvas() {
       } catch (err) {
         console.warn('CombatFX disabled:', err?.message || err)
         if (app) {
+          vfx.detach()
           try { app.destroy(REMOVE_CANVAS) } catch {}
           app = null
         }
@@ -411,8 +507,8 @@ export default function CombatFXCanvas() {
       fxGone()
       if (app && combatFX.app === app) {
         combatFX.ready = false
+        combatFX.detach() // the particles first: they live on this app
         try { app.destroy(REMOVE_CANVAS, { children: true }) } catch {}
-        combatFX.detach()
         app = null
       }
     }

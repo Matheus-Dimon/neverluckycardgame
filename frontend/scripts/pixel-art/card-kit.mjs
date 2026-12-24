@@ -1,4 +1,4 @@
-import { Picture, any, blob, both, but, ell, hex, mirror, noise, poly, ramp, stroke } from './engine.mjs'
+import { Picture, any, blob, both, but, ell, hex, mirror, noise, poly, ramp, stroke, trace } from './engine.mjs'
 import { C as BASE, strands } from './faces.mjs'
 
 /*
@@ -86,8 +86,25 @@ export let lastFront = null
 /** While drawing for the holograms: what hides the body (a wall, a heap of gold) stays out. */
 export const forHologram = { on: false }
 
+/* Which piece a helper draws, for the 3D figures (engine.mjs, trace): only recorded, never drawn */
+let calls = 0
+const as = (part, fn) => (p, ...args) => {
+  const outer = p.part, inst = p.inst
+  p.part = outer || part
+  p.inst = inst || ++calls
+  const out = fn(p, ...args)
+  p.part = outer
+  p.inst = inst
+  return out
+}
+
 /** A card: its place, dimmed around the edges, and whoever `draw` draws in front of it. */
 export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
+  if (trace.on) { // the figure alone, its layers kept apart
+    const front = new Picture(W, H)
+    draw(front)
+    return front
+  }
   const [colors, paint] = PLACES[place]
   const back = new Picture(W, H)
   back.place = colors
@@ -114,20 +131,22 @@ export function card(place, draw, light = [32, 30, '#e8a24a', 0.3]) {
 export const vanish = (p, shape) => p.each(shape, (x, y, i) => { p.ramps[i] = null; p.fixed[i] = null })
 
 /* ── People ─────────────────────────────────────────────────── */
-export const body = (p, colors, { top = 50, w = 22, seed = 5, folds = 2 } = {}) => p.add({
+export const body = as('body', (p, colors, { top = 50, w = 22, seed = 5, folds = 2 } = {}) => p.add({
   shape: blob([[CX, top], [CX + w * 0.5, top + 2], [CX + w * 0.95, top + 8], [CX + w * 1.2, 74], [CX + w * 1.2, 100], [CX - w * 1.2, 100], [CX - w * 1.2, 74], [CX - w * 0.95, top + 8], [CX - w * 0.5, top + 2]]),
   colors, round: 8, relief: (x, y) => noise((x + (y - 60) * (x < CX ? 0.4 : -0.4)) / 3, y / 15, seed) * folds * 1.5,
-})
-export const neck = (p, skin, w = 5) => p.add({ shape: poly([[CX - w, 42], [CX + w, 42], [CX + w + 2, 56], [CX - w - 2, 56]]), colors: skin, round: 5, light: -0.18, shadow: 0 })
+}))
+
+export const neck = as('neck', (p, skin, w = 5) => p.add({ shape: poly([[CX - w, 42], [CX + w, 42], [CX + w + 2, 56], [CX - w - 2, 56]]), colors: skin, round: 5, light: -0.18, shadow: 0 }))
+
 /** Breastplate and pauldrons. */
-export function plate(p, colors, trim = C.gold, { w = 19, size = 10 } = {}) {
+export const plate = as('plate', function plate(p, colors, trim = C.gold, { w = 19, size = 10 } = {}) {
   p.add({ shape: blob([[CX, 52], [CX + 13, 54], [CX + 16, 70], [CX + 12, 100], [CX - 12, 100], [CX - 16, 70], [CX - 13, 54]]), colors, round: 9, bumps: [[CX, 70, 1.5, 26, 2]] })
   for (const s of [-1, 1]) {
     p.add({ shape: ell(CX + s * w, 59, size, size * 0.8), colors, round: 7, light: 0.02, drop: [1, 4], shadow: 0.7 })
     p.add({ shape: both(ell(CX + s * w, 59, size, size * 0.8), but(all, ell(CX + s * w, 57, size, size * 0.8))), colors: trim, round: 2, shadow: 0 })
   }
   return p
-}
+})
 const skull = (cx, cy, w, top, chin, jaw) => blob([[cx, top], [cx + w * 0.75, top + 3], [cx + w, cy - 3], [cx + w * 0.96, cy + 4], [cx + jaw, chin - 4], [cx + jaw * 0.5, chin], [cx - jaw * 0.5, chin], [cx - jaw, chin - 4], [cx - w * 0.96, cy + 4], [cx - w, cy - 3], [cx - w * 0.75, top + 3]])
 
 /**
@@ -138,6 +157,8 @@ export function face(p, {
   cx = CX, cy = 33, w = 11.5, top = 18, chin = 48, jaw = 8, skin = C.blush, eyes = 'round', color = '#4a7a9a', gap = 5.4, nose = 1, noseColors,
   brows = 'flat', brow = C.brown, mouth = 'smile', ears = true, wrinkles = 0, warts = 0, gaunt = 1, scar = null,
 } = {}) {
+  p.faceAt = { cx, cy, w, top, chin, jaw: jaw * 1.1, skin, gap, eyes }
+  const outer = p.part
   eyes = TONE.eyes[eyes] || eyes
   mouth = TONE.mouth[mouth] || mouth
   brows = TONE.brows[brows] || brows
@@ -145,7 +166,9 @@ export function face(p, {
   jaw *= 1.1
   const seed = w * 7.3 + top * 3.1 + chin * 5.7 + jaw * 11 + parseInt(color.slice(1), 16) % 97
   if (scar === null) scar = noise(seed, 1, 12) > 0.5
+  p.part = 'face.ears'
   if (ears) for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.3), cy + 1.5, 2, 3.8), colors: skin, round: 3, light: -0.1, shadow: 0.3 })
+  p.part = 'face'
   p.add({
     shape: skull(cx, cy, w, top, chin, jaw), colors: skin, round: 9, contrast: 1.22, light: -0.07,
     bumps: [
@@ -158,6 +181,7 @@ export function face(p, {
   // The eyes are sunk: what is around them is in the dark, more on the side away from the light
   for (const s of [-1, 1]) if (eyes) p.darken(ell(cx + s * gap, cy - 0.4, 4, 3), s < 0 ? 0.55 : 0.4)
   p.darken((x, y) => x > cx + 4 && y > cy - 14 && y < chin + 2, (x) => Math.max(0.6, 1 - (x - cx - 4) * 0.045))
+  p.part = 'face.warts'
   for (let i = 0; i < warts; i++) p.add({ shape: ell(cx - 7 + noise(i, 3, 4) * 14, cy + 4 + noise(i, 8, 2) * 9, 1, 1), colors: skin, round: 1, light: 0.08, shadow: 0.3 })
   if (scar) {
     const s = noise(seed, 5, 3) > 0.5 ? 1 : -1, x = cx + s * (gap + 0.5)
@@ -168,12 +192,15 @@ export function face(p, {
     for (const [a, b] of cutLine.slice(1, -1)) p.hair([[a - 1, b - 0.5], [a + 1.5, b + 0.5]], skin[1])
   }
   eyesOf(p, { cx, cy, gap, style: eyes, color, skin })
+  p.part = 'face.brows'
   if (brows) browsOf(p, { cx, cy, gap, style: brows, colors: brow })
   mouthOf(p, { cx, y: cy + 10.5, style: mouth, skin })
+  p.part = 'face.nose'
   if (nose) {
     p.add({ shape: any(poly([[cx - 0.9, cy - 2.4], [cx + 0.9, cy - 2.4], [cx + 1.5 + nose, cy + 5.4], [cx, cy + 6.4], [cx - 1.5 - nose, cy + 5.4]])), colors: noseColors || skin, round: 2.2, light: 0.04, drop: [1.5, 1.5], shadow: 0.5 })
     p.speck(cx - 1.4, cy + 5.6, '#120a0e').speck(cx + 1.2, cy + 5.6, '#120a0e')
   }
+  p.part = outer
   return p
 }
 
@@ -229,92 +256,104 @@ function mouthOf(p, { cx, y, style, skin }) {
   }
 }
 /** Blood that splashed and ran. points: [x, y, how far it ran]. */
-export const gore = (p, points) => {
+export const gore = as('gore', (p, points) => {
   for (const [x, y, run = 4] of points) {
     p.stain(any(ell(x, y, 1.6, 1.2), stroke([[x, y, 0.8], [x + 0.4, y + run, 0.3]]), ell(x + 2.4, y - 1, 0.7, 0.6), ell(x - 2, y + 1.4, 0.6, 0.5)), C.crimson, -0.04)
   }
   return p
-}
+})
 
 /* ── Hair ───────────────────────────────────────────────────── */
-export const beard = (p, colors, { top = 38, long = 60, w = 11, seed = 4, gap = true } = {}) => {
+export const beard = as('beard', (p, colors, { top = 38, long = 60, w = 11, seed = 4, gap = true } = {}) => {
   const shape = blob([[CX - w, top], [CX - w * 0.6, top + 5], [CX, top + 3], [CX + w * 0.6, top + 5], [CX + w, top], [CX + w * 1.05, top + 9], [CX + w * 0.62, long - 4], [CX, long], [CX - w * 0.62, long - 4], [CX - w * 1.05, top + 9]])
   p.add({ shape: gap ? but(shape, ell(CX, 44.5, 3.4, 1.5)) : shape, colors, round: 5, relief: strands(3.4, 1.6, 8, seed), contrast: 1.15, drop: [1, 2] })
   return gap ? p.paint(ell(CX, 44.5, 3.2, 1.2), '#1a0a10') : p
-}
-export const moustache = (p, colors, { w = 9, y = 41.5, curl = 0 } = {}) => p.add({
-  shape: mirror(blob([[CX, y - 1], [CX - w * 0.5, y - 1.4], [CX - w, y + 1 - curl * 4], [CX - w * 0.6, y + 2.4], [CX, y + 2]]), CX), colors, round: 2, relief: strands(1.4, 3, 1.8, 3), light: 0.06, drop: [0, 2],
 })
-export const hair = (p, colors, points, { seed = 3, light = 0, drop = [1, 2] } = {}) => p.add({ shape: blob(points), colors, round: 5, relief: strands(3.4, 1.6, 8, seed, 0.2), light, contrast: 1.15, drop })
-export const longHair = (p, colors, { w = 14, long = 62, seed = 6 } = {}) => p.add({ shape: blob([[CX, 15], [CX + w * 0.8, 18], [CX + w, 32], [CX + w * 1.1, long - 6], [CX + w * 0.5, long], [CX - w * 0.5, long], [CX - w * 1.1, long - 6], [CX - w, 32], [CX - w * 0.8, 18]]), colors, round: 6, relief: strands(3.6, 1.8, 10, seed), light: -0.14, shadow: 0 })
+
+export const moustache = as('moustache', (p, colors, { w = 9, y = 41.5, curl = 0 } = {}) => p.add({
+  shape: mirror(blob([[CX, y - 1], [CX - w * 0.5, y - 1.4], [CX - w, y + 1 - curl * 4], [CX - w * 0.6, y + 2.4], [CX, y + 2]]), CX), colors, round: 2, relief: strands(1.4, 3, 1.8, 3), light: 0.06, drop: [0, 2],
+}))
+
+export const hair = as('hair', (p, colors, points, { seed = 3, light = 0, drop = [1, 2] } = {}) => p.add({ shape: blob(points), colors, round: 5, relief: strands(3.4, 1.6, 8, seed, 0.2), light, contrast: 1.15, drop }))
+
+export const longHair = as('longHair', (p, colors, { w = 14, long = 62, seed = 6 } = {}) => p.add({ shape: blob([[CX, 15], [CX + w * 0.8, 18], [CX + w, 32], [CX + w * 1.1, long - 6], [CX + w * 0.5, long], [CX - w * 0.5, long], [CX - w * 1.1, long - 6], [CX - w, 32], [CX - w * 0.8, 18]]), colors, round: 6, relief: strands(3.6, 1.8, 10, seed), light: -0.14, shadow: 0 }))
 
 /* ── Headgear ───────────────────────────────────────────────── */
-export function hood(p, colors, { top = 11, w = 16, hole = [11, 14], peak = 0, back = false } = {}) {
+export const hood = as('hood', function hood(p, colors, { top = 11, w = 16, hole = [11, 14], peak = 0, back = false } = {}) {
   const outer = blob([[CX + peak, top], [CX + w * 0.66, top + 6], [CX + w, 30], [CX + w * 1.06, 44], [CX + w * 0.95, 60], [CX - w * 0.95, 60], [CX - w * 1.06, 44], [CX - w, 30], [CX - w * 0.66, top + 6]])
   if (back) return p.add({ shape: outer, colors, round: 7, light: -0.36, shadow: 0 })
   return p.add({ shape: but(outer, ell(CX, 35, hole[0], hole[1])), colors, round: 4, depth: 1.1, relief: (x, y) => noise((x - CX) / 2.4, y / 10, 9) * 2, shadow: 0.7, drop: [2, 4] })
-}
-export const helmet = (p, colors, { top = 11, brim = 28, w = 13.5, nasal = true, trim = C.gold } = {}) => {
+})
+export const helmet = as('helmet', (p, colors, { top = 11, brim = 28, w = 13.5, nasal = true, trim = C.gold } = {}) => {
   p.add({ shape: blob([[CX, top], [CX + w * 0.72, top + 3], [CX + w, brim - 6], [CX + w, brim], [CX - w, brim], [CX - w, brim - 6], [CX - w * 0.72, top + 3]]), colors, round: 7, bumps: [[CX, top + 8, 1.2, 12, 1.8]], drop: [1, 4], shadow: 0.7 })
   p.add({ shape: poly([[CX - w - 0.5, brim - 3], [CX + w + 0.5, brim - 3], [CX + w + 0.5, brim + 0.6], [CX - w - 0.5, brim + 0.6]]), colors: trim, round: 2, drop: [0, 2] })
   if (nasal) p.add({ shape: poly([[CX - 1.6, brim - 1], [CX + 1.6, brim - 1], [CX + 1.4, brim + 9], [CX - 1.4, brim + 9]]), colors, round: 2, light: 0.08 })
   return p
-}
-export const crown = (p, colors = C.brass, { y = 20, w = 12, h = 8, gems = '#c03a3a' } = {}) => {
+})
+export const crown = as('crown', (p, colors = C.brass, { y = 20, w = 12, h = 8, gems = '#c03a3a' } = {}) => {
   const tips = [-1, -0.5, 0, 0.5, 1].map((k, i) => poly([[CX + k * w - 2.6, y], [CX + k * w + 2.6, y], [CX + k * w * 1.1, y - h - (i % 2 ? 0 : 3)]]))
   p.add({ shape: any(...tips, poly([[CX - w - 1.5, y - 2], [CX + w + 1.5, y - 2], [CX + w, y + 4], [CX - w, y + 4]])), colors, round: 2.5, light: 0.06, drop: [1, 3] })
   for (const k of [-0.6, 0, 0.6]) p.paint(ell(CX + k * w, y + 1, 1.5, 1.4), gems).dot(CX + k * w - 0.5, y + 0.4, '#ffd9c0')
   return p
-}
-export const mitre = (p, colors, trim = C.gold, { top = 1, w = 11 } = {}) => {
+})
+export const mitre = as('mitre', (p, colors, trim = C.gold, { top = 1, w = 11 } = {}) => {
   p.add({ shape: blob([[CX, top], [CX + w * 0.8, top + 12], [CX + w, 24], [CX + w * 0.8, 27], [CX - w * 0.8, 27], [CX - w, 24], [CX - w * 0.8, top + 12]]), colors, round: 5, drop: [1, 3] })
   p.add({ shape: any(poly([[CX - 1.3, top + 4], [CX + 1.3, top + 4], [CX + 1.3, 25], [CX - 1.3, 25]]), poly([[CX - 5, top + 11], [CX + 5, top + 11], [CX + 5, top + 14], [CX - 5, top + 14]]), poly([[CX - w, 23], [CX + w, 23], [CX + w - 1, 27], [CX - w + 1, 27]])), colors: trim, round: 1.5, light: 0.06, shadow: 0.2 })
   return p
-}
-export const halo = (p, y = 10, color = '#ffe07a') => {
+})
+export const halo = as('halo', (p, y = 10, color = '#ffe07a') => {
   p.paint(but(ell(CX, y, 13, 3.6), ell(CX, y, 10.5, 1.8)), color).glow(CX, y, 20, color, 0.55)
   return p
-}
+})
 
 /* ── Things in hand ─────────────────────────────────────────── */
-export const shield = (p, x, y, r, colors, rim = C.iron, boss = C.gold) => {
+export const shield = as('shield', (p, x, y, r, colors, rim = C.iron, boss = C.gold) => {
   p.add({ shape: ell(x, y, r, r), colors: rim, round: 2, light: 0.08, drop: [1, 4], shadow: 0.7 })
   p.add({ shape: ell(x, y, r - 2, r - 2), colors, round: r, relief: (a) => (Math.floor(a) % 5 === 0 ? -0.8 : 0), shadow: 0 })
   return p.add({ shape: ell(x, y, r * 0.28, r * 0.28), colors: boss, round: 3, light: 0.12 })
-}
-export const kite = (p, x, y, w, h, colors, rim = C.gold) => {
+})
+
+export const kite = as('kite', (p, x, y, w, h, colors, rim = C.gold) => {
   const shape = (k) => blob([[x, y - h * k], [x + w * k, y - h * 0.8 * k], [x + w * k, y], [x, y + h * k], [x - w * k, y], [x - w * k, y - h * 0.8 * k]])
   return p.add({ shape: shape(1), colors: rim, round: 2, light: 0.06, drop: [1, 4], shadow: 0.7 }).add({ shape: shape(0.8), colors, round: 6, shadow: 0 })
-}
-export const sword = (p, x1, y1, x2, y2, { w = 2.6, colors = C.steel, hilt = C.gold } = {}) => {
+})
+
+export const sword = as('sword', (p, x1, y1, x2, y2, { w = 2.6, colors = C.steel, hilt = C.gold } = {}) => {
   const d = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / d, dy = (y2 - y1) / d
   p.add({ shape: stroke([[x1, y1, w], [x2 - dx * 5, y2 - dy * 5, w * 0.9], [x2, y2, 0.4]]), colors, round: 2, light: 0.1 })
   p.add({ shape: stroke([[x1 - dy * 6, y1 + dx * 6, 1.6], [x1 + dy * 6, y1 - dx * 6, 1.6]]), colors: hilt, round: 2, light: 0.1 })
   return p.add({ shape: any(stroke([[x1, y1, 1.5], [x1 - dx * 7, y1 - dy * 7, 1.5]]), ell(x1 - dx * 8, y1 - dy * 8, 2, 2)), colors: hilt, round: 2 })
-}
-export const pole = (p, x1, y1, x2, y2, colors = C.leather, r = 1.5) => {
+})
+
+export const pole = as('pole', (p, x1, y1, x2, y2, colors = C.leather, r = 1.5) => {
   (p.poles ||= []).push([x1, y1, x2, y2, colors, r]) // the ones the card cuts go on to the ground in the hologram
   return p.add({ shape: stroke([[x1, y1, r], [x2, y2, r]]), colors, round: 2, light: 0.1, shadow: 0.4 })
-}
-export const bow = (p, x, y, h, { colors = C.leather, s = -1, arrow = true, string = '#d8ccac' } = {}) => {
+})
+
+export const bow = as('bow', (p, x, y, h, { colors = C.leather, s = -1, arrow = true, string = '#d8ccac' } = {}) => {
   p.add({ shape: stroke([[x - s * 3, y - h, 0.8], [x + s * 3, y - h * 0.55, 1.8], [x + s * 5, y, 2], [x + s * 3, y + h * 0.55, 1.8], [x - s * 3, y + h, 0.8]]), colors, round: 2, light: 0.14 })
   p.path([[x - s * 3, y - h], [x - s * (arrow ? 9 : 3), y], [x - s * 3, y + h]], string)
   if (arrow) p.line(x - s * 9, y, x + s * 10, y, '#b78a55').paint(poly([[x + s * 9, y - 2], [x + s * 14, y + 0.5], [x + s * 9, y + 3]]), '#dfe2d8')
   return p
-}
-export const hand = (p, x, y, skin, r = 3.4) => p.add({ shape: ell(x, y, r, r * 0.95), colors: skin, round: 3, relief: (a) => (Math.floor(a) % 2 ? 0 : -0.5), light: 0.04 })
-export const book = (p, x, y, colors = C.blood, w = 9) => {
+})
+
+export const hand = as('hand', (p, x, y, skin, r = 3.4) => p.add({ shape: ell(x, y, r, r * 0.95), colors: skin, round: 3, relief: (a) => (Math.floor(a) % 2 ? 0 : -0.5), light: 0.04 }))
+
+export const book = as('book', (p, x, y, colors = C.blood, w = 9) => {
   p.add({ shape: poly([[x - w, y - 5], [x, y - 3], [x + w, y - 5], [x + w, y + 6], [x, y + 8], [x - w, y + 6]]), colors, round: 2, drop: [1, 3] })
   p.add({ shape: poly([[x - w + 1.4, y - 6], [x, y - 4], [x + w - 1.4, y - 6], [x + w - 1.4, y + 4], [x, y + 6], [x - w + 1.4, y + 4]]), colors: C.bone, round: 2, light: 0.12, shadow: 0 }).line(x, y - 4, x, y + 5, '#6b5a44')
   for (let k = -3; k < 3; k += 2) p.line(x - w + 3, y + k, x - 2, y + k + 1, '#8d7a5c').line(x + 2, y + k + 1, x + w - 3, y + k, '#8d7a5c')
   return p
-}
-export const orb = (p, x, y, r, colors, glow) => p.add({ shape: ell(x, y, r, r), colors, round: r, light: 0.18, shadow: 0.3 }).dot(x - r * 0.4, y - r * 0.5, '#ffffff').glow(x, y, r * 3.6, glow, 0.8)
-export const flame = (p, x, y, s = 1) => {
+})
+
+export const orb = as('orb', (p, x, y, r, colors, glow) => p.add({ shape: ell(x, y, r, r), colors, round: r, light: 0.18, shadow: 0.3 }).dot(x - r * 0.4, y - r * 0.5, '#ffffff').glow(x, y, r * 3.6, glow, 0.8))
+
+export const flame = as('flame', (p, x, y, s = 1) => {
   p.paint(blob([[x, y - 8 * s], [x + 3 * s, y - 3 * s], [x + 2.4 * s, y + 1], [x - 2.4 * s, y + 1], [x - 3 * s, y - 3 * s]]), '#e8622a').paint(blob([[x, y - 5 * s], [x + 1.8 * s, y - 2 * s], [x, y + 0.8], [x - 1.8 * s, y - 2 * s]]), '#ffd45a')
   return p.glow(x, y - 2 * s, 13 * s, '#ff7a24', 0.7)
-}
-export const bones = (p, { cx = CX, cy = 32, s = 1, colors = C.bone, lights = '#ffb04a', jaw = 0 } = {}) => {
+})
+
+export const bones = as('bones', (p, { cx = CX, cy = 32, s = 1, colors = C.bone, lights = '#ffb04a', jaw = 0 } = {}) => {
   const X = v => cx + v * s, Y = v => cy + v * s
   p.add({ shape: blob([[X(-7), Y(7)], [X(7), Y(7)], [X(7), Y(13 + jaw)], [X(4), Y(17 + jaw)], [X(-4), Y(17 + jaw)], [X(-7), Y(13 + jaw)]]), colors, round: 4, light: -0.1, shadow: 0.4 })
   if (jaw) p.paint(poly([[X(-5), Y(10)], [X(5), Y(10)], [X(5), Y(11.5 + jaw)], [X(-5), Y(11.500 + jaw)]]), '#12080c')
@@ -327,21 +366,22 @@ export const bones = (p, { cx = CX, cy = 32, s = 1, colors = C.bone, lights = '#
   for (let x = -4; x <= 4; x += 2) p.line(X(x), Y(8), X(x), Y(10), '#2a1c1a').line(X(x), Y(12 + jaw), X(x), Y(13.5 + jaw), '#2a1c1a')
   if (!jaw) p.line(X(-6), Y(11), X(6), Y(11), '#150c10')
   return p
-}
-export const wings = (p, colors, { y = 46, span = 30, up = 34, feathers = 6, light = -0.12 } = {}) => {
+})
+export const wings = as('wings', (p, colors, { y = 46, span = 30, up = 34, feathers = 6, light = -0.12 } = {}) => {
   for (const s of [-1, 1]) for (let i = feathers - 1; i >= 0; i--) {
     const t = i / (feathers - 1)
     p.add({ shape: stroke([[CX + s * 8, y + t * 10, 4], [CX + s * (span * (0.62 + 0.3 * t)), y - up * (1 - t) + 6, 4.4], [CX + s * (span * (0.95 - 0.12 * t)), y - up * (1 - t) * 0.5 + 16 + t * 14, 1]]), colors, round: 3, light: light + (1 - t) * 0.08, shadow: 0.4 })
   }
   return p
-}
-export const batWings = (p, colors, { y = 50, span = 31, up = 34 } = {}) => {
+})
+
+export const batWings = as('batWings', (p, colors, { y = 50, span = 31, up = 34 } = {}) => {
   for (const s of [-1, 1]) {
     const X = v => CX + s * v
     p.add({ shape: poly([[X(8), y + 10], [X(12), y - up * 0.7], [X(span * 0.62), y - up], [X(span), y - up * 0.8], [X(span * 0.92), y - up * 0.2], [X(span), y + 4], [X(span * 0.7), y], [X(span * 0.62), y + 14], [X(16), y + 6]]), colors, round: 4, light: -0.2, shadow: 0 })
     for (const [a, b] of [[span * 0.95, y - up * 0.78], [span * 0.95, y + 2], [span * 0.62, y + 12]]) p.add({ shape: stroke([[X(span * 0.5), y - up * 0.86, 1.4], [X(a), b, 0.5]]), colors, round: 1, light: 0.06, shadow: 0 })
   }
   return p
-}
+})
 
 export { all, any, blob, both, but, ell, hex, mirror, noise, poly, ramp, strands, stroke }

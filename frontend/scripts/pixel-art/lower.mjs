@@ -6,7 +6,7 @@
  */
 import { Picture } from './engine.mjs'
 import { C, noise, strands, stroke } from './card-kit.mjs'
-import { FLOOR, KIND, pen, scales } from './limbs.mjs'
+import { FLOOR, KIND, pen, scales, tagged } from './limbs.mjs'
 
 const ROOM = 58 // how much is added under a card
 const SIDE = 14 // and to each side, for the tails and the feet
@@ -245,6 +245,8 @@ function join(upper, { side, room, bleed, over, rim, cloth }, paint) {
   matchLight(p, upper, off)
   if (rim) p.rim(rim, 1, 0.6)
   const color = p.render({ dither: 0.45 }), depth = p.depth
+  const mantle = { color: Buffer.alloc(color.length), depth: new Float32Array(depth.length), w: p.pw } // the hem alone (3D figures)
+  hem(mantle, upper, off, over, cloth)
   for (let y = 0; y < upper.h; y++) for (let x = 0; x < p.pw; x++) {
     const ux = x - off, i = y * p.pw + x, j = y * upper.w + ux
     if (ux >= 0 && ux < upper.w && upper.color[j * 4 + 3]) {
@@ -253,7 +255,9 @@ function join(upper, { side, room, bleed, over, rim, cloth }, paint) {
     } else if (y < upper.h - bleed * s) { color[i * 4 + 3] = 0; depth[i] = 0 }
   }
   hem({ color, depth, w: p.pw }, upper, off, over, cloth)
-  return { color, depth, w: p.pw, h: p.ph }
+  // picture, off, mantle and bleed: the lower body's layers, where the drawing above sits on it,
+  // the hem it grows and how far up the lower body shows (3D figures)
+  return { color, depth, w: p.pw, h: p.ph, picture: p, off, mantle: mantle.color, bleed }
 }
 
 /** A card's figure with the rest of its body. upper: lastFront of the kit; stance: see CARDS. */
@@ -263,8 +267,11 @@ export function wholeCard(upper, stance) {
   const c = dress(stance, upper), w = halfWidth(upper)
   return join(upper, { side: SIDE, room: ROOM, bleed: 8, over: o.over ? () => o.over : MANTLE[kind] || torn, cloth: !BARE.has(kind) }, (p, cx) => {
     const y0 = upper.h / upper.s, d = pen(p, cx, y0, 1)
+    p.part = 'slab'
     if (o.slab) d.flat([[-o.slab[0], -20], [o.slab[0], -20], [o.slab[0] + 2, FLOOR - 4], [-o.slab[0] - 2, FLOOR - 4]], o.slab[1], { round: 4, light: -0.2, relief: (x, y) => noise(x / 3, y / 3, 6) * 2 })
+    p.part = 'hips'
     KIND[kind](d, w, c, o)
+    p.part = 'slab'
     if (o.chest) {
       d.flat([[-22, -14], [22, -14], [21, 7], [-21, 7]], C.iron, { round: 3, light: 0.06, drop: [1, 4] })
       d.flat([[-23, 3], [23, 3], [22.4, 8], [-22.4, 8]], C.brass, { round: 2, light: 0.04 })
@@ -282,6 +289,7 @@ export function wholeCard(upper, stance) {
       for (const x of [-20, 20]) d.flat([[x - 4, -12], [x + 4, -12], [x + 4, 46], [x, FLOOR], [x - 4, 46]], C.leather, { round: 3, light: 0.12, drop: [2, 2] })
     }
     // The staffs and the lances that the card cuts go on to the ground; what is short ends soon after
+    p.part = 'pole'
     for (const [x1, y1, x2, y2, colors, r] of upper.poles || []) {
       if (y1 < y0 - 2) continue
       const lean = (x1 - x2) / (y1 - y2), long = y2 < 62 && y1 - y2 > 40 ? FLOOR : 8
@@ -359,8 +367,11 @@ export function wholeHero(upper, stance, kit) {
     const legs = pen(p, cx, y0 + TORSO, (HERO_ROOM - TORSO - 2) / FLOOR)
     const beast = kind === 'stone' || kind === 'serpent' || kind === 'dragon'
     // The cloak behind everything, from the shoulders
+    p.part = 'cloak'
     if (kind === 'plate' || o.coat) body.mass([[-40, -10], [40, -10], [43, 40], [40, 92], [-40, 92], [-43, 40]], c.cape, { round: 8, light: -0.34, relief: (x, y) => noise(x / 4, y / 40, 8) * 6 })
+    p.part = 'hips'
     KIND[kind](legs, beast ? 24 : 21, c, o)
+    p.part = 'chest'
     // The chest, down to the belt
     const chest = [[-39, -14], [39, -14], [36, 8], [29, 26], [27, TORSO + 2], [-27, TORSO + 2], [-29, 26], [-36, 8]]
     if (kind === 'bone') {
@@ -395,7 +406,8 @@ export function wholeHero(upper, stance, kit) {
       body.flat([[-28, TORSO - 4], [28, TORSO - 4], [28, TORSO + 4], [-28, TORSO + 4]], c.belt, { round: 3, light: 0.04, drop: [1, 4] })
       body.ball(0, TORSO, 6, 5.4, c.trim, { round: 3, light: 0.1 })
     }
+    p.part = 'staff'
     if (o.staff) body.limb([[39, -16, 2.6], [43, 58, 2.6], [45, HERO_ROOM - 3, 2.4]], o.staff, { round: 2.4, light: 0.08, relief: (x, y) => noise(x, y / 4, 4) * 1.6 })
-    if (o.arms) for (const s of [1, -1]) ARM[o.arms](pen(p, cx - s * 4, y0, 1), s, c, o)
+    if (o.arms) for (const s of [1, -1]) tagged(p, s > 0 ? 'armR' : 'armL', () => ARM[o.arms](pen(p, cx - s * 4, y0, 1), s, c, o))
   })
 }

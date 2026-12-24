@@ -1,63 +1,74 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Container, Texture } from 'pixi.js'
+import { Container, DOMAdapter } from 'pixi.js'
 import { load } from './bundle.mjs'
 
-// The light of the powers without a browser: the scene of Pixi works without a GPU, and the ticker
-// is turned by hand (50 ms a step)
+// The particle engine without a browser: Pixi builds buffers and meshes without a GPU (it only asks
+// a context how precise its shaders are), and the clock is turned by hand (50 ms a step)
+const gl = { isContextLost: () => false, getShaderPrecisionFormat: () => ({ precision: 23 }) }
+DOMAdapter.set({ ...DOMAdapter.get(), createCanvas: () => ({ getContext: () => gl }) })
+let clock = 1000
+performance.now = () => clock
 globalThis.window ??= { innerWidth: 1366, innerHeight: 768 }
-const { spellFX, quality } = await load(`export { spellFX } from './components/SpellFX.js'; export { quality } from './utils/quality.js'`)
-const steps = new Set()
-spellFX.app = { ticker: { add: (fn) => steps.add(fn), remove: (fn) => steps.delete(fn) }, screen: { width: 1366, height: 768 } }
-spellFX.layer = new Container()
-spellFX.textures = Object.fromEntries(['glow', 'spark', 'flake', 'leaf', 'beam', 'pixel'].map(shape => [shape, Texture.WHITE]))
-spellFX.setLook('player1', 'skin_guerreiro_solar', 'LEGENDARY')
+const { spellFX, vfx, quality } = await load(`
+  export { spellFX } from './components/SpellFX.js'
+  export { vfx } from './vfx/engine.js'
+  export { quality } from './utils/quality.js'`)
+
+const app = { renderer: { context: { webGLVersion: 2 } }, stage: new Container(), ticker: { add() {}, remove() {} }, screen: { width: 1366, height: 768 } }
+const start = async (level = 0) => {
+  quality.level = level
+  vfx.detach()
+  vfx.attach(app)
+  assert.equal(vfx.ready, false, 'not ready while the atlas is being painted')
+  await new Promise(done => setTimeout(done, 0)) // with the clock still, one slice paints it all
+  assert.ok(vfx.ready)
+}
 const run = (seconds) => {
   for (let t = 0; t < seconds; t += 0.05) {
-    spellFX.tick({ deltaMS: 50 })
-    for (const step of [...steps]) step({ deltaMS: 50 })
+    clock += 50
+    vfx.tick()
   }
 }
 const impact = () => spellFX.impact('player1', 600, 400)
+spellFX.setLook('player1', 'skin_guerreiro_solar', 'LEGENDARY')
+const CAPS = { ground: [96, 64, 40], mid: [1500, 1000, 600], top: [1500, 1000, 600] }
 
-test('the light of the powers keeps no more particles than the quality level allows', () => {
-  for (const [level, ceiling] of [[0, 1100], [1, 800], [2, 500]]) {
-    quality.level = level
-    for (let i = 0; i < 12; i++) impact()
-    assert.equal(spellFX.parts.length, ceiling, `level ${level}`)
-    run(4)
-    assert.equal(spellFX.parts.length, 0)
+test('the particle pools never hold more than the quality level allows', async () => {
+  for (const level of [0, 1, 2]) {
+    await start(level)
+    for (let i = 0; i < 40; i++) impact()
+    for (const [name, pool] of Object.entries(vfx.pools)) {
+      assert.ok(pool.top <= CAPS[name][level], `${name} at level ${level}: ${pool.top}`)
+      assert.equal(pool.data.length, CAPS[name][level] * 28, 'a fixed buffer: nothing is allocated per particle')
+    }
+    assert.equal(vfx.pools.top.top, CAPS.top[level], 'the ceiling is reached, not passed')
+    run(5)
   }
-  // One power at full strength fits under the lowest ceiling: only many at once meet it
-  quality.level = 2
+})
+
+test('when everything has died nothing is drawn, so the canvas can sleep', async () => {
+  await start()
   impact()
-  assert.ok(spellFX.parts.length > 150 && spellFX.parts.length < 500, String(spellFX.parts.length))
-  run(4)
+  run(0.05)
+  assert.ok(vfx.busy && vfx.pools.top.mesh.visible)
+  run(5)
+  assert.equal(vfx.busy, false) // CombatFX: sleepWhenIdle
+  for (const pool of Object.values(vfx.pools)) assert.equal(pool.mesh.visible, false)
+  assert.equal(vfx.strips.mesh.visible, false)
+})
+
+test('what died does not play again when the clock starts over', async () => {
+  await start()
+  for (let i = 0; i < 6; i++) impact()
+  run(5)
+  // whatever is still written in the pools is marked: none of it may be drawn again
+  const OLD = 999
+  for (const pool of Object.values(vfx.pools)) for (let i = 0; i < pool.until.length; i++) pool.data[i * 28 + 4] = OLD
+  impact() // smaller than the six before it: the old clock's slots would reach past it
+  for (const [name, pool] of Object.entries(vfx.pools)) {
+    for (let i = 0; i < pool.top; i++) assert.notEqual(pool.data[i * 28 + 4], OLD, `${name} ${i} is from before the clock started over`)
+  }
+  run(5)
   quality.level = 0
-})
-
-test('a particle that dies leaves the canvas and lends its sprite to the next one', () => {
-  impact()
-  const used = spellFX.parts.map(p => p.sprite)
-  run(4)
-  assert.equal(spellFX.layer.children.length, 0, 'nothing lit: the canvas can sleep (CombatFX: sleepWhenIdle)')
-  assert.ok(used.every(sprite => !sprite.destroyed && spellFX.free.includes(sprite)))
-  impact()
-  const kept = new Set(used)
-  assert.ok(spellFX.parts.every(p => kept.has(p.sprite)), 'a new sprite while old ones waited')
-  run(4)
-})
-
-test('rings and tints keep their drawings for the next ones, wiped and in place', () => {
-  impact()
-  const lit = new Set(spellFX.parts.map(p => p.sprite))
-  const drawings = spellFX.layer.children.filter(child => !lit.has(child))
-  assert.equal(drawings.length, 3) // two rings and the tint over the screen
-  run(4)
-  assert.ok(drawings.every(g => !g.destroyed && spellFX.spare.includes(g)))
-  impact()
-  const tint = spellFX.layer.children[0]
-  assert.ok(drawings.includes(tint), 'a new drawing while old ones waited')
-  assert.deepEqual([tint.position.x, tint.position.y, tint.alpha > 0], [0, 0, true])
-  run(4)
 })

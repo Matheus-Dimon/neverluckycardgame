@@ -11,6 +11,7 @@ import { TEXELS, paintAtlas } from './paint.js'
 import { mirrorX, normals, setDetail, smoothNormals } from './loft.js'
 import { MAT, RAMP_NAMES, rampColor, rampIndex, rampPixels } from './palette.js'
 import { plinth } from './parts.js'
+import { artImage, sculptBody, sculptedFigure } from './sculpt.js'
 import { BONE, armPose, mirrorBone, proportions } from './rig.js'
 import { ORDER, ROSTER } from './roster.js'
 
@@ -78,12 +79,12 @@ class Model {
     const side = { g, tris, n, bone, row, mat, shade, inner: 1, prop, back: false, chart: this.chart(g, mat, bone, prop, paint) }
     this.keep(this.faces, side)
     if (two) this.keep(this.faces, { ...side, row: lining ? rampIndex(lining) : row, inner, back: true })
-    if (line > 0) this.keep(this.ink, { g, tris, n: smoothNormals(g, n), bone, row, line, prop })
+    if (line > 0) this.keep(this.ink, { g, tris, n: smoothNormals(g, n), bone, row, line, prop, art: mat === MAT.art })
   }
 
   /* The place of a piece in the figure's atlas; the plinth's runes keep their own coordinates */
   chart(g, mat, bone, prop, paint) {
-    if (mat === MAT.rune) return null
+    if (mat === MAT.rune || mat === MAT.art) return null // their own coordinates
     if (mat === MAT.face) {
       if (!this.faceChart) this.charts.push((this.faceChart = { size: [FACE, FACE], umin: 0, vmin: 0, uw: 1, vh: 1 }))
       return this.faceChart
@@ -146,7 +147,8 @@ class Model {
       corners(part.tris, put(part, part.back ? -1 : 1, part.mat, value), part.back)
     }
     const surface = v, surfaceIndex = c
-    for (const part of this.ink) corners(part.tris, put(part, 1, -1, () => part.line), true)
+    // -2: the ink of a sculpted part, cut where its picture is (material.js)
+    for (const part of this.ink) corners(part.tris, put(part, 1, part.art ? -2 : -1, () => part.line), true)
     return { position, normal, uv, data, prop, index, surface, surfaceIndex }
   }
 
@@ -249,12 +251,18 @@ export function buildBody(key, lod = 0) {
     m.seed = ORDER.indexOf(key) * 1009 + 17
     m.size = spec.size ?? SIZES[spec.build] ?? 1
     let pose
-    if (spec.beast) {
+    const art = sculptedFigure(key)
+    if (art) {
+      m.size = 1 // drawn at its size
+      artImage(key) // its picture starts loading now
+      pose = sculptBody(m, art, lod, hero)
+      plinth(m)
+    } else if (spec.beast) {
       pose = BEASTS[spec.beast](m, spec, hero)
       plinth(m)
     } else pose = compose(m, spec, hero)
     const gait = m.rig.gait ?? (spec.arch === 'robed' ? 'robe' : spec.tail ? 'tailed' : 'legs')
-    return { ...m.finish(pose, spec), hero, gait }
+    return { ...m.finish(pose, spec), hero, gait, art: art ? key : null }
   } finally {
     setDetail(1)
   }

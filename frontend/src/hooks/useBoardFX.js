@@ -7,6 +7,7 @@ import { SNEEZE_AT, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { strongest, unitsOf } from '../utils/rules.js'
 import { awayFor, heroSpot, land } from '../utils/combatAnimation.js'
 import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
+import { materialOf } from '../vfx/traits.js'
 import { holograms } from '../holograms/index.js'
 
 /*
@@ -100,6 +101,7 @@ function areaSpell(spell, effect, before) {
     }
   }
   later(lands, () => combatFX.shake(effect === 'SPELL_DAMAGE_EVERYONE' ? 8 : 10, Math.PI / 2))
+  const school = schoolOfSpell(spell.cardId)
   if (effect === 'SPELL_DAMAGE_RANGED') {
     const box = laneBox(enemy, 'ranged')
     if (!box) return
@@ -107,24 +109,31 @@ function areaSpell(spell, effect, before) {
     // Two arrows for each one hit, and a few on the empty ground
     const marks = there(enemy, 'ranged').flatMap(p => [p, { ...p, x: p.x + p.h * 0.16 }])
     for (let i = 0; i < 4; i++) marks.push({ x: box.x + box.w * (i / 3 - 0.5) * 0.8, y: box.y + box.h * 0.2 })
-    if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400)))
-    for (const p of there(enemy, 'ranged')) combatFX.play('hit', p.x, p.y, { delay: lands, size: p.h })
+    if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400, null, { size: to.h || box.h })))
+    for (const p of there(enemy, 'ranged')) later(lands, () => combatFX.impact(p.x, p.y, 'strike', p.h, { blow: 'arrow', angle: 1.25, damage: 3 }))
   } else if (effect === 'SPELL_DAMAGE_MELEE') {
     const places = there(enemy, 'melee'), box = laneBox(enemy, 'melee')
     const spots = places.length ? places : box ? [-0.25, 0, 0.25].map(k => ({ x: box.x + box.w * k, y: box.y, h: box.h * 0.8 })) : []
-    spots.forEach((p, i) => combatFX.play('hands', p.x, p.y + p.h * 0.5, { at: 0.94, delay: i * 0.04, size: p.h }))
+    spots.forEach((p, i) => {
+      // the earth breaks where the hands come out of it
+      combatFX.play('hands', p.x, p.y + p.h * 0.5, { at: 0.94, delay: i * 0.04, size: p.h })
+      spellFX.rubble({ x: p.x, y: p.y + p.h * 0.36, w: p.h * 0.6, h: p.h * 0.3 }, { delay: i * 0.04 + 0.08 })
+    })
   } else if (effect === 'SPELL_DAMAGE_EVERYONE') {
     for (const key of PLAYERS) {
       const box = laneBox(key)
       if (box) spellFX.mist(box)
-      there(key).forEach((p, i) => combatFX.play('curse', p.x, p.y, { delay: lands + i * 0.03, size: p.h }))
+      there(key).forEach((p, i) => combatFX.play('poison', p.x, p.y, { delay: lands + i * 0.03, size: p.h }))
     }
   } else if (spell.effects.includes('SPELL_FREEZE_ALL')) {
-    there(enemy).forEach((p, i) => combatFX.play('shock', p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
+    there(enemy).forEach((p, i) => combatFX.play('frost', p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
   } else {
+    // a sun for the holy ones, its own element for the others
     const box = laneBox(enemy)
-    if (box) spellFX.sun(box)
-    there(enemy).forEach((p, i) => combatFX.play('explosion', p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
+    const blast = school === 'nature' ? 'poison' : school === 'ice' ? 'frost' : school === 'shadow' ? 'shadow' : school === 'holy' ? 'holy' : 'explosion'
+    if (box && school === 'nature') spellFX.mist(box)
+    else if (box && (school === 'holy' || school === 'fire')) spellFX.sun(box)
+    there(enemy).forEach((p, i) => combatFX.play(blast, p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
   }
 }
 
@@ -138,10 +147,10 @@ function arrivalFX(unit, place, key, before, state, delay) {
     const to = struck && foes.get(struck.id)?.place
     if (to && has(unit, 'DESTROY_STRONGEST')) {
       combatFX.play('cast-trevas', to.x, to.y, { delay: at - 0.1, size: to.h })
-      combatFX.play('explosion', to.x, to.y, { delay: at + 0.18, size: to.h })
+      combatFX.play('shadow', to.x, to.y, { delay: at + 0.18, size: to.h })
       later(at + 0.18, () => combatFX.shake(14))
     } else if (to) {
-      combatFX.play('storm', to.x, to.y + to.h * 0.35, { at: 0.86, delay: at, size: to.h })
+      combatFX.play('storm', to.x, to.y, { delay: at, size: to.h })
       later(at, () => combatFX.shake(9))
     }
   }
@@ -149,9 +158,9 @@ function arrivalFX(unit, place, key, before, state, delay) {
     ;[...foes.values()].forEach((f, i) => f.place && combatFX.play('explosion', f.place.x, f.place.y, { delay: at + i * 0.05, size: f.place.h }))
     later(at, () => combatFX.shake(11))
   }
-  if (has(unit, 'FREEZE_ALL_ENEMIES')) [...foes.values()].forEach((f, i) => f.place && combatFX.play('shock', f.place.x, f.place.y, { delay: at + i * 0.05, size: f.place.h }))
+  if (has(unit, 'FREEZE_ALL_ENEMIES')) [...foes.values()].forEach((f, i) => f.place && combatFX.play('frost', f.place.x, f.place.y, { delay: at + i * 0.05, size: f.place.h }))
   const target = has(unit, 'DAMAGE_ENEMY_HERO') && heroPlace(enemy)
-  if (target && !reducedMotion()) later(at, () => combatFX.projectile(place, target, 'fireball', 380))
+  if (target && !reducedMotion()) later(at, () => combatFX.projectile(place, target, 'fireball', 380, null, { size: target.h }))
   const own = heroPlace(key)
   if (own && has(unit, 'GAIN_ARMOR')) combatFX.play('ward', own.x, own.y, { delay: at, size: own.h })
   if (has(unit, 'RAISE_FALLEN')) {
@@ -159,7 +168,7 @@ function arrivalFX(unit, place, key, before, state, delay) {
       const risen = other.id !== unit.id && !before[key].units.has(other.id) && unitElement(other.id)
       if (!risen) continue
       const there = restingPlace(risen)
-      combatFX.play('revive', there.x, there.y, { at: 0.75, delay: at, size: there.h })
+      combatFX.play('revive', there.x, there.y, { delay: at, size: there.h })
       combatFX.play('hands', there.x, there.y + there.h * 0.5, { at: 0.94, delay: at, size: there.h })
     }
   }
@@ -173,7 +182,7 @@ function lastWordsFX(unit, place, key, before) {
     ;[...before[enemy].units.values()].forEach((f, i) => f.place && combatFX.play('curse', f.place.x, f.place.y, { delay: 0.3 + i * 0.05, size: f.place.h }))
     later(0.2, () => combatFX.shake(14))
   }
-  if (has(unit, 'DEATH_REBORN')) combatFX.play('revive', place.x, place.y, { at: 0.75, delay: 0.35, size: place.h })
+  if (has(unit, 'DEATH_REBORN')) combatFX.play('revive', place.x, place.y, { delay: 0.35, size: place.h })
 }
 
 /**
@@ -191,9 +200,7 @@ function petrify(id, place, wait = 0) {
   // It breaks apart: chunks fall, dust rises and the floor gives a little
   spellFX.rubble({ x: place.x, y: place.y, w: place.h * 0.72, h: place.h }, { delay })
   if (!reducedMotion()) later(delay, () => combatFX.shake(5, Math.PI / 2))
-  combatFX.play('puff', place.x - place.h * 0.18, place.y + place.h * 0.3, { delay, size: place.h })
-  combatFX.play('puff', place.x + place.h * 0.16, place.y + place.h * 0.34, { delay: delay + 0.06, size: place.h })
-  combatFX.play('stone', place.x, place.y + place.h * 0.2, { delay: delay + 0.03, size: place.h })
+  combatFX.play('puff', place.x, place.y + place.h * 0.34, { delay, size: place.h })
 }
 
 function compare(state, before, now) {
@@ -204,6 +211,9 @@ function compare(state, before, now) {
   const lastWords = PLAYERS.some(key => [...before[key].units.values()].some(({ unit }) => !onField(now, unit.id) && unit.effects?.some(e => e.type === 'DEATHRATTLE')))
 
   const spell = state.lastSpell?.n !== before.spell ? state.lastSpell : null
+  if (spell?.effects.includes('SPELL_DESTROY_ALL')) {
+    PLAYERS.flatMap(key => [...before[key].units.values()]).forEach((u, i) => u.place && combatFX.play('storm', u.place.x, u.place.y, { delay: i * 0.035, size: u.place.h }))
+  }
   const area = spell?.effects.find(effect => AREA_LANDS[effect])
   if (area) areaSpell(spell, area, before)
   // A spell with no target: the hero casts it where they stand (one that flew has its gesture already)
@@ -226,40 +236,40 @@ function compare(state, before, now) {
       if (hero && UNTARGETED.includes(effect) && primary.includes(effect)) spellFX.aura(key, hero.x, hero.y)
       if (effect === 'draw' && hero) combatFX.play('draw', hero.x, hero.y)
       if ((effect === 'mana_boost' || effect === 'max_mana') && hero) combatFX.play('mana', hero.x, hero.y)
-      if (effect === 'max_mana' && hero) combatFX.play('buff', hero.x, hero.y, { delay: 0.25 })
-      if ((effect === 'draw_from_graveyard' || effect === 'revive_last') && hero) combatFX.play('revive', hero.x, hero.y, { at: 0.75 })
-      if (effect === 'drain' && hero) combatFX.play('drain', hero.x, hero.y)
+      if (effect === 'max_mana' && hero) combatFX.play('buff', hero.x, hero.y, { delay: 0.25, size: hero.h })
+      if ((effect === 'draw_from_graveyard' || effect === 'revive_last') && hero) combatFX.play('revive', hero.x, hero.y, { size: hero.h })
+      if (effect === 'drain' && hero) combatFX.play('drain', hero.x, hero.y, { size: hero.h })
       if (effect === 'charge_melee') {
         player.field.melee.forEach((unit, i) => {
           const place = is.units.get(unit.id)?.place
-          if (place) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.06 })
+          if (place) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.06, size: place.h })
         })
       }
       if (effect === 'ready' || effect === 'fortify') {
         ;[...is.units.values()].forEach(({ place }, i) => {
           if (!place) return
-          if (effect === 'ready') combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.05 })
-          else combatFX.play('shield', place.x, place.y, { delay: i * 0.05 })
+          if (effect === 'ready') combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: i * 0.05, size: place.h })
+          else combatFX.play('shield', place.x, place.y, { delay: i * 0.05, size: place.h })
         })
       }
       if (effect === 'freeze_strongest') {
         const foes = before[otherKey].units
         const held = strongest({ field: { melee: [...foes.values()].map(f => f.unit), ranged: [] } })
         const to = held && foes.get(held.id)?.place
-        if (to) combatFX.play('shock', to.x, to.y)
+        if (to) combatFX.play('frost', to.x, to.y, { size: to.h })
       }
       if (effect === 'face' && hero && primary.includes('face') && !reducedMotion()) {
         const foe = heroPlace(otherKey)
-        if (foe) combatFX.projectile(hero, foe, 'fireball', 380)
+        if (foe) combatFX.projectile(hero, foe, 'fireball', 380, null, { size: foe.h })
       }
       if (effect === 'damage_all_enemies') {
         const sneezed = is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER) && !reducedMotion()
         const start = sneezed ? SNEEZE_LANDS : 0
-        if (sneezed && hero) combatFX.play('shock', hero.x, hero.y, { delay: SNEEZE_AT / 1000 })
+        if (sneezed && hero) combatFX.play('zap', hero.x, hero.y, { delay: SNEEZE_AT / 1000, size: hero.h })
         ;[...before[otherKey].units.values()].forEach(({ place }, i) => {
           if (!place) return
-          if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => combatFX.projectile(hero, place, 'spark', 450))
-          combatFX.play('storm', place.x, place.y + place.h * 0.35, { at: 0.86, delay: start + i * 0.07 })
+          if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => combatFX.projectile(hero, place, 'spark', 450, null, { school: 'lightning', size: place.h }))
+          combatFX.play('storm', place.x, place.y, { delay: start + i * 0.07, size: place.h })
           spellFX.impact(key, place.x, place.y, { scale: 0.6, delay: start + i * 0.07 })
         })
       }
@@ -271,7 +281,11 @@ function compare(state, before, now) {
     // Zebedelfo's sneeze: its wounds show when it lands
     const areaAt = area && !reducedMotion() ? AREA_LANDS[area] : 0
     const sneezedAt = now[otherKey].used.includes(SNEEZE_POWER) && !before[otherKey].used.includes(SNEEZE_POWER) && !reducedMotion() ? SNEEZE_LANDS : 0
-    const wound = (place, delay = 0) => combatFX.play(lastWords ? 'curse' : 'hit', place.x, place.y, { size: lastWords ? place.h * 0.6 : place.h, delay })
+    // A wound from nowhere: dark when a last word deals it, else a knock that chips what it is made of
+    const wound = (place, delay, id) => {
+      if (lastWords) combatFX.play('curse', place.x, place.y, { size: place.h * 0.6, delay })
+      else later(delay, () => combatFX.impact(place.x, place.y, 'strike', place.h, { blow: 'blunt', angle: -Math.PI / 2, material: materialOf(`card:${id}`) }))
+    }
 
     // Who left the field
     for (const [id, { unit, place }] of was.units) {
@@ -294,7 +308,7 @@ function compare(state, before, now) {
       if (was.units.has(id) || !place) continue
       // Taken from the other side: no smoke of an arrival, only the hand that pulled it
       if (onField(before, id)) {
-        combatFX.play('cast-trevas', place.x, place.y, { delay: 0.15, size: place.h })
+        combatFX.play('cast-trevas', place.x, place.y + place.h * 0.4, { delay: 0.15, size: place.h })
         combatFX.play('curse', place.x, place.y, { delay: 0.3, size: place.h })
         continue
       }
@@ -304,13 +318,12 @@ function compare(state, before, now) {
       later(landing, () => land(unitElement(id), Math.min(1, 0.45 + (unit.mana || 0) * 0.08)))
       spellFX.dust(place.x, place.y + place.h * 0.46, place.h * 0.75, { n: 6 + Math.min(6, unit.mana || 0), delay: landing })
       if (heavy) later(landing, () => combatFX.shake(isLegendary(unit) ? 10 : 6, Math.PI / 2))
-      combatFX.play('summon', place.x, place.y + place.h * 0.42, { at: 0.75, delay: landing, size: place.h * 0.55 })
-      if (isLegendary(unit)) combatFX.legendaryReveal(place.x, place.y)
+      if (isLegendary(unit)) combatFX.legendaryReveal(place.x, place.y, place.h)
       // The seal of its side lies on the floor under it: the portrait of who arrived stays in sight
-      else combatFX.play(key === 'player1' || id.startsWith('p1_') ? 'cast-luz' : 'cast-trevas', place.x, place.y + place.h * 0.44, { delay: landing, size: place.h * 0.55, speed: 1.3, squash: 0.4 })
+      else combatFX.play(key === 'player1' || id.startsWith('p1_') ? 'cast-luz' : 'cast-trevas', place.x, place.y + place.h * 0.44, { delay: landing, size: place.h })
       if (has(unit, 'TAUNT')) combatFX.play('shield', place.x, place.y, { delay: landing + 0.2, size: place.h })
       if (has(unit, 'IMMUNE_FIRST_TURN')) combatFX.play('ward', place.x, place.y, { delay: landing + 0.3, size: place.h })
-      if (unit.canAttack) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: landing + 0.1, size: place.h * 0.55 })
+      if (unit.canAttack) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: landing + 0.1, size: place.h * 0.6 })
       if (id === played) arrivalFX(unit, place, key, before, state, delay)
       if (has(unit, 'DRAW_CARD') && hero) combatFX.play('draw', hero.x, hero.y, { delay: landing + 0.15 })
     }
@@ -326,25 +339,25 @@ function compare(state, before, now) {
       if (has(unit, 'SHIELDED') && !has(old, 'SHIELDED')) combatFX.play('ward', place.x, place.y, { size: place.h })
       // The one that struck in person takes the answer as it gets back to its place
       const back = awayFor(id) / 1000
-      if (life < 0 && number(place, -life, 'damage', `card:${id}`, Math.max(sneezedAt || areaAt, back)) && !enemyStorm && !area) wound(place, back)
-      if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y + place.h * 0.2, { at: 0.8, size: place.h })
+      if (life < 0 && number(place, -life, 'damage', `card:${id}`, Math.max(sneezedAt || areaAt, back)) && !enemyStorm && !area) wound(place, back, id)
+      if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y, { size: place.h })
     }
 
     // The hero
     if (!hero) return
     const armor = is.armor - was.armor
     if (armor > 0) {
-      combatFX.play('shield', hero.x, hero.y)
+      combatFX.play('shield', hero.x, hero.y, { size: hero.h })
       number(hero, armor, 'armor', `hero:${key}`)
     }
     const life = is.hp - was.hp
     if (life < 0 && !struck) holograms.hurt(key)
     if (life < 0 && number(hero, -life, 'damage', `hero:${key}`)) {
-      if (powers.length === 0 && now[otherKey].used.length > before[otherKey].used.length) combatFX.play('curse', hero.x, hero.y)
-      else if (!struck) combatFX.play('hit', hero.x, hero.y)
+      if (powers.length === 0 && now[otherKey].used.length > before[otherKey].used.length) combatFX.play('curse', hero.x, hero.y, { size: hero.h })
+      else if (!struck) combatFX.impact(hero.x, hero.y, 'strike', hero.h, { blow: 'blunt', angle: -Math.PI / 2, material: 'armor' })
     }
     if (life > 0 && number(hero, life, 'heal', `hero:${key}`)) {
-      combatFX.play(struck || powers.includes('drain') ? 'drain' : 'heal', hero.x, hero.y + (struck ? 0 : hero.h * 0.2), { at: struck ? 0.5 : 0.8 })
+      combatFX.play(struck || powers.includes('drain') ? 'drain' : 'heal', hero.x, hero.y, { size: hero.h })
     }
   })
 }
@@ -375,9 +388,9 @@ function finale(winner) {
   const hero = heroPlace(loser)
   if (!hero || reducedMotion()) return
   holograms.fall(loser)
-  combatFX.play('explosion', hero.x, hero.y, { scale: 1 })
+  combatFX.play('explosion', hero.x, hero.y, { size: hero.h * 1.25 })
   spellFX.chips(hero.x, hero.y, -Math.PI / 2, { n: 30 })
-  combatFX.play('explosion', hero.x + hero.h * 0.14, hero.y + hero.h * 0.12, { delay: 0.2 })
+  combatFX.play('explosion', hero.x + hero.h * 0.14, hero.y + hero.h * 0.12, { delay: 0.2, size: hero.h })
   spellFX.rubble({ x: hero.x, y: hero.y, w: hero.h * 0.6, h: hero.h * 0.8 }, { delay: 0.25 })
   combatFX.screenFlash(loser === 'player1' ? 0x5a0d12 : 0xb78f3d, 0.35, 0.6)
   combatFX.shake(14, Math.PI / 2)

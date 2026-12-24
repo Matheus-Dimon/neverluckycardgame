@@ -5,6 +5,7 @@ import { strikeSounds } from '../hooks/useMatchSounds.js'
 import { tremble } from '../utils/heroMotion.js'
 import { holograms } from '../holograms/index.js'
 import { recoil } from '../utils/combatAnimation.js'
+import { blowOf, materialOf, schoolOf } from '../vfx/traits.js'
 
 /**
  * AnimationLayer — timing/orchestration only.
@@ -36,6 +37,10 @@ export default function AnimationLayer({ animation, onComplete }) {
     const projectile = animation.projectile && animation.projectile !== 'default' ? animation.projectile : null
     const isHeal = (animation.damage || 0) < 0 || projectile === 'healglow'
     const isFire = projectile === 'fireball' || animation.heroPowerEffect === 'damage'
+    const curses = animation.heroPowerEffect === 'spell_curse' // ('destroy' is the whole of the shadow)
+    const blesses = ['empower', 'spell_bless'].includes(animation.heroPowerEffect)
+    const school = schoolOf(animation) // the element of what flies and lands
+    const blow = blowOf(animation) // the kind of weapon, when it is a physical hit
 
     // The hero's hologram casts it: the gesture first, and the spell leaves the hand in time to land
     // when it would have landed anyway (the move has already gone: nothing waits for this)
@@ -60,30 +65,24 @@ export default function AnimationLayer({ animation, onComplete }) {
     const proj = shown ? null : projectile
     const launch = Math.max(0, Math.min(animation.launchDelay || 0, duration - 150))
     // It is in the air until the very instant the blow lands
-    const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration, caster, { flight: duration - launch }) }
+    const fly = () => { for (const end of ends) combatFX.projectile({ x: sx, y: sy }, end, proj, duration, caster, { flight: duration - launch, school, size: end.h }) }
     const launched = proj && launch > 0 ? setTimeout(fly, launch) : null
     if (proj && !launched) fly()
+    // Anticipation: the element gathers in the hand, or the lunge (and the jaws) comes before the hit
+    if (projectile && !['arrow', 'stone'].includes(projectile) && launch > 100) combatFX.gather(school, sx, sy, s.height, launch / 1000)
+    if (!projectile && !shown && !isHeal) combatFX.anticipate(blow, ex, ey, e.height, angle, duration / 1000)
 
-    const impactKind = isHeal ? 'heal' : isFire ? 'fire' : projectile === 'spark' ? 'magic' : 'strike'
+    const impactKind = curses ? 'curse' : blesses ? 'magic' : isHeal ? 'heal' : isFire ? 'fire' : projectile === 'spark' ? 'magic' : 'strike'
 
     const hit = setTimeout(() => {
       strikeSounds.impact(animation)
-      // Melee has no projectile: the cut is where the two met, on the near side of the target
-      const melee = !projectile && !shown
-      if (melee) combatFX.slash(ex - Math.cos(angle) * e.height * 0.15, ey - Math.sin(angle) * e.height * 0.15, angle, e.height)
       const damage = Math.abs(animation.damage || 0)
-      // Steel, stone and fire knock sparks and chips off what they hit
-      const hard = !isHeal && damage > 0 && (melee || isFire || projectile === 'arrow' || projectile === 'stone' || (shown && animation.holo?.kind === 'melee'))
+      const share = ends.length > 1 ? (projectile === 'arrow' ? 0.5 : 0.8) : projectile === 'arrow' ? 0.75 : 1 // two arrows share the light of one blow
       for (const { x, y, h, key } of ends) {
-        if (['destroy', 'spell_curse'].includes(animation.heroPowerEffect)) combatFX.play('curse', x, y, { size: h })
-        else combatFX.impact(x, y, impactKind, h)
-        if (caster) spellFX.impact(caster, x, y, {
-          heal: isHeal, thin: projectile === 'arrow',
-          scale: ends.length > 1 ? (projectile === 'arrow' ? 0.5 : 0.8) : projectile === 'arrow' ? 0.75 : 1, // two arrows share the light of one blow
-        })
+        combatFX.impact(x, y, impactKind, h, { school, blow, angle, damage, material: materialOf(key), power: ends.length > 1 ? 0.8 : blesses ? 0.75 : animation.heroPowerEffect === 'destroy' ? 1.2 : 1 })
+        if (caster) spellFX.impact(caster, x, y, { heal: isHeal, thin: projectile === 'arrow', scale: share })
         if (key?.startsWith('hero:') && !shown) holograms.hurt(key.slice(5), isHeal)
         if (isHeal) continue
-        if (hard) spellFX.chips(x, y, angle, { n: Math.min(22, 8 + damage * 2) })
         // A card without a hologram is thrown back; a hero and a hologram shake (the figure reacts itself)
         if (key?.startsWith('card:') && !holograms.has(key.slice(5))) recoil(key, angle, damage)
         else tremble(key, isFire || !projectile ? 6 : 4)

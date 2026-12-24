@@ -1,23 +1,35 @@
 /*
  * Builds every figure of the roster (cards and heroes, both levels of detail) and checks each one:
- * the body is mirrored (what is not is marked as a prop), the feet stand on y = 0 and nothing goes
- * through the floor (what floats stays clear of it), height and width, the triangle ceiling, ramps
- * and bones that exist, numbers that are numbers, and triangles wound the way their normals face.
- * Prints a table; exit code 1 if any figure fails.
+ * the body is mirrored (what is not is marked as a prop) unless it is sculpted from its drawing, which
+ * is not symmetric; a sculpted one has its picture, of the size its shapes expect; the feet stand on
+ * y = 0 and nothing goes through the floor (what floats stays clear of it), height and width, the
+ * triangle ceiling, ramps and bones that exist, numbers that are numbers, and triangles wound the way
+ * their normals face. Prints a table; exit code 1 if any figure fails.
  *
  *   node scripts/holo-check.mjs            every figure
  *   node scripts/holo-check.mjs p1_010     only the ones asked
  */
+import { existsSync, readFileSync } from 'node:fs'
 import { load } from '../tests/bundle.mjs'
 
 const model = await load(`
 export { buildBody } from './holograms/model/build.js'
 export { ORDER } from './holograms/model/roster.js'
-export { BONE, BONES, armPose, proportions } from './holograms/model/rig.js'
+export { BONE, BONES, armPose } from './holograms/model/rig.js'
+export { SCULPT } from './holograms/model/sculpted.js'
 export { RAMP_NAMES } from './holograms/model/palette.js'
 export { ROSTER } from './holograms/model/roster.js'
 `)
-const { buildBody, ORDER, ROSTER, BONE, BONES, RAMP_NAMES, armPose, proportions } = model
+const { buildBody, ORDER, ROSTER, BONE, BONES, RAMP_NAMES, armPose, SCULPT } = model
+
+/* The size of a sculpted figure's picture, from the header of its lossless WebP */
+function pictureOf(key) {
+  const file = new URL(`../public/holo/sculpt/${key}.webp`, import.meta.url)
+  if (!existsSync(file)) return null
+  const webp = readFileSync(file)
+  const bits = webp.readUInt32LE(21)
+  return { w: (bits & 0x3fff) + 1, h: ((bits >>> 14) & 0x3fff) + 1, bytes: webp.length }
+}
 
 /* Triangles without the ink: cards on the board, heroes and previews. A figure of two bodies (a rider
    on a horse, twins) may have nearly half as many more */
@@ -52,9 +64,10 @@ function asymmetric(b) {
   return bad ? `${bad} unmirrored vertices (${first})` : null
 }
 
-/* The figure as it stands: the arms at rest */
-function posed(b, key) {
-  const d = proportions(ROSTER[key].build, key.startsWith('hero-'))
+/* The figure as it stands: the arms at rest, about its own shoulders */
+function posed(b) {
+  const [sx, shoulder, ex, ey] = b.shoulder.map(x => x / b.size)
+  const d = { sx, shoulder, ex, ey }
   const out = []
   for (let v = 0; v < b.surface; v++) {
     const bone = b.data[v * 4]
@@ -84,12 +97,19 @@ function check(key, lod) {
     if (bone < 0 || bone >= BONES || !Number.isInteger(bone)) { errors.push(`bone ${bone}`); break }
     if (ramp < 0 || ramp >= RAMP_NAMES.length) { errors.push(`ramp ${ramp}`); break }
   }
-  const asym = asymmetric(b)
-  if (asym) errors.push(asym)
-  const all = posed(b, key)
+  if (b.art) {
+    const picture = pictureOf(b.art), [w, h] = SCULPT[b.art].a
+    if (!picture) errors.push('no picture (npm run holo-art)')
+    else if (picture.w !== w || picture.h !== h) errors.push(`picture ${picture.w}x${picture.h}, shapes expect ${w}x${h}`)
+  } else {
+    const asym = asymmetric(b)
+    if (asym) errors.push(asym)
+  }
+  const all = posed(b)
   let lowest = Infinity, floor = Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, half = 0
   for (const [x, y, z, bone, prop] of all) {
-    if (LEGS.has(bone) || ARMS.has(bone) || bone === BONE.torso || bone === BONE.hem) lowest = Math.min(lowest, y)
+    // (a serpent stands on its coils)
+    if (LEGS.has(bone) || ARMS.has(bone) || bone === BONE.torso || bone === BONE.hem || bone === BONE.tail) lowest = Math.min(lowest, y)
     floor = Math.min(floor, y)
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z)
     if (!prop && !WINGS.has(bone)) half = Math.max(half, Math.abs(x))
@@ -102,7 +122,8 @@ function check(key, lod) {
   // The stage frames by these: the body itself within 0.8, what it holds a little beyond
   if (half * 2 > BODY_WIDTH) errors.push(`body too wide: ${(half * 2).toFixed(2)}`)
   if (width > 0.95) errors.push(`too wide: ${width.toFixed(2)}`)
-  if (b.height < (hero ? 1.15 : 0.95) || b.height > 1.62) errors.push(`height ${b.height.toFixed(2)}`)
+  // A creature drawn low (a spider, a moth) may be: the stage frames each by its own height
+  if (b.height < (hero ? 1.15 : ROSTER[key].beast ? 0.8 : 0.95) || b.height > 1.62) errors.push(`height ${b.height.toFixed(2)}`)
   const ceiling = CEILING[hero ? 'hero' : 'card'][lod] * (ROSTER[key].rider || ROSTER[key].twin ? TWO_BODIES : 1)
   if (b.triangles > ceiling) errors.push(`${b.triangles} triangles > ${ceiling}`)
   // Each triangle of the surface faces where its normals do
@@ -146,6 +167,8 @@ for (const { key, full, board, errors } of rows) {
   for (const e of errors) console.log(`    ${e}`)
 }
 const max = (list) => Math.max(0, ...list.filter(Number.isFinite))
+const pictures = keys.filter(k => SCULPT[k]).map(k => pictureOf(k)?.bytes ?? 0)
+console.log(`${pictures.length} sculpted from their drawings: pictures ${(pictures.reduce((a, b) => a + b, 0) / 1024).toFixed(0)} KB in all, the largest ${(max(pictures) / 1024).toFixed(0)} KB`)
 console.log(`\n${keys.length} figures, ${failed} failing. Largest: lod0 ${max(rows.map(r => r.full.tris))}, lod1 ${max(rows.map(r => r.board.tris))} triangles. `
   + `Slowest build: ${max(rows.map(r => r.full.ms)).toFixed(1)} ms (lod0), ${max(rows.map(r => r.board.ms)).toFixed(1)} ms (lod1); the first one, cold, ${cold.toFixed(1)} ms. Largest pixel art: ${max(rows.map(r => r.full.skin))} (lod0), ${max(rows.map(r => r.board.skin))} (lod1) KB.`)
 process.exit(failed ? 1 : 0)

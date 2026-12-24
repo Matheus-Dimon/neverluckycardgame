@@ -1,8 +1,8 @@
 /*
  * The pictures of whoever can stand as a hero (public/holo/hero-<portrait>.webp: shown without the
- * holograms and in the shop's previews) and how each figure moves from the waist down
- * (src/holograms/gaits.js). The figures on the field are solid models built from code
- * (src/holograms/model/). Run "npm run holo-art" after changing a hero's drawing.
+ * holograms and in the shop's previews), how each figure moves from the waist down
+ * (src/holograms/gaits.js) and, from the same drawings, the solid figures of the field (sculpt.mjs).
+ * Run "npm run holo-art" after changing a drawing.
  * One lossless WebP per hero (webp.mjs), twice as wide as its drawing: on the left the colours
  * (transparent around the figure), on the right the depth in grey (white is nearest).
  */
@@ -73,3 +73,5 @@ function write(name, { color, depth, w: W, h: H }, reach = 1) {
 }
 await writeAll()
 console.log('deepest pixel', most.toFixed(1), 'of', DEPTH_SCALE)
+const { sculptAll } = await import('./sculpt.mjs')
+if (await sculptAll(wanted)) process.exitCode = 1

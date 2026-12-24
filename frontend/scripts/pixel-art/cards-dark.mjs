@@ -6,6 +6,7 @@ const cross = (x, y, w, h, k = 1.5) => any(poly([[x - k, y], [x + k, y], [x + k,
 /** The eye of whoever is not a person: yellowed, veined, sunk in the dark under a heavy lid. */
 const eye = (p, x, y, size, color, { look = 0, white = '#b5a06a', slit = false } = {}) => {
   const r = size > 2.6 ? size * 0.74 : size * 0.85, s = x < CX ? -1 : 1
+  if (size >= 3.4) (p.bulges ||= []).push([x, y, r + 0.6]) // it stands out in the 3D figure
   p.darken(ell(x, y, r + 2.4, r + 1.8), 0.5).paint(ell(x, y, r + 0.9, r + 0.5), INK)
   if (r < 1.9) return p.paint(ell(x, y, r, r - 0.2), color || '#c03a2a').speck(x - 0.5, y - 0.5, '#ffd9c0').glow(x, y, r * 3, color || '#c03a2a', 0.4)
   // The lid falls towards the middle of the face

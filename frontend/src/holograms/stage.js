@@ -8,6 +8,8 @@ import { quality } from '../utils/quality.js'
 import { follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
 import { modelGeometry, modelMaterial, modelTextures, modelUniforms, skinTexture } from './model/material.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { dropAt, downUniforms, restFor, writeDown } from './model/pose.js'
+import { artImage } from './model/sculpt.js'
 
 /*
  * The stage of the holograms: one canvas over the page, one WebGL context, one orthographic camera
@@ -19,6 +21,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * when it lands (hit-stop), follow-through and a sway that lags behind (secondary motion), arcs when
  * they leap. From the hip down the shader walks the legs, swings the robes and sways the tails (GAIT
  * below); the arms, the knees, the weight on the feet and the head are in body.js and model/material.js.
+ * Nothing turns like a showcase: each figure faces one way (FACING). Out of its card a unit goes down
+ * on one knee, or its creature's equivalent (model/pose.js), rises when it is picked to strike or
+ * acts, and goes down again; heroes stand.
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
@@ -32,7 +37,7 @@ THREE.ColorManagement.enabled = false
  * stage (index.js). Should it not come, the cards keep their own art and no figure stands on them.
  */
 let models = null
-const modelsReady = import('./model/build.js').then(m => { models = m }, (error) => {
+const modelsReady = Promise.all([import('./model/build.js'), import('./model/roster.js')]).then(([m, { ROSTER }]) => { models = { ...m, ROSTER } }, (error) => {
   console.warn('Holograms: models not loaded', error)
   models = { specOf: () => null }
 })
@@ -72,8 +77,16 @@ const GAIT = {
 }
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
+const ART_WAIT = 1500 // the longest a figure waits for its own picture before showing without it
 const CRUMBLE = 550 // turned to stone, a figure stands this long before it breaks (CRUMBLE_AT in useBoardFX)
 const SLUMP = 380 // how long the stone takes to set and the body to give way
+/*
+ * Which way each figure faces (radians from the camera): the armies turned against each other in three
+ * quarters, which shows the volume and the bent knee; the heroes, who command, nearly to the front.
+ */
+const FACING = { mine: 0.85, theirs: -0.65, hero: 0.3, spot: 0.4, heroSpot: 0.2 }
+/* Going down on one knee (after a breath out of the card, or after a blow) and getting up again */
+const KNEEL_MS = 520, KNEEL_WAIT = 90, RISE_MS = 240, RISE_TO_ACT_MS = 120
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
@@ -580,18 +593,16 @@ export class HologramStage {
         this.dispose(entry)
         entry = null
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: keepShown || this.rebuilt })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: keepShown || this.rebuilt || this.reduced })
       }
       if (!entry) {
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: this.rebuilt })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: this.rebuilt || this.reduced })
       }
       if (entry.el !== el) entry.rect = null
       entry.el = el
-      if (spot) {
-        entry.spotYaw = el.dataset.holoYaw === undefined ? null : Number(el.dataset.holoYaw) || 0
-        if (entry.spotYaw !== null && !entry.ready) entry.yaw.rotation.y = entry.spotYaw
-      }
+      if (spot) entry.spotYaw = el.dataset.holoYaw === undefined ? null : Number(el.dataset.holoYaw) || 0
+      if (!entry.ready) entry.yaw.rotation.y = this.restYaw(entry)
       // Asking the page what is on top costs a hit test per card: once a second is enough
       if (spot) entry.covered = false
       else if (coverCheck || entry.coveredAt === undefined) { entry.covered = this.covered(el); entry.coveredAt = now0 }
@@ -644,6 +655,7 @@ export class HologramStage {
       // The models' own (model/material.js): the arms' rest, the outline's width, the runes and the pedestal held rigid
       uRestL: { value: new THREE.Vector3() }, uRestR: { value: new THREE.Vector3() }, uOutline: { value: 1.2 },
       uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uStone: { value: 0 },
+      ...downUniforms(),
     }
     const group = new THREE.Group()
     const tilt = new THREE.Group()
@@ -661,8 +673,10 @@ export class HologramStage {
       return mat
     }
 
+    // Only the units rest on a knee; a figure that is already on the field is already down
+    const down = card.hero || spot ? null : { k: instant ? 1 : 0, from: 0, to: instant ? 1 : 0, at: 0, ms: 1 }
     const entry = {
-      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics,
+      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, down,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
       x: null, y: null, H: 80, phase: hash(key.length * 7 + key.charCodeAt(key.length - 1)) * 10, el: null,
       ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant,
@@ -704,8 +718,11 @@ export class HologramStage {
     const pose = entry.rig?.pose || restPose()
     entry.rig = this.wearModel(entry, shared, pose)
     if (entry.ornamentHolder) entry.ornamentHolder.position.y = entry.rig.top + 0.06
+    if (!entry.ready) entry.yaw.rotation.y = this.restYaw(entry)
     const show = () => {
       if (this.entries.get(entry.key) !== entry || !entry.group) return
+      // The entrance starts when it can be seen: a slow build or picture does not eat it
+      if (!entry.ready && entry.state === 'in') entry.fadeAt = performance.now()
       entry.ready = true
       this.dirty = true
       this.kick()
@@ -713,7 +730,11 @@ export class HologramStage {
     }
     const { ready } = entry
     if (entry.state === 'live') entry.solidify = true // shown whole from its next pose (see update)
-    if (ready || !this.renderer?.compileAsync) { show(); return }
+    if (ready) { show(); return }
+    // A sculpted figure waits for its picture (without it it shows flat colours), but never for long
+    const image = shared.body.art && artImage(shared.body.art)
+    const drawn = image && Promise.race([image.decode().catch(() => {}), new Promise(done => setTimeout(done, ART_WAIT))])
+    if (!this.renderer?.compileAsync) { if (drawn) drawn.then(show); else show(); return }
     // Its shaders are compiled before it is shown, off the main thread where the browser can
     // (KHR_parallel_shader_compile): compiled on the first draw, they froze the page for seconds on
     // Windows (6.5 s of 8 in the measurement of docs/perf-animacoes.md). Shared by every figure.
@@ -722,7 +743,7 @@ export class HologramStage {
     let job = null
     try { job = this.renderer.compileAsync(entry.group, this.camera, this.scene) } catch { job = null }
     entry.group.visible = shown
-    ;(job || Promise.resolve()).then(show, show)
+    Promise.all([job, drawn]).then(show, show)
   }
 
   /* A model: its own mesh, the arms resting round what they hold, the pedestal part of it */
@@ -741,7 +762,13 @@ export class HologramStage {
     group.rotation.y = body.yaw // a creature shows its flank; its pedestal is round
     group.add(mesh)
     entry.root.add(group)
-    return { body: group, bust: mesh, gait, top: body.height, joints: body.joints, rest: body.rest, take: [0, 0], hip: body.hip, pose, floats: body.float > 0, yaw: body.yaw || 0 }
+    let down = null
+    if (entry.down) {
+      // The knee that goes to the ground is the one the camera sees. Worked out once for each figure and side
+      const knee = entry.side === 'mine' ? -1 : 1
+      down = (shared.rests ||= {})[knee] ||= restFor(models.ROSTER?.[models.specOf(entry.card)], body, knee)
+    }
+    return { body: group, bust: mesh, gait, top: body.height, joints: body.joints, rest: body.rest, take: [0, 0], hip: body.hip, pose, floats: body.float > 0, yaw: body.yaw || 0, down }
   }
 
   modelMesh(entry, shared) {
@@ -941,8 +968,15 @@ export class HologramStage {
     const v = new THREE.Vector3()
     const vel = new Float32Array(n * 3)
     const every = shatter.length / n
+    // Roughly the pose it dies in: what is over the hips comes down with them
+    const rest = entry.rig.down, k = entry.down?.k || 0, hip = entry.rig.hip
+    const drop = rest ? dropAt(rest, k) : 0
     for (let i = 0; i < n; i++) {
-      const [x, y, z, r, g, b] = shatter[Math.floor(i * every)]
+      let [x, y, z, r, g, b] = shatter[Math.floor(i * every)]
+      if (rest) {
+        y = (y > hip ? y - drop : y * Math.max(0, 1 - drop / hip)) * (1 - rest.crouch * k)
+        z += rest.back * k
+      }
       v.set(x, y, z).applyMatrix4(m)
       pts.pos.set([v.x, v.y, 150], i * 3)
       pts.colors.set([r * 0.75 + entry.tint.r * 0.25, g * 0.75 + entry.tint.g * 0.25, b * 0.75 + entry.tint.b * 0.25], i * 3)
@@ -1126,6 +1160,7 @@ export class HologramStage {
   isBusy(now) {
     for (const entry of this.entries.values()) {
       if (entry.action || entry.dance || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT) || (entry.dyingAt && now < entry.dyingAt + CRUMBLE)) return true
+      if (entry.down && entry.visible && !entry.dyingAt && entry.down.k !== entry.down.to) return true
     }
     return this.busyFx()
   }
@@ -1218,6 +1253,25 @@ export class HologramStage {
     if (entry.particles) entry.particles.mat.uniforms.uAlpha.value = k
   }
 
+  /** Which way a figure faces when it does nothing (its own turn, a creature's flank, taken back). */
+  restYaw(entry) {
+    if (entry.spot) return entry.spotYaw ?? (entry.card.hero ? FACING.heroSpot : FACING.spot)
+    if (entry.card.hero) return entry.side === 'mine' ? FACING.hero : -FACING.hero
+    return FACING[entry.side] - (entry.rig?.yaw || 0)
+  }
+
+  /** How far down a unit is, 0 standing to 1 at rest: towards `to`, in `ms`, after `wait`. */
+  settle(entry, to, now, ms, wait = 0) {
+    const d = entry.down
+    if (d.to !== to) Object.assign(d, { from: d.k, to, at: now + wait, ms })
+    if (this.reduced) d.k = to
+    else if (d.k !== to && now >= d.at) {
+      const p = clamp((now - d.at) / d.ms, 0, 1)
+      d.k = p >= 1 ? to : lerp(d.from, to, to ? ease(p) : out(p))
+    }
+    return d.k
+  }
+
   /**
    * The body. Every action is a few poses eased into each other: where it stands (x, y and a hop),
    * where it faces, how it bends and twists, how it squashes, how far it stands out.
@@ -1226,10 +1280,10 @@ export class HologramStage {
     const rig = entry.rig
     const ph = entry.phase
     let x = entry.homeX, y = entry.homeY, hop = 0
-    // A hero watches the field more than they turn; a preview may ask for an angle (data-holo-yaw)
-    let yaw = entry.spotYaw ?? (idle ? Math.sin(t * 0.45 + ph) * (entry.card.hero ? 0.26 : 0.42) : entry.card.hero ? 0.15 : 0.35)
-    let bend = idle ? Math.sin(t * 1.3 + ph) * 0.04 : 0
-    let twist = idle ? Math.sin(t * 0.8 + ph * 2) * 0.08 : 0
+    // It faces one way and stays there (a preview may ask for its own angle, data-holo-yaw)
+    let yaw = this.restYaw(entry)
+    let bend = idle ? Math.sin(t * 1.3 + ph) * 0.02 : 0
+    let twist = 0
     let sx = 1, sy = 1, step = 0, charge = 0
     const breath = idle ? 0.018 * Math.sin(t * 2.1 + ph) : 0
     const stride = now / 62 // the phase of the steps
@@ -1248,7 +1302,7 @@ export class HologramStage {
       y = lerp(entry.cardTop ?? entry.homeY, entry.homeY, k)
       sy *= lerp(0.2, 1, k)
       sx *= lerp(1.3, 1, k)
-      yaw = lerp(0, yaw, k)
+      yaw = lerp(yaw * 0.6, yaw, k)
       this.fade(entry, Math.min(1, p * 2.5))
       // It comes down on its plinth with its weight: a squash, then back
       const thud = Math.sin(clamp((p - 0.62) / 0.38, 0, 1) * Math.PI)
@@ -1334,9 +1388,7 @@ export class HologramStage {
           yaw = face(entry.homeX, entry.homeY)
           bend = 0.2 * (1 - kk); twist = 0.3 * (1 - kk); step = 1
           running(stride, joints)
-        } else if (e < D + 200 + back + 180) {
-          yaw = 0
-        } else entry.action = null
+        } else if (e >= D + 200 + back + 180) entry.action = null
       } else {
         // Ranged: turn, coil (draw the bow / gather the spell), let go so it lands at D, recoil
         const release = D - a.flight
@@ -1374,7 +1426,18 @@ export class HologramStage {
       }
     }
 
-    let shake = 0
+    // A unit on its knee gets up when it is picked to strike or acts, and goes down again after
+    const picked = !!entry.down && !a && !!entry.el?.classList.contains('selected')
+    if (picked && entry.state === 'live') striking(entry.plan.style, { drawn: 0.3 }, joints, rig.joints)
+    let down = 0
+    if (entry.down) {
+      if (entry.dyingAt) down = entry.down.k // turned to stone as it was
+      else if (a) down = this.settle(entry, 0, now, RISE_TO_ACT_MS)
+      else if (picked) down = this.settle(entry, 0, now, RISE_MS)
+      else down = entry.state === 'live' ? this.settle(entry, 1, now, KNEEL_MS, KNEEL_WAIT) : 0
+    }
+
+    let shake = 0, jolt = 0
     if (a?.school) {
       // Each school takes the body its own way
       if (a.school === 'lightning') charge *= 0.55 + 0.45 * Math.sign(Math.sin(now / 21))
@@ -1403,6 +1466,7 @@ export class HologramStage {
         const k = 1 - p
         if (entry.hit.heal) { entry.u.uFlash.value = 0; charge = Math.max(charge, k); sy *= 1 + 0.05 * k }
         else {
+          jolt = k
           entry.u.uFlash.value = p < 0.18 ? 0.85 : k * 0.4
           shake += Math.sin(p * 46) * k * entry.H * 0.045
           bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * k
@@ -1458,6 +1522,17 @@ export class HologramStage {
     if (!rig.gait.stride) rig.pose.legs[0] = rig.pose.legs[1] = 0
     writePose(u, rig.pose, rig.joints)
     u.uDrift.value = idle ? t * 1.7 + ph : ph
+    // At rest it is alive: it breathes, shifts its weight a little and lifts its head now and then, waiting for orders
+    const alive = idle && !entry.dyingAt
+    const look = (t * 0.11 + ph * 0.137) % 1
+    writeDown(u, rig.down, down, {
+      rise: alive ? 0.007 * Math.sin(t * 2.1 + ph) : 0,
+      lean: alive ? 0.02 * Math.sin(t * 0.53 + ph * 2) : 0,
+      peek: alive && look < 0.2 ? 0.2 * Math.sin((look / 0.2) * Math.PI) ** 2 : 0,
+      jolt,
+    })
+    // What a frame wears over or behind the head goes where the head went
+    if (entry.ornamentHolder && rig.down) entry.ornamentHolder.position.set(0, rig.top + 0.06 - rig.down.head.y * down, rig.down.head.z * down)
   }
 
   /*
@@ -1498,16 +1573,16 @@ export class HologramStage {
       }
       else if (k === 'ember') entry.u.uRune.value = RUNE + 0.45 * Math.sin(tt * 9) * Math.sin(tt * 5.3) // the runes flicker like coals
       else if (k === 'sun') o.column.uniforms.uAlpha.value = COLUMN * entry.u.uAlpha.value * (0.8 + 0.2 * Math.sin(tt * 1.2))
-      else if (k === 'crown' && entry.ornamentHolder) entry.ornamentHolder.rotation.y = Math.sin(tt * 0.5) * 0.35
     }
     const pt = entry.particles
     if (pt && pt.points.visible) {
       const { spec, pos, alpha, seed, n, tmp } = pt
+      const height = entry.rig.top - (entry.rig.down?.head.y || 0) * (entry.down?.k || 0)
       // Only those drawn (the lighter levels draw half): the rest are neither moved nor sent
       const drawn = Math.min(n, pt.geo.drawRange.count)
       for (let i = 0; i < drawn; i++) {
         const al = spec.at(i, seed[i], idle ? t : seed[i] * 4, tmp, n)
-        pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y * Math.max(0.6, entry.rig.top); pos[i * 3 + 2] = tmp.z
+        pos[i * 3] = tmp.x; pos[i * 3 + 1] = tmp.y * Math.max(0.6, height); pos[i * 3 + 2] = tmp.z
         alpha[i] = clamp(al, 0, 1)
       }
       pt.geo.attributes.position.clearUpdateRanges()

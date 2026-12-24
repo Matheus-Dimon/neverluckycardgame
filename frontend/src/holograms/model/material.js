@@ -8,6 +8,8 @@
 import * as THREE from 'three'
 import { TONES } from './palette.js'
 import { STRIDE } from '../body.js'
+import { DOWN_GLSL, downUniforms } from './pose.js'
+import { artImage } from './sculpt.js'
 
 const VERT = `
 attribute vec4 aData;
@@ -43,7 +45,7 @@ void rz(inout vec3 p, inout vec3 n, float a, vec3 o) {
   p = o + vec3(d.x * c - d.y * s, d.x * s + d.y * c, d.z);
   n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
 }
-
+${DOWN_GLSL}
 void main() {
   vec3 p = position;
   vec3 n = normal;
@@ -59,23 +61,29 @@ void main() {
   if (bone >= 2 && bone <= 5) {
     vec3 a = bone < 4 ? uRestL + uArmL : uRestR + uArmR;
     a = vec3(clamp(a.x, -1.2, 2.9), clamp(a.y, -0.6, 2.5), clamp(a.z, 0.0, 2.5));
+    vec4 rest = bone < 4 ? uDownArmL : uDownArmR;
+    a = mix(a, rest.xyz, uDown);
     if (bone == 3 || bone == 5) rx(p, n, -a.z, vec3(side * uShoulder.z, uShoulder.w, uPivot.x));
     vec3 shoulder = vec3(side * uShoulder.x, uShoulder.y, uPivot.x);
     rz(p, n, side * a.y, shoulder);
     rx(p, n, -a.x, shoulder);
+    if (bone == 3 || bone == 5) downPlant(p, n, a, side, rest.w, side < 0.0 ? uDownTwist.x : uDownTwist.y);
   } else if (bone >= 6 && bone <= 9) {
     float ph = uWalk.x + (side < 0.0 ? 3.14159 : 0.0);
     float lift = side < 0.0 ? uLegs.x : uLegs.y;
     float th = (side < 0.0 ? thL : thR) + beta;
     float kn = (0.1 + max(0.0, cos(ph))) * 1.15 * uWalk.y + lift * 1.75 + 2.0 * beta;
+    th = th * (1.0 - uDown) + (side < 0.0 ? uDownLegs.x : uDownLegs.z);
+    kn = kn * (1.0 - uDown) + (side < 0.0 ? uDownLegs.y : uDownLegs.w);
     // The foot stays flat on the ground while the shin leans
     float sole = 1.0 - smoothstep(uThigh.w - 0.02, uThigh.w + 0.05, position.y);
-    rx(p, n, -beta * sole, vec3(side * uThigh.x, uThigh.w, uPivot.y));
+    rx(p, n, -beta * sole * (1.0 - uDown), vec3(side * uThigh.x, uThigh.w, uPivot.y));
     float squash = 1.0 - small_ / max(uHip, 0.1);
     p.y *= squash;
     if (bone == 7 || bone == 9) rx(p, n, kn, vec3(side * uThigh.x, uThigh.y * squash, uPivot.y));
     rx(p, n, -th, vec3(side * uThigh.x, uHip - small_, uPivot.y));
-    p.y -= big;
+    p.y -= big * (1.0 - uDown) + uDownBody.x;
+    p.z += uDownBody.y;
     p.x += uPose.x * clamp(position.y / uHip, 0.0, 1.0);
   } else if (bone == 11) {
     // A skirt or a robe: the front goes with the leg that steps forward, the back with the other
@@ -87,19 +95,22 @@ void main() {
     p.x += sin(uDrift + below * 6.0) * uLimp * below * 4.0 + uPose.x * clamp(position.y / uHip, 0.0, 1.0);
     p.z += cos(uDrift * 0.8 + below * 5.0) * uLimp * below * 3.0;
     p.y -= uPose.y * smoothstep(0.0, uHip, position.y);
+    if (uDownTwist.w > 0.0 && uDown > 0.0) downCloth(p, n);
   } else if (bone == 10) {
     // A cape billows out behind, more when running
     float below = max(uShoulder.y - position.y, 0.0);
     float billow = uWalk.y * 0.7 + 0.04 * sin(uDrift * 1.3 + below * 7.0) + uLimp * 4.0 * sin(uDrift + below * 5.0);
-    rx(p, n, billow * smoothstep(0.0, 0.5, below), vec3(0.0, uShoulder.y, -0.06));
+    rx(p, n, (billow + uDownMore.x) * smoothstep(0.0, 0.5, below), vec3(0.0, uShoulder.y, -0.06));
   } else if (bone == 1) {
-    rx(p, n, uPose.w, vec3(0.0, uNeck, 0.0));
+    rx(p, n, uPose.w * (1.0 - uDown) + uDownBody.w, vec3(0.0, uNeck, 0.0));
     rz(p, n, -uPose.z * 1.2, vec3(0.0, uNeck, 0.0));
   } else if (bone == 13) {
     float along = max(-position.z - 0.06, 0.0);
     p.x += sin(uDrift * 1.6 + along * 9.0) * (uWag + 0.015) * along * 2.5;
   } else if (bone >= 14) {
-    ry(p, n, side * (0.1 * sin(uDrift * 1.4) + uWalk.y * 0.25), vec3(side * 0.06, uShoulder.y - 0.05, -0.08));
+    vec3 root = vec3(side * 0.06, uShoulder.y - 0.05, -0.08);
+    ry(p, n, side * (0.1 * sin(uDrift * 1.4) + uWalk.y * 0.25 + uDownMore.y * 0.5), root);
+    rz(p, n, -side * uDownMore.y, root);
   }
 
   // The trunk bends, twists and sways over the hips; what hangs on it goes with it
@@ -116,9 +127,10 @@ void main() {
     rx(p, n, uBend * h, hips);
     ry(p, n, uTwist * h, hips);
     p.x += uSway * h * h;
+    if (bone != 11) downTrunk(p, n);
   }
   // What stands on no legs hovers over its pedestal
-  if (bone != 12) p.y += uFloat * (0.8 + 0.2 * sin(uDrift * 1.06));
+  if (bone != 12) downFloor(p, bone);
   if (bone != 12) p.z *= mix(0.25, 1.0, uExtrude);
   else p /= vec3(uSquash.x, uSquash.y, uSquash.x); // the stone does not squash with the figure
 
@@ -139,6 +151,8 @@ void main() {
 const FRAG = `
 uniform highp sampler2D uRamps;
 uniform highp sampler2D uSkin; // the figure's own pixel art (paint.js)
+uniform sampler2D uArt; // a sculpted figure's pictures (sculpt.js), once they arrive
+uniform float uArtReady;
 uniform vec3 uTint, uRing;
 uniform float uAlpha, uFlash, uCharge, uTime, uReveal, uDissolve, uBase, uHeight, uMode, uScan, uTop, uRune, uStone;
 varying vec2 vUv;
@@ -164,8 +178,9 @@ void main() {
   if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 24.0)) < uDissolve) discard;
   int mat = int(floor(vKind.y + 0.5));
   if (mat < 0) {
-    // The ink goes first when a figure fades
+    // The ink goes first when a figure fades; around a picture, only where it is painted
     if (uAlpha < 0.999 || uDissolve > 0.0) discard;
+    if (mat == -2 && uArtReady > 0.5 && texture(uArt, vUv, -1.0).a < 0.5) discard;
     gl_FragColor = vec4(mix(tone(0.0) * 0.7, vec3(1.0), uFlash), uAlpha);
     return;
   }
@@ -191,6 +206,17 @@ void main() {
     float glyph = step(0.3, hash(glyphs + 7.0)) * step(0.5, mod(glyphs.x, 4.0)) * step(vUv.y, 0.62);
     float line = step(0.7, vUv.y);
     own = tone(t * 0.6) * 0.8 + uRing * max(glyph, line) * uRune;
+  } else if (mat == 15) {
+    // A sculpted figure: the pixels as drawn, lit in three bands checkered where they meet
+    if (uArtReady > 0.5) {
+      vec4 art = texture(uArt, vUv, -1.0);
+      if (art.a < 0.5) discard;
+      vec2 at = floor(vUv * vec2(textureSize(uArt, 0)));
+      float turned = dot(n, L) * 0.5 + 0.5 + (mod(at.x + at.y, 2.0) - 0.5) * 0.06;
+      own = art.a < 0.9 ? art.rgb * 1.15 : art.rgb * (turned > 0.6 ? 1.18 : turned > 0.36 ? 1.02 : 0.78);
+      // The warm light on the far edge, so the figure comes off the dark table
+      if (n.x > 0.75 && n.y > -0.5) own = own * 1.2 + vec3(0.055, 0.035, 0.015);
+    }
   } else if (mat != 10 || vBindN.z > 0.2) {
     vec4 paint = texelFetch(uSkin, cell, 0);
     if (paint.a > 0.75) own = paint.rgb; // eyes that give light
@@ -201,7 +227,7 @@ void main() {
     }
   }
   // The warm light the cards catch on their far edge
-  if (mat != 13 && mat != 10 && n.x > 0.8 && n.y > -0.5) t += 1.5;
+  if (mat != 13 && mat != 10 && mat != 15 && n.x > 0.8 && n.y > -0.5) t += 1.5;
   t = floor(clamp(t, 0.0, 6.0) + 0.5);
   vec3 c = own.x >= 0.0 ? own : texelFetch(uRamps, ivec2(int(t), int(ramp + 0.5)), 0).rgb;
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
@@ -281,6 +307,27 @@ export function modelTextures({ ramps }) {
   }
 }
 
+/* The pictures of the sculpted figures, one texture each, filled when the image arrives */
+const arts = new Map()
+function artOf(key) {
+  let art = arts.get(key)
+  if (art) return art
+  const texture = new THREE.Texture()
+  texture.flipY = false
+  texture.magFilter = THREE.NearestFilter // crisp pixels up close, smooth when small
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  art = { texture: { value: texture }, ready: { value: 0 }, users: 0 }
+  arts.set(key, art)
+  const image = artImage(key)
+  image?.decode().then(() => {
+    texture.image = image
+    texture.needsUpdate = true
+    art.ready.value = 1
+    window.dispatchEvent(new Event('scroll')) // a still board draws again (the stage listens for it)
+  }, () => {})
+  return art
+}
+
 /** A figure's own pixel art, uploaded once and shared by every unit of its card. */
 export const skinTexture = ({ data, width, height }) => nearest(new THREE.DataTexture(data, width, height))
 
@@ -290,7 +337,14 @@ export function modelGeometry(body) {
   g.setAttribute('normal', new THREE.BufferAttribute(body.normal, 3))
   g.setAttribute('uv', new THREE.BufferAttribute(body.uv, 2))
   g.setAttribute('aData', new THREE.BufferAttribute(body.data, 4))
+  if (body.prop) g.setAttribute('aProp', new THREE.BufferAttribute(body.prop, 1)) // what it holds (pose.js)
   g.setIndex(new THREE.BufferAttribute(body.index, 1))
+  if (body.art) {
+    // Its picture leaves the GPU with the last shape that wears it
+    const art = artOf(body.art)
+    art.users++
+    g.addEventListener('dispose', () => { if (--art.users === 0) art.texture.value.dispose() })
+  }
   return g
 }
 
@@ -299,12 +353,16 @@ export function modelGeometry(body) {
  * rest, the tint, the time...) over the defaults, and its own joints.
  */
 export function modelUniforms(shared, textures, body, skin, ring) {
+  const art = body.art && artOf(body.art)
   return {
+    uArt: art ? art.texture : { value: null },
+    uArtReady: art ? art.ready : { value: 0 },
     uRestL: { value: new THREE.Vector3(...body.rest.l) },
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 },
     uOutline: { value: 1.2 },
+    ...downUniforms(),
     ...shared,
     uRamps: { value: textures.ramps },
     uSkin: { value: skin },

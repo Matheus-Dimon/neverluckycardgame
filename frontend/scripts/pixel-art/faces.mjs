@@ -48,14 +48,27 @@ export const headShape = (cx, { top, chin, w, jaw, cy }) => blob([
   [cx - jaw * 0.45, chin], [cx - jaw, chin - 8], [cx - w * 0.94, cy + 8], [cx - w, cy - 5], [cx - w * 0.72, top + 5],
 ])
 
+/* Which piece a helper draws, for the 3D figures (engine.mjs, trace): only recorded, never drawn */
+let calls = 0
+const as = (part, fn) => (p, ...args) => {
+  const outer = p.part, inst = p.inst
+  p.part = outer || part
+  p.inst = inst || `f${++calls}`
+  const out = fn(p, ...args)
+  p.part = outer
+  p.inst = inst
+  return out
+}
+
 /**
  * A human head, lit from the side.
  * eyes: { color, glow, blind, shut }; age adds wrinkles; gaunt hollows the cheeks.
  */
-export function face(p, {
+function faceOf(p, {
   cx = 48, cy = 50, top = 24, chin = 76, w = 17, jaw = 11, skin = C.pale, mood = 'calm',
   eyes = { color: '#7b9db5' }, brow = '#140f16', thick = 2, age = 0, gaunt = 0.6, nose = 1, lips = null, soft = false, tired = 0,
 }) {
+  p.faceAt = { cx, cy, w, top, chin, jaw, skin, eyes }
   const m = MOODS[mood] || MOODS.calm
   const bumps = [
     [cx - 7.5, cy, 5.4, 3.6, -3.4], [cx + 7.5, cy, 5.4, 3.6, -3.4],
@@ -131,24 +144,27 @@ export function face(p, {
   return p
 }
 
-export const ears = (p, { cx = 48, cy = 52, w = 17, skin = C.pale }) => {
-  for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.5), cy + 1, 3, 5.5), colors: skin, round: 3, shadow: 0, bumps: [[cx + s * (w + 1), cy, 1.5, 3, -2]] })
-}
+export const face = as('face', faceOf)
 
-export const neck = (p, { cx = 48, skin = C.pale, w = 7.5, top = 66 }) =>
-  p.add({ shape: poly([[cx - w, top], [cx + w, top], [cx + w + 4, 96], [cx - w - 4, 96]]), colors: skin, round: 8, light: -0.16, shadow: 0, bumps: [[cx - 2, 84, 1.5, 9, 1], [cx + 3, 84, 1.5, 9, 1]] })
+export const ears = as('face.ears', (p, { cx = 48, cy = 52, w = 17, skin = C.pale }) => {
+  for (const s of [-1, 1]) p.add({ shape: ell(cx + s * (w + 0.5), cy + 1, 3, 5.5), colors: skin, round: 3, shadow: 0, bumps: [[cx + s * (w + 1), cy, 1.5, 3, -2]] })
+})
+
+export const neck = as('neck', (p, { cx = 48, skin = C.pale, w = 7.5, top = 66 }) =>
+  p.add({ shape: poly([[cx - w, top], [cx + w, top], [cx + w + 4, 96], [cx - w - 4, 96]]), colors: skin, round: 8, light: -0.16, shadow: 0, bumps: [[cx - 2, 84, 1.5, 9, 1], [cx + 3, 84, 1.5, 9, 1]] }))
 
 /** Strands: a relief with the noise stretched along (dx, dy). */
 export const strands = (amp = 2, sx = 1.5, sy = 9, seed = 3, lean = 0) => (x, y) => noise((x + y * lean) / sx, y / sy, seed) * amp
 
-export const shoulders = (p, { cx = 48, colors, top = 84, w = 40, drop = 12, folds = 2.2, seed = 5, round = 12 }) =>
+export const shoulders = as('body', (p, { cx = 48, colors, top = 84, w = 40, drop = 12, folds = 2.2, seed = 5, round = 12 }) =>
   p.add({
     shape: blob([[cx, top], [cx + w * 0.45, top + 2], [cx + w * 0.9, top + drop * 0.8], [cx + w * 1.12, 113], [cx + w * 1.12, 130], [cx - w * 1.12, 130], [cx - w * 1.12, 113], [cx - w * 0.9, top + drop * 0.8], [cx - w * 0.45, top + 2]]),
     colors, round, relief: (x, y) => noise((x + (y - 90) * (x < cx ? 0.5 : -0.5)) / 4, y / 22, seed) * folds * 1.6,
-  })
+  }))
 
 /** A hood around the head, open in front. */
-export function hood(p, { cx = 48, colors, top = 10, w = 27, opening = [17.5, 27], cy = 52, peak = 0, back = false }) {
+export const hood = (p, o) => as(o.back ? 'hood.back' : 'hood', hoodOf)(p, o)
+function hoodOf(p, { cx = 48, colors, top = 10, w = 27, opening = [17.5, 27], cy = 52, peak = 0, back = false }) {
   const outer = blob([[cx + peak, top], [cx + w * 0.62, top + 9], [cx + w, cy - 6], [cx + w * 1.02, cy + 20], [cx + w * 0.9, 96], [cx - w * 0.9, 96], [cx - w * 1.02, cy + 20], [cx - w, cy - 6], [cx - w * 0.62, top + 9]])
   if (back) return p.add({ shape: outer, colors, round: 12, light: -0.36, shadow: 0 })
   const hole = blob([[cx, cy - opening[1]], [cx + opening[0], cy - opening[1] * 0.5], [cx + opening[0] + 1, cy + 8], [cx + opening[0] * 0.6, cy + 32], [cx - opening[0] * 0.6, cy + 32], [cx - opening[0] - 1, cy + 8], [cx - opening[0], cy - opening[1] * 0.5]])
@@ -163,7 +179,9 @@ export const shade = (p, y, size, strength = 0.75) =>
   p.darken(() => true, (px, py) => (py < y ? 1 - strength : py < y + size ? 1 - strength * (1 - (py - y) / size) : 1))
 
 /** A skull; lights: colour of what burns in the sockets. */
-export function skull(p, { cx = 48, cy = 50, scale = 1, colors = C.bone, lights = null, jaw = true, cracks = true }) {
+export const skull = (p, o) => as('bones', skullOf)(p, o)
+function skullOf(p, { cx = 48, cy = 50, scale = 1, colors = C.bone, lights = null, jaw = true, cracks = true }) {
+  if (scale > 0.6) p.faceAt = { cx, cy, w: 17 * scale, top: cy - 27 * scale, chin: cy + 27 * scale, jaw: 11 * scale, skin: colors }
   const k = (v) => v * scale
   const X = (v) => cx + k(v), Y = (v) => cy + k(v)
   if (jaw) {
