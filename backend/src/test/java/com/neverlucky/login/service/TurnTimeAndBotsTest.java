@@ -134,8 +134,10 @@ class TurnTimeAndBotsTest {
         assertThat(after.getPlayer1State().getHero()).isEqualTo(Hero.WARRIOR);
         assertThat(after.getPlayer1State().getTalents()).containsExactly("w_u1a:1");
         assertThat(after.getPlayer1State().getDeckSize()).isEqualTo(DECK.size());
-        assertThat(after.getPlayer2State().getPassiveSkills()).as("bia has no ready deck").isNullOrEmpty();
-        assertThat(after.getTurnEndsAt()).isNull();
+        assertThat(after.getPlayer2State().getPassiveSkills()).as("bia has no ready deck: a basic one").hasSize(PresetService.PASSIVES);
+        assertThat(after.getPlayer2State().getDeckSize()).isGreaterThanOrEqualTo(PresetService.DECK_MIN);
+        assertThat(after.getGamePhase()).isEqualTo(Game.GamePhase.TURN_CHOICE);
+        assertThat(after.getTurnSeconds()).as("now the time to say who begins").isEqualTo(20);
         assertThat(games.overdueDeckChoices()).doesNotContain(game);
         assertThat(games.timeOutDeckChoice(game)).as("it happens once").isFalse();
     }
@@ -150,7 +152,54 @@ class TurnTimeAndBotsTest {
 
         GameDTO after = games.getGame(game);
         assertThat(after.getGamePhase()).isEqualTo(Game.GamePhase.TURN_CHOICE);
-        assertThat(after.getTurnEndsAt()).isNull();
+        assertThat(after.getTurnEndsAt()).isBetween(after.getServerTime() + 18_000, after.getServerTime() + 20_000);
+    }
+
+    // ── the time to say who begins (ranked) ─────────────────────────────────
+
+    @Test
+    void whoDoesNotSayWhoBeginsInTimeGetsTheOtherSide() {
+        Long game = chosenDecks();
+        games.chooseTurn(game, "player1", false, ana);
+        assertThat(games.timeOutTurnChoice(game)).as("there is still time").isFalse();
+
+        lateTurnChoice(game);
+        assertThat(games.overdueTurnChoices()).contains(game);
+        assertThat(games.timeOutTurnChoice(game)).isTrue();
+
+        GameDTO after = games.getGame(game);
+        assertThat(after.getGamePhase()).isEqualTo(Game.GamePhase.PLAYING);
+        assertThat(after.getFirstTurn()).as("ana asked to go second").isEqualTo(Game.Turn.PLAYER2);
+        assertThat(after.getPlayer1State().getDiceRoll()).isNull();
+        assertThat(after.getTurnSeconds()).isEqualTo(60);
+        assertThat(after.getTurnEndsAt()).isNotNull();
+        assertThat(games.overdueTurnChoices()).doesNotContain(game);
+        assertThat(games.timeOutTurnChoice(game)).as("it happens once").isFalse();
+    }
+
+    @Test
+    void whenNeitherSaysWhoBeginsTheMatchStartsAllTheSame() {
+        Long game = chosenDecks();
+        lateTurnChoice(game);
+        assertThat(games.timeOutTurnChoice(game)).isTrue();
+
+        GameDTO after = games.getGame(game);
+        assertThat(after.getGamePhase()).isEqualTo(Game.GamePhase.PLAYING);
+        assertThat(after.getFirstTurn()).isNotNull();
+        assertThat(after.getPlayer1State().getHand()).as("the opening hands were dealt").isNotEmpty();
+    }
+
+    @Test
+    void aRankedMatchLeftWithNoClockGetsOneAndGoesOn() {
+        Long game = chosenDecks();
+        transaction.executeWithoutResult(tx -> gameRepository.findByIdForUpdate(game).orElseThrow().setTurnStartedAt(null));
+        assertThat(games.rankedWithoutClock()).contains(game);
+
+        assertThat(games.startClock(game)).isTrue();
+        assertThat(games.getGame(game).getTurnEndsAt()).isNotNull();
+        assertThat(games.getGame(game).getTurnSeconds()).isEqualTo(20);
+        assertThat(games.rankedWithoutClock()).doesNotContain(game);
+        assertThat(games.startClock(game)).as("it has one").isFalse();
     }
 
     @Test
@@ -343,6 +392,22 @@ class TurnTimeAndBotsTest {
         presets.save(user, slot, new PresetRequest("Deck", Hero.WARRIOR,
                 List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), DECK,
                 List.of("p1_fireblast", "p1_resurrect", "p1_call")));
+    }
+
+    /** A ranked match with both decks chosen, at the question of who begins. */
+    private Long chosenDecks() {
+        savePreset(ana, 1);
+        savePreset(bia, 1);
+        Long game = games.createQueueGame(ana, bia).getId();
+        lateDeckChoice(game);
+        games.timeOutDeckChoice(game);
+        return game;
+    }
+
+    /** The question of who begins was asked longer ago than it lasts. */
+    private void lateTurnChoice(Long game) {
+        transaction.executeWithoutResult(tx -> gameRepository.findByIdForUpdate(game).orElseThrow()
+                .setTurnStartedAt(Instant.now().minus(GameService.TURN_CHOICE_TIME).minus(GameService.TURN_GRACE).minusSeconds(1)));
     }
 
     /** The match was found longer ago than the time to choose a deck. */

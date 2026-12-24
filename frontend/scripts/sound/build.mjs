@@ -8,13 +8,30 @@
  * They are not in the repository. How the recordings are put together is in src/utils/sfxRecipes.js.
  */
 import { execFile } from 'node:child_process'
-import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CONTEXTS, RECIPES } from '../../src/utils/sfxRecipes.js'
 
+/** Which families each event may use. */
+const eventsOf = (families) => {
+  const events = {}
+  for (const [event, recipe] of Object.entries(RECIPES)) {
+    events[event] = [...new Set(CONTEXTS.flatMap(about => recipe(about).map(layer => layer.take)))]
+    for (const take of events[event]) if (!families[take]) throw new Error(`${event}: no family ${take}`)
+  }
+  return events
+}
+
 const [, , packs, ffmpeg] = process.argv
-if (!packs || !ffmpeg) throw new Error('usage: node scripts/sound/build.mjs <packs> <ffmpeg>')
+// After a change of the recipes alone no packs are needed: only the events of the manifest
+if (packs === '--events') {
+  const file = new URL('../../public/sfx/manifest.json', import.meta.url)
+  const { families } = JSON.parse(readFileSync(file, 'utf8'))
+  writeFileSync(file, JSON.stringify({ families, events: eventsOf(families) }, null, 1) + '\n')
+  process.exit(0)
+}
+if (!packs || !ffmpeg) throw new Error('usage: node scripts/sound/build.mjs <packs> <ffmpeg>, or --events')
 const RATE = 44100
 const PEAK = 0.85 // a little under -1 dBFS: the encoders overshoot
 
@@ -206,11 +223,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 
 const families = {}
 for (const { family, group, name } of jobs) (families[family] ||= { group, files: [] }).files.push(name)
-const events = {}
-for (const [event, recipe] of Object.entries(RECIPES)) {
-  events[event] = [...new Set(CONTEXTS.flatMap(about => recipe(about).map(layer => layer.take)))]
-  for (const take of events[event]) if (!families[take]) throw new Error(`${event}: no family ${take}`)
-}
+const events = eventsOf(families)
 const used = new Set(Object.values(events).flat())
 for (const family of Object.keys(families)) if (!used.has(family)) throw new Error(`nobody uses ${family}`)
 writeFileSync(`${out}manifest.json`, JSON.stringify({ families, events }, null, 1) + '\n')

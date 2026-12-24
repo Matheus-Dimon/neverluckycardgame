@@ -55,3 +55,10 @@
   .rival-abilities ul { margin-bottom: 8px; }
   .rival-abilities li { padding: 3px 0; font-size: 14px; }
 }
+
+/* A long rule among the stats wraps instead of pushing the card off the screen */
+.rival > * { min-width: 0; }
+@media (max-width: 760px) {
+  .rival { grid-template-columns: minmax(0, 1fr); }
+  .rival dd { flex-wrap: wrap; justify-content: flex-end; white-space: normal; }
+}

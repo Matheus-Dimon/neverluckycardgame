@@ -4,10 +4,12 @@ import { useLanguage } from '../context/LanguageContext'
 import ClaimVictory from '../components/ClaimVictory'
 import Icon from '../components/icons'
 import SurrenderButton from '../components/SurrenderButton'
+import TurnTimer from '../components/TurnTimer'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { opponentName } from '../utils/helpers'
 import { decideTurn, unluckyTurn } from '../utils/turnDecision'
+import '../styles/presets.css'
 import '../styles/turn.css'
 
 /** Right before any match: each side says whether it wants to play first or second. */
@@ -32,6 +34,14 @@ export default function TurnChoice() {
             : t('turn.subtitle')}
         </p>
       </div>
+
+      {/* Ranked gives a limited time here too; the server answers for whoever runs out */}
+      {online && state.ranked && state.turnEndsAt && (
+        <div className="deck-timer">
+          <TurnTimer endsAt={state.turnEndsAt} total={state.turnSeconds} label="ranked.turnChoiceTimeLeft" mine={!waiting} />
+          <p>{t(waiting ? 'ranked.opponentTurnChoiceTime' : 'ranked.turnChoiceTimeNote')}</p>
+        </div>
+      )}
 
       {!waiting && (
         <div className="turn-options">

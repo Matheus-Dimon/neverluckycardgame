@@ -624,6 +624,7 @@
    "impact-deep"
   ],
   "meleeSwing": [
+   "armor-move",
    "weapon-swing",
    "blade-swoosh"
   ],
@@ -671,8 +672,8 @@
    "cloth-move"
   ],
   "stoneThrow": [
-   "weapon-swing",
-   "cloth-move"
+   "cloth-move",
+   "weapon-swing"
   ],
   "stoneHit": [
    "hit-stone",
@@ -720,14 +721,36 @@
   "death": [
    "impact-deep",
    "wood-break",
+   "creak",
    "stone-break",
    "cloth-move"
   ],
   "deathLegendary": [
+   "creak",
    "impact-heavy",
    "impact-deep",
    "stone-break",
    "toll"
+  ],
+  "thud": [
+   "impact-deep",
+   "hit-stone"
+  ],
+  "heroFall": [
+   "impact-heavy",
+   "impact-deep",
+   "stone-break",
+   "armor-move",
+   "rumble"
+  ],
+  "comic.clatter": [
+   "hit-metal"
+  ],
+  "comic.squeak": [
+   "goblin"
+  ],
+  "comic.rattle": [
+   "hit-bone"
   ],
   "deathrattle": [
    "hit-bone",
@@ -992,7 +1015,7 @@
   "myTurn": [
    "blade-draw",
    "impact-deep",
-   "chime"
+   "toll"
   ],
   "surrender": [
    "hit-metal",
@@ -1011,7 +1034,8 @@
    "toll",
    "impact-deep",
    "stone-break",
-   "door"
+   "door",
+   "hit-metal"
   ],
   "voice.old": [
    "cloth-move",

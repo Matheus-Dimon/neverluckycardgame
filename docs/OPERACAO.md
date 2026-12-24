@@ -306,8 +306,17 @@ ainda podem cair na mesma partida ranqueada).
 
 Toda partida online (ranqueada e amigos) tem **60 segundos por turno**. O servidor passa o turno
 sozinho quando o tempo acaba (com 2 s de folga para a jogada que já estava a caminho); quem deixa o
-tempo acabar **3 turnos seguidos sem jogar nada** perde a partida, valendo pontos na ranqueada. Na
-preparação continua valendo a regra antiga: 2 minutos parado e o outro pode reivindicar a vitória.
+tempo acabar **3 turnos seguidos sem jogar nada** perde a partida, valendo pontos na ranqueada.
+
+Na ranqueada a preparação também tem relógio, para ninguém ficar preso quando o outro sai:
+
+| etapa | tempo | quando acaba |
+|---|---|---|
+| escolha do deck | 45 s | entra o primeiro deck salvo que estiver pronto, com os talentos salvos; sem nenhum, um deck básico (o dos bots) |
+| quem começa | 20 s | quem não respondeu fica com o lado que o outro não pediu; se ninguém respondeu, é sorteado |
+
+Uma ranqueada em andamento sem relógio nenhum (de antes dos relógios, por exemplo) ganha um em até
+30 s. Na partida entre amigos a preparação não tem relógio.
 
 Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor
 (a tela da fila só diz que, durante o beta, há alguns bots na ranqueada). O bot joga nas mesmas
@@ -319,15 +328,14 @@ e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra 
 não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
 contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank dele.
 
-Os números ficam no código: `GameService.TURN_TIME`, `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
+Os números ficam no código: `GameService.TURN_TIME`, `DECK_CHOICE_TIME`, `TURN_CHOICE_TIME`,
+`MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
 `GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.
 
 O servidor procura lances de bot a cada 0,4 s, mas só lê uma partida quando o bot tem o que fazer:
-na vez dele, depois de o outro ver o turno começar (2,5 s) e ver o último lance (1,3 s); no passo dele
-da preparação, depois de 4 s; ou para ficar com a vitória sobre quem parou na preparação, depois de
-2 minutos. Na vez do humano a partida nem é lida (`GameRepository.findBotMovesDue`). O bot só fica com
-a vitória quando terminou a preparação inteira, ou seja, quando o humano para na escolha de quem
-começa; quem sai antes de chegar a essa escolha deixa a partida aberta até voltar (já era assim).
+na vez dele, depois de o outro ver o turno começar (2,5 s) e ver o último lance (1,3 s); ou no passo
+dele da preparação, depois de 4 s. Na vez do humano a partida nem é lida
+(`GameRepository.findBotMovesDue`). Quem para na preparação é tratado pelos relógios acima.
 
 ## Convites de partida
 
@@ -344,7 +352,7 @@ o põe para dormir sem jogadores, e uma hora fixa poderia achá-lo sempre dormin
 
 1. **Convite sem resposta há 1 dia** vira recusado, como se o amigo tivesse dito não.
 2. **Partida amistosa parada na preparação há 1 dia** acaba sem vencedor e sem pontos, e sai de
-   "Partidas ativas". A ranqueada não: nela quem ficou esperando reivindica a vitória.
+   "Partidas ativas". A ranqueada não: nela os relógios da partida cuidam de quem sai.
 3. **Partida acabada (ou convite recusado) há 7 dias** fica só com a linha em `games`: quem jogou,
    quem venceu e os pontos. Saem os dois estados (`player_states`) e o que pende deles, na ordem das
    chaves: `card_effects`, `cards` de todas as pilhas, `player_hero_powers`, `player_passive_skills`.

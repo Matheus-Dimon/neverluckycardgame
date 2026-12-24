@@ -7,7 +7,7 @@ import { TALENT_POINTS, encodeBuild, loadBuilds, signaturePower, spent } from '.
 import { keepTalents, syncTalents } from '../utils/talentSync.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
-import { Portrait } from './PixelArt.jsx'
+import { AbilityIcon, Portrait } from './PixelArt.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
 import TalentTree from './TalentTree.jsx'
@@ -71,7 +71,7 @@ export default function HeroSetup() {
               </div>
               <div className="hero-card-power panel-flat">
                 <small>{t('setup.heroPower')} · {t('setup.heroPerTurn')}</small>
-                <strong><Icon name={power.icon} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
+                <strong><AbilityIcon of={power} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
                 <p>{tr(power.description)}</p>
               </div>
               <div className="hero-card-power hero-card-passive panel-flat">

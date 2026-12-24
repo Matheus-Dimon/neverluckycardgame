@@ -36,7 +36,7 @@
 .chapter.current { outline-color: #cd9434; }
 .chapter:disabled { cursor: not-allowed; filter: grayscale(0.85) brightness(0.65); }
 .chapter .portrait { flex: none; width: 76px; }
-.chapter.locked .portrait { filter: brightness(0); }
+.chapter.locked .portrait { filter: brightness(0) drop-shadow(0 0 1px #8a7d66); }
 .chapter-text { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; text-shadow: 1px 1px 0 #000; }
 .chapter-text small { color: #cd9434; font-weight: 700; }
 .chapter-text strong { color: #f1e7c4; font-size: 18px; }

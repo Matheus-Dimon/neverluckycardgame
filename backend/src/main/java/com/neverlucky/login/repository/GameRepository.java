@@ -45,6 +45,11 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             + "and g.turnStartedAt <= :limit")
     List<Long> findDeckChoicesStartedBefore(@Param("limit") java.time.Instant limit);
 
+    /** Ranked matches in progress with no time running (GameService.startClock). */
+    @Query("select g.id from Game g where g.ranked = true and g.status = com.neverlucky.login.model.Game.GameStatus.ACTIVE "
+            + "and g.turnStartedAt is null and (g.gameOver is null or g.gameOver = false)")
+    List<Long> findRankedWithoutClock();
+
     String PHASE = "com.neverlucky.login.model.Game.GamePhase.";
     String TURN = "com.neverlucky.login.model.Game.Turn.";
 

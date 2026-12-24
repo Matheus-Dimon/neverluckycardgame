@@ -1,23 +1,24 @@
 import * as THREE from 'three'
-import { buildRelief, cardById, heroCard, loadArt, plan, standIn } from './figures.js'
+import { cardById, heroCard, plan, standIn } from './figures.js'
 import { danceOf } from './dances.js'
 import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
-import { follow, jointsOf, restPose, running, standing, strideDrop, striking, writePose, BODY_GLSL, BODY_UNIFORMS } from './body.js'
+import { follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
+import { modelGeometry, modelMaterial, modelTextures, modelUniforms } from './model/material.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /*
  * The stage of the holograms: one canvas over the page, one WebGL context, one orthographic camera
  * in the page's own pixels (world x = px, world y = -py), so a figure stands exactly on its card.
  *
- * The figures are the cards' art in relief (figures.js). They move like puppets brought to life:
- * the whole relief bends, twists, squashes and stretches in the vertex shader, following the
- * principles of animation — anticipation before each blow, a short freeze when it lands (hit-stop),
- * follow-through and a sway that lags behind (secondary motion), arcs when they leap. From the hip down
- * the same shader walks the legs, swings the robes and sways the tails (GAIT below); the arms, the knees,
- * the weight on the feet and the head are in body.js.
+ * The figures are solid models built from code (model/), on a stone pedestal, one for every card and
+ * hero. They move like puppets brought to life: the figure bends, twists, squashes and stretches in the
+ * vertex shader, following the principles of animation — anticipation before each blow, a short freeze
+ * when it lands (hit-stop), follow-through and a sway that lags behind (secondary motion), arcs when
+ * they leap. From the hip down the shader walks the legs, swings the robes and sways the tails (GAIT
+ * below); the arms, the knees, the weight on the feet and the head are in body.js and model/material.js.
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
@@ -25,6 +26,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 // The art's colours go to the screen as they are, pixel for pixel: no colour management
 THREE.ColorManagement.enabled = false
+
+/*
+ * The models (model/build.js: their meshes and roster) are a chunk of their own, fetched with the
+ * stage (index.js). Should it not come, the cards keep their own art and no figure stands on them.
+ */
+let models = null
+const modelsReady = import('./model/build.js').then(m => { models = m }, (error) => {
+  console.warn('Holograms: models not loaded', error)
+  models = { specOf: () => null }
+})
 
 const BASE_Z = 290 // over the cards and the board, under the combat effects (300) and every panel
 const SPOT_Z = 950 // a preview (SkinPeek is 900)
@@ -34,12 +45,19 @@ const DISPOSE_AFTER = 30000
 const IDLE_FRAME_LIGHT = 1000 / 20
 const MEASURE_MS = 100 // how often the cards' places are read
 const COVER_MS = 1000 // how often it is asked whether a panel covers a card
-const KEEP_RELIEFS = 14 // pictures in relief kept for the next unit of the same card (least recently used go first)
-const BIG_PREVIEW = 150 // px of height from which a preview gets the finer relief
+const KEEP_BODIES = 40 // built models kept for the next unit of the same card (least recently used go first)
+const RUNE = 0.55 // how bright the pedestal's runes are, in the colour of the side
+const TAKE = 0.45 // how far a gesture moves a model's arm (radians) before it takes the arm over from its rest
+const FIGURE_ORDER = -1 // figures are drawn before the sparks, columns and ornaments that light over them
+const BIG_PREVIEW = 150 // px of height from which a preview gets the finer figure
 const TILT = 0.38 // the board is seen from a little above
 // A figure on the field: its size by the card's width, where its feet stand and how far above the
 // card it may reach, so that it stays off the lane above (both by the card's height)
 const FIGURE = { width: 1.1, max: 165, feet: 0.64, over: 0.27 }
+// How far the front of the pedestal shows under the feet, by the figure's size: its radius (0.258)
+// seen from above plus its thickness. The feet go up as far as needed for it to stand on the card's
+// attack and health, never over them (on a phone they take most of the card)
+const PLINTH_DROP = 0.258 * Math.sin(TILT) + 0.062 * Math.cos(TILT)
 // A hero on their altar (.hero-holo): its size by the altar's width and height, where the base rests
 const HERO = { width: 1.5, height: 0.87, max: 300, feet: 0.91 }
 // The same hero in a preview: the base (0.82 of their size) stays inside the place given to it
@@ -50,10 +68,12 @@ const SPOT_HERO = { width: 1.15, height: 0.84, feet: 0.89 }
  */
 const GAIT = {
   legs: { stride: 1, sway: 0, wag: 0 }, tailed: { stride: 0.8, sway: 0, wag: 0.035 }, robe: { stride: 0.35, sway: 0.01, wag: 0 },
-  tail: { stride: 0, sway: 0.03, wag: 0 }, float: { stride: 0, sway: 0.045, wag: 0 }, whole: { stride: 0, sway: 0, wag: 0 },
+  tail: { stride: 0, sway: 0.03, wag: 0 }, float: { stride: 0, sway: 0.045, wag: 0 }, whole: { stride: 0, sway: 0, wag: 0 }, crawl: { stride: 0.35, sway: 0, wag: 0 },
 }
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
+const CRUMBLE = 550 // turned to stone, a figure stands this long before it breaks (CRUMBLE_AT in useBoardFX)
+const SLUMP = 380 // how long the stone takes to set and the body to give way
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
@@ -63,157 +83,6 @@ const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* ── Shaders ───────────────────────────────────────────────── */
-const FIGURE_VERT = `
-uniform float uBend;
-uniform float uTwist;
-uniform float uSway;
-uniform float uBreath;
-uniform float uExtrude;
-uniform float uTop;
-uniform float uHip;
-uniform float uDrift;
-uniform float uLimp;
-uniform float uWag;
-${BODY_UNIFORMS}
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vLocal;
-varying float vY;
-void main() {
-  vec3 p = position;
-  vec3 n = normal;
-#ifdef DEFORM
-  float h = clamp((p.y - uHip) / (uTop - uHip), 0.0, 1.0);
-  p.z *= uExtrude;
-  // Below the hip: how far down (0 to 1), the leg it belongs to, and the tail beside them
-  float low = uHip > 0.0 ? clamp((uHip - p.y) / uHip, 0.0, 1.0) : 0.0;
-  float beside = step(0.0001, uWag) * smoothstep(0.19, 0.28, p.x);
-${BODY_GLSL}
-  p.x += sin(uDrift + low * 3.4) * (uLimp * low * low + uWag * beside * low);
-  p.z += cos(uDrift * 0.8 + low * 3.0) * (uLimp * low * low + uWag * beside * low) * 0.8;
-  p.y -= uHip;
-  p.x *= 1.0 + uBreath * sin(h * 3.1416);
-  float a = uBend * h;
-  float ca = cos(a), sa = sin(a);
-  p = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca);
-  n = vec3(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca);
-  float t = uTwist * h;
-  float ct = cos(t), st = sin(t);
-  p = vec3(p.x * ct + p.z * st, p.y, -p.x * st + p.z * ct);
-  n = vec3(n.x * ct + n.z * st, n.y, -n.x * st + n.z * ct);
-  p.x += uSway * h * h;
-  p.y += uHip;
-#endif
-  vUv = uv;
-  vLocal = position;
-  vN = normalize(normalMatrix * n);
-  vec4 wp = modelMatrix * vec4(p, 1.0);
-  vY = wp.y;
-  gl_Position = projectionMatrix * viewMatrix * wp;
-}`
-const FIGURE_FRAG = `
-uniform sampler2D uMap;
-uniform vec3 uColor;
-uniform vec3 uTint;
-uniform float uAlpha;
-uniform float uFlash;
-uniform float uCharge;
-uniform float uTime;
-uniform float uReveal;
-uniform float uDissolve;
-uniform float uBase;
-uniform float uHeight;
-uniform float uMode;
-uniform float uScan;
-uniform float uTop;
-varying vec2 vUv;
-varying vec3 vN;
-varying vec3 vLocal;
-varying float vY;
-#ifdef DEFORM
-varying float vCut;
-#endif
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-void main() {
-#ifdef DEFORM
-  if (vCut > 0.16) discard;
-#endif
-#ifdef USE_MAP
-  vec4 tex = texture2D(uMap, vUv);
-  if (tex.a < 0.5) discard;
-  vec3 base = tex.rgb;
-#else
-  vec3 base = uColor;
-#endif
-  float h = (vY - uBase) / uHeight;
-  float cut = uReveal * 1.3 - 0.15;
-  if (h > cut) discard;
-  if (uDissolve > 0.0 && hash(floor(gl_FragCoord.xy / 3.0) + floor(uTime * 24.0)) < uDissolve) discard;
-  vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  float light = 0.76 + 0.4 * max(dot(n, normalize(vec3(-0.35, 0.7, 0.6))), 0.0);
-  float rim = pow(1.0 - abs(n.z), 2.5);
-  float lum = dot(base, vec3(0.3, 0.59, 0.11));
-  // The art a little fuller in colour and contrast: a solid figure, not a ghost
-  base = clamp((mix(vec3(lum), base, 1.16) - 0.5) * 1.08 + 0.52, 0.0, 1.0);
-  vec3 c = base * light;
-  vec2 sp = gl_FragCoord.xy;
-  vec2 q = vLocal.xy;
-  int mode = int(uMode + 0.5);
-  if (mode == 1) {
-    // Frost: the colours go cold, ice glints come and go
-    c = mix(c, c * vec3(0.72, 0.95, 1.3) + 0.07, 0.55);
-    c += vec3(0.8, 0.95, 1.0) * step(0.986, hash(floor(sp / 2.0) + floor(uTime * 3.0))) * 0.9;
-    c += vec3(0.7, 0.9, 1.0) * rim * 0.5;
-  } else if (mode == 2) {
-    // Void: the outline is eaten away, violet light in the gaps
-    float e = noise(q * 42.0 + vec2(0.0, uTime * 1.6));
-    if (rim > 0.3 && e > 0.6) discard;
-    c = mix(c, c * vec3(0.75, 0.55, 1.2), 0.45) + vec3(0.7, 0.4, 1.0) * rim * (0.4 + e);
-  } else if (mode == 3) {
-    // Gold: a metallic shine runs across
-    float b = fract((q.x + q.y) * 1.3 - uTime * 0.3);
-    c = mix(c, c * vec3(1.25, 1.0, 0.55), 0.4) + vec3(1.0, 0.86, 0.45) * smoothstep(0.07, 0.0, abs(b - 0.5)) * (0.35 + lum) * 0.8;
-  } else if (mode == 4) {
-    // Embers: glowing cracks in the darker parts, breathing
-    float k = noise(q * 52.0);
-    float crack = smoothstep(0.05, 0.0, abs(k - 0.5));
-    c = c * 0.82 + vec3(1.0, 0.42, 0.08) * crack * (0.6 + 0.4 * sin(uTime * 3.0 + k * 9.0)) * (1.2 - lum) * 1.5;
-  } else if (mode == 5) {
-    // Smoke: the lower part frays into smoke that rises
-    float f = noise(vec2(q.x * 24.0, q.y * 24.0 - uTime * 1.3));
-    float low = 1.0 - clamp(q.y / (uTop * 0.3), 0.0, 1.0);
-    if (f < low * 0.8) discard;
-    c = mix(c, vec3(0.62, 0.55, 0.72), low * 0.6) + vec3(1.0, 0.55, 0.2) * rim * 0.35;
-  } else if (mode == 6) {
-    // Flames lick up the silhouette
-    float f = noise(vec2(q.x * 30.0, q.y * 16.0 - uTime * 3.2));
-    c += vec3(1.0, 0.35, 0.08) * rim * (0.6 + f) * 1.3 + vec3(1.0, 0.6, 0.2) * smoothstep(0.62, 1.0, f) * 0.3;
-  } else if (mode == 7) {
-    // Sun: radiance from the edges, warm bands rising
-    float b = fract(q.y * 1.4 - uTime * 0.25);
-    c = c * 1.08 + vec3(1.0, 0.85, 0.45) * (rim * 0.95 + smoothstep(0.1, 0.0, abs(b - 0.5)) * 0.28);
-  } else if (mode == 8) {
-    // Astral: a sky of stars inside the dark parts of the figure
-    vec2 cell = floor(sp / 2.0);
-    float s = step(0.991, hash(cell)) * (0.5 + 0.5 * sin(uTime * 4.0 + hash(cell + 3.0) * 20.0));
-    c = mix(c, c * vec3(0.7, 0.8, 1.35), 0.32) + vec3(0.92, 0.88, 1.0) * s * (1.1 - lum) * 2.2 + vec3(0.5, 0.6, 1.0) * rim * 0.4;
-  } else if (mode == 9) {
-    // Emerald: a green shimmer, like light through leaves
-    float b = sin(q.x * 30.0 + q.y * 24.0 - uTime * 2.0) * 0.5 + 0.5;
-    c = mix(c, c * vec3(0.85, 1.22, 0.85), 0.35) + vec3(0.5, 1.0, 0.6) * (b * rim * 0.6 + b * 0.06);
-  }
-  c += uTint * (smoothstep(0.12, 0.75, rim) * 0.62 + uCharge * 0.55);
-  c *= 0.975 + 0.025 * sin(vY * 0.8 * uScan - uTime * 5.0);
-  float edge = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
-  c += uTint * edge * step(uReveal, 0.999) * 1.6;
-  c = mix(c, vec3(1.0), uFlash);
-  gl_FragColor = vec4(c, uAlpha);
-}`
 const DOT_VERT = `
 attribute float aSeed;
 attribute float aAlpha;
@@ -345,52 +214,9 @@ const PARTICLES = {
   stars: { sprite: 'star', n: 12, size: 8, spin: 1, at(i, s, t, p) { const ring = i % 2, a = t * (ring ? 0.7 : -0.5) + s * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + (ring ? 0.25 : -0.1) + Math.sin(a) * 0.15 * (ring ? 1 : -1), Math.sin(a) * 0.4); return 0.6 + 0.4 * Math.sin(t * 6 + s * 30) } },
   rays: { sprite: 'ray', n: 12, size: 16, spin: 0, at(i, s, t, p, n) { const a = t * 0.35 + (i / n) * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + Math.sin(a) * 0.5, -0.3); return 0.6 } },
 }
-// What each look does to the figure itself (FIGURE_FRAG's modes) and the shape of its shots
+// What each look does to the figure itself (the modes of model/material.js) and the shape of its shots
 const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
 const SKIN_SPRITE = { snow: 'snow', void: 'void', coins: 'coin', embers: 'ember', smoke: 'smoke', flames: 'flame', rays: 'ray', stars: 'star', leaves: 'leaf' }
-
-/* ── The tile under each figure: a square of the board, with the look's emblem ── */
-function drawTile(theme) {
-  const S = 128
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = S
-  const g = canvas.getContext('2d')
-  g.fillStyle = 'rgba(0,0,0,0)'
-  g.clearRect(0, 0, S, S)
-  const ring = theme.ring, tint = theme.tint
-  // The square: a dark floor, a faint fill, a double border in the frame's colour, notches at the corners
-  g.fillStyle = 'rgba(4,6,12,0.5)'; g.fillRect(8, 8, S - 16, S - 16)
-  g.fillStyle = tint + '2e'; g.fillRect(8, 8, S - 16, S - 16)
-  g.strokeStyle = ring; g.lineWidth = 6; g.strokeRect(8, 8, S - 16, S - 16)
-  g.globalAlpha = 0.5; g.lineWidth = 2; g.strokeRect(18, 18, S - 36, S - 36); g.globalAlpha = 1
-  g.fillStyle = ring
-  for (const [x, y] of [[8, 8], [S - 8, 8], [8, S - 8], [S - 8, S - 8]]) { g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x, y - 9); g.lineTo(x + 9, y); g.lineTo(x, y + 9); g.fill() }
-  // The emblem of the look, in the middle
-  g.save(); g.translate(S / 2, S / 2); g.strokeStyle = tint; g.fillStyle = tint; g.lineWidth = 3; g.lineCap = 'round'
-  const kind = theme.particles
-  if (kind === 'snow') for (let k = 0; k < 6; k++) { g.save(); g.rotate((k * Math.PI) / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -36); g.moveTo(0, -20); g.lineTo(-10, -30); g.moveTo(0, -20); g.lineTo(10, -30); g.stroke(); g.restore() }
-  else if (kind === 'void') { g.beginPath(); for (let a = 0; a < 14; a += 0.1) { const r = a * 2.8; g.lineTo(Math.cos(a) * r, Math.sin(a) * r) } g.stroke() }
-  else if (kind === 'coins') for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(-8 + k * 8, 10 - k * 10, 16, 7, 0, 0, Math.PI * 2); g.stroke() }
-  else if (kind === 'embers') for (let k = 0; k < 7; k++) { const a = k * 0.9; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); g.lineTo(Math.cos(a + 0.4) * 40, Math.sin(a + 0.4) * 40); g.stroke() }
-  else if (kind === 'smoke') for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(0, 0, 10 + k * 12, k, k + 4.2); g.stroke() }
-  else if (kind === 'flames') { for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(k * 16, 30); g.quadraticCurveTo(k * 16 + 16, 0, k * 16, -30 + Math.abs(k) * 10); g.quadraticCurveTo(k * 16 - 16, 0, k * 16, 30); g.stroke() } }
-  else if (kind === 'rays') for (let k = 0; k < 12; k++) { g.save(); g.rotate((k * Math.PI) / 6); g.beginPath(); g.moveTo(0, -12); g.lineTo(4, -40); g.lineTo(-4, -40); g.fill(); g.restore() }
-  else if (kind === 'stars') { const pts = [[-30, -18], [-8, -30], [12, -10], [32, -22], [20, 20], [-14, 26]]; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); pts.forEach(([x, y]) => g.fillRect(x - 3, y - 3, 6, 6)) }
-  else if (kind === 'leaves') for (let k = 0; k < 4; k++) { g.save(); g.rotate((k * Math.PI) / 2 + 0.4); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(16, -22, 0, -40); g.quadraticCurveTo(-16, -22, 0, -4); g.fill(); g.restore() }
-  else { g.globalAlpha = 0.6; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 16, -40); g.lineTo(k * 16, 40); g.moveTo(-40, k * 16); g.lineTo(40, k * 16); g.stroke() } }
-  g.restore()
-  // The contact shadow, where the feet touch it
-  const shadow = g.createRadialGradient(S / 2, S / 2, 6, S / 2, S / 2, 40)
-  shadow.addColorStop(0, 'rgba(0,0,0,0.85)')
-  shadow.addColorStop(0.55, 'rgba(0,0,0,0.5)')
-  shadow.addColorStop(1, 'rgba(0,0,0,0)')
-  g.fillStyle = shadow
-  g.fillRect(0, 0, S, S)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.generateMipmaps = false
-  texture.minFilter = THREE.LinearFilter
-  return texture
-}
 
 /** The still pieces of a frame's ornament, baked into one geometry (one draw per figure). */
 function bakeOrnament(kind) {
@@ -412,13 +238,16 @@ function bakeOrnament(kind) {
     parts.push(column)
   } else if (kind === 'shards') {
     // Splinters of volcanic glass stuck in the base, each leaning its own way
-    for (const [x, z, h, turn, lean] of [[-0.4, -0.34, 0.42, 0.4, 0.28], [-0.46, -0.08, 0.22, 1.2, 0.42], [0.41, -0.36, 0.34, 2.2, -0.3], [0.47, -0.12, 0.5, 0.9, -0.2], [0.4, 0.36, 0.17, 1.7, -0.45], [-0.4, 0.38, 0.2, 2.6, 0.4]]) add(octa, [0.11, h, 0.09], [x, h * 0.36, z], turn, lean)
+    for (const [x, z, h, turn, lean] of [[-0.2, -0.17, 0.4, 0.4, 0.3], [-0.23, -0.04, 0.2, 1.2, 0.42], [0.2, -0.18, 0.32, 2.2, -0.32], [0.24, -0.06, 0.46, 0.9, -0.24], [0.2, 0.18, 0.15, 1.7, -0.45], [-0.2, 0.19, 0.18, 2.6, 0.4]]) add(octa, [0.09, h, 0.075], [x, h * 0.36, z], turn, lean)
   } else if (kind === 'octa') parts.push(octa.clone())
-  else if (kind === 'rivets') for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) add(box, [0.07, 0.05, 0.07], [x, 0.03, z])
-  else if (kind === 'sun') for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(box, [0.24, 0.01, 0.035], [Math.cos(a) * 0.6, 0.01, Math.sin(a) * 0.6], -a) }
+  else if (kind === 'rivets') for (const [x, z] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) add(box, [0.05, 0.035, 0.05], [x, 0.015, z], Math.PI / 4)
+  else if (kind === 'sun') for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; add(box, [0.17, 0.01, 0.032], [Math.cos(a) * 0.37, -0.035, Math.sin(a) * 0.37], -a) }
   else if (kind === 'crown') {
     for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(cone, [0.05, 0.11, 0.05], [Math.cos(a) * 0.12, 0.05, Math.sin(a) * 0.12]) }
-    add(box, [0.26, 0.04, 0.26], [0, 0, 0])
+    // an open band, not a slab: from the board's height a flat top read as a box on the head
+    const band = new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1, true)
+    add(band, [0.25, 0.028, 0.25], [0, 0.004, 0])
+    band.dispose()
   } else if (kind === 'arc') for (let i = 0; i < 7; i++) { const a = (0.08 + (i / 6) * 0.84) * Math.PI, big = i === 3 ? 1.6 : 1; add(octa, [0.05 * big, 0.09 * big, 0.04], [Math.cos(a) * 0.25, Math.sin(a) * 0.25 - 0.2, -0.14], 0, a - Math.PI / 2) }
   const merged = mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)))
   ;[box, cone, octa, ...parts].forEach(p => p.dispose())
@@ -476,7 +305,7 @@ export class HologramStage {
     this.spotCount = 0
     this.looks = null
     this.renderer = null
-    // 0 full · 1 lighter (coarser relief, half the particles, idle at 20 fps) · 2 still; never hidden
+    // 0 full · 1 lighter (coarser figures, half the particles, idle at 20 fps) · 2 still; never hidden
     this.time = { value: 0 }
     this.pixelRatio = { value: 1 }
     this.lastRender = 0
@@ -487,8 +316,12 @@ export class HologramStage {
     this.shots = []
     this.bursts = []
     this.shatters = []
-    this.reliefs = new Map() // url|step → { relief, texture, refs }
-    this.tiles = new Map() // theme key → texture
+    // key|lod → { body, geometry, refs, used }
+    this.bodies = new Map()
+    this.queue = new Map() // models waiting to be built: id → { key, lod, ready: [fn] }
+    this.buildTimer = null
+    this.maps = null // the textures of the models' shader
+    this.sigils = new Map() // school → texture
     this.reduced = reducedMotion()
     const memory = navigator.deviceMemory ?? 8
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
@@ -595,11 +428,19 @@ export class HologramStage {
     this.shots = []
     this.warmed = false // a new renderer compiles them again
     this.bursts = []
-    for (const { relief, texture } of this.reliefs.values()) { relief.geometry.dispose(); texture.dispose() }
-    this.reliefs.clear()
-    for (const texture of this.tiles.values()) texture.dispose()
-    this.tiles.clear()
-    for (const key of ['tileGeo', 'lineGeo', 'ornamentGeo', 'bakedOrnaments', 'arrowGeo']) {
+    clearTimeout(this.buildTimer)
+    this.buildTimer = null
+    this.queue.clear()
+    for (const shared of this.bodies.values()) this.drop(shared)
+    this.bodies.clear()
+    this.maps?.ramps.dispose()
+    this.maps?.faces.dispose()
+    this.maps = null
+    for (const texture of this.sigils.values()) texture.dispose()
+    this.sigils.clear()
+    this.warmSigil?.dispose()
+    this.warmSigil = null
+    for (const key of ['sigilGeo', 'ornamentGeo', 'bakedOrnaments', 'arrowGeo']) {
       const geo = this[key]
       if (geo?.dispose) geo.dispose()
       else if (geo) Object.values(geo).forEach(g => g.dispose())
@@ -632,7 +473,7 @@ export class HologramStage {
   }
 
   /**
-   * Everything the GPU held belonged to the lost context: reliefs, tiles, atlas, shots, bursts. It is
+   * Everything the GPU held belonged to the lost context: models, tiles, atlas, shots, bursts. It is
    * all let go and the next scan builds it again on a new canvas, the figures already standing.
    */
   contextBack() {
@@ -663,12 +504,12 @@ export class HologramStage {
     return {
       level: this.level, off: this.off, offReason: this.offReason, down: this.down,
       changes: this.watchdog.reasons, losses: this.losses.times.length,
-      figures: this.entries.size, reliefs: this.reliefs.size,
+      figures: this.entries.size, reliefs: this.bodies.size,
       programs: this.renderer?.info.programs?.length ?? null, calls: this.renderer?.info.render.calls ?? null, triangles: this.renderer?.info.render.triangles ?? null,
     }
   }
 
-  /** A new level: resolution, particles, idle and the relief of the figures already standing follow it. */
+  /** A new level: resolution, particles, idle and the detail of the figures already standing follow it. */
   applyLevel(level, why) {
     this.level = quality.level = level // the light of the powers follows (utils/quality.js)
     this.note(`level ${level}: ${why}`)
@@ -684,7 +525,7 @@ export class HologramStage {
     this.kick()
   }
 
-  /** The relief's grain: the finer one only for a big preview on a device that keeps up. */
+  /** How finely a figure is built (1 fine, 2 coarse): fine only for a big preview on a device that keeps up. */
   stepFor(entry) {
     return this.level === 0 && ((entry.spot && entry.H > BIG_PREVIEW) || entry.card.hero) ? 1 : 2
   }
@@ -731,6 +572,10 @@ export class HologramStage {
       seen.add(key)
       const themeKey = `${side}|${skin}|${frame}${portrait ? `|${portrait}` : ''}`
       let entry = this.entries.get(key)
+      // A unit that is falling is not raised again while its card is still on the way out
+      if ((!entry || entry.state === 'out') && !hero && !spot && el.closest('.is-petrifying')) continue
+      // A hero who fell stands up again once the result is gone (the next match on the same board)
+      if (entry?.dyingAt && hero && now0 - entry.dyingAt > 3000 && !document.querySelector('.game-over-overlay')) { entry.dyingAt = 0; entry.u.uStone.value = 0 }
       if (entry && (entry.themeKey !== themeKey || entry.state === 'out')) {
         const keepShown = entry.state !== 'out'
         this.dispose(entry)
@@ -744,6 +589,10 @@ export class HologramStage {
       }
       if (entry.el !== el) entry.rect = null
       entry.el = el
+      if (spot) {
+        entry.spotYaw = el.dataset.holoYaw === undefined ? null : Number(el.dataset.holoYaw) || 0
+        if (entry.spotYaw !== null && !entry.ready) entry.yaw.rotation.y = entry.spotYaw
+      }
       // Asking the page what is on top costs a hit test per card: once a second is enough
       if (spot) entry.covered = false
       else if (coverCheck || entry.coveredAt === undefined) { entry.covered = this.covered(el); entry.coveredAt = now0 }
@@ -791,8 +640,11 @@ export class HologramStage {
       uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
       uHip: { value: 0 }, uDrift: { value: 0 }, uLimp: { value: 0 }, uWag: { value: 0 },
-      uArm: { value: new THREE.Vector4(1, 2, 1, 0.5) }, uWrist: { value: 0.3 }, uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() },
+      uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() },
       uLegs: { value: new THREE.Vector2() }, uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() },
+      // The models' own (model/material.js): the arms' rest, the outline's width, the runes and the pedestal held rigid
+      uRestL: { value: new THREE.Vector3() }, uRestR: { value: new THREE.Vector3() }, uOutline: { value: 1.2 },
+      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uGrain: { value: 1 }, uStone: { value: 0 },
     }
     const group = new THREE.Group()
     const tilt = new THREE.Group()
@@ -805,36 +657,13 @@ export class HologramStage {
 
     const basics = []
     const basic = (color, opacity) => {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })
       basics.push({ mat, base: opacity })
       return mat
     }
 
-    // The tile it stands on, and the projector's four lines rising from its corners
-    this.tileGeo ||= new THREE.PlaneGeometry(1, 1)
-    let tileTex = this.tiles.get(`${theme.ring}|${theme.tint}|${theme.particles}`)
-    if (!tileTex) { tileTex = drawTile(theme); this.tiles.set(`${theme.ring}|${theme.tint}|${theme.particles}`, tileTex) }
-    const tileMat = new THREE.MeshBasicMaterial({ map: tileTex, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide })
-    basics.push({ mat: tileMat, base: 1 })
-    const tile = new THREE.Mesh(this.tileGeo, tileMat)
-    tile.rotation.x = -Math.PI / 2
-    tile.scale.setScalar(0.82)
-    tilt.add(tile)
-    if (!this.lineGeo) {
-      const pts = []
-      for (const [x, z] of [[-0.41, -0.41], [0.41, -0.41], [-0.41, 0.41], [0.41, 0.41]]) pts.push(x, 0, z, x * 0.7, 1, z * 0.7)
-      this.lineGeo = new THREE.BufferGeometry()
-      this.lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3))
-    }
-    const lineMat = new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: ringColor }, uAlpha: { value: 0.55 }, uTime: this.time },
-      vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    })
-    const lines = new THREE.LineSegments(this.lineGeo, lineMat)
-    tilt.add(lines)
-
     const entry = {
-      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, tile, tileMat, lineMat,
+      key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
       x: null, y: null, H: 80, phase: hash(key.length * 7 + key.charCodeAt(key.length - 1)) * 10, el: null,
       ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant,
@@ -848,112 +677,136 @@ export class HologramStage {
     return entry
   }
 
-  /** Puts the card's art in relief on the figure, once its picture has come. */
+  /** Puts the model of the card or hero on its entry, once it is built. */
   dress(entry) {
-    const p = entry.plan
     const step = this.stepFor(entry)
-    const id = `${p.art}|${step}`
     entry.step = step
-    const done = (shared) => {
-      if (!shared || !entry.group || !this.entries.has(entry.key) || this.entries.get(entry.key) !== entry || entry.step !== step) return
-      shared.refs++
-      shared.used = performance.now()
-      // A figure dressed again (another grain): the old body goes once the new one is there
-      if (entry.rig) {
-        entry.rig.body.removeFromParent()
-        entry.mats.forEach(m => m.dispose())
-        entry.mats = []
-        this.release(entry.shared)
-      }
-      entry.shared = shared
-      const { relief, texture } = shared
-      const u = entry.u
-      u.uTop.value = relief.height
-      const gait = GAIT[p.gait] || GAIT.legs
-      u.uHip.value = relief.hip
-      u.uLimp.value = gait.sway
-      u.uWag.value = gait.wag
-      const { joints } = shared
-      u.uArm.value.set(...joints.arm)
-      u.uWrist.value = joints.wrist
-      const reliefMat = new THREE.ShaderMaterial({
-        uniforms: { ...u, uMap: { value: texture }, uColor: { value: new THREE.Color('#888888') } },
-        defines: { USE_MAP: '', DEFORM: '' }, vertexShader: FIGURE_VERT, fragmentShader: FIGURE_FRAG, transparent: true, depthWrite: true, side: THREE.DoubleSide,
-      })
-      entry.mats.push(reliefMat)
-      const body = new THREE.Group()
-      entry.root.add(body)
-      const bust = new THREE.Mesh(relief.geometry, reliefMat)
-      bust.frustumCulled = false
-      body.add(bust)
-      const floats = p.gait === 'float' || p.gait === 'whole'
-      const scale = p.size * (p.gait === 'whole' ? 1.15 : 1)
-      body.scale.setScalar(scale)
-      const top = relief.height * scale
-      entry.rig = { body, bust, gait, top, joints, hip: relief.hip * scale, pose: entry.rig?.pose || restPose(), floats: floats && !p.hero }
-      if (entry.ornamentHolder) entry.ornamentHolder.position.y = top + 0.06
-      const show = () => {
-        if (this.entries.get(entry.key) !== entry || !entry.group) return
-        entry.ready = true
-        this.dirty = true
-        this.kick()
-        this.warmEffects()
-      }
-      const { ready } = entry
-      if (entry.state === 'live') entry.solidify = true // opaque from its next pose (see update)
-      if (ready || !this.renderer?.compileAsync) { show(); return }
-      // Its shaders are compiled before it is shown, off the main thread where the browser can
-      // (KHR_parallel_shader_compile): compiled on the first draw, they froze the page for seconds on
-      // Windows (6.5 s of 8 in the measurement of docs/perf-animacoes.md). Shared by every figure.
-      const shown = entry.group.visible
-      entry.group.visible = true
-      let job = null
-      try { job = this.renderer.compileAsync(entry.group, this.camera, this.scene) } catch { job = null }
-      entry.group.visible = shown
-      ;(job || Promise.resolve()).then(show, show)
+    if (!models) {
+      modelsReady.then(() => { if (entry.group && entry.step === step) this.dress(entry) })
+      return
     }
-    const cached = this.reliefs.get(id)
-    if (cached) { done(cached); return }
-    loadArt(p.art, p.fallbackArt).then(art => {
-      if (!art || !this.renderer) { if (!art) this.note(`no picture for ${entry.card.id}`); return }
-      done(this.relief(id, art, step, p))
-    })
+    const spec = models.specOf(entry.card)
+    if (spec) this.body(`${spec}|${step - 1}`, spec, step - 1, (shared) => this.wear(entry, step, shared))
   }
 
-  /** The picture `art` in relief at `step`, made once and shared by every unit of that card. */
-  relief(id, art, step, plan) {
-    let shared = this.reliefs.get(id)
-    if (shared) return shared
-    const relief = buildRelief(art, step * (plan.grain || 1), plan.hero)
-    const canvas = document.createElement('canvas')
-    canvas.width = art.w; canvas.height = art.h
-    canvas.getContext('2d').putImageData(art.color, 0, 0)
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.magFilter = THREE.NearestFilter
-    texture.minFilter = THREE.NearestFilter
-    texture.generateMipmaps = false
-    const joints = jointsOf({ w: art.w, h: art.h, hero: plan.hero, gait: plan.gait, solid: (x, y) => art.color.data[(y * art.w + x) * 4 + 3] >= 128 })
-    shared = { relief, texture, joints, refs: 0, used: performance.now() }
-    this.reliefs.set(id, shared)
+  /** A built figure goes onto its entry, and shows once its shaders are ready. */
+  wear(entry, step, shared) {
+    if (!shared || !entry.group || this.entries.get(entry.key) !== entry || entry.step !== step) return
+    shared.refs++
+    shared.used = performance.now()
+    // A figure dressed again (another grain): the old body goes once the new one is there
+    if (entry.rig) {
+      entry.rig.body.removeFromParent()
+      entry.mats.forEach(m => m.dispose())
+      entry.mats = []
+      this.release(entry.shared)
+    }
+    entry.shared = shared
+    const pose = entry.rig?.pose || restPose()
+    entry.rig = this.wearModel(entry, shared, pose)
+    if (entry.ornamentHolder) entry.ornamentHolder.position.y = entry.rig.top + 0.06
+    const show = () => {
+      if (this.entries.get(entry.key) !== entry || !entry.group) return
+      entry.ready = true
+      this.dirty = true
+      this.kick()
+      this.warmEffects()
+    }
+    const { ready } = entry
+    if (entry.state === 'live') entry.solidify = true // shown whole from its next pose (see update)
+    if (ready || !this.renderer?.compileAsync) { show(); return }
+    // Its shaders are compiled before it is shown, off the main thread where the browser can
+    // (KHR_parallel_shader_compile): compiled on the first draw, they froze the page for seconds on
+    // Windows (6.5 s of 8 in the measurement of docs/perf-animacoes.md). Shared by every figure.
+    const shown = entry.group.visible
+    entry.group.visible = true
+    let job = null
+    try { job = this.renderer.compileAsync(entry.group, this.camera, this.scene) } catch { job = null }
+    entry.group.visible = shown
+    ;(job || Promise.resolve()).then(show, show)
+  }
+
+  /* A model: its own mesh, the arms resting round what they hold, the pedestal part of it */
+  wearModel(entry, shared, pose) {
+    const { body } = shared
+    const u = entry.u
+    const gait = GAIT[body.gait]
+    u.uTop.value = body.height
+    u.uHip.value = body.hip
+    u.uLimp.value = gait.sway
+    u.uWag.value = gait.wag
+    u.uRestL.value.set(...body.rest.l)
+    u.uRestR.value.set(...body.rest.r)
+    const mesh = this.modelMesh(entry, shared)
+    const group = new THREE.Group()
+    group.rotation.y = body.yaw // a creature shows its flank; its pedestal is round
+    group.add(mesh)
+    entry.root.add(group)
+    return { body: group, bust: mesh, gait, top: body.height, joints: body.joints, rest: body.rest, take: [0, 0], hip: body.hip, pose, floats: body.float > 0, yaw: body.yaw || 0 }
+  }
+
+  modelMesh(entry, shared) {
+    const textures = (this.maps ||= modelTextures(models.texturePixels()))
+    const mat = modelMaterial(modelUniforms(entry.u, textures, shared.body, entry.theme.ring))
+    entry.mats.push(mat)
+    const mesh = new THREE.Mesh(shared.geometry, mat)
+    mesh.frustumCulled = false
+    mesh.renderOrder = FIGURE_ORDER
+    return mesh
+  }
+
+  modelShared(body) {
+    return { body, geometry: modelGeometry(body), refs: 0, used: performance.now() }
+  }
+
+  /**
+   * The model `key` at `lod`, made once and shared by every unit of that card, then handed to
+   * `ready`. Builds wait their turn and run one per task, so that a board that fills at once never
+   * holds the page.
+   */
+  body(id, key, lod, ready) {
+    const shared = this.bodies.get(id)
+    if (shared) { ready(shared); return }
+    let job = this.queue.get(id)
+    if (!job) this.queue.set(id, (job = { key, lod, ready: [] }))
+    job.ready.push(ready)
+    this.buildTimer ||= setTimeout(this.buildNext, 0)
+  }
+
+  buildNext = () => {
+    this.buildTimer = null
+    const next = this.queue.entries().next().value
+    if (!next) return
+    const [id, job] = next
+    this.queue.delete(id)
+    // One that cannot be built must not hold up the ones behind it
+    try {
+      const shared = this.built(id, job.key, job.lod)
+      job.ready.forEach(fn => fn(shared))
+    } catch (error) { this.note(`model ${job.key}: ${error.message}`) }
+    if (this.queue.size) this.buildTimer ||= setTimeout(this.buildNext, 0)
+  }
+
+  built(id, key, lod) {
+    let shared = this.bodies.get(id)
+    if (!shared) this.bodies.set(id, (shared = this.modelShared(models.buildBody(key, lod))))
     return shared
   }
 
   /**
-   * The cards that may come to the field soon (the hand): their pictures are fetched and their
-   * reliefs built while the browser has nothing else to do, one at a time, so that a unit played
-   * does not wait for it in the middle of its entrance. Only as many as the cache keeps.
+   * The cards that may come to the field soon (the hand): their models are built while the browser has
+   * nothing else to do, one at a time, so that a unit played does not wait for one in the middle of its
+   * entrance. Only as many as the cache keeps.
    */
   prefetch(cardIds) {
+    if (!models) { modelsReady.then(() => { if (this.awake) this.prefetch(cardIds) }); return }
     const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 60))
-    const plans = [...new Set(cardIds)].map(cardById).filter(c => c && c.kind !== 'spell').map(plan)
+    const cards = [...new Set(cardIds)].map(cardById).filter(c => c && c.kind !== 'spell')
     const next = () => {
-      const p = plans.shift()
-      if (!p || !this.awake || this.off) return
-      loadArt(p.art, p.fallbackArt).then(art => {
-        const id = `${p.art}|2`
-        if (art && this.awake && !this.reliefs.has(id) && this.reliefs.size < KEEP_RELIEFS) idle(() => { if (this.awake) this.relief(id, art, 2, p); next() })
-        else idle(next)
-      })
+      const card = cards.shift()
+      if (!card || !this.awake || this.off) return
+      const spec = models.specOf(card)
+      idle(() => { if (spec && this.awake && this.bodies.size < KEEP_BODIES) this.built(`${spec}|1`, spec, 1); next() })
     }
     idle(next)
   }
@@ -996,11 +849,14 @@ export class HologramStage {
       // A crown of spikes over the head, or an arc of sapphires standing behind it
       const holder = new THREE.Group()
       entry.root.add(holder)
-      holder.add(new THREE.Mesh(baked(kind), basic(kind === 'crown' ? ring : glow, 0.9)))
+      const mat = basic(kind === 'crown' ? ring : glow, 0.9)
+      // the crown is solid: added light over the pale stone turned its crimson into pink
+      if (kind === 'crown') { mat.blending = THREE.NormalBlending; mat.color.multiplyScalar(0.55) }
+      holder.add(new THREE.Mesh(baked(kind), mat))
       items.push(holder)
       entry.ornamentHolder = holder
     }
-    // 'ember': the tile's edge flickers like coals (see decorate)
+    // 'ember': the pedestal's runes flicker like coals (see decorate)
     return { kind, group: g, items }
   }
 
@@ -1046,7 +902,6 @@ export class HologramStage {
     entry.group.removeFromParent()
     entry.mats.forEach(m => m.dispose())
     entry.basics.forEach(b => b.mat.dispose())
-    entry.lineMat.dispose()
     entry.ornament?.column?.dispose()
     entry.sigil?.material.dispose()
     if (entry.particles) { entry.particles.geo.dispose(); entry.particles.mat.dispose() }
@@ -1055,17 +910,20 @@ export class HologramStage {
     entry.group = null
   }
 
-  /** One figure less on a relief. Unused ones are kept for the next unit, up to KEEP_RELIEFS. */
+  /** One figure less on a model. Unused ones are kept for the next unit, up to a limit. */
   release(shared) {
     if (!shared) return
     shared.refs--
-    if (this.reliefs.size <= KEEP_RELIEFS) return
-    const unused = [...this.reliefs].filter(([, r]) => r.refs <= 0).sort((a, b) => (a[1].used || 0) - (b[1].used || 0))
-    for (const [id, r] of unused.slice(0, this.reliefs.size - KEEP_RELIEFS)) {
-      r.relief.geometry.dispose()
-      r.texture.dispose()
-      this.reliefs.delete(id)
+    if (this.bodies.size <= KEEP_BODIES) return
+    const unused = [...this.bodies].filter(([, s]) => s.refs <= 0).sort((a, b) => (a[1].used || 0) - (b[1].used || 0))
+    for (const [id, s] of unused.slice(0, this.bodies.size - KEEP_BODIES)) {
+      this.drop(s)
+      this.bodies.delete(id)
     }
+  }
+
+  drop(shared) {
+    shared.geometry.dispose()
   }
 
   /** A unit is gone: its hologram breaks into the card's own pixels. */
@@ -1074,17 +932,17 @@ export class HologramStage {
     entry.fadeAt = now
     entry.action = null
     if (!entry.ready || !entry.visible || !entry.group || this.level >= 2 || this.reduced) return
-    const relief = entry.shared.relief
-    const n = Math.min(relief.shatter.length, this.level >= 1 ? 220 : 520)
+    const { shatter } = entry.shared.body
+    const n = Math.min(shatter.length, this.level >= 1 ? 220 : 520)
     if (!n) return
     const pts = this.pointsOf(n, 'pixel', entry.tint, entry.tint, Math.max(2, entry.H / 34), 4, true)
     entry.group.updateMatrixWorld(true)
     const m = entry.rig.bust.matrixWorld
     const v = new THREE.Vector3()
     const vel = new Float32Array(n * 3)
-    const every = relief.shatter.length / n
+    const every = shatter.length / n
     for (let i = 0; i < n; i++) {
-      const [x, y, z, r, g, b] = relief.shatter[Math.floor(i * every)]
+      const [x, y, z, r, g, b] = shatter[Math.floor(i * every)]
       v.set(x, y, z).applyMatrix4(m)
       pts.pos.set([v.x, v.y, 150], i * 3)
       pts.colors.set([r * 0.75 + entry.tint.r * 0.25, g * 0.75 + entry.tint.g * 0.25, b * 0.75 + entry.tint.b * 0.25], i * 3)
@@ -1177,6 +1035,16 @@ export class HologramStage {
     entry.dance = null
   }
 
+  /** A hero has fallen: they turn to stone and sink on their altar. */
+  fall(key) {
+    const entry = this.entries.get(`c:hero:${key}`)
+    if (!entry || !entry.ready || entry.state === 'out' || this.reduced) return
+    this.endDance(entry)
+    entry.action = null
+    entry.dyingAt = performance.now()
+    this.kick()
+  }
+
   /** A hero is hurt (or healed) now. */
   hurt(key, heal = false) {
     const entry = this.entries.get(`c:hero:${key}`)
@@ -1188,17 +1056,24 @@ export class HologramStage {
 
   /** The mark of the school, standing behind the hero; it opens and goes out with the gesture (see pose). */
   sigil(entry, school) {
-    const id = `sigil|${school}`
-    if (!this.tiles.has(id)) this.tiles.set(id, drawSigil(school))
     if (!entry.sigil) {
-      // Same kind of material as the tile's: no other shader to compile
-      const mat = new THREE.MeshBasicMaterial({ map: this.tiles.get(id), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
-      entry.sigil = new THREE.Mesh(this.tileGeo, mat)
+      entry.sigil = this.sigilMesh(school)
       entry.sigil.position.set(0, 0.62, -0.34)
       entry.tilt.add(entry.sigil)
     }
-    entry.sigil.material.map = this.tiles.get(id)
+    entry.sigil.material.map = this.sigilMap(school)
     entry.sigil.visible = true
+  }
+
+  sigilMap(school) {
+    if (!this.sigils.has(school)) this.sigils.set(school, drawSigil(school))
+    return this.sigils.get(school)
+  }
+
+  sigilMesh(school) {
+    this.sigilGeo ||= new THREE.PlaneGeometry(1, 1)
+    const mat = new THREE.MeshBasicMaterial({ map: this.sigilMap(school), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending })
+    return new THREE.Mesh(this.sigilGeo, mat)
   }
 
   /** What the spell is made of comes in from around the hero. */
@@ -1250,7 +1125,7 @@ export class HologramStage {
 
   isBusy(now) {
     for (const entry of this.entries.values()) {
-      if (entry.action || entry.dance || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT)) return true
+      if (entry.action || entry.dance || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT) || (entry.dyingAt && now < entry.dyingAt + CRUMBLE)) return true
     }
     return this.busyFx()
   }
@@ -1266,7 +1141,11 @@ export class HologramStage {
     for (const entry of [...this.entries.values()]) {
       const el = entry.el
       let shown = !!el && el.isConnected && !entry.covered
-      if (shown && (measure || !entry.rect)) entry.rect = el.getBoundingClientRect()
+      if (shown && (measure || !entry.rect)) {
+        entry.rect = el.getBoundingClientRect()
+        const stat = entry.spot || entry.card.hero ? null : el.querySelector('.nlc-stat')
+        entry.statTop = stat ? stat.getBoundingClientRect().top : Infinity
+      }
       if (shown) {
         const r = entry.rect
         if (r.width < 4 || r.bottom < -200 || r.top > window.innerHeight + 200) shown = false
@@ -1278,7 +1157,7 @@ export class HologramStage {
             ? clamp(Math.min(r.width * SPOT_HERO.width, (r.height * SPOT_HERO.height) / (Math.cos(TILT) * (entry.rig?.top || 1))), 40, HERO.max)
             : clamp(r.height * 0.9, 30, 220)
           entry.cardTop = -(r.top + r.height * 0.3)
-          // A preview grown big enough deserves the finer relief (and back again)
+          // A preview grown big enough deserves the finer figure (and back again)
           if (entry.ready && entry.state !== 'out' && entry.step !== this.stepFor(entry)) this.dress(entry)
         } else if (entry.card.hero) {
           entry.homeX = r.left + r.width / 2
@@ -1287,10 +1166,10 @@ export class HologramStage {
           entry.cardTop = -(r.top + r.height * 0.7)
         } else {
           entry.homeX = r.left + r.width / 2
-          entry.homeY = -(r.top + r.height * FIGURE.feet)
           // A tall creature is held back so that its head does not reach the lane above
           const reach = (r.height * (FIGURE.feet + FIGURE.over)) / (Math.cos(TILT) * (entry.rig?.top || 1))
           entry.H = clamp(Math.min(r.width * FIGURE.width, reach), 34, FIGURE.max)
+          entry.homeY = -Math.min(r.top + r.height * FIGURE.feet, entry.statTop - 1 - PLINTH_DROP * entry.H)
           entry.cardTop = -(r.top + r.height * 0.35) // the middle of the card's art
         }
       }
@@ -1302,13 +1181,27 @@ export class HologramStage {
         this.fade(entry, 1 - p)
         continue
       }
+      // Death. The card turns to stone first (useBoardFX) and its figure with it, then both break. A
+      // card taken off the page between two scans dies here too, while its figure can still be seen
+      if (entry.ready && !entry.spot && !entry.card.hero) {
+        const gone = entry.visible && el && !el.isConnected && !!document.querySelector('.board-root')
+          && !document.querySelector(`.card.card-field[data-card-id="${CSS.escape(el.dataset.cardId)}"]`)
+        const a = entry.action
+        if (!entry.dyingAt && shown && el.closest('.is-petrifying') && (!a || now - a.start > a.D + 580)) {
+          entry.dyingAt = now
+          entry.action = null
+        }
+        if (gone || (entry.dyingAt && shown && now - entry.dyingAt >= (this.reduced ? 0 : CRUMBLE))) { this.die(entry, now); continue }
+      }
       entry.visible = shown && entry.ready
       entry.group.visible = entry.visible
       if (!entry.visible) continue
       if (entry.x === null) { entry.x = entry.homeX; entry.y = entry.homeY }
       entry.tilt.scale.setScalar(entry.H)
       entry.u.uHeight.value = entry.H * (entry.rig.top + 0.1)
-      this.pose(entry, now, t, idle)
+      entry.u.uOutline.value = clamp(entry.H / 70, 0.9, 1.7) // the ink: about a pixel and a half on screen
+      entry.u.uGrain.value = clamp((entry.H - 60) / 140, 0.25, 1) // the materials' grain: none to speak of on a small one
+      this.pose(entry, now, t, idle && !entry.dyingAt)
       if (entry.solidify) { entry.solidify = false; this.fade(entry, 1) }
       entry.group.position.set(entry.x, entry.y, entry.action ? 80 : 0)
       entry.u.uBase.value = entry.y - entry.H * 0.05
@@ -1320,24 +1213,22 @@ export class HologramStage {
   fade(entry, k) {
     entry.u.uAlpha.value = k
     if (entry.ornament?.column) entry.ornament.column.uniforms.uAlpha.value = COLUMN * k
-    // Standing, the body is opaque; it only blends while it comes or goes. The flag alone (without
-    // needsUpdate) changes the blending and compiles no other program
-    for (const m of entry.mats) m.transparent = k < 1
+    // The bodies stay in the blended pass even standing: flipped to opaque before their first draw,
+    // each shader was compiled a second time, in the middle of a frame (FIGURE_ORDER keeps them first)
     for (const b of entry.basics) b.mat.opacity = b.base * k
-    entry.lineMat.uniforms.uAlpha.value = 0.55 * k
     if (entry.particles) entry.particles.mat.uniforms.uAlpha.value = k
   }
 
   /**
    * The body. Every action is a few poses eased into each other: where it stands (x, y and a hop),
-   * where it faces, how its relief bends and twists, how it squashes, how far it stands out.
+   * where it faces, how it bends and twists, how it squashes, how far it stands out.
    */
   pose(entry, now, t, idle) {
     const rig = entry.rig
     const ph = entry.phase
     let x = entry.homeX, y = entry.homeY, hop = 0
-    // A hero watches the field more than they turn
-    let yaw = idle ? Math.sin(t * 0.45 + ph) * (entry.card.hero ? 0.26 : 0.42) : entry.card.hero ? 0.15 : 0.35
+    // A hero watches the field more than they turn; a preview may ask for an angle (data-holo-yaw)
+    let yaw = entry.spotYaw ?? (idle ? Math.sin(t * 0.45 + ph) * (entry.card.hero ? 0.26 : 0.42) : entry.card.hero ? 0.15 : 0.35)
     let bend = idle ? Math.sin(t * 1.3 + ph) * 0.04 : 0
     let twist = idle ? Math.sin(t * 0.8 + ph * 2) * 0.08 : 0
     let sx = 1, sy = 1, step = 0, charge = 0
@@ -1345,7 +1236,9 @@ export class HologramStage {
     const stride = now / 62 // the phase of the steps
     const joints = (this.asked ||= restPose())
     standing(idle ? t : 0, ph, joints)
-    if (rig.floats) hop += (idle ? Math.sin(t * 1.8 + ph) * 0.04 : 0.02) + 0.06
+    const stood = (this.stood ||= new Float64Array(6))
+    stood.set(joints.left, 0)
+    stood.set(joints.right, 3)
 
     // Coming out of the card: it rises from the middle of the art, flat, and takes its depth
     if (entry.state === 'in') {
@@ -1358,6 +1251,10 @@ export class HologramStage {
       sx *= lerp(1.3, 1, k)
       yaw = lerp(0, yaw, k)
       this.fade(entry, Math.min(1, p * 2.5))
+      // It comes down on its plinth with its weight: a squash, then back
+      const thud = Math.sin(clamp((p - 0.62) / 0.38, 0, 1) * Math.PI)
+      sy *= 1 - 0.11 * thud; sx *= 1 + 0.08 * thud
+      joints.dip += 0.05 * thud
       if (p >= 1) { entry.state = 'live'; entry.u.uReveal.value = 1; entry.u.uExtrude.value = 1; this.fade(entry, 1) }
     }
 
@@ -1386,7 +1283,11 @@ export class HologramStage {
       // Hit-stop: the pose holds for an instant when the blow lands
       if (e > D && e < D + HIT_STOP) e = D
       else if (e >= D + HIT_STOP) e -= HIT_STOP
-      const face = (tx, ty) => Math.atan2(tx - entry.x, -(ty - entry.y))
+      // A creature stands turned to show its flank; to strike, it takes that turn back (the short way round)
+      const face = (tx, ty) => {
+        const v = Math.atan2(tx - entry.x, -(ty - entry.y)) - rig.yaw
+        return Math.atan2(Math.sin(v), Math.cos(v))
+      }
       if (a.style === 'melee') {
         const crouch = Math.min(170, D * 0.24) // anticipation
         const land = D - 150 // the leap ends; the blow follows
@@ -1494,6 +1395,8 @@ export class HologramStage {
       if ((!a && !dancing) || gone >= 1) { s.visible = false; entry.u.uTint.value.copy(entry.tint) }
     }
 
+    if (rig.rest) this.takeArms(entry, joints, !!(a || d))
+
     // Hit: a flash, a jolt backwards, a squash, a shake
     if (entry.hit) {
       const p = (now - entry.hit.at) / HIT
@@ -1509,6 +1412,17 @@ export class HologramStage {
           joints.dip += 0.05 * k; joints.nod -= 0.25 * k
         }
       } else if (p >= 1) { entry.hit = null; entry.u.uFlash.value = 0 }
+    }
+
+    // Falling: a shudder as the stone takes it, and the body gives way and stays
+    if (entry.dyingAt && !this.reduced) {
+      const k = ease((now - entry.dyingAt) / SLUMP)
+      shake += Math.sin((now - entry.dyingAt) / 12) * entry.H * 0.025 * (1 - k)
+      bend += 0.34 * k; sy *= 1 - 0.1 * k; sx *= 1 + 0.04 * k
+      joints.nod += 0.3 * k; joints.dip += 0.1 * k
+      for (const arm of [joints.left, joints.right]) { arm[0] *= 1 - 0.7 * k; arm[1] *= 1 - 0.7 * k }
+      entry.u.uStone.value = k
+      entry.u.uCharge.value = 0
     }
 
     // Secondary motion: the top lags behind the movement, on a spring
@@ -1528,6 +1442,7 @@ export class HologramStage {
       entry.yaw.rotation.y += (yaw - entry.yaw.rotation.y) * (a ? 0.32 : 0.1)
     }
     entry.root.scale.set(sx, sy, sx)
+    entry.u.uSquash.value.set(sx, sy) // the pedestal stays as it is
     const u = entry.u
     u.uBend.value = bend
     u.uTwist.value = twist
@@ -1544,6 +1459,22 @@ export class HologramStage {
     if (!rig.gait.stride) rig.pose.legs[0] = rig.pose.legs[1] = 0
     writePose(u, rig.pose, rig.joints)
     u.uDrift.value = idle ? t * 1.7 + ph : ph
+  }
+
+  /*
+   * A model's arms rest round what they hold. A gesture that moves an arm far from where it stood takes
+   * it over: the rest gives way, as much as the arm is free to go.
+   */
+  takeArms(entry, joints, acting) {
+    const { rig, u } = entry
+    const stood = this.stood
+    for (let s = 0; s < 2; s++) {
+      const side = s ? 'right' : 'left', arm = joints[side], i = s * 3
+      const far = Math.max(Math.abs(arm[0] - stood[i]), Math.abs(arm[1] - stood[i + 1]), Math.abs(arm[2] - stood[i + 2]))
+      rig.take[s] += (clamp(far / TAKE, 0, 1) - rig.take[s]) * (acting ? 0.5 : 0.16)
+      const rest = s ? rig.rest.r : rig.rest.l, keep = 1 - rig.take[s] * rig.joints[side]
+      ;(s ? u.uRestR : u.uRestL).value.set(rest[0] * keep, rest[1] * keep, rest[2] * keep)
+    }
   }
 
   /** The frame's ornament and the look's particles. */
@@ -1566,7 +1497,7 @@ export class HologramStage {
         }
         o.inst.instanceMatrix.needsUpdate = true
       }
-      else if (k === 'ember') entry.tileMat.opacity = entry.u.uAlpha.value * (0.7 + 0.3 * Math.sin(tt * 9) * Math.sin(tt * 5.3))
+      else if (k === 'ember') entry.u.uRune.value = RUNE + 0.45 * Math.sin(tt * 9) * Math.sin(tt * 5.3) // the runes flicker like coals
       else if (k === 'sun') o.column.uniforms.uAlpha.value = COLUMN * entry.u.uAlpha.value * (0.8 + 0.2 * Math.sin(tt * 1.2))
       else if (k === 'crown' && entry.ornamentHolder) entry.ornamentHolder.rotation.y = Math.sin(tt * 0.5) * 0.35
     }
@@ -1604,10 +1535,12 @@ export class HologramStage {
       const white = new THREE.Color(1, 1, 1)
       const parts = ['arrow', 'bolt'].map(type => this.shot(type, 'spark', white, white)).filter(Boolean)
         .flatMap(s => [s.group, s.trail.points])
-      const was = parts.map(o => o.visible)
-      parts.forEach(o => { o.visible = true })
-      try { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}) } catch {}
-      parts.forEach((o, i) => { o.visible = was[i] })
+      // The sigil of a cast draws with a shader of its own too: compiled here, and kept so it stays
+      const sigil = this.sigilMesh('arcane')
+      this.warmSigil = sigil.material
+      parts.push(sigil)
+      // Only these: compiling the whole scene again would add a variant for every figure standing solid
+      try { for (const part of parts) this.renderer.compileAsync(part, this.camera, this.scene).catch(() => {}) } catch {}
     }, { timeout: 2000 })
   }
 

@@ -341,7 +341,7 @@ const translations = {
       playsFirst: "Você joga primeiro",
       playsSecond: "Você joga em segundo",
       diceResult: "Você tirou {{mine}} e {{name}} tirou {{theirs}}",
-      noDice: "{{name}} escolheu o contrário, nem precisou de dados"
+      noDice: "Você e {{name}} ficaram em lados opostos, nem precisou de dados"
     },
 
     // Challenge mode
@@ -472,6 +472,9 @@ const translations = {
       deckTimeLeft: "Tempo para escolher o deck: {{seconds}} segundos",
       deckTimeNote: "Quando o tempo acabar, entra o seu primeiro deck salvo que estiver pronto.",
       opponentDeckTime: "Tempo do oponente para escolher o deck",
+      turnChoiceTimeLeft: "Tempo para escolher quem começa: {{seconds}} segundos",
+      turnChoiceTimeNote: "Se o tempo acabar, você fica com o lado que o oponente não pediu.",
+      opponentTurnChoiceTime: "Se o tempo do oponente acabar, vale a sua escolha.",
       createDeck: "Criar deck",
       play: "Procurar partida",
       resume: "Voltar à partida",
@@ -931,7 +934,7 @@ const translations = {
       playsFirst: "You play first",
       playsSecond: "You play second",
       diceResult: "You rolled {{mine}} and {{name}} rolled {{theirs}}",
-      noDice: "{{name}} chose the opposite, no dice needed"
+      noDice: "You and {{name}} got opposite sides, no dice needed"
     },
 
     // Challenge mode
@@ -1062,6 +1065,9 @@ const translations = {
       deckTimeLeft: "Time to choose a deck: {{seconds}} seconds",
       deckTimeNote: "When the time runs out, your first finished saved deck is used.",
       opponentDeckTime: "Your opponent's time to choose a deck",
+      turnChoiceTimeLeft: "Time to choose who begins: {{seconds}} seconds",
+      turnChoiceTimeNote: "If the time runs out, you get the side your opponent did not ask for.",
+      opponentTurnChoiceTime: "If your opponent runs out of time, your choice stands.",
       createDeck: "Create a deck",
       play: "Find a match",
       resume: "Back to the match",

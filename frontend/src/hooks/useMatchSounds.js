@@ -113,6 +113,22 @@ function soundsOf({ projectile, heroPowerEffect: effect, spellCardId, attackerId
   return [`cast.${school}`, `fly.${school}`, `hit.${school}`]
 }
 
+/* The little jokes: now and then, and never close together */
+const JOKES = { kid: 'comic.squeak', goblin: 'comic.squeak', bones: 'comic.rattle', iron: 'comic.clatter', man: 'comic.clatter' }
+let lastJoke = -Infinity
+function joke(voice, place, delay) {
+  const now = performance.now()
+  if (!JOKES[voice] || now - lastJoke < 9000 || Math.random() < 0.6) return
+  lastJoke = now
+  sfx.play(JOKES[voice], { ...place, delay })
+}
+
+/** Seconds a unit that died striking still takes to get back to its place (combatAnimation). */
+function away(id) {
+  const back = Number(document.querySelector(`[data-card-id="${id}"]`)?.dataset?.backAt) || 0
+  return Math.max(0, back - performance.now()) / 1000
+}
+
 const STRIKE_MS = 250 // what changes this soon after an impact was caused by it
 const SPELL_MS = 4000 // a spell seen flying is not told again when the board brings it
 let strike = { hit: null, at: 0, spell: null }
@@ -130,12 +146,14 @@ export const strikeSounds = {
   launch: (animation) => {
     const [cast, fly] = soundsOf(animation)
     const from = rectPlace(animation.startRect), to = rectPlace(animation.endRect)
-    const time = (animation.duration || 800) / 1000
+    const duration = (animation.duration || 800) / 1000
+    const leaves = Math.min((animation.launchDelay || 0) / 1000, duration - 0.15) // when it is let go
+    const strike = cast === 'meleeSwing' ? Math.max(0, duration - 0.17) : 0 // the swing, just before the contact
     const attacker = unitOf(animation.attackerId)
-    sfx.play(cast, from)
+    sfx.play(cast, { ...from, strike, ...(leaves > 0 ? { release: leaves } : {}) })
     if (animation.spellCardId) sfx.play(signatureOfSpell(animation.spellCardId), { ...from, delay: 0.05 })
-    if (fly) sfx.play(fly, { ...from, panTo: to.pan, time })
-    if (attacker) sfx.cry('effort', attacker.voice, { ...from, delay: 0.04 })
+    if (fly) sfx.play(fly, { ...from, panTo: to.pan, time: duration - Math.max(0, leaves), delay: Math.max(0, leaves) })
+    if (attacker) sfx.cry('effort', attacker.voice, { ...from, delay: strike + 0.04 })
     if (animation.powerId && !animation.spellCardId) sign(animation.powerId, animation.caster)
   },
   impact: (animation) => {
@@ -230,6 +248,8 @@ function compare(before, after) {
       sfx.play(PLAYED[unit.type?.name] || 'playWarrior', place)
       // Each creature says something of its own as it lands; the enemy's a little further away
       if (arrivals++ < 2) sfx.voice(unit.voice, false, { ...place, delay: 0.12, volume: 0.8 })
+      // A heavy one lands with the floor, as it reaches its place (useBoardFX)
+      if (unit.mana >= 5) sfx.play('thud', { ...place, delay: 0.26 })
       if (isLegendary(unit)) sfx.play('legendary', { delay: 0.08 })
       for (const { type, effect } of unit.effects || []) {
         if (effect === 'TAUNT') sfx.play('taunt', { delay: 0.18, volume: 0.7 })
@@ -246,11 +266,13 @@ function compare(before, after) {
       if (onField(after, unit.id)) continue
       hurt[key] = true
       const place = unitPlace(unit.id, key)
-      if (deaths < 4) sfx.play(isLegendary(unit) ? 'deathLegendary' : 'death', { ...place, delay: 0.1 + deaths * 0.09 })
-      if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: 0.05 + deaths * 0.15, volume: 0.7 })
-      if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: 0.34 })
-      if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('powerDestroy', { ...place, delay: 0.3 })
-      if (has(unit, 'DEATH_REBORN')) sfx.play('powerRevive', { ...place, delay: 0.4 })
+      const wait = away(unit.id)
+      if (deaths < 4) sfx.play(isLegendary(unit) ? 'deathLegendary' : 'death', { ...place, delay: wait + 0.1 + deaths * 0.09 })
+      if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: wait + 0.05 + deaths * 0.15, volume: 0.7 })
+      if (!deaths) joke(unit.voice, place, wait + 0.8)
+      if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: wait + 0.75 })
+      if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('powerDestroy', { ...place, delay: wait + 0.2 })
+      if (has(unit, 'DEATH_REBORN')) sfx.play('powerRevive', { ...place, delay: wait + 0.4 })
       deaths++
     }
 
@@ -271,10 +293,20 @@ function compare(before, after) {
   if (hit === 'meleeHit' && hurt.player1 && hurt.player2) sfx.play('counter', { delay: 0.1 })
 
   if (after.gameOver) {
-    if (!before.gameOver) sfx.play(after.winner === 'player1' ? 'victory' : 'defeat', { delay: 0.45 })
+    if (!before.gameOver) {
+      // The hero falls, and only then the result covers the field (game-over.css)
+      sfx.play('heroFall', { delay: 0.05 })
+      sfx.play(after.winner === 'player1' ? 'victory' : 'defeat', { delay: 0.75 })
+    }
   } else if (after.turn !== before.turn) {
     sfx.play(after.turn === 1 ? 'myTurn' : 'endTurn')
   }
+}
+
+/** What a change of the board sounds like (also for scripts/sound/measure.mjs). */
+export function soundChange(before, after, state = after) {
+  board = state
+  compare(before, after)
 }
 
 export default function useMatchSounds(state) {
@@ -291,7 +323,7 @@ export default function useMatchSounds(state) {
     if (!before || before.gameId !== gameId) {
       if (!gameOver) sfx.play('deal')
     } else {
-      compare(before, now)
+      soundChange(before, now, state)
     }
   }, [player1, player2, turn, gameOver, winner, gameId])
 

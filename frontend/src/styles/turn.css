@@ -27,16 +27,33 @@
   height: 100%;
   transform-style: preserve-3d;
   transform: rotateX(var(--x)) rotateY(var(--y));
-  animation: die-roll 1.9s cubic-bezier(0.15, 0.75, 0.25, 1) both;
+  animation: die-roll 1.9s both;
 }
 /* Os dois dados não giram iguais */
 .turn-dice > div:last-child .die-cube { animation-duration: 2.2s; --spin: -1; }
+/* Cai girando, bate no chão, quica duas vezes e para na face */
 @keyframes die-roll {
-  from {
-    transform: translateY(-120px)
-      rotateX(calc(var(--x) + 940deg))
-      rotateY(calc(var(--y) + 1260deg * var(--spin, 1)));
+  0% {
+    transform: translateY(-160px) rotateX(calc(var(--x) + 940deg)) rotateY(calc(var(--y) + 1260deg * var(--spin, 1)));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.6);
   }
+  50% {
+    transform: translateY(0) rotateX(calc(var(--x) + 250deg)) rotateY(calc(var(--y) + 340deg * var(--spin, 1)));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  66% {
+    transform: translateY(-34px) rotateX(calc(var(--x) + 110deg)) rotateY(calc(var(--y) + 150deg * var(--spin, 1)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.45);
+  }
+  80% {
+    transform: translateY(0) rotateX(calc(var(--x) + 30deg)) rotateY(calc(var(--y) + 40deg * var(--spin, 1)));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  90% {
+    transform: translateY(-8px) rotateX(calc(var(--x) - 5deg)) rotateY(calc(var(--y) + 4deg * var(--spin, 1)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.45);
+  }
+  100% { transform: translateY(0) rotateX(var(--x)) rotateY(var(--y)); }
 }
 .die-face {
   position: absolute;

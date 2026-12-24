@@ -1,0 +1,32 @@
+# Direção de som: masmorra de pedra, com um toque cômico
+
+Só gravações CC0 já em `frontend/public/sfx`; refino por camada, mixagem e variação, sem síntese.
+
+## O que estava fraco (medido, volumes padrão)
+- "Limitador" com o ganho automático do compressor e joelho de 30 dB: aumentava o som em vez de segurar.
+- Fim de turno e tiro de arco sumiam sob a música (−1 e +1 dB sobre ela); 31 dB entre o evento mais fraco e o mais forte.
+- A música abaixava de uma vez e um duck curto encurtava um longo.
+- Sons fora do tempo das animações (flecha saía aos 120 ms, a carta arma até 420 ms; a morte soava antes de desmoronar).
+
+## Direção
+- **Pedra e peso:** menos brilho (−3 dB acima de 6,5 kHz), mais corpo (+2 dB abaixo de 160 Hz), nada abaixo de 38 Hz; salas que perdem agudos ao morrer, com 12 ms antes das primeiras paredes.
+- **Hierarquia:** interface < cartas < golpes < magias grandes < fim de partida. A música recua mais quanto maior o momento.
+- **Humor raro e seco:** elmo amassado quicando, guincho, ossos chocalhando; no máximo um a cada 9 s. Na derrota, um elmo que assenta. Silêncio e tempo fazem a piada, não efeitos de desenho.
+- **No tempo da imagem:** a corda solta quando a flecha sai; o golpe no contato; morte = vira pedra e desmorona (0,55 s); o herói cai e só então a fanfarra (0,75 s); carta cara bate no chão.
+
+## Cadeia (`utils/sfxMix.js`)
+barramento → passa-altas → graves → agudos → limitador (−4 dB, joelho 0, 12:1) → desfaz o ganho automático → volume → proteção suave (teto −1 dBFS). Ajustes por evento em `TRIM` (`sfxRecipes.js`). Vozes: 40 gravações ao mesmo tempo (24 em aparelho fraco, que também usa só a sala curta).
+
+## Critérios de aceite e orçamento
+- Nenhuma amostra em 0 dBFS; pico real ≤ −1 dBFS, também com tudo junto.
+- Todo momento da partida ≥ +3 dB sobre a música (LUFS, 400 ms mais altos).
+- Motor de áudio ≤ 60 ms de CPU por segundo de som no pior caso (notebook i5-7300HQ) e ≤ 12 parado.
+- Gravações decodificadas ≤ 20 MB; nenhum som atrasa uma jogada.
+
+Medir: `node scripts/sound/measure.mjs` (`--src` mede outra cópia, para antes/depois). Depois de mudar receitas: `node scripts/sound/build.mjs --events`.
+
+## Fontes (lidas)
+- Web Audio, compressor e seu ganho automático: https://webaudio.github.io/web-audio-api/#DynamicsCompressorNode
+- Paul Adenot, custo dos nós (convolução cara, ganho quase de graça): https://padenot.github.io/web-audio-perf/
+- web.dev, áudio de jogos (variação, compressor, salas): https://web.dev/articles/webaudio-games
+- Boom Box Post, graça sem virar desenho (tempo e altura, poucas camadas): https://boombox-post.squarespace.com/blog/2022/2/16/how-to-design-a-funny-sound-effect-without-getting-toony

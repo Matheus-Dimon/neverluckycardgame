@@ -6,6 +6,7 @@ import { gameAPI, presetsAPI } from '../utils/api.js'
 import { sfx } from '../utils/sfx.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
+import { AbilityIcon } from './PixelArt.jsx'
 import SavePresetPanel from './SavePresetPanel.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
@@ -76,7 +77,7 @@ export default function HeroPowerSetup() {
             disabled={selected.length >= CHOSEN_POWERS && !selected.includes(power.id)}
             onClick={() => toggle(power.id)}
           >
-            <div className="power-icon"><Icon name={power.icon} /></div>
+            <div className="power-icon"><AbilityIcon of={power} /></div>
             <div className="power-info">
               <div className="power-name">{tr(power.name)}</div>
               <div className="power-cost"><Icon name="mana" />{t('setup.powerCost', { cost: power.cost })}</div>

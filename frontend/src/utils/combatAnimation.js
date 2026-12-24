@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { unitsOf } from './rules.js'
-import { BOW_DRAW, drawBow, headbutt, reducedMotion, targetKey } from './heroMotion.js'
+import { BOW_DRAW, drawBow, headbutt, heroFrame, reducedMotion, targetKey } from './heroMotion.js'
 import { holograms } from '../holograms/index.js'
 import { schoolOfPower, schoolOfSpell } from './soundContext.js'
 
@@ -13,6 +13,114 @@ export const heroElement = (playerKey) => document.querySelector(`[data-hero="${
 export const heroSpot = (playerKey) => (holograms.hasHero(playerKey) && document.querySelector(`[data-hero-stage="${playerKey}"]`)) || heroElement(playerKey)
 const rectOf = (el) => (el.dataset?.hero ? heroSpot(el.dataset.hero) : el).getBoundingClientRect()
 export const cardElement = (cardId) => document.querySelector(`[data-card-id="${cardId}"]`)
+
+/*
+ * How a card moves when it strikes, readies a shot, is hit or arrives. Only its inner face
+ * (.nlc-tilt) moves: the wrapper stays where framer-motion and the board measure it.
+ */
+const face = (el) => el?.querySelector('.nlc-tilt') || el
+const laneCard = (id) => document.querySelector(`.lane-cards [data-card-id="${CSS.escape(id)}"]`)
+const middleOf = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+
+/** The way from one rect to another: unit vector and length. */
+function heading(from, to) {
+  const a = middleOf(from), b = middleOf(to)
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  return { x: (b.x - a.x) / length, y: (b.y - a.y) / length, length }
+}
+
+/** When a shot leaves (ms): it then lands as the damage does (800 ms). */
+const LAUNCH = { arrow: 420, stone: 300, spark: 340, healglow: 340 }
+/** How long the hero leans into a power before it flies (ms). */
+const CAST_MS = 280
+
+/** ms until a card that went to strike is back home (0: it is home). */
+export function awayFor(cardId) {
+  const back = Number(laneCard(cardId)?.dataset.backAt) || 0
+  return Math.max(0, back - performance.now())
+}
+
+/**
+ * The card strikes in person: draws back, drives into the target so that it touches it when the
+ * blow lands (300 ms, the animation's duration), holds a moment and goes home.
+ */
+function lunge(el, from, to, heavy) {
+  const body = face(el), lane = el.closest('.lane-cards')
+  const way = heading(from, to)
+  const h = from.height
+  const travel = Math.max(0, way.length - h * 0.72) // touching, not covering
+  const lean = way.x >= 0 ? 7 : -7
+  const hold = heavy ? 0.11 : 0.08
+  el.dataset.backAt = performance.now() + (0.3 + hold + 0.2) * 1000
+  gsap.killTweensOf(body, 'x,y,scale,scaleX,scaleY,rotation,filter')
+  gsap.timeline({
+    onComplete: () => {
+      gsap.set(body, { clearProps: 'transform,filter' })
+      el.style.zIndex = ''
+      if (lane) lane.style.zIndex = ''
+      // One that died striking keeps its face under the stone until it leaves (board.css)
+      if (!el.classList.contains('is-petrifying')) delete el.dataset.backAt
+    },
+  })
+    .set(el, { zIndex: 60 })
+    .set(lane || el, { zIndex: 20 }) // over the other side, which comes first in the page
+    .set(body, { filter: 'brightness(1)' }) // a filter tween must not start from 'none' (black)
+    .to(body, { x: -way.x * h * 0.16, y: -way.y * h * 0.16, scale: 1.1, rotation: -lean, filter: 'brightness(1.2)', duration: 0.13, ease: 'power2.out' })
+    .to(body, { x: way.x * travel, y: way.y * travel, scale: 1.04, rotation: lean * 0.6, duration: 0.17, ease: 'power3.in' })
+    .to(body, { scaleX: 1.12, scaleY: 0.92, duration: 0.03, ease: 'none' }) // the contact
+    .to(body, { scaleX: 1.04, scaleY: 1.04, duration: hold - 0.03, ease: 'none' })
+    .to(body, { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, filter: 'brightness(1)', duration: 0.24, ease: 'back.out(1.2)' })
+}
+
+/** A unit readies its shot: draws back brightening, and lets go at `ms` (kick: recoil of a weapon). */
+function windUp(el, from, to, ms, kick = true) {
+  const body = face(el)
+  const way = heading(from, to)
+  const h = from.height
+  gsap.killTweensOf(body, 'x,y,scale,filter')
+  gsap.timeline({ onComplete: () => gsap.set(body, { clearProps: 'transform,filter' }) })
+    .set(body, { filter: 'brightness(1)' })
+    .to(body, { x: -way.x * h * 0.13, y: -way.y * h * 0.13, scale: 1.08, filter: 'brightness(1.3)', duration: (ms * 0.85) / 1000, ease: 'power1.out' })
+    .to(body, { x: kick ? way.x * h * 0.1 : 0, y: kick ? way.y * h * 0.1 : -h * 0.07, scale: 1.02, filter: 'brightness(1)', duration: (ms * 0.15) / 1000, ease: 'power3.in' })
+    .to(body, { x: 0, y: 0, scale: 1, duration: 0.24, ease: 'power2.out' })
+}
+
+/** The hero leans into the spell and lets it go at `ms`. */
+function castPose(key, ms) {
+  const el = heroFrame(key)
+  if (!el) return
+  gsap.killTweensOf(el, 'y,scale')
+  gsap.timeline({ onComplete: () => gsap.set(el, { clearProps: 'transform' }) })
+    .to(el, { y: -6, scale: 1.1, duration: (ms * 0.8) / 1000, ease: 'power2.out' })
+    .to(el, { y: 2, scale: 0.98, duration: (ms * 0.2) / 1000, ease: 'power3.in' })
+    .to(el, { y: 0, scale: 1, duration: 0.25, ease: 'back.out(2)' })
+}
+
+/**
+ * The card hit is thrown back along the blow, flashing, and comes back.
+ * key: 'card:<id>'; angle: of the blow (radians).
+ */
+export function recoil(key, angle, damage = 1) {
+  if (!key?.startsWith('card:') || reducedMotion()) return
+  const body = face(laneCard(key.slice(5)))
+  if (!body) return
+  const push = Math.min(14, 6 + damage)
+  gsap.killTweensOf(body, 'x,y,filter')
+  gsap.timeline({ onComplete: () => gsap.set(body, { clearProps: 'transform,filter' }) })
+    .fromTo(body, { filter: 'brightness(2.6) saturate(0.3)' }, { filter: 'brightness(1) saturate(1)', duration: 0.22, ease: 'power2.in' }, 0)
+    .to(body, { x: Math.cos(angle) * push, y: Math.sin(angle) * push, duration: 0.05, ease: 'power2.out' }, 0)
+    .to(body, { x: 0, y: 0, duration: 0.26, ease: 'back.out(2.5)' }, 0.11)
+}
+
+/** A card settles as it arrives: it squashes on its foot, more the heavier it is (0 to 1). */
+export function land(el, weight = 1) {
+  const body = face(el)
+  if (!body || reducedMotion()) return
+  gsap.killTweensOf(body, 'y,scaleX,scaleY')
+  gsap.fromTo(body,
+    { y: 3 * weight, scaleX: 1 + 0.1 * weight, scaleY: 1 - 0.13 * weight, transformOrigin: '50% 100%' },
+    { y: 0, scaleX: 1, scaleY: 1, duration: 0.3, ease: 'back.out(3)', onComplete: () => gsap.set(body, { clearProps: 'transform,transformOrigin' }) })
+}
 
 export function attackAnimation(attacker, attackerEl, targetEl) {
   const startRect = attackerEl.getBoundingClientRect()
@@ -32,49 +140,32 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
   }
 
   if (attacker.type.lane === 'melee') {
-    // Viewport-space delta between card centres (drives the lunge direction).
-    const dx = (endRect.left + endRect.width / 2) - (startRect.left + startRect.width / 2)
-    const dy = (endRect.top + endRect.height / 2) - (startRect.top + startRect.height / 2)
-
-    // Clean GSAP lunge: anticipate → strike toward target → elastic recoil.
-    // combatFX paints the slash/impact when AnimationLayer fires (duration=300ms),
-    // which lands right at the lunge's peak.
-    if (!reducedMotion()) gsap.timeline({
-      onComplete: () => gsap.set(attackerEl, { clearProps: 'transform,zIndex,filter' }),
-    })
-      .set(attackerEl, { zIndex: 60 })
-      .to(attackerEl, { x: -dx * 0.12, y: -dy * 0.12, scale: 1.07, filter: 'brightness(1.2)', duration: 0.1, ease: 'power2.out' })
-      .to(attackerEl, { x: dx * 0.55, y: dy * 0.55, scale: 1.0, duration: 0.14, ease: 'power3.in' })
-      .to(attackerEl, { x: 0, y: 0, scale: 1, filter: 'brightness(1)', duration: 0.36, ease: 'elastic.out(1, 0.6)' })
+    // combatFX paints the cut and the impact when AnimationLayer fires (300 ms): the contact
+    if (!reducedMotion()) lunge(attackerEl, startRect, endRect, damage >= 6)
 
     return { startRect, endRect, duration: 300, damage, targets, attackerId }
   }
 
-  // Ranged / caster: pick projectile flavour, quick recoil, combatFX flies it.
+  // Ranged / caster: the card readies the shot (the hologram does it itself) and combatFX flies it
   const unit = attacker.type.name.toLowerCase()
   const projectile = unit.includes('arqueiro') ? 'arrow' : unit.includes('cler') ? 'spark' : 'stone'
-  if (!reducedMotion()) gsap.fromTo(
-    attackerEl,
-    { scale: 1 },
-    {
-      scale: 1.06,
-      duration: 0.1,
-      yoyo: true,
-      repeat: 1,
-      ease: 'power2.out',
-      onComplete: () => gsap.set(attackerEl, { clearProps: 'transform' }),
-    }
-  )
-  return { startRect, endRect, duration: 800, damage, projectile, targets, holo, attackerId }
+  const readies = !holo && !reducedMotion()
+  if (readies) windUp(attackerEl, startRect, endRect, LAUNCH[projectile])
+  return { startRect, endRect, duration: 800, damage, projectile, targets, holo, attackerId, launchDelay: readies ? LAUNCH[projectile] : 0 }
 }
 
 export function healAnimation(amount, healerEl, targetEl) {
   const healerId = healerEl.dataset?.cardId
+  const holo = healerId && holograms.has(healerId) ? { kind: 'heal', attackerId: healerId, targetId: targetEl.dataset?.cardId || null } : null
+  const startRect = healerEl.getBoundingClientRect(), endRect = rectOf(targetEl)
+  const readies = !holo && !reducedMotion()
+  if (readies) windUp(healerEl, startRect, endRect, LAUNCH.healglow, false)
   return {
-    holo: healerId && holograms.has(healerId) ? { kind: 'heal', attackerId: healerId, targetId: targetEl.dataset?.cardId || null } : null,
-    startRect: healerEl.getBoundingClientRect(),
-    endRect: rectOf(targetEl),
+    holo,
+    startRect,
+    endRect,
     duration: 1000,
+    launchDelay: readies ? LAUNCH.healglow : 0,
     damage: -amount, // negative for heal
     projectile: 'healglow',
     targets: [targetKey(targetEl)],
@@ -101,17 +192,21 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   if (effect === 'strike' && !casts) headbutt(playerKey, endRect, duration)
   const drawing = effect === 'double_shot' && !reducedMotion() && !casts
   if (drawing) drawBow(playerKey, endRect)
+  const projectile = effect === 'smite' ? (power.id.startsWith('hero_warrior') ? 'stone' : 'arrow')
+    : effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark'
+  // Without a hologram the hero leans into what flies, and it leaves at the end of the lean
+  const leans = !!projectile && !casts && !drawing && !reducedMotion()
+  if (leans) castPose(playerKey, CAST_MS)
   return {
     startRect: heroSpot(playerKey).getBoundingClientRect(),
     endRect,
     secondRect: secondEl ? rectOf(secondEl) : undefined,
     duration,
-    launchDelay: drawing ? BOW_DRAW : 0,
+    launchDelay: drawing ? BOW_DRAW : leans ? CAST_MS : 0,
     heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect), strike: effect === 'strike' } : null,
     targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
-    projectile: effect === 'smite' ? (power.id.startsWith('hero_warrior') ? 'stone' : 'arrow')
-      : effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark',
+    projectile,
     heroPowerEffect: power.effect,
     powerId: power.id,
     spellCardId: power.spellCardId, // when it is a spell on its way, not a power

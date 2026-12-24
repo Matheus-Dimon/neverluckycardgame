@@ -13,7 +13,9 @@
  * playSfx(event, options) never throws and never waits: without sound support, or with a recording
  * still on its way, it plays the layers it has, or nothing. A late sound is never played.
  */
-import { RECIPES } from './sfxRecipes.js'
+import { quality } from './quality.js'
+import { createDesk, createRoom } from './sfxMix.js'
+import { RECIPES, TRIM } from './sfxRecipes.js'
 
 const SETTINGS_KEY = 'neverlucky.sfx'
 const REPEAT_MS = 45 // the same sound again within this time is the same event, told twice
@@ -29,50 +31,17 @@ function read(key) {
 
 /* ── Engine ──────────────────────────────────────────────── */
 let ctx = null
-let master, room, hall
+let desk, room, hall
 
 function start() {
   if (ctx) return
   const Context = window.AudioContext || window.webkitAudioContext
   if (!Context) return
   ctx = new Context()
-
-  // Many sounds at once must not distort
-  const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = -10
-  limiter.ratio.value = 8
-  limiter.connect(ctx.destination)
-  master = ctx.createGain()
-  master.connect(limiter)
+  desk = createDesk(ctx)
   applyVolume()
-
-  // Stone walls: a few early echoes and a dark tail of less than a second; the hall's is longer
-  const { sampleRate } = ctx
-  const walls = (seconds, fade, level) => {
-    const echo = ctx.createBuffer(2, Math.floor(sampleRate * seconds), sampleRate)
-    for (let channel = 0; channel < 2; channel++) {
-      const samples = echo.getChannelData(channel)
-      let low = 0
-      for (let i = 0; i < samples.length; i++) {
-        const left = 1 - i / samples.length
-        low += ((Math.random() * 2 - 1) - low) * 0.35
-        samples[i] = low * left ** fade * 0.8
-      }
-      for (const [ms, loud] of [[11, 0.7], [23, 0.5], [37, 0.36], [58, 0.22]]) {
-        samples[Math.floor((ms + channel * 4) / 1000 * sampleRate)] += loud
-      }
-    }
-    const reverb = ctx.createConvolver()
-    reverb.buffer = echo
-    const send = ctx.createGain()
-    send.gain.value = level
-    send.connect(reverb)
-    reverb.connect(master)
-    return send
-  }
-  room = walls(0.9, 3.2, 0.34)
-  hall = walls(2.4, 3.6, 0.32)
-
+  room = createRoom(ctx, desk.bus, 0.95, 3, 0.36)
+  hall = createRoom(ctx, desk.bus, 2.2, 3.4, 0.34)
   load('ui', 'battle')
 }
 
@@ -83,7 +52,7 @@ function wake() {
 }
 
 function applyVolume() {
-  if (master) master.gain.value = settings.muted ? 0 : settings.volume
+  if (desk) desk.volume.gain.value = settings.muted ? 0 : settings.volume
 }
 
 /* ── Recordings ──────────────────────────────────────────── */
@@ -179,11 +148,12 @@ function layer({ take, at, gain, rate, cut }, index, { out, start, pitch, variat
 
 /* ── Music steps back for the big ones ───────────────────── */
 const LOUD = {
-  heroHit: 500, powerStorm: 900, cryDamage: 500, legendary: 1000, deathLegendary: 1200, powerDestroy: 800,
+  heroFall: 900, heroHit: 500, powerStorm: 900, cryDamage: 500, legendary: 1000, deathLegendary: 1200, powerDestroy: 800,
   matched: 900, invite: 900, purchase: 1300, reward: 900, victory: 3200, defeat: 3600, 'voice.dragon': 900, 'voice.thunder': 900,
   areaSun: 900, areaBlizzard: 800, 'hit.fire': 600, 'hit.lightning': 700,
 }
 const duckers = new Set()
+const DEEPEST = new Set(['victory', 'defeat', 'heroFall', 'deathLegendary', 'legendary']) // the music nearly leaves
 /** A blow or a spell told to be heavy (power 2) or the last one (3) also asks for room. */
 const quiet = (name, { power }) => LOUD[name] || (power >= 2 && /Hit$|^hit\./.test(name) ? 250 + power * 80 : 0)
 
@@ -191,25 +161,30 @@ const quiet = (name, { power }) => LOUD[name] || (power >= 2 && /Hit$|^hit\./.te
 const DRY = new Set(['hover', 'stone', 'back', 'error', 'select', 'deselect', 'page', 'aim', 'equip']) // the interface: no room, in the middle
 const CLOSE = new Set(['draw', 'deal', 'playWarrior', 'playArcher', 'playCleric', 'dice', 'dicePlain', 'diceWon', 'diceLost']) // on the table
 const GRAND = new Set(['legendary', 'deathLegendary', 'victory', 'defeat', 'matched', 'invite', 'purchase', 'reward']) // the long hall
-const MAX_SOUNDS = 16 // at the same time; past it the least important one fades
+// Recordings playing at the same time (fewer on a device that struggles): past it the least important sound fades
+const maxVoices = () => (quality.level >= 2 ? 24 : 40)
 function rank(name) {
   if (name === 'hover') return 0
-  if (/^(effort|hurt|trim|fly)\./.test(name)) return 1
+  if (/^(effort|hurt|trim|fly|comic)\./.test(name)) return 1
   if (CLOSE.has(name) || /^(voice|cast)\./.test(name)) return 2
-  if (['victory', 'defeat', 'myTurn', 'endTurn', 'purchase', 'reward'].includes(name)) return 6
+  if (['victory', 'defeat', 'heroFall', 'myTurn', 'endTurn', 'purchase', 'reward'].includes(name)) return 6
   if (/Hit$|^hit\.|^fall\.|^area|^death/.test(name)) return 5
   return DRY.has(name) ? 4 : 3
 }
-let playing = [] // { start, end, rank, out }
+let playing = [] // { start, end, rank, out, voices }
 /** Whether there is room for one more sound at `start`; a lesser one leaves to make it. */
-function makeRoom(start, level) {
+function makeRoom(start, level, voices) {
   playing = playing.filter(sound => sound.end > ctx.currentTime)
-  const together = playing.filter(sound => sound.start < start + 0.05 && sound.end > start)
-  if (together.length < MAX_SOUNDS) return true
-  const least = together.reduce((a, b) => (b.rank < a.rank ? b : a))
-  if (least.rank >= level) return false
-  least.out.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
-  playing = playing.filter(sound => sound !== least)
+  let together = playing.filter(sound => sound.start < start + 0.05 && sound.end > start)
+  let count = together.reduce((sum, sound) => sum + sound.voices, voices)
+  while (count > maxVoices() && together.length) {
+    const least = together.reduce((a, b) => (b.rank < a.rank ? b : a))
+    if (least.rank >= level) return false
+    least.out.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+    playing = playing.filter(sound => sound !== least)
+    together = together.filter(sound => sound !== least)
+    count -= least.voices
+  }
   return true
 }
 
@@ -228,12 +203,13 @@ export function playSfx(name, options = {}) {
   if (Math.abs(now - (lastPlayed[name] ?? -Infinity)) < REPEAT_MS) return
   const start = ctx.currentTime + 0.005 + delay
   const level = rank(name)
-  if (!makeRoom(start, level)) return
-  lastPlayed[name] = now
   try {
+    const parts = recipe({ ...options, time })
+    if (!makeRoom(start, level, parts.length)) return
+    lastPlayed[name] = now
     const dry = DRY.has(name)
     const out = ctx.createGain()
-    out.gain.value = volume * 0.9 * (1 - 0.25 * far)
+    out.gain.value = volume * 0.9 * (1 - 0.25 * far) * 10 ** ((TRIM[name] || 0) / 20)
     const chain = [out]
     const through = (node) => { chain.at(-1).connect(node); chain.push(node) }
     // Far away: softer, the highs gone, and more of the room than of the thing itself
@@ -255,20 +231,21 @@ export function playSfx(name, options = {}) {
       through(panner)
     }
     const last = chain.at(-1)
-    last.connect(master)
+    last.connect(desk.bus)
     if (!dry) {
       const send = ctx.createGain()
       send.gain.value = (CLOSE.has(name) ? 0.5 : 1) * (1 + 0.8 * far)
       last.connect(send)
-      send.connect(GRAND.has(name) ? hall : room)
+      send.connect(GRAND.has(name) && quality.level < 2 ? hall : room)
       chain.push(send)
     }
     const how = { out, start, variation, pitch: pitch * (0.94 + Math.random() * 0.12) }
-    const end = Math.max(start, ...recipe({ ...options, time }).map((part, i) => layer(part, i, how)))
-    playing.push({ start, end, rank: level, out })
+    const end = Math.max(start, ...parts.map((part, i) => layer(part, i, how)))
+    playing.push({ start, end, rank: level, out, voices: parts.length })
     setTimeout(() => chain.forEach(node => node.disconnect()), (end - ctx.currentTime + 0.5) * 1000)
     const hush = quiet(name, options)
-    if (hush) setTimeout(() => duckers.forEach(duck => duck(hush)), delay * 1000)
+    const depth = DEEPEST.has(name) ? 0.22 : hush >= 800 ? 0.32 : 0.5
+    if (hush) setTimeout(() => duckers.forEach(duck => duck(hush, depth)), delay * 1000)
   } catch (error) {
     console.error('Sound not played:', name, error)
   }
@@ -302,7 +279,7 @@ export const sfx = {
     listeners.add(listener)
     return () => listeners.delete(listener)
   },
-  /** duck(ms): called when the music should be quiet for that long. */
+  /** duck(ms, level): called when the music should step back to that level (0 to 1) for that long. */
   onDuck(duck) {
     duckers.add(duck)
     return () => duckers.delete(duck)

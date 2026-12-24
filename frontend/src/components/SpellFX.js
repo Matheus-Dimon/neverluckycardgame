@@ -530,6 +530,81 @@ class SpellFXEngine {
     if (power >= 1.25) this.tint(main, look.legendary ? 0.14 : 0.08, 0.5)
   }
 
+  /* ── what a blow and a fall leave, whoever wears what ──────── */
+  /** The thin wake of a loosed arrow: one dash per call, along its heading (radians). */
+  streak(x, y, angle) {
+    if (reducedMotion()) return
+    this.emit({
+      shape: 'pixel', color: 0xd8ccb0, x, y, vx: Math.cos(angle) * 420, vy: Math.sin(angle) * 420, drag: 0.001,
+      px: 4, size: 1, end: 0.4, stretch: 4, alpha: 0.55, life: 0.13, fadeIn: 0.01,
+    })
+  }
+
+  /** Chips thrown off a blow, along it, and falling; sparks too when steel or fire is in it. */
+  chips(x, y, angle, { n = 14, sparks = true, colors = [0x9a9184, 0x6f675c, 0xc2b8a5] } = {}) {
+    if (reducedMotion()) return
+    for (let i = 0, m = sparks ? this.count(n * 0.6, 1) : 0; i < m; i++) {
+      const a = angle + rand(-0.9, 0.9), v = rand(260, 520)
+      this.emit({
+        shape: 'pixel', color: pick([0xfff2c0, 0xffd27a, 0xffffff]), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        drag: 0.02, px: rand(3, 5), size: 1, end: 0.3, stretch: 4, life: rand(0.14, 0.26), fadeIn: 0.01,
+      })
+    }
+    for (let i = 0, m = this.count(n * 0.5, 1); i < m; i++) {
+      const a = angle + rand(-1.2, 1.2), v = rand(90, 260)
+      this.emit({
+        shape: 'pixel', dark: true, color: pick(colors), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - rand(60, 160),
+        ay: 900, drag: 0.5, px: rand(4, 7), size: 1, end: 0.8, spin: rand(-12, 12), life: rand(0.35, 0.55), fadeIn: 0.01,
+      })
+    }
+  }
+
+  /** Dust kicked up at the foot of what lands or falls, rolling out along the ground. */
+  dust(x, y, width, { n = 8, delay = 0 } = {}) {
+    if (reducedMotion()) return
+    for (let i = 0, m = this.count(n, 1); i < m; i++) {
+      const side = i % 2 ? 1 : -1
+      this.emit({
+        shape: 'glow', dark: true, color: pick([0x8d7e66, 0x6d604e, 0xa89a80]), x: x + side * rand(0, width * 0.3), y: y + rand(-4, 4),
+        vx: side * rand(40, 140), vy: -rand(8, 40), drag: 0.04, px: width * rand(0.3, 0.5), size: 0.6, end: 1.25,
+        alpha: 0.55, fadeIn: 0.12, life: rand(0.35, 0.6), delay: delay + rand(0, 0.04),
+      })
+    }
+  }
+
+  /** A card turned to stone coming apart (box: centre and size): chunks fall, dust rises at its foot. */
+  rubble(box, { delay = 0 } = {}) {
+    if (reducedMotion()) return
+    for (let i = 0, n = this.count(18, 1); i < n; i++) {
+      this.emit({
+        shape: 'pixel', dark: true, color: pick([0x8c857b, 0x6e685f, 0xb4ac9d, 0x4a443d]),
+        x: box.x + rand(-0.45, 0.45) * box.w, y: box.y + rand(-0.4, 0.4) * box.h, vx: rand(-90, 90), vy: rand(-160, -20),
+        ay: 1100, drag: 0.7, px: rand(4, 9), size: 1, end: 0.8, spin: rand(-10, 10), life: rand(0.45, 0.7),
+        delay: delay + rand(0, 0.12), fadeIn: 0.01,
+      })
+    }
+    this.dust(box.x, box.y + box.h * 0.4, box.w, { n: 6, delay: delay + 0.1 })
+  }
+
+  /** A band of colour over where an area spell is about to fall, gone once it has. */
+  telegraph(box, color, seconds) {
+    if (!this.layer || reducedMotion()) return
+    const g = this.drawing()
+    const left = box.x - box.w / 2, top = box.y - box.h / 2
+    g.blendMode = 'normal'
+    g.rect(left, top, box.w, box.h).fill({ color, alpha: 0.3 })
+    g.rect(left, top, box.w, box.h).stroke({ width: 3, color, alpha: 0.85 })
+    g.alpha = 0.2
+    this.layer.addChildAt(g, 0)
+    let age = 0
+    const step = (ticker) => {
+      age += Math.min(ticker.deltaMS, 50) / 1000
+      if (g.destroyed || age >= seconds + 0.2) { this.app?.ticker.remove(step); this.putAway(g); return }
+      g.alpha = age < seconds ? 0.2 + 0.8 * (age / seconds) : 1 - (age - seconds) / 0.2
+    }
+    this.app.ticker.add(step)
+  }
+
   /* ── the area spells, whoever casts them ───────────────────── */
   /** Arrows' wake falling over a lane (the arrows themselves: useBoardFX). */
   rain(box) {

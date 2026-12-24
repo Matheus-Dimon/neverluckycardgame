@@ -435,6 +435,11 @@ export const HEROES = [
 
 export const heroOf = (id) => HEROES.find(hero => hero.id === id)
 
+// The emblem of each power in the icon strip (scripts/pixel-art/powers.mjs); both sides share the twelve
+for (const power of [...Object.values(HERO_POWER_OPTIONS).flat(), ...HEROES.flatMap(hero => [hero.power, hero.altPower, ...hero.specials])]) {
+  power.art = `em_${power.id.replace(/^p[12]_/, '')}`
+}
+
 /** How many powers a player chooses in the setup, besides the hero's own. */
 export const CHOSEN_POWERS = 3
 

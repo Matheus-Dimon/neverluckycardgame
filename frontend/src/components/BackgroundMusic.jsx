@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { createPortal } from 'react-dom'
 import { useLanguage } from '../context/LanguageContext'
 import { sfx } from '../utils/sfx'
+import { duckEnded, duckLevel } from '../utils/sfxMix'
 import Icon from './icons'
 import { hologramSettings } from '../holograms/index.js'
 import menu from '../SoundEffects/background.mp3'
@@ -105,24 +106,26 @@ export function MusicProvider({ inBattle = false, children }) {
   useEffect(applyVolume, [volume])
 
   useEffect(() => {
-    let back, rise
-    const stop = sfx.onDuck((ms) => {
-      clearTimeout(back)
-      clearInterval(rise)
-      duck.current = 0.25
+    let ducks = []
+    let timer = null
+    const now = () => performance.now() / 1000
+    const follow = () => {
+      const t = now()
+      ducks = ducks.filter(d => !duckEnded(d, t))
+      duck.current = duckLevel(ducks, t)
       applyVolume()
-      back = setTimeout(() => {
-        rise = setInterval(() => {
-          duck.current = Math.min(1, duck.current + 1 / 14)
-          applyVolume()
-          if (duck.current === 1) clearInterval(rise)
-        }, 50)
-      }, ms)
+      if (!ducks.length) {
+        clearInterval(timer)
+        timer = null
+      }
+    }
+    const stop = sfx.onDuck((ms, level) => {
+      ducks.push({ at: now(), ms, level })
+      timer ||= setInterval(follow, 30)
     })
     return () => {
       stop()
-      clearTimeout(back)
-      clearInterval(rise)
+      clearInterval(timer)
     }
   }, [])
 

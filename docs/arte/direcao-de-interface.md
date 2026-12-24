@@ -1,0 +1,38 @@
+# Direção de interface: pedra, ferro e pergaminho
+
+Complementa `direcao-de-arte.md` (identidade e orçamento de desempenho).
+
+## O que estava fraco
+
+- Fundo era uma foto de 16 KB ampliada: borrada, marrom, de outra linguagem, disputando com o texto.
+- Pedra granulada sem peso (parecia reboco); nichos com moldura fina e sem ferro.
+- A mesma rachadura em toda placa: repetição visível.
+- Aba ativa marcada por um contorno que parecia de depuração; opção ímpar do menu solta à esquerda.
+- Texto de regras solto sobre o fundo; degraus de rank apagados; dica em pergaminho com aspecto sujo.
+
+## Regras
+
+1. **Valor em três andares:** fundo escuro, nicho quase preto, ação em pedra clara ou ouro. Só um ouro por tela pede o clique.
+2. **Texto sempre sobre chapa lisa** (nicho ou faixa escura), nunca direto sobre textura com contraste.
+3. **Números:** algarismos alinhados, contorno preto em quatro lados, mínimo de 10 px nas gemas.
+4. **Ferro marca peso:** cantos com rebite nos nichos, rebites nas placas principais. Ornamento não se repete em tudo.
+5. **Humor nos detalhes, parado:** um elmo de panela num crânio, um prego segurando o bilhete.
+6. **Custo:** textura vem de código, repetível, em WebP; nada de desfoque, `backdrop-filter` ou animação que repinte.
+
+## Feito
+
+`npm run stone` desenha a laje facetada (com trincas finas), a moldura de nicho (`border-image`, 96 px) e o
+pergaminho. O fundo usa o próprio muro, com um vão escuro; a foto saiu.
+
+## Critérios de aceite
+
+- Zero emoji, paleta fechada, cantos secos, sem brilho pulsante na interface comum.
+- Texto e números legíveis em 1366×768 e 390×844; nada cobre ataque, vida ou custo.
+- Imagens da interface somam menos de 60 KB; nenhum arquivo externo novo.
+
+## Fontes
+
+- Orientação de contraste do Xbox: https://devdocs.xbox.com/gaming/accessibility/xbox-accessibility-guidelines/102
+- Contraste e foco numa interface de jogo de cartas: https://gamedeveloper.com/design/contrast-and-user-focus-in-ui-design-for-an-online-ccg
+- Custo de pintura no CSS (sombras e desfoque pesam): https://web.dev/articles/css-paint-times
+- Animar só o que o compositor resolve: https://web.dev/articles/animations-guide

@@ -60,7 +60,7 @@
   padding: calc(var(--u) * 6);
   border: 1px solid #000;
   border-radius: calc(var(--u) * 5) calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 3);
-  background: linear-gradient(170deg, rgba(255, 238, 205, 0.2), rgba(0, 0, 0, 0.45)), var(--rock) 0 0 / 170px, color-mix(in srgb, var(--faction) 34%, var(--stone-4));
+  background: linear-gradient(170deg, rgba(255, 238, 205, 0.18), rgba(0, 0, 0, 0.55)), var(--rock) 0 0 / 170px, color-mix(in srgb, var(--faction) 30%, var(--stone-3));
   background-blend-mode: normal, overlay, normal;
   box-shadow:
     0 0 0 calc(var(--u) * 2.4) var(--state),
@@ -103,8 +103,9 @@
   width: calc(var(--u) * 32);
   height: calc(var(--u) * 32);
   color: #fff3d6;
-  font: 900 calc(var(--u) * 18)/1 var(--carved-font);
-  text-shadow: 0 1px 1px #000, 0 0 3px rgba(0, 0, 0, 0.9);
+  font: 900 max(10px, calc(var(--u) * 19))/1 var(--carved-font);
+  font-variant-numeric: lining-nums;
+  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000, 0 2px 2px #000;
 }
 /* O contorno preto separa a gema da arte: a sombra seguiria o recorte */
 .nlc-mana::before, .nlc-stat::before, .nlc-mana::after, .nlc-stat::after { content: ''; position: absolute; inset: 0; z-index: -2; background: #000; clip-path: var(--cut); }

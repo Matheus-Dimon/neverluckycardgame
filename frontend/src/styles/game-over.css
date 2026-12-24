@@ -12,6 +12,14 @@
 .game-over-overlay.is-victory {
   background: radial-gradient(circle at 50% 40%, rgba(74, 52, 18, 0.93), rgba(9, 7, 4, 0.98) 70%);
 }
+/* A tela espera o golpe final aparecer no campo (useBoardFX) e só então o cobre; o quadro cai no lugar */
+.game-over-overlay { animation: go-curtain 1.15s ease-in both; }
+@keyframes go-curtain { 0%, 58% { filter: opacity(0); } 100% { filter: none; } }
+/* Os botões esperam junto: enquanto isso a cortina transparente segura os cliques, não o campo */
+.go-stage { animation: go-wait 0.69s; }
+@keyframes go-wait { from, to { visibility: hidden; } }
+.go-stage .art-frame { animation: go-stamp 0.55s cubic-bezier(0.2, 1.5, 0.35, 1) 0.72s both; }
+@keyframes go-stamp { from { transform: translateY(-24px) scale(1.14); } }
 
 .go-stage {
   position: relative;
@@ -168,6 +176,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .go-rays, .go-sheen, .victory-art img, .is-defeat .go-title strong { animation: none; }
+  .game-over-overlay, .go-stage, .go-stage .art-frame { animation: none; }
   .go-confetti { display: none; }
   .go-sparks i { animation: none; opacity: 0.85; }
 }

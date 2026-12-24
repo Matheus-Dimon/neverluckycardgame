@@ -1,12 +1,13 @@
 /*
  * How a hologram looks, by what its owner wears. Two layers, each with its own exclusive effect:
  * - the hero look (skin_*) gives the light of the figure and the particles around it;
- * - the card frame (frame_*) gives the projector under the figure and an ornament.
- * Without either, the player's own units are cyan and the enemy's crimson, so the sides read at a glance.
+ * - the card frame (frame_*) gives the colour of the pedestal's runes and an ornament.
+ * Without either, the player's own units are lit in gold and the enemy's in blood red, so the sides
+ * read at a glance.
  * No luck in any of it, and no picture to download: everything is drawn from these numbers.
  */
 
-export const SIDE_TINT = { mine: '#6fe3ff', theirs: '#ff5a78' }
+export const SIDE_TINT = { mine: '#e0c078', theirs: '#c4483a' } // --gold-light, --blood-light
 
 /*
  * tint: the colour the figure takes on. particles: what floats around it —
@@ -26,8 +27,8 @@ export const SKIN_THEME = {
 }
 
 /*
- * ring: the colour of the projector's ring. ornament: what the frame adds —
- * rivets (copper studs on the ring), scan (dense scan lines), shards (obsidian stuck in the base),
+ * ring: the colour of the pedestal's runes and of the ornament. ornament: what the frame adds —
+ * rivets (copper studs on the pedestal), scan (dense scan lines), shards (obsidian stuck in the base),
  * wisps (two will-o'-wisps that wander), ember (a ring of embers), crown (a ruby crown over the head),
  * sun (a still disc under the feet and a column of light), arc (sapphires in an arc behind the head).
  * The frames of the sets (21 December 2026) wear an ornament already drawn, in their own colour.

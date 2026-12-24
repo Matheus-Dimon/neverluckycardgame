@@ -130,6 +130,12 @@ const SPELLS = {
 
 const fixed = (...layers) => () => layers
 
+/* Level of an event against the rest, in dB, where the recordings alone leave it too low or high */
+export const TRIM = {
+  endTurn: 5, draw: 4, cryDraw: 2, powerDraw: 2, bowShot: 3, stoneThrow: 3, meleeSwing: 2, healCast: 3,
+  hover: 2, stone: 1, areaSun: -2.5, victory: -1, 'sign.warrior': -1,
+}
+
 export const RECIPES = {
   /* Interface */
   hover: fixed(L('ui-hover')),
@@ -170,12 +176,12 @@ export const RECIPES = {
   taunt: fixed(L('hit-metal', 0, 0.7, 0.65), L('impact-deep', 0, 0.6)),
 
   /* Combat: leaving, in the air and landing */
-  meleeSwing: fixed(L('weapon-swing', 0, 0.6), L('blade-swoosh', 0.03, 0.75)),
+  meleeSwing: ({ strike = 0 }) => [L('armor-move', 0, 0.25, 1.15), L('weapon-swing', strike, 0.6), L('blade-swoosh', strike + 0.03, 0.75)],
   meleeHit: (about) => (about.material ? blow(about) : [L('melee-hit', 0, 0.9), L('hit-metal', 0, 0.35), L('impact-deep', 0, 0.4)]),
   counter: fixed(L('hit-metal', 0, 0.65), L('blade-swoosh', 0.02, 0.35, 1.2)),
-  bowShot: fixed(L('arrow-draw', 0, 0.8), L('arrow-release', 0.12, 1), L('weapon-swing', 0.12, 0.35, 1.3), L('arrow-flight', 0.15, 0.8)),
+  bowShot: ({ release = 0.12 }) => [L('arrow-draw', Math.max(0, release - 0.3), 0.8), L('arrow-release', release, 1), L('weapon-swing', release, 0.35, 1.3), L('arrow-flight', release + 0.03, 0.8)],
   arrowHit: (about) => [L('hit-wood', 0, about.material ? 0.6 : 0.85, 1.15), ...(about.material ? blow(about, 0.6) : [L('impact-deep', 0, 0.35, 1.2)])],
-  stoneThrow: fixed(L('weapon-swing', 0, 0.7, 0.85), L('cloth-move', 0, 0.3)),
+  stoneThrow: ({ release = 0 }) => [L('cloth-move', 0, 0.3), L('weapon-swing', release, 0.7, 0.85)],
   stoneHit: (about) => [L('hit-stone', 0, about.material ? 0.65 : 0.9), ...(about.material ? blow(about, 0.55) : [L('impact-deep', 0, 0.45)])],
   healCast: fixed(L('heal-magic', 0, 0.45, 1.1)),
   heal: fixed(L('heal-magic', 0, 0.8, 0.95), L('sparkle', 0.1, 0.55), L('sparkle', 0.2, 0.45, 1.22)),
@@ -187,9 +193,17 @@ export const RECIPES = {
   armorHit: fixed(L('hit-metal', 0, 0.8, 0.75), L('melee-hit', 0, 0.4), L('armor-move', 0.05, 0.4)),
   lifesteal: fixed(L('hit-slime', 0, 0.6, 0.8), L('bubble', 0.06, 0.6), L('bubble', 0.2, 0.5, 1.25), L('sparkle', 0.34, 0.35)),
   immune: fixed(L('hit-crystal', 0, 0.8, 1.1), L('hit-metal', 0, 0.35, 1.3)),
-  death: fixed(L('impact-deep', 0, 0.6, 0.9), L('wood-break', 0.02, 0.5), L('stone-break', 0.06, 0.5), L('cloth-move', 0.08, 0.35, 0.8)),
+  death: fixed(L('impact-deep', 0, 0.45, 0.9), L('wood-break', 0.02, 0.4), L('creak', 0.08, 0.3, 0.7, 0.35), L('stone-break', 0.45, 0.65, 0.85), L('impact-deep', 0.45, 0.55, 0.75), L('cloth-move', 0.47, 0.3, 0.8)),
   // A breath of silence (the music also steps back) and then the whole weight of it
-  deathLegendary: fixed(L('impact-heavy', 0.16, 1, 0.8), L('impact-deep', 0.16, 0.8, 0.8), L('stone-break', 0.2, 0.8, 0.8), L('toll', 0.24, 0.7, 0.75), L('stone-break', 0.5, 0.4, 0.65)),
+  deathLegendary: fixed(L('creak', 0.05, 0.4, 0.55, 0.4), L('impact-heavy', 0.45, 1, 0.8), L('impact-deep', 0.45, 0.8, 0.8), L('stone-break', 0.47, 0.8, 0.8), L('toll', 0.5, 0.7, 0.6), L('stone-break', 0.8, 0.4, 0.65)),
+
+  /* Weight, the end of a hero and the little jokes of the dungeon (useMatchSounds) */
+  thud: fixed(L('impact-deep', 0, 0.8, 0.85), L('hit-stone', 0.01, 0.3, 0.7)),
+  heroFall: fixed(L('impact-heavy', 0, 1, 0.75), L('impact-deep', 0, 0.9, 0.7), L('stone-break', 0.25, 0.8, 0.65), L('armor-move', 0.3, 0.5, 0.7), L('rumble', 0.25, 0.5)),
+  // A dented pot of a helmet drops, bounces and settles
+  'comic.clatter': fixed(...[[0, 0.55, 1], [0.17, 0.4, 1.08], [0.29, 0.28, 1.17], [0.37, 0.18, 1.27], [0.42, 0.11, 1.36]].map(([at, gain, rate]) => L('hit-metal', at, gain, rate, 0.14))),
+  'comic.squeak': fixed(L('goblin', 0, 0.35, 1.7, 0.14), L('goblin', 0.16, 0.25, 2, 0.1)),
+  'comic.rattle': fixed(...several(6, i => L('hit-bone', i * 0.075, 0.45 - i * 0.05, 1.7 - i * 0.16, 0.1))),
   deathrattle: fixed(...bones(0, 0.65), L('dark-voice', 0.12, 0.6, 0.85)),
 
   /* Hero powers that hit no one in particular */
@@ -260,13 +274,14 @@ export const RECIPES = {
 
   /* Match */
   endTurn: fixed(L('hit-stone', 0, 0.6, 0.8), L('impact-deep', 0.02, 0.4)),
-  myTurn: fixed(L('blade-draw', 0, 0.7, 0.9), L('impact-deep', 0.12, 0.6), L('chime', 0.14, 0.6, 0.85)),
+  myTurn: fixed(L('blade-draw', 0, 0.7, 0.85), L('impact-deep', 0.12, 0.6), L('toll', 0.14, 0.4, 1.15)),
   surrender: fixed(L('hit-metal', 0, 0.6, 0.85), L('hit-leather', 0.16, 0.7, 0.8), L('hit-metal', 0.3, 0.3, 0.75)),
   victory: fixed(
     L('impact-heavy', 0, 1, 0.85), L('toll', 0, 0.8, 1.2), L('blade-draw', 0.14, 0.6), L('arcane-swell', 0.2, 0.6, 1.1),
     L('coin-pour', 0.6, 0.9), L('chime', 0.62, 0.6, 0.8), L('chime', 0.84, 0.6), L('chime', 1.06, 0.65, 1.2), ...glitter(1.2, 0.6, 5),
   ),
-  defeat: fixed(L('toll', 0, 0.9, 0.75), L('impact-deep', 0, 0.7, 0.8), L('stone-break', 0.35, 0.5, 0.7), L('toll', 0.95, 0.75, 0.68), L('door', 1.7, 0.6, 0.75)),
+  defeat: fixed(L('toll', 0, 0.9, 0.75), L('impact-deep', 0, 0.7, 0.8), L('stone-break', 0.35, 0.5, 0.7), L('toll', 0.95, 0.75, 0.6), L('door', 1.7, 0.6, 0.75),
+    L('hit-metal', 2.5, 0.22, 0.9, 0.16), L('hit-metal', 2.72, 0.15, 1, 0.14), L('hit-metal', 2.86, 0.09, 1.1, 0.12)), // and somebody's helmet
 }
 
 for (const [name, layers] of Object.entries(VOICES)) {

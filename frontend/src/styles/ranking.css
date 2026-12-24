@@ -61,7 +61,7 @@
 .ranked-profile .score-strip { margin: 0; }
 
 .rank-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
-.rank-ladder li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; text-align: center; opacity: 0.62; }
+.rank-ladder li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; text-align: center; opacity: 0.8; }
 .rank-ladder li.is-mine { outline: 2px solid var(--rank); opacity: 1; }
 .rank-ladder .icon { width: 32px; height: 32px; color: var(--rank); }
 .rank-ladder strong { color: var(--rank); font: 700 14px var(--carved-font); }
@@ -73,6 +73,8 @@
 
 .ranked-no-deck { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 18px; max-width: 620px; }
 .ranked-search { font-size: 18px; text-align: center; }
+/* The rules are reference text: small, on their own slab, so they do not fight the button */
+.ranked-search > .score-note:last-child { box-sizing: border-box; padding: 10px 16px; border: 1px solid #000; background: rgba(8, 7, 6, 0.82); box-shadow: 0 1px 0 rgba(255, 238, 205, 0.12); font-size: 14px; }
 .ranked-spinner { display: inline-block; color: var(--gold); font-size: 26px; animation: ranked-spin 1.6s steps(8) infinite; }
 @keyframes ranked-spin { to { transform: rotate(360deg); } }
 
@@ -90,3 +92,8 @@
 .game-over-overlay .rank-badge { margin-top: 6px; padding: 8px 14px; }
 .game-over-overlay .rank-crest { font-size: 30px; }
 .game-over-overlay .rank-badge strong { font-size: 17px; }
+
+/* On a phone the detail wraps, so the name keeps its room */
+@media (max-width: 600px) {
+  .ranking-detail { max-width: 36%; white-space: normal; font-size: 12px; text-align: right; }
+}

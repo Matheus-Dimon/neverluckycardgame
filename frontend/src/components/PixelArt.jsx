@@ -43,8 +43,9 @@ export function Portrait({ who, mood = 'calm', face, className = '' }) {
 }
 
 export function PixelIcon({ art, className = '' }) {
-  return <Sprite image={url('icones')} count={icons.length} index={icons.indexOf(art)} width={32} height={32} className={`pixel-icon ${className}`} />
+  // 'emblem': the heroes' powers, round and shaded, which shrink smoothly (pixel-art.css)
+  return <Sprite image={url('icones')} count={icons.length} index={icons.indexOf(art)} width={32} height={32} className={`pixel-icon ${art.startsWith('em_') ? 'emblem ' : ''}${className}`} />
 }
 
-/** The icon of a power or passive: the rivals' are drawn, the others are engraved. */
+/** The icon of a power or passive: the powers are drawn, the passives are engraved. */
 export const AbilityIcon = ({ of: { art, icon } }) => art ? <PixelIcon art={art} /> : <Icon name={icon} />

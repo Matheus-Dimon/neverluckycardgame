@@ -1,11 +1,12 @@
 import React, { useContext } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import Card from './Card'
 import { GameContext } from '../context/GameContext.jsx'
 
 export default function Hand({ cards = [], onPlayCard, playerMana, aimingId = null }) {
   const { state } = useContext(GameContext)
   const { tutorialMode, tutorialStep } = state
+  const calm = useReducedMotion()
 
   const containerVariants = {
     hidden: {},
@@ -16,36 +17,40 @@ export default function Hand({ cards = [], onPlayCard, playerMana, aimingId = nu
     }
   }
 
-  const cardVariants = {
+  // Drawn: it comes from the deck side in an arc, turning face up. Played: it rises and is gone
+  // (a unit flies on to the field with the same layoutId, BattlefieldLane)
+  const cardVariants = calm ? {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { duration: 0.25 } },
+    exit: { opacity: 0, transition: { duration: 0.2 } }
+  } : {
     hidden: {
-      x: 200,
-      y: 50,
-      scale: 0.8,
+      x: 150,
+      y: 34,
+      rotate: 9,
+      rotateY: 80,
+      scale: 0.86,
       opacity: 0,
-      rotateY: 45,
       transformOrigin: 'center'
     },
     visible: {
       x: 0,
-      y: 0,
+      y: [34, -16, 0],
+      rotate: 0,
+      rotateY: 0,
       scale: 1,
       opacity: 1,
-      rotateY: 0,
       transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 25,
-        duration: 0.8
+        duration: 0.42,
+        ease: [0.2, 0.75, 0.25, 1],
+        y: { duration: 0.42, times: [0, 0.6, 1], ease: 'easeOut' }
       }
     },
     exit: {
-      x: -300,
-      y: -100,
-      scale: 0.9,
+      y: -70,
+      scale: 1.14,
       opacity: 0,
-      rotate: -20,
-      rotateY: -30,
-      transition: { duration: 0.4, ease: "easeInOut" }
+      transition: { duration: 0.32, ease: [0.3, 0, 0.6, 1] }
     }
   }
 

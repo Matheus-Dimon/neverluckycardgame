@@ -20,6 +20,7 @@
 .hero-card-power small { color: var(--parchment-dim); font-size: 13px; }
 .hero-card-power strong { display: block; margin: 2px 0 4px; color: var(--gold-light); font: 700 16px/1.3 var(--carved-font); }
 .hero-card-power strong > .icon { color: var(--gold); font-size: 1.25em; }
+.hero-card-power strong > .emblem { width: 1.9em; height: 1.9em; margin-right: 2px; vertical-align: -0.6em; }
 .hero-card-power em { color: var(--ember); font-style: normal; white-space: nowrap; }
 
 /* Uma coluna: o retrato vai para o lado e a placa fica baixa o bastante para ver as três */

@@ -86,6 +86,8 @@
 /* Os outros modos, dois por linha e nem todos do mesmo tamanho */
 .start-menu-modes { display: grid; grid-template-columns: 1.08fr 1fr; gap: 12px; width: 94%; }
 .start-menu-modes .btn { --px: 10px; --py: 16px; }
+/* An odd mode does not hang alone on the left */
+.start-menu-modes .btn:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
 .start-menu-modes .btn .icon { width: 1.5em; height: 1.5em; color: var(--gold); }
 .account-bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); text-shadow: 0 1px 3px #000; }
 .account-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -109,7 +111,7 @@
 .setup-header { margin-bottom: 30px; text-align: center; }
 .setup-header h2 { margin: 0 0 10px; font-size: clamp(25px, 5vw, 44px); }
 .setup-header h2 .icon { margin-right: 0.15em; color: var(--gold); }
-.setup-subtitle, .setup-note, .opponent-status { margin: 6px 0 0; color: var(--parchment-dim); font-size: 17px; text-shadow: 0 1px 3px #000; }
+.setup-subtitle, .setup-note, .opponent-status { margin: 6px 0 0; color: #c3b491; font-size: 17px; text-shadow: 0 1px 3px #000; }
 .setup-note { font-style: italic; font-size: 15px; }
 .opponent-status { color: var(--gold-light); font-size: 15px; }
 .deck-complete { color: var(--gold-light); font-weight: 600; }
@@ -122,6 +124,9 @@
 .passive-skill-card { display: flex; align-items: center; gap: 18px; padding: 20px 44px 20px 20px; }
 .skill-icon-large .icon, .power-icon .icon { display: block; width: 46px; height: 46px; color: var(--gold); filter: drop-shadow(0 2px 0 #000); }
 .selected :is(.skill-icon-large, .power-icon) .icon { color: var(--gold-light); }
+/* A power's emblem at its own size: one art pixel to one screen pixel */
+.power-icon .emblem { display: block; width: 64px; height: 64px; filter: drop-shadow(0 2px 0 #000); }
+.power-icon .emblem image { image-rendering: pixelated; }
 .skill-name, .power-name { margin-bottom: 4px; color: var(--gold-light); font: 700 17px/1.25 var(--carved-font); text-shadow: 0 2px 2px #000; }
 .skill-description, .power-description { font-size: 15px; line-height: 1.45; }
 
@@ -135,11 +140,10 @@
 .deck-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .deck-tabs .btn { display: inline-flex; align-items: center; gap: 6px; }
 .deck-tabs .btn small { min-width: 1.6em; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-size: 12px; text-align: center; }
-.deck-tabs .btn.active { filter: brightness(1.25); outline: 2px solid var(--gold); outline-offset: 2px; }
+.deck-tabs .btn.active, .deck-mana-filter .btn.active { --slab: #7a6234; --slab-low: #392a13; --letters: #fbeac0; --sink: 1px; }
 .deck-mana-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 14px; }
 .deck-mana-label { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; font-size: 13px; opacity: 0.85; }
 .deck-mana-filter .btn { min-width: 2.4em; justify-content: center; }
-.deck-mana-filter .btn.active { filter: brightness(1.25); outline: 2px solid var(--gold); outline-offset: 2px; }
 .deck-mana-filter .deck-mana-order { margin-left: auto; }
 .deck-sort-button { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 13px; margin-bottom: 30px; }
@@ -282,11 +286,11 @@
   z-index: 10002; /* acima do campo, dos painéis e das animações */
   box-sizing: border-box;
   width: max-content;
-  max-width: 230px;
-  padding: 8px 11px;
-  background: var(--rock) 0 0 / 200px, linear-gradient(170deg, #d8c79c, #a8946a);
-  background-blend-mode: soft-light, normal;
-  box-shadow: inset 0 0 14px rgba(92, 60, 20, 0.6);
+  max-width: 240px;
+  padding: 14px 13px 10px;
+  /* a note on parchment, held by a crooked nail */
+  background: var(--rivet) 50% 2px / 9px 9px no-repeat, var(--parch) 0 0 / 160px, #c4b08a;
+  box-shadow: inset 0 0 16px rgba(74, 46, 14, 0.75);
   clip-path: polygon(0 3px, 5px 0, 40% 2px, calc(100% - 3px) 0, 100% 6px, calc(100% - 2px) 50%, 100% calc(100% - 4px), calc(100% - 7px) 100%, 52% calc(100% - 2px), 4px 100%, 1px 60%);
   color: var(--ink);
   font: 13px/1.35 var(--body-font);
@@ -394,4 +398,9 @@
   .start-menu-version { display: none; }
   .tutorial-card { padding: 14px 20px; }
   .icon.tutorial-sigil { width: 46px; height: 46px; margin-top: 6px; }
+}
+
+/* A phone on its side: the account bar gets its own strip instead of lying on the name of the game */
+@media (max-height: 480px) and (orientation: landscape) {
+  .start-menu-container { padding-top: 48px; }
 }

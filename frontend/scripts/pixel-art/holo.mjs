@@ -1,8 +1,10 @@
 /*
- * The 3D holograms' pictures: for each card, whoever it shows without the place behind it, and how
- * far each pixel stands out (and, as hero-<portrait>.webp, whoever can stand as a hero on the board). Run "npm run holo-art" after changing a card's drawing.
- * One lossless WebP per card (webp.mjs), twice as wide as its drawing: on the left the colours (transparent around the figure), on the right
- * the depth in grey (white is nearest). The game loads only the ones of the units on the field.
+ * The pictures of whoever can stand as a hero (public/holo/hero-<portrait>.webp: shown without the
+ * holograms and in the shop's previews) and how each figure moves from the waist down
+ * (src/holograms/gaits.js). The figures on the field are solid models built from code
+ * (src/holograms/model/). Run "npm run holo-art" after changing a hero's drawing.
+ * One lossless WebP per hero (webp.mjs), twice as wide as its drawing: on the left the colours
+ * (transparent around the figure), on the right the depth in grey (white is nearest).
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -14,23 +16,20 @@ import { HEROES, KITS } from './heroes.mjs'
 import { CAST } from './cast.mjs'
 import { MONSTERS } from './monsters.mjs'
 import { GAIT } from './limbs.mjs'
-import { HERO_STANCE, stanceOf, wholeCard, wholeHero } from './lower.mjs'
+import { HERO_STANCE, stanceOf, wholeHero } from './lower.mjs'
 
 export const DEPTH_SCALE = 18 // depth units that make white
 
 const out = fileURLToPath(new URL('../../public/holo/', import.meta.url))
 mkdirSync(out, { recursive: true })
-const wanted = process.argv.slice(2) // "npm run holo-art -- heroes p1_023": only those
-const asked = (name) => !wanted.length || wanted.includes(name) || wanted.includes(name.startsWith('hero-') ? 'heroes' : name.slice(0, 2))
+const wanted = process.argv.slice(2) // "npm run holo-art -- hero-mago": only those
+const asked = (name) => !wanted.length || wanted.includes(name)
 const gaits = {}
 let most = 0
 kit.forHologram.on = true
-for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) for (const [n, draw] of Object.entries(deck)) {
-  const name = `${side}_${n.padStart(3, '0')}`, stance = stanceOf(side, n)
-  if (stance) gaits[name] = GAIT[stance[0]]
-  if (!asked(name)) continue
-  draw()
-  write(name, stance ? wholeCard(kit.lastFront, stance) : kit.lastFront)
+for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) for (const n of Object.keys(deck)) {
+  const stance = stanceOf(side, n)
+  if (stance) gaits[`${side}_${n.padStart(3, '0')}`] = GAIT[stance[0]]
 }
 const portraits = { ...Object.fromEntries(Object.entries({ ...CAST, ...HEROES }).map(([who, [draw]]) => [who, () => draw('calm')])), ...MONSTERS }
 for (const [who, draw] of Object.entries(portraits)) {

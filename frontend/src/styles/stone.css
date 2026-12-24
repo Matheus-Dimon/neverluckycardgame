@@ -39,6 +39,10 @@
 
   --rock: url('../images/stone/pedra.webp');
   --wall: url('../images/stone/muro.webp');
+  --frame: url('../images/stone/moldura.webp'); /* 96px, slice 24: stone moulding with iron corners */
+  --parch: url('../images/stone/pergaminho.webp');
+  /* A rivet: the lit head and the shadow it throws */
+  --rivet: radial-gradient(circle at 40% 35%, #b9ad97 0 1px, #5a5249 2px, #0a0807 3.2px, transparent 4px);
 
   /* Rachaduras: risco fundo e o fio de luz da borda de baixo */
   --crack-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60' fill='none' stroke-linejoin='bevel'%3E%3Cpath d='M91 5 72 9l-7 9-14 3-6 11-13 2M65 18l3 11-5 8M45 32l2 9' stroke='%23fbe6b8' stroke-opacity='.2' transform='translate(.8 1.2)'/%3E%3Cpath d='M91 5 72 9l-7 9-14 3-6 11-13 2M65 18l3 11-5 8M45 32l2 9' stroke='%23000' stroke-opacity='.85' stroke-width='1.3'/%3E%3C/svg%3E");
@@ -133,7 +137,7 @@ h3, h4 { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 235, 190, 0
   inset: calc(2px + var(--sink)) 3px calc(5px - var(--sink)) 2px;
   z-index: -1;
   background:
-    var(--crack-a) calc(100% + 4px) -3px / 74px no-repeat,
+    linear-gradient(transparent, transparent),
     linear-gradient(180deg, rgba(255, 238, 205, 0.12), transparent 34%, rgba(0, 0, 0, 0.42)),
     var(--rock) 0 0 / 210px,
     linear-gradient(180deg, var(--slab), var(--slab-low));
@@ -155,6 +159,17 @@ h3, h4 { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 235, 190, 0
   clip-path: polygon(0 7px, 8px 1px, 44% 0, calc(100% - 5px) 1px, 100% 5px, calc(100% - 1px) 44%, 100% calc(100% - 9px), calc(100% - 6px) calc(100% - 1px), 38% 100%, 5px calc(100% - 1px), 1px calc(100% - 5px), 0 58%);
 }
 .btn:nth-child(3n)::after { background-position: 100% 120%, 0 0, 31px 140px, 0 0; }
+.btn:nth-child(5n + 2):not(.btn-small, .btn-tool, .btn-primary, .btn-grand)::after { background-image: var(--crack-b), linear-gradient(180deg, rgba(255, 238, 205, 0.1), transparent 34%, rgba(0, 0, 0, 0.42)), var(--rock), linear-gradient(180deg, var(--slab), var(--slab-low)); }
+/* The heavy slabs are bolted to the wall */
+.btn-primary:not(:disabled)::after, .btn-grand:not(:disabled)::after {
+  background:
+    var(--rivet) 7px 50% / 8px 8px no-repeat,
+    var(--rivet) calc(100% - 7px) 50% / 8px 8px no-repeat,
+    linear-gradient(180deg, rgba(255, 238, 205, 0.12), transparent 34%, rgba(0, 0, 0, 0.46)),
+    var(--rock) 0 0 / 210px,
+    linear-gradient(180deg, var(--slab), var(--slab-low));
+  background-blend-mode: normal, normal, normal, overlay, normal;
+}
 
 /* Luz de tocha sobre a placa */
 @media (hover: hover) {
@@ -223,21 +238,18 @@ h3, h4 { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 235, 190, 0
 /* ── Nicho: todo painel ──────────────────────────────────── */
 .panel {
   box-sizing: border-box;
-  border: solid transparent;
-  border-width: 8px 9px 10px 8px; /* nenhuma moldura saiu igual */
+  border: 13px solid #211e1b;
+  border-image: var(--frame) 24 / 13px round;
   background:
-    linear-gradient(170deg, rgba(13, 11, 10, 0.84), rgba(9, 8, 7, 0.94)) padding-box,
-    var(--rock) 40px 12px / 240px border-box,
-    linear-gradient(160deg, var(--stone-4), var(--stone-2) 45%, var(--stone-3)) border-box;
+    linear-gradient(170deg, rgba(14, 12, 11, 0.86), rgba(8, 7, 6, 0.95)),
+    var(--rock) 40px 12px / 240px,
+    #2a2623;
   background-blend-mode: normal, overlay, normal;
+  background-clip: padding-box;
   box-shadow:
-    inset 0 0 0 1px #000,
     inset 0 7px 16px rgba(0, 0, 0, 0.9),
-    inset 0 -1px 0 1px rgba(255, 238, 205, 0.09),
-    0 -1px 0 rgba(255, 238, 205, 0.16),
     0 0 0 1px #000,
     0 14px 34px rgba(0, 0, 0, 0.75);
-  border-radius: 2px 4px 2px 3px;
   color: var(--parchment);
 }
 .panel-flat {
@@ -313,7 +325,7 @@ h3, h4 { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 235, 190, 0
 .record-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── Fenda: todo campo de texto ──────────────────────────── */
-input:is([type="text"], [type="password"]) {
+input:is([type="text"], [type="password"], [type="email"]), select, textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 13px 15px;
@@ -326,7 +338,7 @@ input:is([type="text"], [type="password"]) {
   font-size: 17px;
 }
 input::placeholder { color: #857a66; font-style: italic; opacity: 1; }
-input:is([type="text"], [type="password"]):focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+input:is([type="text"], [type="password"], [type="email"]):focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 /* Volume: uma corrente de ferro com um pino de ouro */
 input[type="range"] {
@@ -369,8 +381,12 @@ input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
 .dungeon > * { position: absolute; }
 .dungeon-hall {
   inset: 0;
-  background: url('../images/masmorra.jpg') center 35% / cover;
-  filter: sepia(0.5) saturate(0.8) brightness(0.62);
+  background:
+    radial-gradient(34% 58% at 50% 62%, #070606 55%, rgba(7, 6, 6, 0) 100%),
+    linear-gradient(180deg, rgba(8, 9, 11, 0.35), rgba(8, 7, 7, 0.7)),
+    var(--wall) 0 0 / 340px,
+    #35322f;
+  background-blend-mode: normal, normal, overlay, normal;
 }
 /* O grão esconde que a foto é pequena */
 .dungeon-grain { inset: 0; background: var(--rock) 0 0 / 256px; opacity: 0.16; mix-blend-mode: overlay; }
@@ -417,8 +433,19 @@ input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
     radial-gradient(105% 85% at 50% 45%, rgba(6, 5, 5, 0.28) 25%, rgba(6, 5, 5, 0.9) 100%),
     linear-gradient(180deg, transparent 55%, rgba(6, 5, 5, 0.85));
 }
+/* Somebody did not make it out: a skull still wearing its dented cooking pot */
+.dungeon::after {
+  content: '';
+  position: absolute;
+  left: clamp(8px, 6vw, 100px);
+  bottom: 6px;
+  width: 92px;
+  height: 80px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 40' stroke='%23060505' stroke-width='1.2'%3E%3Cpath d='M3 37l30-5M4 32l28 7' stroke='%23060505' stroke-width='4'/%3E%3Cpath d='M3 37l30-5M4 32l28 7' stroke='%23857c69' stroke-width='2'/%3E%3Cpath d='M9 22c0-12 22-12 22 0 0 5-3 6-4 8v5H13v-5c-2-2-4-3-4-8z' fill='%23a39880'/%3E%3Cpath d='M13 22h5v5h-5zM23 22h5v5h-5zM19 29l1.500-2 1.500 2z' fill='%23100c0a'/%3E%3Cpath d='M16 35v-3M20 35v-3M24 35v-3'/%3E%3Cpath d='M6 19 9 6 28 2l6 12z' fill='%234c4640'/%3E%3Cpath d='M5 19l30-6 1 4-30 6z' fill='%23645c53'/%3E%3Cpath d='M32 10l13-4 1 3-13 5z' fill='%23342f2b'/%3E%3Cpath d='M15 8l4 4-3 3' fill='none'/%3E%3C/svg%3E") bottom / contain no-repeat;
+  filter: brightness(0.62);
+}
 @keyframes torch-light { 0% { opacity: 0.72; } 22% { opacity: 0.95; } 40% { opacity: 0.8; } 63% { opacity: 1; } 78% { opacity: 0.84; } 100% { opacity: 0.93; } }
 @keyframes torch-flame { from { transform: scale(0.94, 0.9) skewX(-3deg); } to { transform: scale(1.04, 1.08) skewX(4deg); } }
 
-@media (max-width: 600px) { .dungeon-chain.far { display: none; } }
+@media (max-width: 600px) { .dungeon-chain.far, .dungeon::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dungeon-light, .dungeon-flame { animation: none; } }

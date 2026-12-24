@@ -48,8 +48,10 @@ const NUMBER_KIND = { damage: 'dano', heal: 'cura', armor: 'armadura' }
  */
 const NAMED_MARK_MS = 6000
 
-// What each projectile leaves behind, and how often (ms)
-const TRAIL = { arrow: ['puff', 55], stone: ['puff', 45], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
+// What each projectile leaves behind, and how often (ms); an arrow leaves a thin streak (SpellFX)
+const TRAIL = { arrow: [null, 16], stone: ['puff', 90], spark: ['glint', 40], fireball: ['ember', 22], healglow: ['glint', 35] }
+// How each one covers its way: what is loosed or thrown keeps its speed, what is conjured gathers it
+const FLIGHT_EASE = { fireball: 'power1.in', healglow: 'sine.in', spark: 'sine.in' }
 
 const ARROW_WAKE = 30 // ms between two sparks of the wake of a hero's arrow
 
@@ -131,6 +133,15 @@ class CombatFXEngine {
   /** How many screen pixels each drawn pixel takes. */
   get px() { return Math.min(window.innerWidth, window.innerHeight) < 600 ? 2 : 3 }
   snap(v) { return Math.round(v / this.px) * this.px }
+  /**
+   * The same, for a film over something `height` px tall. A card gets a film of about its own size
+   * (2 is one file pixel per screen pixel on a desktop), so its neighbours and their numbers stay
+   * readable.
+   */
+  pxFor(height) {
+    if (!height || height >= 170) return this.px
+    return height >= 56 ? 2 : 1.5
+  }
 
   _kill(obj) {
     if (!obj || obj.destroyed) return
@@ -141,18 +152,21 @@ class CombatFXEngine {
 
   /**
    * Plays a film once. at: which part of the picture stays on the point (0 top, 1 bottom);
-   * scale: whole number added to the size of the pixels; turn: quarter turns.
+   * scale: whole number added to the size of the pixels; turn: quarter turns;
+   * size: height in px of what it plays on, which sets the size of the pixels (see pxFor);
+   * squash: height over width, to lay a round film flat on the floor.
    */
-  play(name, x, y, { at = 0.5, scale = 0, turn = 0, flip = false, delay = 0, speed = 1 } = {}) {
+  play(name, x, y, { at = 0.5, scale = 0, turn = 0, flip = false, delay = 0, speed = 1, size = 0, squash = 1 } = {}) {
     if (!this.ready) return
     if (delay) {
-      gsap.delayedCall(delay, () => this.play(name, x, y, { at, scale, turn, flip, speed }))
+      gsap.delayedCall(delay, () => this.play(name, x, y, { at, scale, turn, flip, speed, size, squash }))
       return
     }
     const sprite = new AnimatedSprite(this.textures[name])
+    const px = this.pxFor(size) + scale
     sprite.anchor.set(0.5, at)
     sprite.position.set(this.snap(x), this.snap(y))
-    sprite.scale.set((this.px + scale) * (flip ? -1 : 1), this.px + scale)
+    sprite.scale.set(px * (flip ? -1 : 1), px * squash)
     sprite.rotation = turn * (Math.PI / 2)
     sprite.animationSpeed = (films[name].fps / 60) * speed
     sprite.loop = false
@@ -234,28 +248,33 @@ class CombatFXEngine {
   }
 
   /* ── contact ───────────────────────────────────────────────── */
-  impact(x, y, kind = 'strike') {
+  /** size: height of what is hit (see pxFor). The flash is brightest at once and goes fast. */
+  impact(x, y, kind = 'strike', size = 0) {
     this.struck = performance.now()
-    if (kind === 'fire') this.play('explosion', x, y)
-    else if (kind === 'magic') this.play('shock', x, y)
-    else if (kind === 'heal') this.play('heal', x, y, { at: 0.6 })
-    else this.play('hit', x, y)
+    if (kind === 'fire') this.play('explosion', x, y, { size })
+    else if (kind === 'magic') this.play('shock', x, y, { size })
+    else if (kind === 'heal') this.play('heal', x, y, { at: 0.6, size })
+    else this.play('hit', x, y, { size, speed: 1.2 })
   }
 
   /** The cut follows the strike, in one of four directions. */
-  slash(x, y, angle = 0) {
-    this.play('slash', x, y, { turn: Math.round(angle / (Math.PI / 2)), scale: 1 })
+  slash(x, y, angle = 0, size = 0) {
+    this.play('slash', x, y, { turn: Math.round(angle / (Math.PI / 2)), scale: size ? 0 : 1, size, speed: 1.2 })
   }
 
   /* ── what flies, with its trail ────────────────────────────── */
-  /** caster: the hero whose look lights the trail (see SpellFX), if it is a power. */
-  projectile(from, to, kind = 'spark', duration = 800, caster = null) {
+  /**
+   * caster: the hero whose look lights the trail (see SpellFX), if it is a power.
+   * flight: ms in the air, for one that must land at an exact instant; else 62% of `duration`.
+   */
+  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0 } = {}) {
     if (!this.ready) return
     const textures = this.textures[kind] || this.textures.spark
     const [trail, every] = TRAIL[kind] || TRAIL.spark
     const head = new AnimatedSprite(textures)
     head.anchor.set(0.5)
     head.scale.set(this.px)
+    const heading = Math.atan2(to.y - from.y, to.x - from.x)
     if (kind === 'arrow') { // one picture for each direction
       const turn = Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI * 2)
       head.gotoAndStop(((Math.round(turn * textures.length) % textures.length) + textures.length) % textures.length)
@@ -277,14 +296,15 @@ class CombatFXEngine {
       else if (caster && now - lit >= ARROW_WAKE) { lit = now; spellFX.trailAt(caster, head.x, head.y, true) }
       if (now - last < every) return
       last = now
+      if (!trail) { spellFX.streak(head.x, head.y, heading); return }
       const spread = this.px * 3
       this.play(trail, head.x + (Math.random() - 0.5) * spread, head.y + (Math.random() - 0.5) * spread)
     }
     place()
     gsap.to(way, {
       t: 1,
-      duration: Math.max(0.15, (duration * 0.62) / 1000),
-      ease: kind === 'fireball' ? 'power1.in' : 'none',
+      duration: Math.max(0.15, (flight || duration * 0.62) / 1000),
+      ease: FLIGHT_EASE[kind] || 'none',
       onUpdate: place,
       onComplete: () => this._kill(head),
     })
@@ -292,7 +312,7 @@ class CombatFXEngine {
 
   /* ── summons, deaths and the rest ──────────────────────────── */
   cast(x, y, faction) { this.play(faction === 'trevas' ? 'cast-trevas' : 'cast-luz', x, y) }
-  death(x, y) { this.play('death', x, y, { at: 0.6 }) }
+  death(x, y, { size = 0, delay = 0 } = {}) { this.play('death', x, y, { at: 0.6, size, delay }) }
 
   legendaryReveal(x, y) {
     this.play('legendary', x, y)
@@ -319,24 +339,19 @@ class CombatFXEngine {
   }
 
   /* ── board screen-shake ────────────────────────────────────── */
-  shake(intensity = 8) {
+  /** One push along the blow (any way when not given) that dies out in 240 ms; at most 8 px. */
+  shake(intensity = 8, angle = Math.random() * Math.PI * 2) {
     const el = document.querySelector('.board-root')
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!el || reducedMotion()) return
+    const push = Math.min(8, intensity * 0.6)
+    const decay = (v) => [0, v, -v * 0.65, v * 0.4, -v * 0.2, 0]
     gsap.killTweensOf(el, 'x,y')
-    gsap.fromTo(
-      el,
-      { x: 0, y: 0 },
-      {
-        x: `random(-${intensity}, ${intensity}, 3)`,
-        y: `random(-${intensity * 0.6}, ${intensity * 0.6}, 3)`,
-        duration: 0.05,
-        repeat: 6,
-        yoyo: true,
-        repeatRefresh: true,
-        ease: 'none',
-        onComplete: () => gsap.set(el, { clearProps: 'x,y' }),
-      }
-    )
+    gsap.to(el, {
+      keyframes: { x: decay(Math.cos(angle) * push), y: decay(Math.sin(angle) * push * 0.7), easeEach: 'sine.inOut' },
+      duration: 0.24,
+      ease: 'none',
+      onComplete: () => gsap.set(el, { clearProps: 'x,y' }),
+    })
   }
 }
 

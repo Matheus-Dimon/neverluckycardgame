@@ -2,7 +2,7 @@ import React from 'react'
 import { CARD_OPTIONS, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS, heroOf } from '../utils/constants.js'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
-import { Portrait } from './PixelArt'
+import { AbilityIcon, Portrait } from './PixelArt'
 import '../styles/presets.css'
 
 const find = (options, ids) => ids.map(id => options.find(o => o.id === id)).filter(Boolean)
@@ -39,7 +39,7 @@ export default function PresetCard({ slot, preset, children }) {
           <div>
             <div className="preset-section">{t('presets.hero')} · {tr(hero.className)}</div>
             {tr(hero.name)}
-            <div title={tr(hero.power.description)}><Icon name={hero.power.icon} /> {tr(hero.power.name)}</div>
+            <div title={tr(hero.power.description)}><AbilityIcon of={hero.power} /> {tr(hero.power.name)}</div>
           </div>
         </div>
       )}
@@ -51,7 +51,7 @@ export default function PresetCard({ slot, preset, children }) {
 
       <div className="preset-section">{t('presets.powers')}</div>
       <ul className="preset-list">
-        {powers.map(p => <li key={p.id} title={tr(p.description)}><Icon name={p.icon} /> {tr(p.name)}</li>)}
+        {powers.map(p => <li key={p.id} title={tr(p.description)}><AbilityIcon of={p} /> {tr(p.name)}</li>)}
       </ul>
 
       <div className="preset-section">{t('presets.deck')} · {t('presets.average', { mana: averageMana.toFixed(1) })} <Icon name="mana" /></div>

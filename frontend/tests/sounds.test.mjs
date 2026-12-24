@@ -20,6 +20,7 @@ const param = () => {
 }
 const node = () => ({
   gain: param(), frequency: param(), Q: param(), pan: param(), threshold: param(), ratio: param(), playbackRate: param(),
+  knee: param(), attack: param(), release: param(),
   connect() {}, disconnect() {},
   start(at = 0, from = 0, time = 1) { number(at, from, time); if (at < 0 || from < 0 || time <= 0) throw new RangeError('start'); started.push(at) },
   stop(at) { number(at) },
@@ -56,6 +57,7 @@ const game = await load(`
   export { RECIPES, CONTEXTS } from './utils/sfxRecipes.js'
   export { strikeSounds } from './hooks/useMatchSounds.js'
   export * from './utils/soundContext.js'
+  export { duckLevel } from './utils/sfxMix.js'
   export * as cards from './utils/cards.js'
 `)
 game.installInterfaceSounds()
@@ -178,4 +180,13 @@ test('the same event told twice at once is heard once', () => {
     assert.ok(once > 0)
     assert.equal(started.length, once)
   } finally { performance.now = real }
+})
+
+test('the music steps back quickly and returns slowly, and a short duck never cuts a long one', () => {
+  const long = { at: 0, ms: 3000, level: 0.25 }, short = { at: 0.1, ms: 200, level: 0.5 }
+  assert.equal(game.duckLevel([long], 0), 1)
+  assert.ok(Math.abs(game.duckLevel([long], 1) - 0.25) < 1e-9)
+  assert.ok(Math.abs(game.duckLevel([long, short], 2) - 0.25) < 1e-9)
+  assert.ok(game.duckLevel([long], 3.35) > 0.25 && game.duckLevel([long], 3.35) < 1)
+  assert.equal(game.duckLevel([long, short], 5), 1)
 })

@@ -3,12 +3,12 @@ import { afterFx } from '../utils/gpuTurn.js'
 
 /*
  * The 3D holograms over the units, seen from the rest of the game. This file has no three.js in
- * it: the stage (stage.js, three.js and the figures) is a chunk of its own, loaded the first time a
- * match or a preview asks for it, so the menus and the shop's tabs never pay for it.
+ * it: the stage (stage.js and three.js) and the figures (model/) are chunks of their own, loaded the
+ * first time a match or a preview asks for them, so the menus and the shop's tabs never pay for them.
  *
  * - One canvas and one WebGL context for the whole app, over everything, that lets the pointer through.
- * - Nothing is downloaded but that chunk: no models, no textures. The figures are built from
- *   a few shared shapes and coloured from the card's own pixel art, already in memory.
+ * - Nothing is downloaded but those chunks: no model files, no textures. The figures are built in
+ *   code from their roster; a card without one yet is its own pixel art in relief.
  * - It draws only while there is something to draw, at 30 frames when the figures only breathe
  *   and 60 while they act; it stops when the tab is hidden, and frees the GPU a while after the
  *   last figure is gone.
@@ -97,7 +97,8 @@ let lastIssue = null
 function loadStage() {
   if (stage) return Promise.resolve(stage)
   // After the effects canvas has started (see utils/gpuTurn.js), loading in the meantime
-  loading ||= Promise.all([import('./stage.js'), afterFx()]).then(([{ HologramStage }]) => {
+  // The models come alongside (stage.js takes them from the same import)
+  loading ||= Promise.all([import('./stage.js'), afterFx(), import('./model/build.js').catch(() => null)]).then(([{ HologramStage }]) => {
     stage = new HologramStage({ onGiveUp: (reason) => hologramSettings.giveUp(reason), onStatus: notify, start: capable() ? 0 : 2 })
     loading = null
     return stage
@@ -147,6 +148,8 @@ export const holograms = {
   cast: (spell) => (holograms.active() ? stage.cast(spell) : null),
   /** A hero does an emote (dances.js). Returns whether their hologram is there to do it. */
   dance: (key, emote) => (holograms.active() ? stage.dance(key, emote) : false),
+  /** A hero has fallen (the finishing blow). */
+  fall: (key) => { if (holograms.active()) stage.fall(key) },
   /** A hero is wounded or healed now. */
   hurt: (key, heal) => { if (holograms.active()) stage.hurt(key, heal) },
   /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */
@@ -162,9 +165,10 @@ export const looksForStage = () => pendingLooks
 /**
  * A hologram outside the board, for the previews: the unit `cardId` as `skin` and `frame` would
  * show it, or the hero of `portrait`, whole, from head to foot. The figure stands on this element's
- * lower edge. name: what a hero answers to in `holograms.cast` and `hasHero`.
+ * lower edge. name: what a hero answers to in `holograms.cast` and `hasHero`. yaw: turns the figure
+ * to that angle (radians) instead of the slow look around.
  */
-export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, side = 'mine', z = null, className = '' }) {
+export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, side = 'mine', z = null, yaw = null, className = '' }) {
   const on = useHolograms(true)
   if (!on) return null
   return React.createElement('span', {
@@ -176,6 +180,7 @@ export function HoloSpot({ cardId, portrait = null, name = null, skin = null, fr
     'data-holo-frame': frame || undefined,
     'data-holo-side': side,
     'data-holo-z': z || undefined,
+    'data-holo-yaw': yaw ?? undefined,
     'aria-hidden': 'true',
   })
 }

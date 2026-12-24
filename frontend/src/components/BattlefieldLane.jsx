@@ -30,24 +30,17 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
   }
 
   const cardVariants = {
-    hidden: {
-      scale: 0.6,
-      opacity: 0,
-      y: 30,
-      rotateZ: -10,
-      rotateY: 20
-    },
+    // A card that does not come from the hand drops in, speeding up, and lands (useBoardFX: land)
+    hidden: calm ? { opacity: 0 } : { opacity: 0, y: -26, scale: 1.18 },
     visible: {
-      scale: 1,
       opacity: 1,
       y: 0,
-      rotateZ: 0,
-      rotateY: 0,
+      scale: 1,
+      rotate: 0,
       transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 25,
-        duration: 0.7
+        duration: 0.26,
+        ease: [0.55, 0, 0.8, 0.45],
+        opacity: { duration: 0.12 }
       }
     },
     // The death (useBoardFX marks the card .is-petrifying): it cracks with a tremor, stands as
@@ -59,6 +52,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
       x: [0, -3, 3, -2, 2, 0, 0, 0],
       y: [0, 0, 0, 0, 0, 0, 3, 22],
       scale: [1, 1, 1, 1, 1, 1, 0.98, 0.88],
+      rotate: [0, 0, 0, 0, 0, 0, -2, 6], // it topples as it breaks
       opacity: [1, 1, 1, 1, 1, 1, 1, 0],
       transition: {
         duration: 1.1,
@@ -86,6 +80,8 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                 layout
                 layoutId={c.id}
                 exit="exit"
+                // The flight from the hand and the row closing up: short and even (LANDING in useBoardFX)
+                transition={{ layout: { duration: 0.28, ease: [0.45, 0, 0.35, 1] } }}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 1.1 }}
               >

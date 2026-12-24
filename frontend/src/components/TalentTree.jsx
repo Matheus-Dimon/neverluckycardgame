@@ -6,6 +6,7 @@ import {
 } from '../utils/talents.js'
 import { sfx } from '../utils/sfx.js'
 import Icon from './icons.jsx'
+import { AbilityIcon } from './PixelArt.jsx'
 import '../styles/talents.css'
 
 /**
@@ -50,7 +51,7 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
         onClick={() => change(node.id, canAdd ? 1 : -1)}
         onContextMenu={e => { e.preventDefault(); change(node.id, -1) }}
       >
-        <span className="talent-icon"><Icon name={node.icon} /></span>
+        <span className="talent-icon">{special ? <AbilityIcon of={special} /> : <Icon name={node.icon} />}</span>
         <strong>{tr(node.name)}</strong>
         {(special ? [special.description] : describeTalent(node, heroId)).map(line => <small key={line}>{tr(line)}</small>)}
         <span className="talent-rank">
@@ -112,7 +113,7 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
         {power && (
           <div className="talent-power panel-flat">
             <small>{own === heroOf(heroId)?.power ? t('setup.heroPower') : t('talents.newPower')}</small>
-            <strong><Icon name={power.icon} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
+            <strong><AbilityIcon of={power} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
             <p>{tr(power.description)}</p>
           </div>
         )}

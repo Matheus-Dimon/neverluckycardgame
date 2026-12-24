@@ -1,4 +1,5 @@
 import { Picture } from './engine.mjs'
+import { POWERS, emblem } from './powers.mjs'
 import { C, any, blob, both, but, ell, noise, poly, ramp, skull, strands, stroke } from './faces.mjs'
 
 /* What the powers of the rivals look like: 32 x 32. The big ones of LuckOverlay are the same, enlarged. */
@@ -187,5 +188,11 @@ const DRAW = {
   },
 }
 
-export const ICONS = Object.keys(DRAW)
-export const icon = (name) => { const p = new Picture(SIZE, SIZE); DRAW[name](p); return p.render({ dither: 0.35 }) }
+// The hero powers have their emblems in powers.mjs, under 'em_' + the power, so that the game can tell them apart
+export const ICONS = [...Object.keys(DRAW), ...Object.keys(POWERS).map(name => `em_${name}`)]
+export const icon = (name) => {
+  if (name.startsWith('em_')) return emblem(name.slice(3))
+  const p = new Picture(SIZE, SIZE)
+  DRAW[name](p)
+  return p.render({ dither: 0.35 })
+}

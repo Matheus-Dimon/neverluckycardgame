@@ -55,6 +55,41 @@
 /* O medalhão mostra de quem é a vez */
 .board-root[data-turn="mine"] .board-divider-circle { border-color: var(--gold); color: var(--gold-light); }
 .board-root[data-turn="theirs"] .board-divider-circle { border-color: var(--blood-light); color: #dd7a69; }
+/* Na troca de vez o medalhão dá meia-volta: as espadas apontam para quem joga */
+.board-divider-circle { transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), border-color 0.2s, color 0.2s; }
+.board-root[data-turn="theirs"] .board-divider-circle { transform: rotate(180deg); }
+
+/* A placa da vez: abre sobre a junta, fica um instante e sobe (useBoardFX). Não pega cliques */
+.turn-banner {
+  position: fixed;
+  z-index: 298; /* over the cards and the figures, under the combat effects */
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  white-space: nowrap;
+  padding: clamp(6px, 1.4vh, 12px) clamp(16px, 4vw, 54px);
+  border: 2px solid #000;
+  background: var(--rock) 0 0 / 200px, linear-gradient(180deg, var(--stone-3), var(--stone-1));
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 0 0 1px var(--gold-dark), inset 0 1px 0 rgba(255, 238, 205, 0.25), 0 6px 18px #000;
+  color: var(--gold-light);
+  font: 700 clamp(14px, 3.2vmin, 28px) var(--carved-font);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 -1px 0 #000, 0 2px 0 #000;
+  animation: turn-banner 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.turn-banner.is-theirs { color: #dd7a69; box-shadow: inset 0 0 0 1px var(--blood), inset 0 1px 0 rgba(255, 238, 205, 0.2), 0 6px 18px #000; }
+@keyframes turn-banner {
+  0% { opacity: 0; clip-path: inset(-30px 50%); transform: translate(-50%, -50%) scale(1.16); }
+  16% { opacity: 1; clip-path: inset(-30px); transform: translate(-50%, -50%) scale(1); }
+  82% { opacity: 1; clip-path: inset(-30px); transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; clip-path: inset(-30px); transform: translate(-50%, -90%) scale(1); }
+}
+@keyframes turn-banner-calm { 0% { opacity: 0; } 16%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .board-divider-circle { transition: none; }
+  .turn-banner { animation-name: turn-banner-calm; }
+}
 
 /* ── Fileiras: sulcos na pedra ───────────────────────────── */
 .lane {
@@ -202,6 +237,7 @@
 .hero-power.used { filter: grayscale(0.8) brightness(0.6); }
 .hero-power-icon { display: grid; place-items: center; flex: 0 0 auto; width: clamp(22px, 15cqh, 34px); height: clamp(22px, 15cqh, 34px); color: var(--gold-light); font-size: clamp(17px, 12cqh, 27px); line-height: 1; }
 .hero-power-icon > * { width: 1.1em; height: 1.1em; }
+.hero-power-icon > .emblem { width: 100%; height: 100%; }
 .hero-power.disabled .hero-power-icon { color: var(--parchment-dim); }
 .hero-power-info { display: flex; flex-direction: column; min-width: 0; }
 .hero-power-name { display: -webkit-box; overflow: hidden; font-size: 11.5px; font-weight: 600; line-height: 1.1; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -319,3 +355,6 @@
 @media (max-width: 700px) {
   .next-draws { right: 4px; width: 168px; font-size: 11px; }
 }
+
+/* Quem morre atacando continua visível até voltar ao lugar; só então vira pedra (utils/combatAnimation.js) */
+.lane-cards > [data-back-at] > .card { opacity: 1 !important; transform: none !important; }

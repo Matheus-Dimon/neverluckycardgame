@@ -8,8 +8,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * What happens in the online matches without anybody asking: the turn passes when its time runs
- * out (GameService.TURN_TIME), a saved deck is taken for whoever does not choose one in a ranked
- * match (GameService.timeOutDeckChoice), and the bots of the ranked queue play (GameService.botStep).
+ * out (GameService.TURN_TIME); in a ranked match the server also answers for whoever does not choose
+ * a deck or who begins (GameService.timeOutDeckChoice, timeOutTurnChoice), and starts the time of one
+ * found without it (startClock); and the bots of the ranked queue play (GameService.botStep).
  * Tests that move the time by hand turn it off with game.clock.enabled=false.
  */
 @Component
@@ -38,6 +39,25 @@ public class MatchClock {
                 games.timeOutDeckChoice(gameId);
             } catch (RuntimeException e) {
                 log.warn("Could not choose the deck of game {}: {}", gameId, e.toString());
+            }
+        }
+        for (Long gameId : games.overdueTurnChoices()) {
+            try {
+                games.timeOutTurnChoice(gameId);
+            } catch (RuntimeException e) {
+                log.warn("Could not choose who begins game {}: {}", gameId, e.toString());
+            }
+        }
+    }
+
+    /** Rare (see GameService.rankedWithoutClock), so looked for less often. */
+    @Scheduled(initialDelayString = "PT30S", fixedDelayString = "PT30S")
+    public void unclocked() {
+        for (Long gameId : games.rankedWithoutClock()) {
+            try {
+                games.startClock(gameId);
+            } catch (RuntimeException e) {
+                log.warn("Could not start the clock of game {}: {}", gameId, e.toString());
             }
         }
     }
