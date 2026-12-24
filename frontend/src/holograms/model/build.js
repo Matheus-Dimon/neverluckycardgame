@@ -7,15 +7,13 @@
 import { BEASTS } from './beasts.js'
 import { compose } from './bodies.js'
 import { FACE, paintFace } from './face.js'
+import { TEXELS, paintAtlas } from './paint.js'
 import { mirrorX, normals, setDetail, smoothNormals } from './loft.js'
 import { MAT, RAMP_NAMES, rampColor, rampIndex, rampPixels } from './palette.js'
 import { plinth } from './parts.js'
 import { BONE, armPose, mirrorBone, proportions } from './rig.js'
 import { ORDER, ROSTER } from './roster.js'
 
-const COLUMNS = 12
-const ROWS = Math.ceil(ORDER.length / COLUMNS)
-export const ATLAS = { width: COLUMNS * FACE, height: ROWS * FACE }
 const SHATTER = 420
 /* How finely the figures on the board are cut, against the heroes and the previews */
 const COARSE = 0.6
@@ -29,10 +27,12 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 const ARMS = new Set([BONE.armL, BONE.foreL, BONE.armR, BONE.foreR])
 
 class Model {
-  constructor(d, fine, cell) {
+  constructor(d, fine) {
     this.d = d
     this.fine = fine
-    this.cell = cell
+    // One chart of the figure's pixel art per piece (paint.js); the face's is shared
+    this.charts = []
+    this.faceChart = null
     // Upright limbs keep a clean silhouette with fewer sides; the board scales these down again
     this.seg = fine ? { torso: 18, head: 18, limb: 8, small: 6 } : { torso: 20, head: 18, limb: 10, small: 8 }
     this.size = 1
@@ -46,12 +46,12 @@ class Model {
     this.rig = {}
   }
 
-  /** Where a point of the front of the head falls in the face atlas (face.js). */
+  /** Where a point of the front of the head falls on the face (face.js), 0 to 1 both ways. */
   faceUV(x, y) {
     const d = this.d
     const u = Math.max(0.02, Math.min(0.98, x / (2 * d.hw) + 0.5))
     const v = Math.max(0.02, Math.min(0.98, (y - (d.head - d.hh)) / (2 * d.hh)))
-    return [((this.cell % COLUMNS) + u) / COLUMNS, (Math.floor(this.cell / COLUMNS) + v) / ROWS]
+    return [u, v]
   }
 
   /**
@@ -65,7 +65,7 @@ class Model {
     if (o.mirror) this.piece(mirrorX(g), o, mirrorBone(bone))
   }
 
-  piece(g, { ramp, mat = MAT.plain, shade = 1, line = 1, two = false, inner = 0.6, lining, prop = false }, bone) {
+  piece(g, { ramp, mat = MAT.plain, shade = 1, line = 1, two = false, inner = 0.6, lining, prop = false, paint }, bone) {
     if (this.frame) {
       const framed = this.frame(g, bone)
       g = framed.g
@@ -75,10 +75,27 @@ class Model {
     const n = normals(g)
     const row = rampIndex(ramp)
     const tris = solidTriangles(g)
-    const side = { g, tris, n, bone, row, mat, shade, inner: 1, prop, back: false }
+    const side = { g, tris, n, bone, row, mat, shade, inner: 1, prop, back: false, chart: this.chart(g, mat, bone, prop, paint) }
     this.keep(this.faces, side)
     if (two) this.keep(this.faces, { ...side, row: lining ? rampIndex(lining) : row, inner, back: true })
     if (line > 0) this.keep(this.ink, { g, tris, n: smoothNormals(g, n), bone, row, line, prop })
+  }
+
+  /* The place of a piece in the figure's atlas; the plinth's runes keep their own coordinates */
+  chart(g, mat, bone, prop, paint) {
+    if (mat === MAT.rune) return null
+    if (mat === MAT.face) {
+      if (!this.faceChart) this.charts.push((this.faceChart = { size: [FACE, FACE], umin: 0, vmin: 0, uw: 1, vh: 1 }))
+      return this.faceChart
+    }
+    let umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity, ymin = Infinity, ymax = -Infinity, xmax = 0
+    for (let i = 0; i < g.uv.length; i += 2) {
+      umin = Math.min(umin, g.uv[i]); umax = Math.max(umax, g.uv[i]); vmin = Math.min(vmin, g.uv[i + 1]); vmax = Math.max(vmax, g.uv[i + 1])
+    }
+    for (let i = 0; i < g.p.length; i += 3) { ymin = Math.min(ymin, g.p[i + 1]); ymax = Math.max(ymax, g.p[i + 1]); xmax = Math.max(xmax, Math.abs(g.p[i])) }
+    const chart = { umin, vmin, uw: umax - umin, vh: vmax - vmin, mat, bone, prop, paint, wraps: g.seams.length > 0, box: { bottom: ymin, top: ymax, tall: ymax - ymin, wide: xmax * 2 } }
+    this.charts.push(chart)
+    return chart
   }
 
   keep(list, part) {
@@ -88,7 +105,7 @@ class Model {
   }
 
   /* Every part into the arrays the GPU takes: the surface, then the ink turned inside out */
-  write() {
+  write(skin) {
     const count = this.verts
     const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), uv = new Float32Array(count * 2)
     const data = new Float32Array(count * 4) // bone, ramp, material (-1: the ink), baked shade (the ink: its weight)
@@ -96,11 +113,16 @@ class Model {
     const index = count > 65535 ? new Uint32Array(this.corners) : new Uint16Array(this.corners)
     let v = 0, c = 0
     const put = (part, sign, material, value) => {
-      const { g, n, tris, bone, row } = part
+      const { g, n, bone, row, chart } = part
       const base = v
       for (let i = 0; i < g.p.length / 3; i++, v++) {
         for (let k = 0; k < 3; k++) { position[v * 3 + k] = g.p[i * 3 + k]; normal[v * 3 + k] = sign * n[i * 3 + k] }
-        uv[v * 2] = g.uv[i * 2]; uv[v * 2 + 1] = g.uv[i * 2 + 1]
+        if (chart && material >= 0) {
+          // From the piece's own coordinates to its chart's texel centres
+          const { rect } = chart
+          uv[v * 2] = (rect.x + 0.5 + ((g.uv[i * 2] - chart.umin) / (chart.uw || 1)) * (rect.w - 1)) / skin.width
+          uv[v * 2 + 1] = (rect.y + 0.5 + ((g.uv[i * 2 + 1] - chart.vmin) / (chart.vh || 1)) * (rect.h - 1)) / skin.height
+        } else { uv[v * 2] = g.uv[i * 2]; uv[v * 2 + 1] = g.uv[i * 2 + 1] }
         data[v * 4] = bone; data[v * 4 + 1] = row; data[v * 4 + 2] = material; data[v * 4 + 3] = value(i)
         prop[v] = part.prop ? 1 : 0
       }
@@ -130,7 +152,9 @@ class Model {
 
   finish(pose, spec) {
     const d = this.d, k = this.size, rig = this.rig
-    const { position, normal, uv, data, prop, index, surface, surfaceIndex } = this.write()
+    if (this.faceChart) this.faceChart.pixels = paintFace(spec.face)
+    const skin = paintAtlas(this.charts, { d, density: TEXELS[this.fine ? 'fine' : 'coarse'], fine: this.fine, seed: this.seed, deco: spec.deco ?? [] })
+    const { position, normal, uv, data, prop, index, surface, surfaceIndex } = this.write(skin)
     const main = spec.right?.item && WEAPONS.has(spec.right.item) ? 'right'
       : spec.left?.item && WEAPONS.has(spec.left.item) ? 'left' : 'right'
     // How free each arm is to move; the arm with the weapon is the stronger one (body.js strikes with it)
@@ -146,7 +170,7 @@ class Model {
     const scaled = (list) => list.map(v => v * k)
     if (k !== 1) for (let v = 0; v < position.length / 3; v++) if (data[v * 4] !== BONE.base) for (let j = 0; j < 3; j++) position[v * 3 + j] *= k
     return {
-      position, normal, uv, data, index, prop, surface, triangles: surfaceIndex / 3,
+      position, normal, uv, data, index, prop, surface, skin, triangles: surfaceIndex / 3,
       height: top * k, hip: (rig.hip ?? d.hip) * k, size: k, joints, rest, shatter,
       shoulder: scaled(rig.shoulder ?? [d.sx, d.shoulder, d.ex, d.ey]),
       thigh: scaled(rig.thigh ?? [d.lx, d.knee, d.hip - d.knee, d.ankle]),
@@ -221,7 +245,8 @@ export function buildBody(key, lod = 0) {
   const hero = key.startsWith('hero-')
   setDetail(lod ? COARSE : 1)
   try {
-    const m = new Model(proportions(spec.build, hero), !lod, ORDER.indexOf(key))
+    const m = new Model(proportions(spec.build, hero), !lod)
+    m.seed = ORDER.indexOf(key) * 1009 + 17
     m.size = spec.size ?? SIZES[spec.build] ?? 1
     let pose
     if (spec.beast) {
@@ -235,16 +260,5 @@ export function buildBody(key, lod = 0) {
   }
 }
 
-/** What the models' textures are painted with (material.js). */
-export const texturePixels = () => ({ ramps: rampPixels(), faces: faceAtlasPixels() })
-
-/** Every face of the roster in one atlas, in the order of the roster. */
-export function faceAtlasPixels() {
-  const data = new Uint8Array(ATLAS.width * ATLAS.height * 4)
-  ORDER.forEach((key, cell) => {
-    const face = paintFace(ROSTER[key].face)
-    const col = cell % COLUMNS, row = Math.floor(cell / COLUMNS)
-    for (let y = 0; y < FACE; y++) data.set(face.subarray(y * FACE * 4, (y + 1) * FACE * 4), ((row * FACE + y) * ATLAS.width + col * FACE) * 4)
-  })
-  return { data, width: ATLAS.width, height: ATLAS.height }
-}
+/** The texture all the figures share (material.js); each also carries its own pixel art (skin). */
+export const texturePixels = () => ({ ramps: rampPixels() })

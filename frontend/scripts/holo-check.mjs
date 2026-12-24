@@ -11,13 +11,13 @@
 import { load } from '../tests/bundle.mjs'
 
 const model = await load(`
-export { buildBody, faceAtlasPixels } from './holograms/model/build.js'
+export { buildBody } from './holograms/model/build.js'
 export { ORDER } from './holograms/model/roster.js'
 export { BONE, BONES, armPose, proportions } from './holograms/model/rig.js'
 export { RAMP_NAMES } from './holograms/model/palette.js'
 export { ROSTER } from './holograms/model/roster.js'
 `)
-const { buildBody, faceAtlasPixels, ORDER, ROSTER, BONE, BONES, RAMP_NAMES, armPose, proportions } = model
+const { buildBody, ORDER, ROSTER, BONE, BONES, RAMP_NAMES, armPose, proportions } = model
 
 /* Triangles without the ink: cards on the board, heroes and previews. A figure of two bodies (a rider
    on a horse, twins) may have nearly half as many more */
@@ -117,13 +117,13 @@ function check(key, lod) {
     faces++
     if (dot < 0) turned++
   }
+  if (b.skin.data.length !== b.skin.width * b.skin.height * 4 || b.skin.height > 1024) errors.push(`pixel art ${b.skin.width}x${b.skin.height}`)
   if (turned / faces > 0.01) errors.push(`${turned} of ${faces} triangles face away from their normals`)
-  return { errors, tris: b.triangles, height: b.height, width, body: half * 2, depth: z1 - z0, verts: b.position.length / 3, ms }
+  return { errors, tris: b.triangles, height: b.height, width, body: half * 2, depth: z1 - z0, verts: b.position.length / 3, skin: b.skin.data.length / 1024, ms }
 }
 
 const asked = process.argv.slice(2)
 const keys = asked.length ? asked : ORDER
-const atlas = faceAtlasPixels()
 // The first builds run on a cold engine: timed apart, so the table shows the running cost
 const t0 = performance.now()
 buildBody(keys[0], 0)
@@ -147,5 +147,5 @@ for (const { key, full, board, errors } of rows) {
 }
 const max = (list) => Math.max(0, ...list.filter(Number.isFinite))
 console.log(`\n${keys.length} figures, ${failed} failing. Largest: lod0 ${max(rows.map(r => r.full.tris))}, lod1 ${max(rows.map(r => r.board.tris))} triangles. `
-  + `Slowest build: ${max(rows.map(r => r.full.ms)).toFixed(1)} ms (lod0), ${max(rows.map(r => r.board.ms)).toFixed(1)} ms (lod1); the first one, cold, ${cold.toFixed(1)} ms. Face atlas ${atlas.width}x${atlas.height}.`)
+  + `Slowest build: ${max(rows.map(r => r.full.ms)).toFixed(1)} ms (lod0), ${max(rows.map(r => r.board.ms)).toFixed(1)} ms (lod1); the first one, cold, ${cold.toFixed(1)} ms. Largest pixel art: ${max(rows.map(r => r.full.skin))} (lod0), ${max(rows.map(r => r.board.skin))} (lod1) KB.`)
 process.exit(failed ? 1 : 0)

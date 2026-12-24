@@ -6,7 +6,7 @@ import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
 import { follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
-import { modelGeometry, modelMaterial, modelTextures, modelUniforms } from './model/material.js'
+import { modelGeometry, modelMaterial, modelTextures, modelUniforms, skinTexture } from './model/material.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 /*
@@ -434,7 +434,6 @@ export class HologramStage {
     for (const shared of this.bodies.values()) this.drop(shared)
     this.bodies.clear()
     this.maps?.ramps.dispose()
-    this.maps?.faces.dispose()
     this.maps = null
     for (const texture of this.sigils.values()) texture.dispose()
     this.sigils.clear()
@@ -644,7 +643,7 @@ export class HologramStage {
       uLegs: { value: new THREE.Vector2() }, uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() },
       // The models' own (model/material.js): the arms' rest, the outline's width, the runes and the pedestal held rigid
       uRestL: { value: new THREE.Vector3() }, uRestR: { value: new THREE.Vector3() }, uOutline: { value: 1.2 },
-      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uGrain: { value: 1 }, uStone: { value: 0 },
+      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uStone: { value: 0 },
     }
     const group = new THREE.Group()
     const tilt = new THREE.Group()
@@ -747,7 +746,7 @@ export class HologramStage {
 
   modelMesh(entry, shared) {
     const textures = (this.maps ||= modelTextures(models.texturePixels()))
-    const mat = modelMaterial(modelUniforms(entry.u, textures, shared.body, entry.theme.ring))
+    const mat = modelMaterial(modelUniforms(entry.u, textures, shared.body, shared.skin, entry.theme.ring))
     entry.mats.push(mat)
     const mesh = new THREE.Mesh(shared.geometry, mat)
     mesh.frustumCulled = false
@@ -756,7 +755,7 @@ export class HologramStage {
   }
 
   modelShared(body) {
-    return { body, geometry: modelGeometry(body), refs: 0, used: performance.now() }
+    return { body, geometry: modelGeometry(body), skin: skinTexture(body.skin), refs: 0, used: performance.now() }
   }
 
   /**
@@ -924,6 +923,7 @@ export class HologramStage {
 
   drop(shared) {
     shared.geometry.dispose()
+    shared.skin.dispose()
   }
 
   /** A unit is gone: its hologram breaks into the card's own pixels. */
@@ -1200,7 +1200,6 @@ export class HologramStage {
       entry.tilt.scale.setScalar(entry.H)
       entry.u.uHeight.value = entry.H * (entry.rig.top + 0.1)
       entry.u.uOutline.value = clamp(entry.H / 70, 0.9, 1.7) // the ink: about a pixel and a half on screen
-      entry.u.uGrain.value = clamp((entry.H - 60) / 140, 0.25, 1) // the materials' grain: none to speak of on a small one
       this.pose(entry, now, t, idle && !entry.dyingAt)
       if (entry.solidify) { entry.solidify = false; this.fade(entry, 1) }
       entry.group.position.set(entry.x, entry.y, entry.action ? 80 : 0)

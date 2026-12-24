@@ -72,9 +72,10 @@ export function loft(rings, { seg: asked = 12, bottom = true, top = true, arc = 
   const g = piece()
   const [from, to] = arc || [-Math.PI / 2, (3 * Math.PI) / 2]
   let v = 0
+  // One width for every ring: the piece's pixel art stays square to it (paint.js)
+  const around = Math.max(...list.map(r => ((to - from) * (r.a + (r.b + (r.bk ?? r.b)) / 2)) / 2))
   const row = (r, vv, ragged) => {
     const start = g.p.length / 3
-    const around = ((to - from) * (r.a + (r.b + (r.bk ?? r.b)) / 2)) / 2
     for (let j = 0; j <= seg; j++) {
       const [x, y, z] = ringPoint(r, from + ((to - from) * j) / seg)
       vertex(g, x, y + (ragged && j % 2 ? ragged : 0), z, (j / seg) * around, vv)
@@ -95,8 +96,10 @@ export function loft(rings, { seg: asked = 12, bottom = true, top = true, arc = 
   }
   const cap = (r, up) => {
     if (r.a < 1e-6) return
-    const c = vertex(g, r.x || 0, r.y, r.z || 0, 0, up ? v : 0)
-    const start = row(r, up ? v : 0, up ? 0 : jag)
+    // A lid takes the paint just inside its end
+    const inside = up ? v - Math.min(0.03, v / 2) : Math.min(0.03, v / 2)
+    const c = vertex(g, r.x || 0, r.y, r.z || 0, around / 2, inside)
+    const start = row(r, inside, up ? 0 : jag)
     for (let j = 0; j < seg; j++) {
       if (up) g.t.push(c, start + j + 1, start + j)
       else g.t.push(c, start + j, start + j + 1)
@@ -126,10 +129,17 @@ export function sheet(fn, across, up, closed = false, exact = false) {
   const nu = exact === true || detail >= 1 || across <= 4 ? across : sides(across)
   const nv = exact || detail >= 1 || up <= 3 ? up : Math.round(up * 0.75)
   const g = piece()
+  // Its real size, along the middle row and column
+  const length = (at, n) => {
+    let sum = 0, p = at(0)
+    for (let i = 1; i <= n; i++) { const q = at(i / n); sum += Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); p = q }
+    return sum
+  }
+  const wide = length(u => fn(u, 0.5), nu), tall = length(v => fn(0.5, v), nv)
   for (let j = 0; j <= nv; j++) {
     for (let i = 0; i <= nu; i++) {
       const [x, y, z] = fn(i / nu, j / nv)
-      vertex(g, x, y, z, (i / nu) * 0.3, (j / nv) * 0.3)
+      vertex(g, x, y, z, (i / nu) * wide, (j / nv) * tall)
     }
   }
   const at = (i, j) => j * (nu + 1) + i
@@ -178,6 +188,7 @@ export function tube(points, radius, { seg: asked = 6, caps = true, flat = 1, th
   let n = null, v = 0
   const rows = []
   const len = pts.length
+  const around = 6.28 * Math.max(...pts.map(q => q.r)) * (flat < 1 ? (1 + flat) / 2 : 1)
   const near = (i) => pts[closed ? (i + len) % len : Math.max(0, Math.min(len - 1, i))].p
   // A loop is framed from its middle: the same on both sides of a mirrored ring
   const middle = closed ? [0, 1, 2].map(k => pts.reduce((sum, q) => sum + q.p[k], 0) / len) : null
@@ -199,7 +210,7 @@ export function tube(points, radius, { seg: asked = 6, caps = true, flat = 1, th
         const squash = dot(o, thin) * (1 - flat)
         for (let k = 0; k < 3; k++) o[k] -= thin[k] * squash
       }
-      vertex(g, q.p[0] + o[0], q.p[1] + o[1], q.p[2] + o[2], (j / seg) * 6.28 * q.r, v)
+      vertex(g, q.p[0] + o[0], q.p[1] + o[1], q.p[2] + o[2], (j / seg) * around, v)
     }
     g.seams.push([start, start + seg])
     rows.push(start)
@@ -210,7 +221,7 @@ export function tube(points, radius, { seg: asked = 6, caps = true, flat = 1, th
   }
   if (closed) return g
   const close = (k, first) => {
-    const c = vertex(g, ...pts[k].p)
+    const c = vertex(g, ...pts[k].p, around / 2, g.uv[rows[k] * 2 + 1])
     const s = rows[k]
     for (let j = 0; j < seg; j++) {
       if (first) g.t.push(c, s + j + 1, s + j)

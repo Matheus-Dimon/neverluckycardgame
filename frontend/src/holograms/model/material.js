@@ -2,8 +2,8 @@
  * How the figures are drawn: one program for all of them. The vertex shader turns each bone about its
  * joint with the pose the stage already writes (body.js, dances.js), pushes the ink out along the
  * smoothed normals and keeps the soles on the floor when the knees give. The fragment shader paints
- * the cards' own colour ramps by light: seven tones, a torch from the top left, a cold dark side, the
- * grain of each material, the face from its atlas and, on top, what the skins do.
+ * the cards' own colour ramps in hard bands: seven tones, a torch from the top left, a cold dark side,
+ * the figure's own pixel art (paint.js) and, on top, what the skins do.
  */
 import * as THREE from 'three'
 import { TONES } from './palette.js'
@@ -138,9 +138,9 @@ void main() {
 
 const FRAG = `
 uniform highp sampler2D uRamps;
-uniform sampler2D uFaces;
+uniform highp sampler2D uSkin; // the figure's own pixel art (paint.js)
 uniform vec3 uTint, uRing;
-uniform float uAlpha, uFlash, uCharge, uTime, uReveal, uDissolve, uBase, uHeight, uMode, uScan, uTop, uRune, uGrain, uStone;
+uniform float uAlpha, uFlash, uCharge, uTime, uReveal, uDissolve, uBase, uHeight, uMode, uScan, uTop, uRune, uStone;
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vBindN;
@@ -156,8 +156,6 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 vec3 tone(float t) { return texelFetch(uRamps, ivec2(int(clamp(t, 0.0, ${(TONES - 1).toFixed(1)})), int(vKind.x + 0.5)), 0).rgb; }
-/* A tone from the ramp, blended where two tones meet (a dithered step was tried: it read as noise) */
-vec3 shade(float t) { return mix(tone(floor(t)), tone(floor(t) + 1.0), smoothstep(0.3, 0.7, fract(t))); }
 
 void main() {
   float h = (vY - uBase) / uHeight;
@@ -175,37 +173,37 @@ void main() {
   vec3 n = normalize(vN);
   vec3 L = normalize(vec3(-0.5, 0.6, 0.62));
   float light = clamp((dot(n, L) * 0.5 + 0.5) * vShade, 0.0, 1.0);
-  float t = 5.6 * pow(light, 1.55) + 0.35;
+  vec2 size = vec2(textureSize(uSkin, 0));
+  ivec2 cell = ivec2(clamp(vUv * size, vec2(0.0), size - 1.0));
+  // Hard bands, as the cards are drawn: a checker of the art's own pixels where two tones meet
+  float lit = 5.4 * pow(light, 1.5) + 0.4;
+  float t = floor(lit) + step(((cell.x + cell.y) & 1) == 1 ? 0.42 : 0.58, fract(lit));
   vec3 own = vec3(-1.0); // a colour that replaces the ramp (the painted face, the runes)
-  float spec = 0.0;
-  // The grain of each material, fainter on a small figure (there it only speckles)
-  if (mat == 2) t += uGrain * 0.32 * sin(vUv.x * 62.0 + 2.0 * sin(vUv.y * 17.0));
-  else if (mat == 3) t += uGrain * (0.55 * hash(floor(vUv * 110.0)) - 0.28);
-  else if (mat == 4 || mat == 5) {
-    t = (t - 3.0) * 1.3 + 3.0;
-    spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 14.0) * 1.9;
-    t += spec - uGrain * step(0.95, noise(vec2(vBind.x * 190.0 + vBind.y * 60.0, vBind.y * 14.0))) * 0.9;
-  } else if (mat == 6) t -= uGrain * step(abs(noise(vBind.xy * 46.0) - 0.5), 0.025) * 1.2;
-  else if (mat == 7) t += uGrain * (0.7 * noise(vBind.xy * 56.0 + vBind.z * 31.0) - 0.35);
-  else if (mat == 9) t = 3.3 + 2.4 * pow(max(n.z, 0.0), 3.0);
-  else if (mat == 11) t += uGrain * 0.33 * sin(vBind.x * 260.0 + sin(vBind.y * 70.0) * 2.0);
-  else if (mat == 12) t += uGrain * 0.45 * sin(vBind.x * 310.0 + noise(vBind.xy * 24.0) * 4.0);
-  else if (mat == 14) t += uGrain * (1.2 * noise(vec2(vBind.x * 140.0, vBind.y * 46.0)) - 0.6);
-  else if (mat == 13) {
+  float ramp = vKind.x;
+  bool metal = mat == 4 || mat == 5;
+  if (metal) {
+    t = floor((t - 3.0) * 1.3 + 3.5);
+    t += step(0.82, pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 8.0)) * 2.0;
+  } else if (mat == 9) t = floor(3.5 + 2.4 * pow(max(n.z, 0.0), 3.0));
+  if (mat == 13) {
     // The rune ring on the plinth, in the colour of the side: a thin line and short glyphs outside it
-    vec2 cell = floor(vec2(vUv.x * 30.0, vUv.y * 2.0));
-    float glyph = step(0.3, hash(cell + 7.0)) * step(0.5, mod(cell.x, 4.0)) * step(vUv.y, 0.62);
+    vec2 glyphs = floor(vec2(vUv.x * 30.0, vUv.y * 2.0));
+    float glyph = step(0.3, hash(glyphs + 7.0)) * step(0.5, mod(glyphs.x, 4.0)) * step(vUv.y, 0.62);
     float line = step(0.7, vUv.y);
     own = tone(t * 0.6) * 0.8 + uRing * max(glyph, line) * uRune;
+  } else if (mat != 10 || vBindN.z > 0.2) {
+    vec4 paint = texelFetch(uSkin, cell, 0);
+    if (paint.a > 0.75) own = paint.rgb; // eyes that give light
+    else if (paint.a > 0.25) own = paint.rgb * (light > 0.68 ? 1.12 : light > 0.42 ? 0.86 : 0.56);
+    else {
+      if (paint.r < 0.999) ramp = floor(paint.r * 255.0 + 0.5);
+      t += (paint.g * 255.0 - 128.0) / 32.0;
+    }
   }
-  if (mat == 10 && vBindN.z > 0.2) {
-    vec4 f = texture2D(uFaces, vUv);
-    float a = f.a * 255.0;
-    if (a > 200.0) own = f.rgb; // eyes that give light
-    else if (a > 120.0) own = f.rgb * (0.35 + 0.8 * light);
-    else if (a > 40.0) t *= f.r;
-  }
-  vec3 c = own.x >= 0.0 ? own : shade(clamp(t, 0.0, 6.0));
+  // The warm light the cards catch on their far edge
+  if (mat != 13 && mat != 10 && n.x > 0.8 && n.y > -0.5) t += 1.5;
+  t = floor(clamp(t, 0.0, 6.0) + 0.5);
+  vec3 c = own.x >= 0.0 ? own : texelFetch(uRamps, ivec2(int(t), int(ramp + 0.5)), 0).rgb;
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
   // A narrow light of the side on the upper edge of the silhouette
   float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
@@ -276,13 +274,15 @@ const nearest = (texture) => {
   return texture
 }
 
-/** The colour ramps and the faces (build.js, texturePixels), made once for the renderer. */
-export function modelTextures({ ramps, faces }) {
+/** The colour ramps (build.js, texturePixels), made once for the renderer. */
+export function modelTextures({ ramps }) {
   return {
     ramps: nearest(new THREE.DataTexture(ramps, TONES, ramps.length / 4 / TONES)),
-    faces: nearest(new THREE.DataTexture(faces.data, faces.width, faces.height)),
   }
 }
+
+/** A figure's own pixel art, uploaded once and shared by every unit of its card. */
+export const skinTexture = ({ data, width, height }) => nearest(new THREE.DataTexture(data, width, height))
 
 export function modelGeometry(body) {
   const g = new THREE.BufferGeometry()
@@ -298,17 +298,16 @@ export function modelGeometry(body) {
  * The uniforms of one figure: those the stage writes for its entry (`shared`: the pose, the arms'
  * rest, the tint, the time...) over the defaults, and its own joints.
  */
-export function modelUniforms(shared, textures, body, ring) {
+export function modelUniforms(shared, textures, body, skin, ring) {
   return {
     uRestL: { value: new THREE.Vector3(...body.rest.l) },
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 },
     uOutline: { value: 1.2 },
-    uGrain: { value: 1 },
     ...shared,
     uRamps: { value: textures.ramps },
-    uFaces: { value: textures.faces },
+    uSkin: { value: skin },
     uShoulder: { value: new THREE.Vector4(...body.shoulder) },
     uThigh: { value: new THREE.Vector4(...body.thigh) },
     uNeck: { value: body.neck },

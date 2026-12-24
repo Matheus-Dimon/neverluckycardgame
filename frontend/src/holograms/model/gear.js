@@ -310,12 +310,15 @@ function shield(m, side, angles, { kind = 'round', face = 'brown', rim = 'steel'
   const place = (g) => move(turn(warp(g, (x, y, z) => [x, y, z - x * x * 1.2]), 'y', yaw), c[0], c[1], c[2])
   const faceMat = matOf(face, MAT.wood)
   let shape
+  // The face is painted as seen from the front: planks run up it
+  const flat = (g) => ({ ...g, uv: g.p.filter((_, i) => i % 3 !== 2), seams: [] })
+  const paint = face === 'brown' ? 'planks' : undefined
   if (kind === 'round') {
-    add(place(disc(0.15 * k, 0.03 * k, 18)), { ramp: face, mat: faceMat })
+    add(place(flat(disc(0.15 * k, 0.03 * k, 18))), { ramp: face, mat: faceMat, paint })
     add(place(ringTube([0, 0, 0.012], 0.148 * k, 0.016 * k, { plane: 'xy', seg: 20 })), { ramp: rim, mat: matOf(rim, MAT.metal) })
   } else {
     shape = SHIELD_SHAPES[kind].map(([x, y]) => [x * k, y * k])
-    add(place(move(prism(shape, 0.03), 0, 0, 0.012)), { ramp: face, mat: faceMat })
+    add(place(flat(move(prism(shape, 0.03), 0, 0, 0.012))), { ramp: face, mat: faceMat, paint })
     add(place(tube(shape.map(([x, y]) => [x, y, 0.03]), 0.013 * k, { seg: 5, closed: true })), { ramp: rim, mat: matOf(rim, MAT.metal) })
   }
   const front = kind === 'round' ? 0.045 * k : 0.034
