@@ -10,10 +10,12 @@ import { isNativeApp } from './native/platform.js'
 import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
 import { installSessionTracking } from './utils/monetization.js'
+import { watchStaleBuild } from './utils/staleBuild.js'
 
 // What build this is (see vite.config.js): readable on the page as <html data-commit>
 document.documentElement.dataset.commit = __APP_COMMIT__
 
+watchStaleBuild() // a page open across a deploy reloads instead of failing
 installInterfaceSounds()
 installSessionTracking()
 
