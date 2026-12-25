@@ -22,12 +22,15 @@ export default function RivalCard({ rival, badge }) {
             <dt>{t('challenge.growth')}</dt>
             <dd><Icon name="mana" /> +{rival.growth} <small>{t('challenge.upTo', { max: rival.maxMana })}</small></dd>
           </div>
+          <div className="record">
+            <dt>{t('challenge.deck')}</dt>
+            <dd><Icon name="cards" /> {rival.deck.length} <small>{t('challenge.draw', { count: rival.draw })}</small></dd>
+          </div>
           {rival.talents && (
             <div className="record">
               <dt>{t('challenge.talents')}</dt>
               <dd>
                 {!!rival.talents.unitAtk && <><Icon name="sword" /> +{rival.talents.unitAtk} </>}
-                {!!rival.talents.unitHp && <><Icon name="ward" /> +{rival.talents.unitHp} </>}
                 {!!rival.talents.powerDamage && <><Icon name="fist" /> +{rival.talents.powerDamage} </>}
                 <small>{t('challenge.talentsNote')}</small>
               </dd>

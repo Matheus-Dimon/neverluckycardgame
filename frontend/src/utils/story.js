@@ -126,22 +126,25 @@ export const LUCK_PASSIVES = [
   },
 ]
 const [HOT_HAND, BLESSED] = LUCK_PASSIVES
-const { VIGOR, FURY, CARDS, ARMOR, CHARGE, SNIPER, DIVINE } = PASSIVES
+const { VIGOR, FURY, CARDS, SNIPER } = PASSIVES
 
-// The same fields as the Challenge rivals, but each of them can be beaten by whoever plays with
-// care: the story has to reach its end. Last measured on 21 December 2026 (scripts/balance): with any
-// setup, from nearly always in the first five chapters to more than half of the times in the last.
+// The same fields as the Challenge rivals and, since 25 December 2026, the same changes: units with more
+// life, more mana a turn and decks of 22 to 30 cards (they had 15). Some draw two a turn, those with Mão
+// Quente by themselves. In exchange some lost a passive or a point of their units' attack, so that each
+// chapter can still be won: the story has to reach its end. Measured that day with 200 matches a chapter
+// (scripts/balance, the "strong" player with any setup): 56% of victories in the first, where new players
+// begin, 16% in the third, 8% in the fifth and 2% in the last; before, 85%, 36%, 36% and 8%.
 const CHAPTER_RIVALS = [
-  { name: 'Téo, o Afortunado', portrait: 'teo', hp: 48, mana: 3, growth: 1, maxMana: 10, skill: 2, talents: { unitAtk: 1, unitHp: 1 }, passives: [], powers: ['coin', 'granny'], deck: [1, 4, 1, 2, 6, 4, 6, 5, 6, 10, 6, 13, 11, 16, 19] },
-  { name: 'Duda dos Ossos', portrait: 'duda', hp: 48, mana: 3, growth: 1, maxMana: 10, skill: 2, talents: { unitAtk: 1, unitHp: 1 }, passives: [CHARGE], powers: ['d6', 'window'], deck: [1, 4, 5, 2, 6, 4, 6, 6, 10, 11, 13, 6, 14, 16, 19] },
-  { name: 'Irmão Rafa', portrait: 'rafa', hp: 52, mana: 3, growth: 2, maxMana: 12, skill: 3, talents: { unitAtk: 1, unitHp: 1 }, passives: [VIGOR], powers: ['raffle', 'scratch'], deck: [1, 4, 2, 5, 6, 6, 4, 10, 6, 11, 13, 16, 14, 17, 19] },
-  { name: 'Madre Sônia', portrait: 'sonia', hp: 56, mana: 2, growth: 2, maxMana: 12, skill: 3, talents: { unitAtk: 1, unitHp: 2 }, passives: [HOT_HAND], powers: ['slots', 'tokens'], deck: [4, 1, 5, 6, 2, 6, 11, 10, 6, 13, 13, 14, 16, 17, 22] },
-  { name: 'Inquisidor Acaso', portrait: 'acaso', hp: 60, mana: 3, growth: 2, maxMana: 12, skill: 3, talents: { unitAtk: 1, unitHp: 2 }, passives: [VIGOR, SNIPER], powers: ['guess', 'annulled'], deck: [2, 5, 1, 6, 5, 11, 4, 10, 14, 11, 13, 17, 16, 20, 23] },
-  { name: 'Fortuna, a Cega', portrait: 'fortuna', hp: 56, mana: 3, growth: 2, maxMana: 14, skill: 3, talents: { unitAtk: 1, unitHp: 2 }, passives: [VIGOR, HOT_HAND, BLESSED], powers: ['death', 'star'], deck: [4, 1, 5, 6, 6, 11, 4, 10, 13, 14, 12, 16, 17, 19, 22] },
-  { name: 'Barão da Roda', portrait: 'barao', hp: 64, mana: 3, growth: 2, maxMana: 14, skill: 3, talents: { unitAtk: 2, unitHp: 2, powerDamage: 1 }, passives: [VIGOR], powers: ['black17', 'allIn'], deck: [1, 4, 5, 6, 10, 6, 11, 13, 13, 14, 16, 19, 17, 22, 24] },
-  { name: 'Gêmeos do Trevo', portrait: 'trevo', hp: 60, mana: 3, growth: 2, maxMana: 14, skill: 3, talents: { unitAtk: 1, unitHp: 2 }, passives: [VIGOR, HOT_HAND], powers: ['clover', 'twins'], deck: [4, 4, 5, 5, 6, 6, 10, 10, 11, 11, 16, 16, 17, 17, 22] },
-  { name: 'Sir Vitor, o Invicto', portrait: 'vitor', hp: 72, mana: 3, growth: 2, maxMana: 16, skill: 3, talents: { unitAtk: 2, unitHp: 2, powerDamage: 1 }, passives: [VIGOR, FURY, BLESSED], powers: ['d10', 'topDeck'], deck: [6, 4, 5, 10, 11, 6, 13, 13, 14, 16, 19, 17, 22, 25, 27] },
-  { name: 'Rei Fortunato', portrait: 'fortunato', hp: 74, mana: 3, growth: 2, maxMana: 16, skill: 3, talents: { unitAtk: 2, unitHp: 2, powerDamage: 1 }, passives: [VIGOR, FURY, CARDS, BLESSED, DIVINE], powers: ['lottery', 'd20'], deck: [6, 5, 10, 4, 11, 13, 13, 14, 16, 19, 17, 22, 23, 25, 27] },
+  { name: 'Téo, o Afortunado', portrait: 'teo', hp: 48, mana: 3, growth: 2, maxMana: 14, unitLife: 2, draw: 2, skill: 2, passives: [], powers: ['coin', 'granny'], deck: [1, 3, 4, 1, 2, 32, 5, 4, 6, 3, 9, 10, 1, 6, 11, 32, 13, 47, 16, 10, 19, 22] },
+  { name: 'Duda dos Ossos', portrait: 'duda', hp: 48, mana: 3, growth: 2, maxMana: 14, unitLife: 2, draw: 2, skill: 2, passives: [], powers: ['d6', 'window'], deck: [1, 4, 51, 1, 32, 6, 4, 9, 6, 1, 10, 47, 13, 51, 6, 14, 62, 16, 32, 10, 19, 13, 27] },
+  { name: 'Irmão Rafa', portrait: 'rafa', hp: 52, mana: 3, growth: 3, maxMana: 16, unitLife: 3, draw: 1, skill: 3, passives: [], powers: ['raffle', 'scratch'], deck: [1, 4, 2, 5, 32, 6, 6, 4, 51, 10, 6, 11, 13, 12, 16, 14, 35, 17, 10, 19, 53, 13, 22] },
+  { name: 'Madre Sônia', portrait: 'sonia', hp: 56, mana: 2, growth: 3, maxMana: 16, unitLife: 3, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [HOT_HAND], powers: ['slots', 'tokens'], deck: [4, 1, 32, 5, 6, 2, 12, 6, 11, 10, 35, 6, 13, 53, 13, 14, 16, 15, 17, 18, 10, 22, 21, 61] },
+  { name: 'Inquisidor Acaso', portrait: 'acaso', hp: 60, mana: 3, growth: 3, maxMana: 18, unitLife: 4, draw: 2, skill: 3, passives: [SNIPER], powers: ['guess', 'annulled'], deck: [2, 5, 1, 50, 6, 5, 11, 33, 4, 10, 14, 60, 11, 13, 17, 34, 16, 54, 20, 36, 61, 23, 17, 28, 40] },
+  { name: 'Fortuna, a Cega', portrait: 'fortuna', hp: 56, mana: 3, growth: 3, maxMana: 18, unitLife: 4, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [HOT_HAND, BLESSED], powers: ['death', 'star'], deck: [4, 1, 5, 6, 42, 6, 11, 4, 10, 60, 13, 14, 12, 16, 17, 35, 19, 64, 22, 29, 20, 48, 37, 10, 23, 28] },
+  { name: 'Barão da Roda', portrait: 'barao', hp: 64, mana: 3, growth: 3, maxMana: 20, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 2, powerDamage: 1 }, passives: [VIGOR], powers: ['black17', 'allIn'], deck: [1, 4, 5, 6, 10, 6, 11, 43, 13, 13, 14, 61, 16, 19, 17, 52, 22, 8, 24, 36, 48, 16, 55, 37, 39, 27, 67] },
+  { name: 'Gêmeos do Trevo', portrait: 'trevo', hp: 60, mana: 3, growth: 3, maxMana: 20, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [HOT_HAND], powers: ['clover', 'twins'], deck: [4, 4, 5, 5, 6, 6, 10, 10, 11, 11, 33, 33, 16, 16, 17, 17, 13, 13, 22, 22, 34, 34, 14, 14, 19, 19, 25, 25] },
+  { name: 'Sir Vitor, o Invicto', portrait: 'vitor', hp: 72, mana: 3, growth: 3, maxMana: 22, unitLife: 5, draw: 2, skill: 3, talents: { unitAtk: 1, powerDamage: 1 }, passives: [VIGOR, FURY, BLESSED], powers: ['d10', 'topDeck'], deck: [6, 4, 5, 10, 11, 6, 51, 13, 10, 14, 37, 16, 19, 17, 52, 10, 22, 55, 13, 25, 19, 55, 36, 37, 16, 39, 24, 27, 67] },
+  { name: 'Rei Fortunato', portrait: 'fortunato', hp: 74, mana: 3, growth: 3, maxMana: 24, unitLife: 6, draw: 1, skill: 3, passives: [VIGOR, CARDS, BLESSED], powers: ['lottery', 'd20'], deck: [4, 5, 3, 6, 10, 32, 11, 9, 13, 14, 12, 10, 16, 47, 19, 17, 35, 22, 13, 36, 55, 23, 20, 25, 28, 39, 66, 27, 40, 67] },
 ]
 
 export const CHAPTERS = CHAPTER_RIVALS.length

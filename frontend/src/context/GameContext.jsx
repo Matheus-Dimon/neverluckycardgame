@@ -505,12 +505,15 @@ const asDealt = (unit) => {
   return card && unit.forge ? forgedCard(card, { [card.id]: unit.forge }) : card
 }
 
+/** A card as its owner plays it: the units of the rivals of the Challenge, the Story and the Dungeon have more life (asRivals). */
+const asOwned = (player, card) => asRivals(card, player.attackCut, player.unitLife)
+
 /** Puts `count` copies of a card on the field of `key`, as long as its lane has room. */
 function summon(state, key, card, count = 1) {
   let player = state[key]
   const { lane } = card.type
   for (let i = 0; i < count && player.field[lane].length < MAX_LANE_SIZE; i++) {
-    const unit = asUnit({ ...asRivals(card, player.attackCut, player.unitLife), id: uid(card.id + '_') }, player, state.turnCount)
+    const unit = asUnit({ ...asOwned(player, card), id: uid(card.id + '_') }, player, state.turnCount)
     player = { ...player, field: { ...player.field, [lane]: [...player.field[lane], unit] } }
   }
   return { ...state, [key]: player }
@@ -591,7 +594,7 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
         next = { ...next, [enemy]: {
           ...owner,
           field: { melee: owner.field.melee.filter(c => c.id !== unit.id), ranged: owner.field.ranged.filter(c => c.id !== unit.id) },
-          hand: fresh ? [...owner.hand, { ...fresh, id: uid(fresh.id + '_') }] : owner.hand,
+          hand: fresh ? [...owner.hand, { ...asOwned(owner, fresh), id: uid(fresh.id + '_') }] : owner.hand,
         } }
         break
       }
@@ -851,8 +854,11 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
       const count = power.amount || 1
       const graveyard = player.graveyard || []
       if (graveyard.length === 0) return {...state, [playerKey]: player}
-      // Deterministic: oldest card first (FIFO — first element)
-      const drawn = graveyard.slice(0, count).map(c => ({...c, id: uid(c.id + '_rev_')}))
+      // Deterministic: oldest card first (FIFO — first element), back to the hand as it was dealt
+      const drawn = graveyard.slice(0, count).map(c => {
+        const card = asDealt(c)
+        return {...(card ? asOwned(player, card) : c), id: uid(baseId(c) + '_rev_')}
+      })
       player.hand = [...player.hand, ...drawn]
       player.graveyard = graveyard.slice(count)
       return {...state, [playerKey]: player}
@@ -1251,7 +1257,7 @@ export function reducer(state=initialState, action){
         maxMana: STARTING_MANA,
         heroPowers: rival.powers.map(p => state.challenge ? boostPower(p, rivalTalents) : {...p}),
         deck: makeOrderedDeck(CARD_OPTIONS.P2, rival.deck).map(card => asRivals(card, rival.attackCut, rival.unitLife)),
-        // Só os rivais do Desafio têm: as unidades que ele põe em campo pelos poderes também perdem
+        // Só os rivais do Desafio, da História e do Calabouço têm: vale também para as unidades que entram sem vir do deck (asOwned)
         attackCut: rival.attackCut || 0,
         unitLife: rival.unitLife || 0,
         passiveSkills: rivalPassives
@@ -1765,9 +1771,9 @@ export function reducer(state=initialState, action){
       const newTurnCount = state.turnCount + 1
       const next = {...state[nextKey], field: safeLaneCopy(state[nextKey].field)}
 
-      // Os rivais podem ganhar mais mana por turno, passar dos 10 e ter passivas que rendem a cada turno
+      // Os rivais podem ganhar mais mana e comprar mais cartas por turno, passar dos 10 e ter passivas que rendem a cada turno
       const rival = state.challenge && nextTurn === 2 ? rivalIn(state.challenge) : null
-      const { growth, maxMana } = rival || { growth: 1, maxMana: 10 }
+      const { growth, maxMana, draw } = rival || { growth: 1, maxMana: 10, draw: 1 }
       const perTurn = (gain) => (rival?.passives || []).reduce((sum, p) => sum + (p.perTurn?.[gain] || 0), 0)
       next.armor = Math.min(Math.max(MAX_ARMOR, next.armor), next.armor + perTurn('armor') + (next.talents?.turnArmor || 0))
       next.maxMana = Math.min((next.maxMana || 0) + growth, maxMana)
@@ -1787,7 +1793,7 @@ export function reducer(state=initialState, action){
       })
 
       // Draw automático
-      const drawn = next.deck.slice(0, 1 + perTurn('cards')).map(c => ({...c, id: uid(c.id + '_')}))
+      const drawn = next.deck.slice(0, draw + perTurn('cards')).map(c => ({...c, id: uid(c.id + '_')}))
       next.hand = [...next.hand, ...drawn]
       next.deck = next.deck.slice(drawn.length)
 

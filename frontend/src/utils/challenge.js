@@ -50,24 +50,29 @@ export const dressRival = (rival, powers) => ({
   deck: rival.deck.map(n => `p2_${String(n).padStart(3, '0')}`),
 })
 
-// Balanced with simulated matches, so that each rival is clearly harder than the one before and the
-// last ones can be beaten, but rarely: a single mana point or passive moves the curve a lot, and the
-// life little. talents: the rival's own, in the same numbers as the player's (talents.js). Last measured on 21 December 2026 (scripts/balance), with talents, three powers
-// and spells: whoever plays carefully with any setup beats level 1 always, level 5 half of the times
-// and level 10 one in ten.
-// growth: how much mana he gains each turn (the player gains 1); maxMana: where it stops (player: 10).
+// Balanced with simulated matches, so that each rival is harder than the one before and the last ones
+// can be beaten, but rarely: a single mana point, draw or passive moves the curve a lot, and the life of
+// the hero little. On 25 December 2026 all of them got units with more life, more mana a turn and decks
+// of 22 to 30 cards (they had 15), and the first six draw two a turn: most matches last four to eight
+// rounds, so at one a turn the new cards hardly come up. In exchange some lost a passive or a point of
+// their units' attack and the last four still draw one, or nobody would beat them. Measured that day with
+// 200 matches a level (scripts/balance, the "strong" player with any setup): 34% of victories at level 1,
+// 5% at level 5 and 1.5% at level 10; before, 62%, 22% and 3.5%.
+// mana: what he begins with; growth: how much he gains each turn (the player gains 1); maxMana: where
+// it stops (player: 10). unitLife: how much more life his units have than the cards say (see asRivals).
+// draw: cards a turn (player: 1). talents: his own, in the same numbers as the player's (talents.js).
 // deck: numbers of the dark cards (p2_xxx), in the order they are drawn.
 const RIVALS = [
-  { name: 'Esqueleto Errante', portrait: 'esqueleto', hp: 40, mana: 3, growth: 1, maxMana: 10, skill: 2, talents: { unitHp: 1 }, passives: [VIGOR, CHARGE], powers: ['bones', 'impulse'], deck: [1, 1, 4, 2, 1, 6, 4, 6, 2, 6, 10, 13, 4, 6, 16] },
-  { name: 'Horda Zumbi',       portrait: 'zumbis', hp: 36, mana: 2, growth: 2, maxMana: 12, skill: 2, passives: [VIGOR, CHARGE, CARDS], powers: ['bite', 'bones'], deck: [4, 1, 4, 6, 6, 4, 6, 10, 6, 13, 13, 16, 6, 10, 19] },
-  { name: 'Rainha Aranha',     portrait: 'aranha', hp: 54, mana: 3, growth: 2, maxMana: 12, skill: 2, talents: { unitAtk: 1, unitHp: 2 }, passives: [VIGOR, SNIPER], powers: ['venom', 'brood'], deck: [5, 2, 5, 6, 11, 5, 58, 14, 11, 56, 17, 11, 14, 20, 23] },
-  { name: 'Senhor Orc',        portrait: 'orc', hp: 52, mana: 3, growth: 2, maxMana: 14, skill: 2, talents: { unitAtk: 1, unitHp: 1 }, passives: [VIGOR, ARMOR, DIVINE], powers: ['warCry', 'impulse'], deck: [6, 4, 6, 6, 13, 4, 6, 10, 13, 13, 16, 6, 16, 19, 22] },
-  { name: 'Conde Vampiro',     portrait: 'vampiro', hp: 62, mana: 5, growth: 2, maxMana: 14, skill: 2, talents: { unitAtk: 2, unitHp: 2 }, passives: [VIGOR, FURY, CARDS, ARMOR, DIVINE], powers: ['drain', 'bats'], deck: [5, 3, 11, 4, 5, 11, 12, 6, 61, 14, 5, 22, 17, 20, 25] },
-  { name: 'Necromante',        portrait: 'necromante', hp: 64, mana: 3, growth: 2, maxMana: 16, skill: 3, talents: { unitAtk: 1, unitHp: 2 }, passives: [VIGOR, CARDS, ARMOR], powers: ['raiseDead', 'recall'], deck: [1, 14, 6, 12, 13, 57, 11, 19, 14, 62, 18, 19, 20, 24, 27] },
-  { name: 'Golem Ancestral',   portrait: 'golem', hp: 84, mana: 5, growth: 2, maxMana: 16, skill: 3, talents: { unitAtk: 2, unitHp: 2 }, passives: [VIGOR, CARDS, ARMOR, DIVINE, LIFE], powers: ['quake', 'stoneSkin'], deck: [6, 10, 6, 15, 13, 6, 10, 19, 16, 19, 15, 24, 19, 27, 24] },
-  { name: 'Hidra',             portrait: 'hidra', hp: 82, mana: 4, growth: 2, maxMana: 18, skill: 3, talents: { unitAtk: 2, unitHp: 2 }, passives: [VIGOR, FURY, CARDS, ARMOR, DIVINE, LIFE], powers: ['regrow', 'acid'], deck: [5, 11, 14, 6, 11, 17, 14, 12, 20, 23, 11, 25, 63, 28, 25] },
-  { name: 'Dragão Negro',      portrait: 'dragao', hp: 90, mana: 4, growth: 2, maxMana: 20, skill: 3, talents: { unitAtk: 2, unitHp: 2 }, passives: [VIGOR, CARDS, ARMOR, DIVINE, LIFE, MANA], powers: ['fireBreath', 'hoard'], deck: [6, 11, 10, 13, 14, 17, 16, 19, 23, 22, 19, 25, 67, 27, 23] },
-  { name: 'Rei Lich',          portrait: 'lich', hp: 112, mana: 6, growth: 3, maxMana: 24, skill: 3, talents: { unitAtk: 2, unitHp: 3, powerDamage: 1 }, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 13, 16, 11, 19, 65, 17, 19, 23, 66, 25, 28, 27, 22] },
+  { name: 'Esqueleto Errante', portrait: 'esqueleto', hp: 40, mana: 3, growth: 2, maxMana: 14, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR], powers: ['bones', 'impulse'], deck: [1, 3, 4, 1, 32, 9, 51, 4, 1, 6, 10, 3, 32, 47, 6, 9, 13, 10, 16, 51, 62, 19] },
+  { name: 'Horda Zumbi',       portrait: 'zumbis', hp: 40, mana: 2, growth: 3, maxMana: 16, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR, CARDS], powers: ['bite', 'bones'], deck: [4, 1, 32, 4, 59, 6, 1, 10, 4, 32, 47, 16, 6, 13, 51, 10, 62, 52, 16, 19, 10, 66] },
+  { name: 'Rainha Aranha',     portrait: 'aranha', hp: 54, mana: 3, growth: 3, maxMana: 16, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR], powers: ['venom', 'brood'], deck: [5, 3, 50, 2, 49, 5, 33, 11, 50, 42, 6, 58, 5, 14, 33, 56, 11, 17, 46, 20, 36, 63, 25] },
+  { name: 'Senhor Orc',        portrait: 'orc', hp: 54, mana: 3, growth: 3, maxMana: 18, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, DIVINE], powers: ['warCry', 'impulse'], deck: [31, 6, 4, 6, 2, 13, 52, 6, 10, 36, 34, 14, 13, 45, 52, 16, 31, 36, 14, 19, 34, 39, 22, 27] },
+  { name: 'Conde Vampiro',     portrait: 'vampiro', hp: 62, mana: 5, growth: 3, maxMana: 18, unitLife: 4, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR, DIVINE], powers: ['drain', 'bats'], deck: [5, 3, 11, 4, 5, 11, 12, 6, 61, 14, 5, 22, 17, 8, 45, 20, 25, 8, 43, 21, 37, 55, 65, 48, 26] },
+  { name: 'Necromante',        portrait: 'necromante', hp: 66, mana: 3, growth: 3, maxMana: 20, unitLife: 4, draw: 2, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR], powers: ['raiseDead', 'recall'], deck: [9, 42, 12, 57, 32, 18, 62, 3, 60, 54, 15, 47, 48, 9, 20, 12, 62, 46, 18, 53, 19, 60, 30, 65, 66, 27] },
+  { name: 'Golem Ancestral',   portrait: 'golem', hp: 84, mana: 5, growth: 3, maxMana: 22, unitLife: 4, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, ARMOR, DIVINE, LIFE], powers: ['quake', 'stoneSkin'], deck: [6, 10, 6, 15, 13, 6, 10, 19, 16, 19, 15, 24, 51, 27, 24, 57, 19, 21, 53, 16, 55, 10, 64, 39, 22, 12, 67] },
+  { name: 'Hidra',             portrait: 'hidra', hp: 82, mana: 4, growth: 3, maxMana: 24, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, FURY, CARDS, ARMOR, DIVINE, LIFE], powers: ['regrow', 'acid'], deck: [25, 63, 23, 11, 20, 60, 28, 37, 17, 48, 56, 25, 14, 8, 38, 12, 36, 43, 23, 5, 61, 63, 54, 25, 17, 11, 8, 67] },
+  { name: 'Dragão Negro',      portrait: 'dragao', hp: 90, mana: 4, growth: 3, maxMana: 26, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, LIFE, MANA], powers: ['fireBreath', 'hoard'], deck: [31, 6, 2, 11, 61, 10, 52, 8, 33, 14, 46, 34, 13, 36, 17, 23, 52, 11, 16, 38, 39, 64, 19, 22, 25, 23, 39, 27, 67] },
+  { name: 'Rei Lich',          portrait: 'lich', hp: 112, mana: 6, growth: 4, maxMana: 30, unitLife: 6, draw: 1, skill: 3, talents: { unitAtk: 2, powerDamage: 1 }, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 13, 3, 16, 11, 19, 65, 51, 17, 18, 23, 9, 66, 57, 25, 62, 28, 24, 12, 48, 27, 22, 64, 47, 60, 30, 40, 24, 67] },
 ]
 
 // The units of the Challenge rivals hit this much less than the card says (never below 1). It was 2
@@ -75,8 +80,8 @@ const RIVALS = [
 export const ATTACK_CUT = 0
 
 /**
- * The card as the rival plays it. cut: the attack it loses (see ATTACK_CUT), or gains when negative;
- * life: how much more life it has. Both of these only deep in the Dungeon (rogue.js).
+ * The card as the rival plays it. cut: the attack it loses (see ATTACK_CUT), or gains when negative
+ * (only in the Dungeon, rogue.js); life: how much more life it has (the unitLife of the rival).
  */
 export const asRivals = (card, cut = 0, life = 0) => isSpell(card) || (!cut && !life) ? card : {
   ...card,
@@ -92,7 +97,7 @@ export function rivalOf(level) {
   const rival = RIVALS[(level - 1) % RIVALS.length]
   const extra = Math.max(0, level - RIVALS.length)
   const round = Math.floor((level - 1) / RIVALS.length)
-  const { skill, passives, deck, growth, maxMana, talents } = extra > 0 ? LAST : rival
+  const { skill, passives, deck, growth, maxMana, talents, unitLife, draw } = extra > 0 ? LAST : rival
   return dressRival({
     level,
     name: rival.name + (ROMAN[round] ?? ` ${round + 1}`),
@@ -103,6 +108,8 @@ export function rivalOf(level) {
     maxMana,
     skill,
     attackCut: ATTACK_CUT,
+    unitLife: unitLife + Math.ceil(extra / 3),
+    draw,
     talents,
     passives,
     powers: rival.powers,

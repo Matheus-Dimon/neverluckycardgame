@@ -25,14 +25,15 @@ export const MIN_DECK = 12 // no fewer cards than this can be left by throwing c
 export const MAX_COPIES = 3
 export const FORGE = 2 // attack (or healing) and life that each forging adds to a unit of the deck
 export const MAX_FORGE = 3 // how many times the same unit can be forged
-// The rivals have this much of the Challenge's life: less at first, since the hero's wounds stay, and
-// more each floor, to keep up with the improvements. Life alone decides little, though (measured with
-// scripts/balance): every HARDER_EVERY floors their units also hit 1 harder, or a run that got past
-// the tenth floor would never end; and the first GENTLE floors give them only 1 mana a turn, or half
-// of the runs would end on the second one. Below the floor DEEP a good run no longer takes damage, so
-// each floor gives their units 1 more attack and 1 more life.
+// The rivals bring from the Challenge the extra life of their units, their mana, their decks and their
+// draws. The Dungeon adds numbers of its own. They have this much of the hero life they have there: less
+// at first, since the hero's wounds stay, and more each floor, to keep up with the improvements. That
+// alone decides little, though (measured with scripts/balance): their units hit 1 less than there on the
+// first floors, 1 harder every HARDER_EVERY floors, and below the floor DEEP, where whoever is left has a
+// run too strong for the Challenge's numbers, each floor gives them 1 more attack and 1 more life. On 25
+// December 2026 the "strong" player of scripts/balance won 2.2 floors a run (200 runs); before, 3.75.
 const RIVAL_LIFE = 0.9, RIVAL_GROWTH = 0.08, RIVAL_MOST = 2
-const HARDER_EVERY = 2, GENTLE = 2, DEEP = 6
+const HARDER_EVERY = 4, DEEP = 4
 const below = (floor) => Math.max(0, floor - DEEP)
 const attackCut = (floor) => ATTACK_CUT + 1 - Math.floor((floor - 1) / HARDER_EVERY) - below(floor)
 const rivalLife = (floor) => Math.min(RIVAL_MOST, RIVAL_LIFE + RIVAL_GROWTH * (floor - 1))
@@ -40,12 +41,11 @@ const rivalLife = (floor) => Math.min(RIVAL_MOST, RIVAL_LIFE + RIVAL_GROWTH * (f
 /** How much of the life lost heals after each victory of this run. */
 export const restOf = (run) => Math.min(1, REST + (boonStats(run.boons).firstAid || 0))
 
-/** The rival of a floor: the Challenge's, with the life of that depth. */
+/** The rival of a floor: the Challenge's, with the numbers of that depth. */
 export function rogueRival(floor) {
   const rival = rivalOf(floor)
   return {
-    ...rival, hp: Math.round(rival.hp * rivalLife(floor)), attackCut: attackCut(floor), unitLife: below(floor),
-    growth: floor <= GENTLE ? 1 : rival.growth, rogue: true,
+    ...rival, hp: Math.round(rival.hp * rivalLife(floor)), attackCut: attackCut(floor), unitLife: rival.unitLife + below(floor), rogue: true,
   }
 }
 
