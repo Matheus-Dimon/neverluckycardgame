@@ -14,8 +14,11 @@ import { CELL, COLS, ROWS, SPRITE, atlasSteps, noisePixels, rampPixels, rampRow 
 const STRIDE = 28
 /** Particles per pool at each quality level (utils/quality.js). */
 const CAPS = { ground: [96, 64, 40], mid: [1500, 1000, 600], top: [1500, 1000, 600] }
-const RIBBON_VERTS = 3000
+/** Vertices for the ribbons of one frame, by level: many blows or cures at once fill them. */
+const RIBBON_VERTS = [4800, 3600, 3000]
 const RIBBON_STRIDE = 10
+/** From how many ribbons on the spare ones are left out, by level. */
+const CROWD = [18, 12, 10]
 const LIGHTS = 8
 
 /** How much of everything this device draws: fewer and smaller on phones and slow devices. */
@@ -72,10 +75,12 @@ class Pool {
 
 /** The ribbons of one frame, written as triangles. */
 class Strips {
-  constructor(shader) {
-    this.data = new Float32Array(RIBBON_VERTS * RIBBON_STRIDE)
+  constructor(shader, room) {
+    this.room = room
+    this.data = new Float32Array(room * RIBBON_STRIDE)
     this.count = 0
     this.drawn = 0
+    this.style = { row: 0, add: 1, erode: 0, seed: 0 }
     this.buffer = new Buffer({ data: this.data, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST })
     const at = (format, offset) => ({ buffer: this.buffer, format, stride: RIBBON_STRIDE * 4, offset })
     this.geometry = new Geometry({ attributes: { aPosition: at('float32x2', 0), aUvc: at('float32x4', 8), aFx: at('float32x4', 24) } })
@@ -89,31 +94,27 @@ class Strips {
   }
 
   /**
-   * A strip through points { x, y, w: width, s: 0..1 along, u: ramp, a: alpha }.
-   * style: { ramp, add, erode, seed }.
+   * A strip through points { x, y, w: width, s: 0..1 along, u: ramp, a: alpha }; only the first `n` when
+   * given (a list kept from frame to frame, see kit.js thread). style: { ramp, add, erode, seed }.
    */
-  strip(points, { ramp = 'white', add = 1, erode = 0, seed = 0 } = {}) {
-    const n = points.length
-    if (n < 2 || this.count + (n - 1) * 6 > RIBBON_VERTS) return
-    const style = { row: rampRow(ramp), add, erode, seed }
-    let prev = null
+  strip(points, { ramp = 'white', add = 1, erode = 0, seed = 0 } = {}, n = points.length) {
+    if (n < 2 || this.count + (n - 1) * 6 > this.room) return
+    const { style } = this
+    style.row = rampRow(ramp); style.add = add; style.erode = erode; style.seed = seed
+    let q = null, qlx = 0, qly = 0, qrx = 0, qry = 0
     for (let i = 0; i < n; i++) {
-      const p = points[i], a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)]
-      let nx = -(b.y - a.y), ny = b.x - a.x
-      const len = Math.hypot(nx, ny) || 1
-      nx = (nx / len) * p.w / 2
-      ny = (ny / len) * p.w / 2
-      const edge = { p, lx: p.x + nx, ly: p.y + ny, rx: p.x - nx, ry: p.y - ny }
-      if (prev) {
-        const q = prev.p
-        this.vertex(prev.lx, prev.ly, q.s, -1, q.u, q.a, style)
-        this.vertex(prev.rx, prev.ry, q.s, 1, q.u, q.a, style)
-        this.vertex(edge.lx, edge.ly, p.s, -1, p.u, p.a, style)
-        this.vertex(edge.lx, edge.ly, p.s, -1, p.u, p.a, style)
-        this.vertex(prev.rx, prev.ry, q.s, 1, q.u, q.a, style)
-        this.vertex(edge.rx, edge.ry, p.s, 1, p.u, p.a, style)
+      const p = points[i], a = points[i ? i - 1 : 0], b = points[i < n - 1 ? i + 1 : i]
+      const dx = b.x - a.x, dy = b.y - a.y, half = p.w / 2 / (Math.hypot(dx, dy) || 1)
+      const lx = p.x - dy * half, ly = p.y + dx * half, rx = p.x + dy * half, ry = p.y - dx * half
+      if (q) {
+        this.vertex(qlx, qly, q.s, -1, q.u, q.a, style)
+        this.vertex(qrx, qry, q.s, 1, q.u, q.a, style)
+        this.vertex(lx, ly, p.s, -1, p.u, p.a, style)
+        this.vertex(lx, ly, p.s, -1, p.u, p.a, style)
+        this.vertex(qrx, qry, q.s, 1, q.u, q.a, style)
+        this.vertex(rx, ry, p.s, 1, p.u, p.a, style)
       }
-      prev = edge
+      q = p; qlx = lx; qly = ly; qrx = rx; qry = ry
     }
   }
 
@@ -140,6 +141,8 @@ class Engine {
   }
 
   get ready() { return !!this.root && this.painted }
+  /** Whether many blows or cures are drawn at once: the ribbons that can be spared are then left out. */
+  get crowded() { return this.ribbons.length > CROWD[quality.level] }
   /** Whether anything is still on the canvas or about to be. */
   get busy() { return !!this.root && (this.ribbons.length > 0 || Object.values(this.pools).some(pool => pool.top > 0)) }
 
@@ -177,7 +180,7 @@ class Engine {
     this.index = new Buffer({ data: new Uint16Array([0, 1, 2, 0, 2, 3]), usage: BufferUsage.INDEX | BufferUsage.COPY_DST })
     const level = quality.level
     this.pools = Object.fromEntries(Object.entries(CAPS).map(([name, caps]) => [name, new Pool(caps[level], this.particleShader, this.quad, this.index)]))
-    this.strips = new Strips(this.ribbonShader)
+    this.strips = new Strips(this.ribbonShader, RIBBON_VERTS[level])
     this.root = new Container()
     this.root.addChild(this.pools.ground.mesh, this.pools.mid.mesh, this.strips.mesh, this.pools.top.mesh)
     app.stage.addChild(this.root)
@@ -275,11 +278,14 @@ class Engine {
     this.onWake?.()
   }
 
-  /** A ribbon drawn every frame: draw(strips, age in s) until it returns false. */
-  ribbon(draw, delay = 0) {
+  /**
+   * A ribbon drawn every frame: draw(strips, age in s) until it returns false. spare: a flourish, that
+   * does not begin when too many are drawn at once (a whole side healed: all alike, none half done).
+   */
+  ribbon(draw, delay = 0, spare = false) {
     if (!this.root) return
     if (!this.busy) this.rewind()
-    this.ribbons.push({ draw, start: this.now() + delay })
+    this.ribbons.push({ draw, start: this.now() + delay, spare })
     this.onWake?.()
   }
 
@@ -350,9 +356,13 @@ class Engine {
     }
     for (const pool of Object.values(this.pools)) pool.step(now)
     if (this.ribbons.length) {
+      const { crowded } = this
       this.ribbons = this.ribbons.filter(r => {
         const age = now - r.start
-        return age < 0 || r.draw(this.strips, age) !== false
+        if (age < 0) return true
+        if (r.spare && crowded) return false
+        r.spare = false
+        return r.draw(this.strips, age) !== false
       })
     }
     this.strips.step()

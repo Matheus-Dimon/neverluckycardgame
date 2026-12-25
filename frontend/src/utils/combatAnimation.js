@@ -29,8 +29,8 @@ function heading(from, to) {
   return { x: (b.x - a.x) / length, y: (b.y - a.y) / length, length }
 }
 
-/** When a shot leaves (ms): it then lands as the damage does (800 ms). */
-const LAUNCH = { arrow: 420, stone: 300, spark: 340, healglow: 340 }
+/** When a shot leaves (ms): it then lands as the damage does (800 ms). An arrow is held long and flies fast. */
+const LAUNCH = { arrow: 520, stone: 300, spark: 340, healglow: 340 }
 /** How long the hero leans into a power before it flies (ms). */
 const CAST_MS = 280
 
@@ -42,15 +42,15 @@ export function awayFor(cardId) {
 
 /**
  * The card strikes in person: draws back, drives into the target so that it touches it when the
- * blow lands (300 ms, the animation's duration), holds a moment and goes home.
+ * blow lands (300 ms, the animation's duration), holds a moment, longer for a harder blow, and goes home.
  */
-function lunge(el, from, to, heavy) {
+function lunge(el, from, to, damage) {
   const body = face(el), lane = el.closest('.lane-cards')
   const way = heading(from, to)
   const h = from.height
   const travel = Math.max(0, way.length - h * 0.72) // touching, not covering
   const lean = way.x >= 0 ? 7 : -7
-  const hold = heavy ? 0.11 : 0.08
+  const hold = 0.07 + Math.min(0.07, damage * 0.008)
   el.dataset.backAt = performance.now() + (0.3 + hold + 0.2) * 1000
   gsap.killTweensOf(body, 'x,y,scale,scaleX,scaleY,rotation,filter')
   gsap.timeline({
@@ -141,7 +141,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
 
   if (attacker.type.lane === 'melee') {
     // combatFX paints the cut and the impact when AnimationLayer fires (300 ms): the contact
-    if (!reducedMotion()) lunge(attackerEl, startRect, endRect, damage >= 6)
+    if (!reducedMotion()) lunge(attackerEl, startRect, endRect, damage)
 
     return { startRect, endRect, duration: 300, damage, targets, attackerId }
   }

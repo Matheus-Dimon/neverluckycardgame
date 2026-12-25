@@ -11,7 +11,7 @@ import { fxGone, fxSettled } from '../utils/gpuTurn.js'
 import { vfx } from '../vfx/engine.js'
 import { arc, scaleOf, wake } from '../vfx/kit.js'
 import {
-  bolt, buff, calm, curse, drain, element, gather, heal, jaws, legendary, puff, revive, rush, rushLines, seal, shield, soul, strike, ward, zap,
+  bolt, buff, calm, curse, drain, element, gather, glint, heal, jaws, leap, legendary, loose, nock, puff, revive, rush, rushLines, seal, shaft, shield, soul, spring, strike, ward, zap,
 } from '../vfx/effects.js'
 
 /**
@@ -309,14 +309,15 @@ class CombatFXEngine {
   /**
    * size: height of what is hit. kind: strike, fire, magic, heal or curse.
    * For a strike: blow (slash, claw, bite, stab, heavy, arrow, stone, blunt), angle it came from,
-   * material of the target and damage; for magic: school of the spell; power: less for each of many.
+   * material of the target and damage; for magic: school of the spell; power: less for each of many;
+   * for a cure, damage is how much it heals.
    */
   impact(x, y, kind = 'strike', size = 0, { school, blow, angle, material, damage, power } = {}) {
     this.struck = performance.now()
     if (!this.ready || !vfx.ready) return
     const h = size || 110
     if (reducedMotion()) { calm(x, y, h, kind === 'heal' ? 'heal' : kind === 'fire' ? 'fire' : kind === 'strike' ? 'metal' : 'arcane'); return }
-    if (kind === 'heal') heal(x, y, h)
+    if (kind === 'heal') heal(x, y, h, { power: damage ? Math.min(1.25, 0.84 + damage * 0.04) : 1 })
     else if (kind === 'strike') strike(x, y, h, { kind: blow, angle, material, damage })
     else if (kind === 'curse' && (!school || school === 'shadow' || school === 'arcane')) curse(x, y, h)
     else element(school || (kind === 'fire' ? 'fire' : 'arcane'), x, y, h, { power })
@@ -327,11 +328,27 @@ class CombatFXEngine {
     if (vfx.ready && !reducedMotion()) arc(x, y, scaleOf(size || 110), angle)
   }
 
-  /** What shows before a melee blow lands, `delay` s from now: the rush and, for a bite, the jaws. */
-  anticipate(blow, x, y, size, angle, delay) {
+  /**
+   * What shows before a melee blow lands at (x, y), `delay` s from now: the dust of whoever drives
+   * forward from `foot` and the rush, or the leap of a figure (`jump`: see HologramStage.act) whose
+   * weapon catches the light; and the jaws of a bite.
+   */
+  anticipate(blow, x, y, size, angle, delay, { foot = null, jump = null } = {}) {
     if (!this.ready || !vfx.ready || reducedMotion()) return
-    rushLines(x, y, size || 110, angle, Math.max(0, delay - 0.15))
-    if (blow === 'bite') jaws(x, y, size || 110, delay)
+    const h = size || 110
+    if (jump) {
+      leap(jump.from, jump.stand, h, jump.leaves / 1000, jump.lands / 1000)
+      glint(jump.blade.x, jump.blade.y, h, Math.max(0, delay - 0.13))
+    } else {
+      if (foot) spring(foot.x, foot.y, h, angle, delay * 0.43)
+      rushLines(x, y, h, angle, Math.max(0, delay - 0.15))
+    }
+    if (blow === 'bite') jaws(x, y, h, delay)
+  }
+
+  /** An archer draws the bow, for `dur` s: x, y is the hand that holds it, angle where it points. */
+  tense(x, y, size, angle, dur) {
+    if (this.ready && vfx.ready && !reducedMotion()) nock(x, y, size || 110, angle, dur)
   }
 
   /** The element comes to the caster's hand before it flies (`dur` s). */
@@ -344,63 +361,81 @@ class CombatFXEngine {
    * Arrows and stones are drawn and leave a wake; spells are bolts of their school (particles).
    * caster: the hero whose look lights the trail (see SpellFX), if it is a power.
    * flight: ms in the air, for one that must land at an exact instant; else 62% of `duration`.
-   * size: height of the target. With less motion asked for nothing flies: only the impact shows.
+   * size: height of the target. over: how far above the straight way it goes (px), for one a hologram
+   * shoots, at an even speed; plain: one arrow of a rain, that no bow lets go before our eyes.
+   * With less motion asked for nothing flies: only the impact shows. Returns whether it is drawn.
    */
-  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0, school = null, size = 0 } = {}) {
-    if (!this.ready || reducedMotion()) return
-    const solid = kind === 'arrow' || kind === 'stone'
+  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0, school = null, size = 0, over = null, plain = false } = {}) {
+    if (!this.ready || reducedMotion()) return false
+    const solid = kind === 'arrow' || kind === 'stone', arrow = kind === 'arrow'
+    if (!solid && !vfx.ready) return false
     const textures = solid ? this.textures[kind] : null
     const h = size || 100, s = scaleOf(h)
-    const heading = Math.atan2(to.y - from.y, to.x - from.x)
+    // What is thrown goes over the board in a low arc; arrows and spells go straight
+    const high = over ?? (kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0)
+    const headingAt = (t) => Math.atan2(to.y - from.y - Math.cos(t * Math.PI) * Math.PI * high, to.x - from.x)
+    const half = this.px * 17 // of the drawn arrow: it stops with its point in what it hits, not its middle
+    const end = arrow ? { x: to.x - Math.cos(headingAt(1)) * half * 0.5, y: to.y - Math.sin(headingAt(1)) * half * 0.5 } : to
+    const turnTo = (heading) => { // one picture for each direction
+      const n = textures.length, i = ((Math.round((heading / (Math.PI * 2)) * n) % n) + n) % n
+      if (head.currentFrame !== i) head.gotoAndStop(i)
+    }
     let head = null, flying = null, trail = null
     if (solid) {
       head = new AnimatedSprite(textures)
       head.anchor.set(0.5)
       head.scale.set(this.px)
-      if (kind === 'arrow') { // one picture for each direction
-        const turn = heading / (Math.PI * 2)
-        head.gotoAndStop(((Math.round(turn * textures.length) % textures.length) + textures.length) % textures.length)
-      } else {
+      if (!arrow) {
         head.animationSpeed = films[kind].fps / 60
         head.play()
       }
       this.app.stage.addChild(head)
-      if (vfx.ready) trail = wake(s, kind === 'arrow' ? { ramp: 'steel', width: 11, last: 0.17, u: 0.05, erode: 0.1, reach: h * 0.95 } : { ramp: 'dust', width: 15, last: 0.15, u: 0.3, add: 0.25, erode: 0.45 })
-    } else if (vfx.ready) flying = bolt(school || BOLT[kind] || 'arcane', h)
+      if (vfx.ready && !arrow) trail = wake(s, { ramp: 'dust', width: 15, last: 0.15, u: 0.3, add: 0.25, erode: 0.45 })
+      if (vfx.ready && arrow) {
+        flying = shaft(h, headingAt(0), { plain, half })
+        if (!plain) loose(from.x, from.y, h, headingAt(0))
+      }
+    } else flying = bolt(school || BOLT[kind] || 'arcane', h)
 
-    // What is thrown goes over the board in a low arc; arrows and spells go straight
-    const high = kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0
     const way = { t: 0 }
     let lit = 0, shed = 0
     const place = () => {
       if (head?.destroyed) return
-      const x = from.x + (to.x - from.x) * way.t, y = from.y + (to.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high
+      const x = from.x + (end.x - from.x) * way.t, y = from.y + (end.y - from.y) * way.t - Math.sin(way.t * Math.PI) * high
       const now = performance.now()
       if (head) head.position.set(this.snap(x), this.snap(y))
-      // the air an arrow cuts shows behind its feathers, not under the shaft
-      const tail = kind === 'arrow' ? h * 0.4 : 0
-      trail?.push(x - Math.cos(heading) * tail, y - Math.sin(heading) * tail)
+      if (arrow) turnTo(headingAt(way.t))
+      trail?.push(x, y)
       flying?.step(x, y)
       if (kind === 'stone' && vfx.ready && now - shed > 45) { shed = now; puff(x, y, h * 0.45) }
-      if (caster && kind !== 'arrow') spellFX.trailAt(caster, x, y)
+      if (caster && !arrow) spellFX.trailAt(caster, x, y)
       else if (caster && now - lit >= ARROW_WAKE) { lit = now; spellFX.trailAt(caster, x, y, true) }
     }
     place()
     gsap.to(way, {
       t: 1,
       duration: Math.max(0.15, (flight || duration * 0.62) / 1000),
-      ease: FLIGHT_EASE[kind] || 'none',
+      ease: over === null ? FLIGHT_EASE[kind] || 'none' : 'none',
       onUpdate: place,
       onComplete: () => {
         trail?.stop()
         flying?.end()
         if (!head) return
-        if (kind !== 'arrow' || head.destroyed) { this._kill(head); return }
-        // the arrow stays in what it hit for a moment
-        head.position.set(this.snap(to.x - Math.cos(heading) * h * 0.16), this.snap(to.y - Math.sin(heading) * h * 0.16))
-        gsap.to(head, { alpha: 0, duration: 0.16, delay: 0.26, ease: 'steps(3)', onComplete: () => this._kill(head) })
+        if (!arrow || head.destroyed) { this._kill(head); return }
+        // the arrow stays in what it hit for a moment, still quivering
+        const c = Math.cos(headingAt(1)), k = Math.sin(headingAt(1)), x = this.snap(end.x), y = this.snap(end.y), quiver = { t: 0 }
+        gsap.to(quiver, {
+          t: 1, duration: 0.26, ease: 'none',
+          onUpdate: () => {
+            if (head.destroyed) return
+            const off = Math.sin(quiver.t * 30) * 4 * (1 - quiver.t) ** 1.5
+            head.position.set(x - k * off, y + c * off)
+          },
+        })
+        gsap.to(head, { alpha: 0, duration: 0.16, delay: 0.4, ease: 'steps(3)', onComplete: () => this._kill(head) })
       },
     })
+    return true
   }
 
   /* ── summons, deaths and the rest ──────────────────────────── */

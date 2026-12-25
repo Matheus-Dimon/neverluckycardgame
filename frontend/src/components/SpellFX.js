@@ -145,7 +145,7 @@ class SpellFXEngine {
     const power = look.power * scale, big = Math.sqrt(power)
     if (heal) {
       flash(x, y, s, theme.ramp, { size: 0.8 * big, core: false })
-      ring(x, y + 24 * s, theme.ramp, { from: 130 * big, to: 40, squash: 0.4, life: 0.6 })
+      ring(x, y + 24 * s, s, theme.ramp, { from: 130 * big, to: 40, squash: 0.4, life: 0.6 })
       for (let i = 0, n = look.n(26); i < n; i++) {
         const a = rand(0, TAU), r = rand(8, 46) * s
         piece(look, { x: x + Math.cos(a) * r, y: y + 30 * s + rand(-10, 18) * s, vx: Math.cos(a) * 18 * s, vy: -rand(80, 200) * s, g: -50 * s, drag: 0.9, swirl: 2.4 * (i % 2 ? 1 : -1), size: rand(7, 15) * s, end: 3 * s, twinkle: 14, life: rand(0.8, 1.4), delay: rand(0, 0.35), fade: 0.15 })

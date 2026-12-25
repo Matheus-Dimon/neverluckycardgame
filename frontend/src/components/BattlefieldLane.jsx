@@ -1,24 +1,23 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
+import { combatState, readLane } from '../utils/combatState.js'
+import { holograms } from '../holograms/index.js'
 import Card from './Card'
-
-// Estado de combate da unidade no turno do dono (define a aura em cards.css):
-// 'ready' pode atacar · 'attacked' já atacou · 'summoned' invocada neste turno.
-// Fora do turno do dono não há aura.
-function getCombatState(card, isOwnerTurn, turnCount) {
-  if (!isOwnerTurn) return null
-  if (card.canAttack) return 'ready'
-  // O backend (multiplayer) não envia hasAttacked: sem poder atacar, só está
-  // "invocada" quem entrou neste turno e não tem Investida.
-  const summonedNow = card.turnPlayed === turnCount && !card.effects?.some(e => e.effect === 'CHARGE')
-  return card.hasAttacked || !summonedNow ? 'attacked' : 'summoned'
-}
 
 // choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
 export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
   const { t } = useLanguage()
   const calm = useReducedMotion()
+
+  // O que cada unidade ainda pode fazer (utils/combatState.js): decide a aura da carta e, por
+  // data-spent, se a figura 3D fica de pé ou de joelhos (só ajoelha quem já atacou)
+  const seen = useRef(null)
+  const units = readLane(cards, seen.current, { turnCount, mine: playerKey === 'player1' })
+  seen.current = units
+  const spent = cards.filter(c => units.get(c.id).spent).map(c => c.id).join()
+  // Sem movimento em repouso (aparelho fraco), as figuras só olham a mesa de vez em quando: avisa na hora
+  useEffect(() => { holograms.stir() }, [spent])
 
   const laneVariants = {
     hidden: {},
@@ -70,12 +69,13 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
           {cards.map(c => {
             const selected = selectedCardId === c.id
             const isTargetable = selectedCardId && selectedOwner && selectedOwner !== playerKey
-            const combatState = getCombatState(c, isOwnerTurn, turnCount)
-            const actsOnClick = choosingTarget || (playerKey === 'player1' ? combatState === 'ready' : isTargetable)
+            const unit = units.get(c.id), aura = combatState(unit, isOwnerTurn)
+            const actsOnClick = choosingTarget || (playerKey === 'player1' ? aura === 'ready' : isTargetable)
             return (
               <motion.div
                 key={c.id}
                 data-card-id={c.id}
+                data-spent={unit.spent || undefined}
                 variants={cardVariants}
                 layout
                 layoutId={c.id}
@@ -91,7 +91,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                   onClick={() => onCardClick && onCardClick(c)}
                   selected={selected}
                   isTargetable={isTargetable}
-                  combatState={combatState}
+                  combatState={aura}
                   inert={!actsOnClick}
                 />
               </motion.div>

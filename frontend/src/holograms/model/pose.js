@@ -1,9 +1,9 @@
 /*
- * How a unit rests on the board once it has come out of its card: down on one knee like a soldier
- * awaiting orders, its weapon planted, or its creature's equivalent (a wolf lies down, a war horse
- * bows, what floats sinks and bows its head). `restFor` works the angles out of the figure's own
- * joints, so that any proportions put the knee and the foot on the floor; DOWN_GLSL applies them in
- * the vertex shader (material.js), as far in as `uDown` says (0 standing, 1 at rest).
+ * How a unit rests once it has struck, until it may strike again (stage.js says when): down on one knee
+ * like a soldier who has done their part, the weapon planted, or its creature's equivalent (a wolf lies
+ * down, a war horse bows, what floats sinks and bows its head). `restFor` works the angles out of the
+ * figure's own joints, so that any proportions put the knee and the foot on the floor; DOWN_GLSL applies
+ * them in the vertex shader (material.js), as far in as `uDown` says (0 standing, 1 at rest).
  */
 import * as THREE from 'three'
 import { armPose, armUnpose } from './rig.js'

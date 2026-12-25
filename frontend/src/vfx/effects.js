@@ -5,7 +5,7 @@
  */
 import { vfx } from './engine.js'
 import {
-  TAU, arc, count, debris, embers, flash, lamp, light, lightning, mark, outline, pick, pillar, rand, ring, scaleOf, shafts, slit, smoke, sparks, wake,
+  TAU, aim, arc, coil, count, debris, embers, extra, flash, glare, inflow, lamp, light, lightning, mark, outline, pick, pillar, point, rand, rich, ring, scaleOf, shafts, slit, smoke, sparks, wake,
 } from './kit.js'
 
 /* ── blows ─────────────────────────────────────────────────── */
@@ -55,10 +55,56 @@ function matter(material, x, y, s, angle, floor, power) {
   }
 }
 
+/** Dust that rolls away along the floor from a foot or a blow (dir: only that way). */
+function roll(x, y, s, { n = 6, dir, delay = 0, speed = [90, 230], size = [14, 23], alpha = 0.44 } = {}) {
+  smoke(x, y, s, { n, ramp: 'dust', dir, spread: dir === undefined ? Math.PI : 1, size, grow: 1.7, speed, flat: 0.22, drag: 4.4, rise: 4, alpha, life: [0.4, 0.75], delay: [delay, delay + 0.05] })
+}
+
+/** The floor answers a blow: a low ring opens along it, dust rolls out and chips jump. */
+function quake(x, y, s, power, { dust = 7, chips = 4, to = 122 } = {}) {
+  if (!rich()) return
+  ring(x, y, s, 'dust', { from: 34, to: to * power, life: 0.36, squash: 0.36, add: 0.6, alpha: 0.5, delay: 0.015 })
+  roll(x, y + 5 * s, s, { n: extra(dust) * power, delay: 0.02 })
+  debris(x, y, s, { n: extra(chips) * power, up: [110, 330], speed: 190, floor: y + 8 * s, size: [4, 9] })
+}
+
+/**
+ * A figure leaps at its target: dust where it leaves the floor and where it comes down, and the air it
+ * opens on the way. from, to: its feet; leaves, lands: in seconds from now.
+ */
+export function leap(from, to, h, leaves, lands) {
+  if (!rich()) return
+  const s = scaleOf(h), angle = Math.atan2(to.y - from.y, to.x - from.x), c = Math.cos(angle), k = Math.sin(angle)
+  roll(from.x, from.y, s, { n: extra(7), dir: angle + Math.PI, delay: leaves, alpha: 0.5 })
+  for (let i = 0, n = count(extra(16)); i < n; i++) {
+    const t = rand(0.12, 0.95), on = t * t * (3 - 2 * t), side = rand(-0.2, 0.2) * h, v = rand(150, 320) * s
+    vfx.emit('top', {
+      x: from.x + (to.x - from.x) * on - k * side, y: from.y + (to.y - from.y) * on + c * side - h * (Math.sin(t * Math.PI) * 0.34 + rand(0.12, 0.7)),
+      delay: leaves + t * (lands - leaves), sprite: 'streak', ramp: 'steel', vx: c * v, vy: k * v, drag: 3, stretch: 13,
+      size: rand(6, 10) * s, end: 3 * s, life: rand(0.14, 0.26), alpha: 0.42, u0: 0.1, u1: 0.65, fade: 0.2,
+    })
+  }
+  roll(to.x, to.y, s, { n: extra(6), delay: lands })
+  ring(to.x, to.y, s, 'dust', { from: 26, to: 96, life: 0.3, squash: 0.36, add: 0.6, alpha: 0.42, delay: lands })
+}
+
+/** A card drives forward: the dust it kicks back from its foot (x, y), `delay` s from now. */
+export function spring(x, y, h, angle, delay) {
+  roll(x, y, scaleOf(h), { n: extra(7), dir: angle + Math.PI, delay, alpha: 0.5 })
+}
+
+/** The weapon catches the light at the top of its swing, `delay` s from now. */
+export function glint(x, y, h, delay) {
+  if (!rich()) return
+  const s = scaleOf(h)
+  vfx.emit('top', { x, y, delay, sprite: 'star', ramp: 'metal', size: 14 * s, end: 58 * s, life: 0.17, spin: 3.4, rot: 0, u0: 0, u1: 0.35, fade: 0.1 })
+  glare(x, y, s, -0.42, { length: 104, width: 6, delay: delay + 0.03, life: 0.12, alpha: 0.6 })
+}
+
 /** Speed lines behind a lunge, just before it connects. */
 export function rushLines(x, y, h, angle, delay) {
   const s = scaleOf(h)
-  for (let i = 0, n = count(9); i < n; i++) {
+  for (let i = 0, n = count(9) + count(extra(7)); i < n; i++) {
     const back = rand(0.5, 1.15) * h, side = rand(-0.34, 0.34) * h
     vfx.emit('top', {
       x: x - Math.cos(angle) * back - Math.sin(angle) * side, y: y - Math.sin(angle) * back + Math.cos(angle) * side, delay: delay + rand(0, 0.07),
@@ -84,26 +130,46 @@ export function jaws(x, y, h, delay) {
   }
 }
 
+/** Sparks that leave the edge of a swept blade (kit.js arc), each the way the edge was going. */
+function shavings(x, y, s, angle, side, n) {
+  const r = 56 * s, ox = x - Math.cos(angle) * r * 0.82, oy = y - Math.sin(angle) * r * 0.82
+  for (let i = 0, m = count(n); i < m; i++) {
+    const k = rand(0.2, 1), a = angle + (k - 0.5) * 2.7 * side, on = a + side * 1.25, v = rand(170, 520) * s
+    vfx.emit('top', {
+      x: ox + Math.cos(a) * r, y: oy + Math.sin(a) * r, delay: k * 0.07, sprite: 'streak', ramp: 'metal', vx: Math.cos(on) * v, vy: Math.sin(on) * v, g: 500 * s, drag: 2.6,
+      stretch: 8, size: rand(6, 11) * s, end: 3 * s, life: rand(0.18, 0.4), u0: 0, u1: 0.75, fade: 0,
+    })
+  }
+}
+
 /**
  * A physical hit. kind: slash, claw, bite, stab, heavy, arrow, stone, blunt. angle: the way it came.
- * material: what the target is made of; damage: how hard.
+ * material: what the target is made of; damage: how hard: it sets the reach, and from 6 on a slash
+ * comes back the other way and the stone glows where a heavy blow broke it (flourishes: kit.js rich).
  */
 export function strike(x, y, h, { kind = 'blunt', angle = -Math.PI / 2, damage = 3, material = 'flesh' } = {}) {
-  const s = scaleOf(h), power = Math.max(0.75, Math.min(1.5, 0.75 + damage * 0.075))
-  const floor = y + h * 0.5
-  const cx = x - Math.cos(angle) * h * 0.1, cy = y - Math.sin(angle) * h * 0.1 // the near side, where they meet
+  const s = scaleOf(h), power = Math.max(0.75, Math.min(1.5, 0.75 + damage * 0.075)), hard = damage >= 6
+  const floor = y + h * 0.5, foot = y + h * 0.42
+  const c = Math.cos(angle), k = Math.sin(angle), px = -k, py = c // along the blow, and across it
+  const cx = x - c * h * 0.1, cy = y - k * h * 0.1 // the near side, where they meet
   const side = Math.random() < 0.5 ? -1 : 1
-  const px = -Math.sin(angle), py = Math.cos(angle) // across the blow
 
-  flash(cx, cy, s, 'metal', { size: kind === 'heavy' ? 0.95 : kind === 'arrow' ? 0.45 : 0.62 })
-  light(cx, cy, h * (kind === 'heavy' ? 1.5 : 1.05), 'warm', { life: 0.2, strength: 0.6 })
-  ring(cx, cy, s, 'metal', { from: 14, to: (kind === 'arrow' ? 66 : 124) * power, life: 0.2, alpha: 0.36, squash: 0.56, rot: angle + Math.PI / 2 }) // facing the blow
+  flash(cx, cy, s, 'metal', { size: (kind === 'heavy' ? 0.95 : kind === 'arrow' ? 0.5 : 0.62) * (hard ? 1.15 : 1) })
+  light(cx, cy, h * (kind === 'heavy' ? 1.5 : 1.05) * (hard ? 1.2 : 1), 'warm', { life: 0.24, strength: hard ? 0.75 : 0.6 })
+  ring(cx, cy, s, 'metal', { from: 14, to: (kind === 'arrow' ? 78 : 124) * power, life: 0.2, alpha: 0.4, squash: 0.56, rot: angle + Math.PI / 2 }) // facing the blow
 
   if (kind === 'slash') {
-    arc(cx, cy, s * Math.min(1.25, power), angle, { side })
-    slit(cx - px * 0.36 * h - Math.cos(angle) * 0.1 * h * side, cy - py * 0.36 * h - Math.sin(angle) * 0.1 * h * side,
-      cx + px * 0.36 * h + Math.cos(angle) * 0.1 * h * side, cy + py * 0.36 * h + Math.sin(angle) * 0.1 * h * side, s, { width: 6, life: 0.4, delay: 0.035, drawTime: 0.05 })
-    sparks(cx, cy, s, { n: 18 * power, dir: angle + side * 0.5, spread: 1.1, speed: [180, 640], floor })
+    const lx = (px * 0.36 + c * 0.1 * side) * h, ly = (py * 0.36 + k * 0.1 * side) * h // the cut, leaning along the blow
+    arc(cx, cy, s * Math.min(1.35, power), angle, { side, echo: rich() })
+    slit(cx - lx, cy - ly, cx + lx, cy + ly, s, { width: 7, life: 0.42, delay: 0.035, drawTime: 0.05 })
+    glare(cx, cy, s, Math.atan2(ly, lx), { length: 205 * power })
+    if (hard && rich()) {
+      arc(cx, cy, s * power * 0.88, angle, { side: -side, width: 12, delay: 0.075, life: 0.28 })
+      const mx = (px * 0.34 - c * 0.17 * side) * h, my = (py * 0.34 - k * 0.17 * side) * h
+      slit(cx + mx, cy + my, cx - mx, cy - my, s, { width: 7, life: 0.4, delay: 0.1, drawTime: 0.05 })
+    }
+    shavings(cx, cy, s * Math.min(1.35, power), angle, side, extra(12) * power)
+    sparks(cx, cy, s, { n: 18 * power, dir: angle + side * 0.45, spread: 0.95, speed: [200, 700], floor })
   } else if (kind === 'claw') {
     const a = angle + 0.85 * side, dx = Math.cos(a) * h * 0.44, dy = Math.sin(a) * h * 0.44
     for (let i = -1; i <= 1; i++) {
@@ -112,8 +178,10 @@ export function strike(x, y, h, { kind = 'blunt', angle = -Math.PI / 2, damage =
       // the scratch that stays
       slit(cx - dx + ox, cy - dy + oy, cx + dx * 0.9 + ox, cy + dy * 0.9 + oy, s, { ramp: 'crimson', width: 6, life: 0.85, delay: delay + 0.02, bend: 9 * side, drawTime: 0.07, add: 0.15, hot: false, u: 0.25 })
     }
+    glare(cx, cy, s, a, { length: 180 * power, alpha: 0.6 })
     sparks(cx, cy, s, { n: 8, dir: a, spread: 0.6, floor })
-    droplets(cx, cy, s, { n: 8, dir: a, spread: 0.8, floor })
+    sparks(cx + dx * 0.8, cy + dy * 0.8, s, { n: extra(12) * power, dir: a, spread: 0.45, speed: [260, 720], floor, jitter: 16 })
+    droplets(cx, cy, s, { n: 8 * power, dir: a, spread: 0.8, floor })
   } else if (kind === 'bite') {
     for (const row of [-1, 1]) {
       droplets(cx, cy + row * h * 0.1, s, { n: 13 * power, dir: row < 0 ? -0.3 : Math.PI + 0.3, spread: 1.5, speed: [130, 420], floor, size: [8, 15] })
@@ -122,26 +190,41 @@ export function strike(x, y, h, { kind = 'blunt', angle = -Math.PI / 2, damage =
         slit(bx - 1, by - row * h * 0.05, bx + 1, by + row * h * 0.07, s, { ramp: 'crimson', width: 7, life: 0.7, delay: 0.03, drawTime: 0.05, add: 0.2, hot: false, u: 0.2 })
       }
     }
-    sparks(cx, cy, s, { n: 10, speed: [120, 380], floor })
+    glare(cx, cy, s, 0, { length: 170 * power, alpha: 0.6 })
+    debris(cx, cy, s, { n: extra(6), ramp: 'bone', sprites: ['shard2', 'splinter'], up: [90, 300], floor, size: [5, 9] }) // a chip or two of tooth
+    sparks(cx, cy, s, { n: 10 * power, speed: [120, 420], floor })
   } else if (kind === 'stab') {
-    slit(cx - Math.cos(angle) * h * 0.55, cy - Math.sin(angle) * h * 0.55, cx + Math.cos(angle) * h * 0.46, cy + Math.sin(angle) * h * 0.46, s, { width: 15, life: 0.3, drawTime: 0.045 })
-    sparks(x + Math.cos(angle) * h * 0.16, y + Math.sin(angle) * h * 0.16, s, { n: 20 * power, dir: angle, spread: 0.32, speed: [320, 820], floor })
-    ring(cx - Math.cos(angle) * h * 0.14, cy - Math.sin(angle) * h * 0.14, s, 'steel', { from: 14, to: 78, squash: 0.34, rot: angle + Math.PI / 2, life: 0.24, delay: 0.015 })
+    slit(cx - c * h * 0.55, cy - k * h * 0.55, cx + c * h * 0.46, cy + k * h * 0.46, s, { width: 16, life: 0.32, drawTime: 0.045 })
+    glare(cx, cy, s, angle, { length: 240 * power })
+    sparks(x + c * h * 0.16, y + k * h * 0.16, s, { n: 20 * power, dir: angle, spread: 0.32, speed: [320, 820], floor })
+    // the air it goes through opens in rings along the thrust
+    for (const [at, to, delay] of rich() ? [[-0.14, 84, 0.015], [0.14, 62, 0.04], [0.38, 42, 0.065]] : [[-0.14, 78, 0.015]]) {
+      ring(cx + c * h * at, cy + k * h * at, s, 'steel', { from: 12, to: to * power, squash: 0.34, rot: angle + Math.PI / 2, life: 0.24, delay })
+    }
   } else if (kind === 'heavy') {
-    arc(cx, cy, s * 1.2, angle, { side, width: 22, sweep: 2, life: 0.34 })
-    mark(x, y + h * 0.46, s, { sprite: 'crack', size: 156, squash: 0.46, life: 1.3, alpha: 0.75, erode: 0.3 })
+    arc(cx, cy, s * 1.2, angle, { side, width: 23, sweep: 2.1, life: 0.36, echo: rich() })
+    glare(cx, cy, s, angle + Math.PI / 2, { length: 230 * power, width: 16 })
+    const broken = { sprite: 'crack', size: 118 * Math.max(1.25, power), squash: 0.46, rot: rand(0, TAU) }
+    mark(x, y + h * 0.46, s, { ...broken, life: 1.4, alpha: 0.75, erode: 0.3 })
+    if (hard && rich()) mark(x, y + h * 0.46, s, { ...broken, ramp: 'ember', add: 1, life: 0.55, alpha: 0.75, erode: 0.75, u: [0.05, 0.85] }) // the stone glows where it broke
     smoke(x, y + h * 0.63, s, { n: 14, ramp: 'dust', size: [15, 25], grow: 1.6, speed: [110, 270], flat: 0.24, drag: 4.2, rise: 0, alpha: 0.44, life: [0.4, 0.72] }) // under the card: its numbers stay in sight
     debris(x, y + h * 0.3, s, { n: 14 * power, ramp: 'stone', up: [160, 430], speed: 230, floor, size: [7, 15], life: [0.7, 1.15] })
     ring(x, y + h * 0.34, s, 'dust', { from: 40, to: 212, life: 0.4, squash: 0.45, add: 0.55, alpha: 0.7 })
+    if (rich()) ring(x, y + h * 0.4, s, 'dust', { from: 30, to: 150, life: 0.42, squash: 0.4, add: 0.55, alpha: 0.45, delay: 0.09 })
     sparks(cx, cy, s, { n: 14, floor, speed: [200, 600] })
+    sparks(cx, cy, s, { n: extra(12) * power, dir: angle, spread: 0.8, floor, speed: [320, 840] })
   } else if (kind === 'arrow') {
-    slit(cx - Math.cos(angle) * h * 0.5, cy - Math.sin(angle) * h * 0.5, cx, cy, s, { width: 7, life: 0.18, drawTime: 0.03 })
+    // it goes in: splinters and sparks fly back, a few go through, and it smokes a little
+    slit(cx - c * h * 0.6, cy - k * h * 0.6, cx, cy, s, { width: 8, life: 0.2, drawTime: 0.03 })
+    glare(cx, cy, s, angle, { length: 215 * power, width: 10 })
     debris(cx, cy, s, { n: 13, ramp: 'wood', sprites: ['splinter'], speed: 240, up: [80, 320], floor, size: [11, 20], dir: angle + Math.PI, u: [0, 0.3] })
     sparks(cx, cy, s, { n: 15, dir: angle + Math.PI, spread: 1.2, speed: [180, 520], floor })
+    sparks(cx + c * h * 0.12, cy + k * h * 0.12, s, { n: extra(11) * power, dir: angle, spread: 0.28, speed: [380, 900], floor })
+    if (rich()) ring(cx + c * h * 0.1, cy + k * h * 0.1, s, 'steel', { from: 10, to: 112 * power, life: 0.28, alpha: 0.4, squash: 0.4, rot: angle + Math.PI / 2, delay: 0.035 })
     for (let i = 0, n = count(3); i < n; i++) {
       vfx.emit('mid', { x: cx, y: cy, sprite: 'feather', ramp: 'bone', vx: rand(-90, 90) * s, vy: -rand(40, 130) * s, drag: 4, g: 280 * s, turb: 9 * s, size: rand(11, 16) * s, spin: rand(-6, 6), life: rand(0.6, 1), u0: 0.1, u1: 0.5, fade: 0.04 })
     }
-    smoke(cx, cy, s, { n: 3, ramp: 'dust', size: [14, 24], alpha: 0.35, life: [0.35, 0.6], speed: [20, 70] })
+    smoke(cx, cy, s, { n: 3 + extra(4), ramp: 'dust', size: [14, 24], alpha: 0.4, life: [0.45, 0.85], speed: [20, 70], rise: 34, delay: [0.03, 0.16] })
   } else if (kind === 'stone') {
     debris(cx, cy, s, { n: 13 * power, ramp: 'stone', up: [90, 360], speed: 240, floor, size: [6, 15] })
     smoke(cx, cy, s, { n: 9, ramp: 'dust', size: [24, 40], alpha: 0.55, speed: [40, 150], life: [0.6, 1.1] })
@@ -152,8 +235,9 @@ export function strike(x, y, h, { kind = 'blunt', angle = -Math.PI / 2, damage =
   }
 
   matter(material, cx, cy, s, angle, floor, power)
+  if (kind !== 'heavy') quake(x, foot, s, power, kind === 'arrow' ? { dust: 5, chips: 2, to: 100 } : undefined)
   if (kind !== 'arrow' && kind !== 'stone' && kind !== 'heavy') smoke(cx, cy, s, { n: 4, ramp: 'dust', size: [18, 30], alpha: 0.34, dir: angle, spread: 1.3, speed: [30, 120], life: [0.4, 0.75] })
-  embers(cx, cy, s, { n: 3 + damage / 3, size: [2.5, 4.5], spread: 18, life: [0.5, 0.95], delay: [0.04, 0.16], rise: [20, 60], turb: 7 })
+  embers(cx, cy, s, { n: 3 + damage / 3 + extra(4 + damage * 0.6), size: [2.5, 4.5], spread: 18, life: [0.5, 1.15], delay: [0.04, 0.16], rise: [20, 70], turb: 8 })
 }
 
 /* ── elements ──────────────────────────────────────────────── */
@@ -296,7 +380,24 @@ function arcane(x, y, h, s, floor, power) {
   light(x, y, h * 1.9 * power, 'arcane', { life: 0.48 })
 }
 
-const ELEMENTS = { fire, ice, lightning: storm, holy, shadow, nature, poison, arcane }
+/** A web thrown over it: the strands stretch out from where it lands, cling and slacken. */
+function web(x, y, h, s, floor, power) {
+  const n = 2 + count(7), turn = rand(0, TAU), rim = (r, sag) => Array.from({ length: n * 3 + 1 }, (_, i) => {
+    const a = turn + (i / (n * 3)) * TAU, d = r * s * power * (i % 3 ? sag : 1)
+    return [x + Math.cos(a) * d, y + Math.sin(a) * d * 1.15]
+  })
+  flash(x, y, s, 'bone', { size: 0.5 * power, core: false })
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * TAU
+    slit(x, y, x + Math.cos(a) * 52 * s * power, y + Math.sin(a) * 60 * s * power, s, { ramp: 'bone', width: 3.4, life: 0.95, drawTime: 0.08, add: 0.4, hot: false })
+  }
+  for (const [r, delay] of rich() ? [[22, 0.05], [40, 0.08]] : [[32, 0.06]]) outline(rim(r, 0.84), s, { ramp: 'bone', width: 3, life: 0.85, delay, add: 0.4, alpha: 0.85 })
+  ring(x, y, s, 'bone', { from: 20, to: 128 * power, life: 0.28, alpha: 0.4 })
+  smoke(x, y, s, { n: 3 + extra(4), ramp: 'bone', size: [12, 22], alpha: 0.3, life: [0.4, 0.8], speed: [20, 90] })
+  debris(x, y, s, { n: 7 * power, ramp: 'bone', sprites: ['splinter'], floor, size: [6, 11], up: [60, 220] })
+}
+
+const ELEMENTS = { fire, ice, lightning: storm, holy, shadow, nature, poison, arcane, web }
 
 /** A spell or bolt of that school lands. power: 1 normal; smaller for each of many. */
 export function element(school, x, y, h, { power = 1 } = {}) {
@@ -328,21 +429,82 @@ const TRAIT = {
   poison: { ramp: 'poison', sprite: 'glow', mote: 'drop', light: 'poison', width: 11 },
   arcane: { ramp: 'arcane', sprite: 'core', mote: 'star', light: 'arcane', width: 13 },
   heal: { ramp: 'heal', sprite: 'core', mote: 'glow', light: 'heal', width: 12 },
+  web: { ramp: 'bone', sprite: 'glow', mote: 'wisp', light: 'steel', width: 10 },
 }
 
 /** The power comes to the hand before it is thrown: it lasts `dur` seconds. */
 export function gather(school, x, y, h, dur) {
   const t = TRAIT[school] || TRAIT.arcane, s = scaleOf(h)
-  for (let i = 0, n = count(18); i < n; i++) {
-    const a = rand(0, TAU), r = rand(38, 74) * s, delay = rand(0, dur * 0.35), life = Math.max(0.08, dur - delay)
-    vfx.emit('top', {
-      x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, delay, sprite: t.mote, ramp: t.ramp, vx: (-Math.cos(a) * r) / life, vy: (-Math.sin(a) * r) / life,
-      size: rand(7, 14) * s, end: 4 * s, life, stretch: t.mote === 'streak' || t.mote === 'wisp' ? 4 : 0, spin: rand(-5, 5), u0: 0.45, u1: 0.05, fade: 0.55,
-    })
-  }
+  inflow(x, y, s, { n: 18, ramp: t.ramp, sprite: t.mote, dur, stretch: t.mote === 'streak' || t.mote === 'wisp' ? 4 : 0 })
+  inflow(x, y, s, { n: extra(12), ramp: t.ramp, sprite: 'streak', dur, reach: [62, 108], size: [6, 10], stretch: 5, alpha: 0.7 })
+  if (rich()) ring(x, y, s, t.ramp, { sprite: 'ring', from: 126, to: 20, life: dur, alpha: 0.6, u: 0.1 })
   vfx.emit('top', { x, y, sprite: 'glow', ramp: t.ramp, size: 12 * s, end: 76 * s, life: dur + 0.06, alpha: 0.75, u0: 0.45, u1: 0.08, fade: 0.7 })
   vfx.emit('top', { x, y, delay: dur * 0.75, sprite: 'star', ramp: t.ramp, size: 30 * s, end: 80 * s, life: 0.14, u0: 0, u1: 0.3, fade: 0 })
   light(x, y, h * 1.1, t.light, { life: dur + 0.1, strength: 0.7 })
+}
+
+/**
+ * The bow is drawn, for `dur` seconds: the air tightens round the arrowhead, light runs along the way it
+ * will go and the point catches it. x, y: the hand that holds the bow.
+ */
+export function nock(x, y, h, angle, dur) {
+  const s = scaleOf(h), tx = x + Math.cos(angle) * 22 * s, ty = y + Math.sin(angle) * 22 * s
+  inflow(tx, ty, s, { n: 7 + extra(13), sprite: 'streak', dur, dir: angle, spread: 1.7, reach: [44, 96], size: [6, 10], stretch: 6, alpha: 0.75, u: [0.6, 0] })
+  vfx.emit('top', { x: tx, y: ty, sprite: 'glow', ramp: 'metal', size: 10 * s, end: 44 * s, life: dur + 0.03, alpha: 0.7, u0: 0.4, u1: 0.08, fade: 0.8 })
+  vfx.emit('top', { x: tx, y: ty, delay: dur * 0.74, sprite: 'star', ramp: 'metal', size: 16 * s, end: 62 * s, life: 0.17, spin: 3, rot: 0, u0: 0, u1: 0.3, fade: 0.1 })
+  if (!rich()) return
+  ring(tx, ty, s, 'steel', { sprite: 'ring', from: 104, to: 16, squash: 0.36, rot: angle + Math.PI / 2, life: dur, alpha: 0.6, u: 0.05 })
+  aim(tx, ty, s, angle, dur)
+}
+
+/** The string lets go: the air bursts in rings across the arrow's way and is dragged after it. */
+export function loose(x, y, h, angle) {
+  const s = scaleOf(h), c = Math.cos(angle), k = Math.sin(angle), tx = x + c * 22 * s, ty = y + k * 22 * s
+  flash(tx, ty, s, 'metal', { size: 0.42 })
+  ring(tx, ty, s, 'steel', { from: 12, to: 104, squash: 0.34, rot: angle + Math.PI / 2, life: 0.24, alpha: 0.65 })
+  if (rich()) ring(tx + c * 30 * s, ty + k * 30 * s, s, 'steel', { from: 8, to: 66, squash: 0.34, rot: angle + Math.PI / 2, life: 0.22, alpha: 0.5, delay: 0.035 })
+  sparks(tx, ty, s, { n: 6 + extra(9), dir: angle, spread: 0.24, speed: [380, 900], ramp: 'steel', g: 0, drag: 5, life: [0.12, 0.26], stretch: 8, u: 0.6 })
+  smoke(x, y, s, { n: extra(5), ramp: 'dust', dir: angle + Math.PI, spread: 0.9, speed: [40, 140], size: [12, 20], alpha: 0.34, life: [0.3, 0.55] })
+}
+
+/**
+ * An arrow in flight: step(x, y) at each frame, (x, y) its middle: a bright line behind the feathers,
+ * and the air it opens, in threads that wind round its way and rings left across it; end() when it lands.
+ * heading: the way it leaves; half: from its middle to its point, in px; plain: one of a rain of them,
+ * only the line.
+ */
+export function shaft(h, heading, { plain = false, half = h * 0.4 } = {}) {
+  const s = scaleOf(h), full = rich() && !plain, tip = point(s)
+  const line = wake(s, { ramp: 'metal', width: 9, last: 0.15, u: 0, erode: 0.08, reach: h * 1.1 })
+  const air = full ? wake(s, { ramp: 'steel', width: 22, last: 0.26, u: 0.35, erode: 0.35, reach: h * 2.2, alpha: 0.5 }) : null
+  const threads = full ? [0, Math.PI].map(turn => ({ turn, wake: wake(s, { ramp: 'steel', width: 6, last: 0.22, u: 0.1, erode: 0.12, reach: h * 1.8, alpha: 0.6, fine: true }) })) : []
+  let last = null, way = 0, since = 0
+  return {
+    step(x, y) {
+      const dx = last ? x - last.x : 0, dy = last ? y - last.y : 0, far = Math.hypot(dx, dy)
+      if (far > 0.5) heading = Math.atan2(dy, dx)
+      last = { x, y }
+      const c = Math.cos(heading), k = Math.sin(heading), bx = x - c * half, by = y - k * half
+      tip.at(x + c * half, y + k * half, heading)
+      way += far
+      if (way < half) return // it opens the air once its feathers have left the bow
+      line.push(bx, by)
+      air?.push(bx, by)
+      // (in short steps: from one frame to the next it goes a fifth of a turn)
+      for (let i = 1, n = Math.max(1, Math.ceil(far / (9 * s))); i <= n; i++) {
+        const back = far * (1 - i / n)
+        if (way - back < half) continue
+        for (const t of threads) { const off = Math.sin((way - back) / (17 * s) + t.turn) * 9 * s; t.wake.push(bx - c * back - k * off, by - k * back + c * off) }
+      }
+      if (!full) return
+      for (since += far; since > 52 * s; since -= 52 * s) {
+        const back = since - 52 * s
+        ring(bx - c * back, by - k * back, s, 'steel', { from: 10, to: 52, squash: 0.32, rot: heading + Math.PI / 2, life: 0.28, alpha: 0.5, u: 0.15 })
+        vfx.emit('top', { x: bx + rand(-6, 6) * s, y: by + rand(-6, 6) * s, sprite: 'streak', ramp: 'metal', vx: c * 300 * s + rand(-50, 50) * s, vy: k * 300 * s + rand(-50, 50) * s, g: 240 * s, drag: 3.5, stretch: 7, size: rand(6, 9) * s, end: 3 * s, life: rand(0.16, 0.32), alpha: 0.8, u0: 0.05, u1: 0.75, fade: 0 })
+      }
+    },
+    end: () => { tip.off(); line.stop(); air?.stop(); for (const t of threads) t.wake.stop() },
+  }
 }
 
 /**
@@ -351,6 +513,9 @@ export function gather(school, x, y, h, dur) {
 export function bolt(school, h) {
   const t = TRAIT[school] || TRAIT.arcane, s = scaleOf(h)
   const tail = wake(s, { ramp: t.ramp, width: t.width, last: school === 'fire' ? 0.19 : 0.14, add: school === 'shadow' ? 0.45 : 1, erode: school === 'fire' || school === 'shadow' ? 0.4 : 0.2 })
+  // light that heals winds two threads round its way, and a web unwinds behind it
+  const threads = ['heal', 'holy', 'web'].includes(school) && rich()
+    ? [0, Math.PI].map(at => ({ at, wake: wake(s, { ramp: t.ramp, width: school === 'web' ? 5 : 8, last: 0.24, u: 0.06, erode: 0.12, fine: true }) })) : []
   let last = null, turn = 0, frame = 0, carried
   return {
     step(x, y) {
@@ -363,10 +528,16 @@ export function bolt(school, h) {
       last = { x, y }
       frame++
       turn += 0.55
+      for (const w of threads) { const off = Math.sin(turn + w.at) * 13 * s; w.wake.push(x - Math.sin(heading) * off, y + Math.cos(heading) * off) }
+      const jx = rand(-5, 5) * s, jy = rand(-5, 5) * s
+      if (school === 'web') { // a pale tangle, that gives no light
+        vfx.emit('mid', { x, y, sprite: 'smoke2', ramp: 'bone', size: 30 * s, end: 26 * s, life: 0.05, alpha: 0.9, add: 0.2, rot: turn, u0: 0, u1: 0.1, fade: 0 })
+        vfx.emit('mid', { x: x + jx, y: y + jy, sprite: 'wisp', ramp: 'bone', vx: rand(-60, 60) * s, vy: rand(-60, 30) * s, drag: 2.5, g: 180 * s, turb: 6 * s, size: rand(9, 14) * s, spin: rand(-9, 9), life: rand(0.3, 0.55), u0: 0, u1: 0.6 })
+        return
+      }
       // the head
       vfx.emit('top', { x, y, sprite: 'glow', ramp: t.ramp, size: 46 * s, end: 30 * s, life: 0.07, alpha: 0.65, u0: 0.3, u1: 0.55, fade: 0 })
       vfx.emit('top', { x, y, sprite: t.sprite, ramp: t.ramp, size: 27 * s, end: 18 * s, life: 0.06, u0: school === 'heal' ? 0.18 : 0, u1: school === 'heal' ? 0.3 : 0.15, fade: 0 })
-      const jx = rand(-5, 5) * s, jy = rand(-5, 5) * s
       if (school === 'fire') {
         const steps = count(Math.max(2, Math.min(6, Math.round(Math.hypot(dx, dy) / (11 * s)))))
         for (let i = 0; i < steps; i++) {
@@ -386,6 +557,7 @@ export function bolt(school, h) {
         vfx.emit('mid', { x: x + jx, y: y + jy, sprite: pick(['wisp', 'smoke2']), ramp: 'dark', vx: rand(-25, 25) * s, vy: rand(-25, 25) * s, drag: 2, turb: 7 * s, size: rand(20, 30) * s, end: rand(30, 40) * s, rot: heading, life: rand(0.3, 0.55), alpha: 0.7, erode: 0.9, u0: 0.1, u1: 0.8, fade: 0.1 })
         sparks(x, y, s, { n: 1, ramp: 'shadow', speed: [30, 150], g: -90, u: 0.5, life: [0.25, 0.5] })
       } else if (school === 'holy' || school === 'heal') {
+        if (threads.length) vfx.emit('top', { x, y, sprite: 'star', ramp: t.ramp, size: 70 * s, end: 56 * s, life: 0.036, rot: turn * 0.2, alpha: 0.75, u0: 0.02, u1: 0.3, fade: 0 })
         // two motes turning round the light
         for (const k of [0, Math.PI]) {
           const off = Math.sin(turn + k) * 14 * s
@@ -400,13 +572,13 @@ export function bolt(school, h) {
         vfx.emit('top', { x: x + jx, y: y + jy, sprite: 'star', ramp: t.ramp, vx: rand(-40, 40) * s, vy: rand(-40, 40) * s, drag: 2, size: rand(7, 12) * s, life: rand(0.25, 0.5), twinkle: 18, u0: 0, u1: 0.6 })
       }
     },
-    end: () => { tail.stop(); carried?.off() },
+    end: () => { tail.stop(); for (const w of threads) w.wake.stop(); carried?.off() },
   }
 }
 
 /* ── healing and help ──────────────────────────────────────── */
 /** A wound closing: two lips that draw together, then the stitches of light over them. */
-function stitch(x, y, s, angle, delay) {
+function stitch(x, y, s, angle, delay, spare = false) {
   const ux = Math.cos(angle), uy = Math.sin(angle), half = 13 * s, seed = Math.random()
   vfx.ribbon((strips, age) => {
     if (age >= 0.85) return false
@@ -427,28 +599,42 @@ function stitch(x, y, s, angle, delay) {
       }
     }
     return true
-  }, delay)
+  }, delay, spare)
 }
 
-/** Healing: light falls on it, its wounds close, and life rises off it in motes. */
-export function heal(x, y, h) {
-  const s = scaleOf(h)
-  pillar(x, y + h * 0.4, s, { ramp: 'heal', width: 66, height: 155, life: 0.95, alpha: 0.5, u: 0.05 })
-  // life drawn in from around
-  for (let i = 0, n = count(12); i < n; i++) {
-    const a = rand(0, TAU), r = rand(46, 76) * s, life = rand(0.34, 0.5)
-    vfx.emit('top', { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, sprite: 'glow', ramp: 'heal', vx: (-Math.cos(a) * r) / life * 1.25, vy: (-Math.sin(a) * r) / life * 1.25, drag: 0.8, swirl: 1.1, size: rand(6, 10) * s, end: 3 * s, life, u0: 0.4, u1: 0.02, fade: 0.4 })
-  }
+/**
+ * Healing: light gathers at its feet, falls on it and climbs round it; its wounds close, life rises off
+ * it in motes and it goes on glowing for a while. power: how much of it (1 for a cure of 4).
+ */
+export function heal(x, y, h, { power = 1 } = {}) {
+  const s = scaleOf(h), foot = y + h * 0.42, tall = (h * 1.04) / s
+  // life drawn in from around, and along the floor
+  inflow(x, y, s, { n: 12, ramp: 'heal', dur: 0.42, reach: [46, 78], size: [6, 10], swirl: 1.1, u: [0.4, 0.02] })
+  if (rich()) ring(x, foot, s, 'heal', { sprite: 'ring', from: 150, to: 46, squash: 0.34, life: 0.26, alpha: 0.8, u: 0.05 })
+  // it falls on it
+  pillar(x, foot, s, { ramp: 'heal', width: 68 * power, height: tall + 58, life: 1.05, alpha: 0.4, u: 0.05 })
   stitch(x - 11 * s, y - 14 * s, s, -0.55, 0.12)
-  stitch(x + 13 * s, y - 1 * s, s, 0.6, 0.2)
-  stitch(x - 3 * s, y + 17 * s, s, -0.15, 0.28)
-  embers(x, y + h * 0.3, s, { n: 20, ramp: 'heal', spread: 30, rise: [30, 100], side: 16, life: [1, 1.7], turb: 7, size: [4, 9], sprite: 'glow', delay: [0.08, 0.55], u: [0.02, 0.65] })
+  stitch(x + 13 * s, y - 1 * s, s, 0.6, 0.2, true)
+  stitch(x - 3 * s, y + 17 * s, s, -0.15, 0.28, true)
+  if (rich()) {
+    // and climbs round it: two threads that shed motes, and rings of light one after the other
+    for (const start of [0.5, 0.5 + Math.PI]) coil(x, foot, s, { height: tall, radius: 42, start, delay: 0.1, shed: extra(30) })
+    for (let i = 0; i < 3; i++) {
+      vfx.emit('top', { x, y: foot, sprite: 'ring', ramp: 'heal', vy: -h * 2.55, drag: 1.4, size: (96 - i * 8) * s, end: 60 * s, aspect: 0.3, rot: 0, delay: 0.14 + i * 0.13, life: 0.62, alpha: 0.75 - i * 0.14, u0: 0.04, u1: 0.5, fade: 0.1 })
+    }
+    // whole again: it shines once, and the glow stays
+    vfx.emit('top', { x, y: y - 6 * s, sprite: 'star', ramp: 'heal', size: 22 * s, end: 92 * s, delay: 0.56, life: 0.26, spin: 1.4, rot: 0, alpha: 0.85, u0: 0, u1: 0.35, fade: 0.15 })
+    vfx.emit('top', { x, y, sprite: 'glow', ramp: 'heal', size: 104 * s, end: 132 * s, delay: 0.42, life: 1.35, alpha: 0.28, u0: 0.25, u1: 0.6, fade: 0.25 })
+    mark(x, foot, s, { sprite: 'sigil', ramp: 'heal', add: 1, size: 110, squash: 0.35, alpha: 0.52, life: 1.25, spin: 0.7, rot: 0, delay: 0.06, u: [0.15, 0.65], erode: 0.4 })
+  }
+  embers(x, y + h * 0.3, s, { n: 18, ramp: 'heal', spread: 30, rise: [30, 100], side: 16, life: [1, 1.7], turb: 7, size: [4, 9], sprite: 'glow', delay: [0.08, 0.55], u: [0.02, 0.65] })
+  embers(x, y + h * 0.1, s, { n: extra(9) * power, ramp: 'heal', spread: 34, rise: [16, 56], side: 12, life: [1.1, 1.8], turb: 9, size: [3, 6], delay: [0.55, 1], u: [0, 0.6] })
   embers(x, y + h * 0.2, s, { n: 9, ramp: 'holy', spread: 32, rise: [25, 80], side: 12, life: [0.9, 1.5], turb: 6, size: [7, 13], sprite: 'star', delay: [0.2, 0.7], u: [0, 0.4] })
   for (let i = 0, n = count(4); i < n; i++) {
     vfx.emit('mid', { x: x + rand(-24, 24) * s, y: y + rand(10, 36) * s, sprite: 'leaf', ramp: 'heal', vy: -rand(34, 70) * s, turb: 14 * s, freq: 0.05, size: rand(8, 12) * s, spin: rand(-3, 3), aspect: 0.75, delay: rand(0.1, 0.45), life: rand(0.9, 1.4), u0: 0.3, u1: 0.65, fade: 0.2 })
   }
-  ring(x, y + h * 0.4, s, 'heal', { from: 44, to: 118, squash: 0.36, life: 0.7, alpha: 0.75, delay: 0.05 })
-  light(x, y, h * 1.5, 'heal', { life: 0.8, strength: 0.85 })
+  ring(x, foot, s, 'heal', { from: 44, to: 132 * power, squash: 0.36, life: 0.7, alpha: 0.8, delay: 0.12 })
+  light(x, y, h * 1.6, 'heal', { life: 1.15, strength: 0.9 })
 }
 
 /** The outline of a heater shield round (x, y). */

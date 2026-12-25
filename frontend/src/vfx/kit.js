@@ -4,11 +4,17 @@
  * scaled by `s` (see scaleOf); counts follow the device (load).
  */
 import { load, vfx } from './engine.js'
+import { quality } from '../utils/quality.js'
 
 export const TAU = Math.PI * 2
 export const rand = (a, b) => a + Math.random() * (b - a)
 export const pick = (list) => list[Math.floor(Math.random() * list.length)]
-export const count = (n) => Math.max(1, Math.round(n * load()))
+/** How many of `n` this device draws: at least one, and none when none is asked for. */
+export const count = (n) => (n > 0 ? Math.max(1, Math.round(n * load())) : 0)
+/** The flourishes of a blow or a cure: all of them at full quality, fewer on a lighter one, none on the slowest devices. */
+export const extra = (n) => n * [1, 0.6, 0][quality.level]
+/** Whether the flourishes that come in one piece (a ring, a ribbon) are drawn. */
+export const rich = () => quality.level < 2
 /** How big the effect is for something `h` px tall. */
 export const scaleOf = (h) => Math.max(0.55, Math.min(1.5, (h || 100) / 100))
 const smoothstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -109,25 +115,61 @@ export function mark(x, y, s, { sprite = 'scorch', ramp = 'soot', size = 90, gro
   vfx.emit('ground', { x, y, delay, sprite, ramp, size: size * s * 0.86, end: size * s * grow, life, alpha, aspect: -squash, add, spin, rot: rot ?? rand(-0.2, 0.2), u0: u[0], u1: u[1], erode, fade: 0.05 })
 }
 
+/** A thread of light along an angle, as a lens would draw it: it opens at the contact and is gone. A flourish (rich). */
+export function glare(x, y, s, angle, { ramp = 'metal', length = 190, width = 12, life = 0.14, delay = 0, alpha = 0.75 } = {}) {
+  if (!rich()) return
+  vfx.emit('top', { x, y, delay, sprite: 'glow', ramp, size: length * s * 0.45, end: length * s, aspect: width / length, rot: angle, life, alpha, u0: 0, u1: 0.4, fade: 0 })
+}
+
+/** Drawn in to a point from all round (or from `spread` about `dir`), to be there at the end of `dur` seconds. */
+export function inflow(x, y, s, {
+  n = 14, ramp = 'steel', sprite = 'glow', dur = 0.4, reach = [38, 74], size = [7, 14], dir = 0, spread = Math.PI, swirl = 0, stretch = 0, alpha = 1, delay = 0, u = [0.45, 0.05],
+} = {}) {
+  for (let i = 0, m = count(n); i < m; i++) {
+    const a = dir + rand(-spread, spread), r = rand(reach[0], reach[1]) * s, wait = rand(0, dur * 0.35), life = Math.max(0.08, dur - wait)
+    vfx.emit('top', {
+      x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, delay: delay + wait, sprite, ramp, vx: (-Math.cos(a) * r) / life, vy: (-Math.sin(a) * r) / life, swirl,
+      size: rand(size[0], size[1]) * s, end: size[0] * s * 0.55, life, stretch, spin: rand(-5, 5), alpha, u0: u[0], u1: u[1], fade: 0.55,
+    })
+  }
+}
+
 /* ── ribbons ───────────────────────────────────────────────── */
-/** The blade: an arc swept through the point of contact, bulging along the blow (angle). */
-export function arc(x, y, s, angle, { ramp = 'metal', radius = 52, sweep = 2.5, width = 15, side = 1, sweepTime = 0.09, life = 0.3, delay = 0, seed = Math.random() } = {}) {
+/** The points of a ribbon: made once and moved on each frame, so that drawing it allocates nothing. */
+const thread = (n) => Array.from({ length: n }, () => ({ x: 0, y: 0, w: 0, s: 0, u: 0, a: 0 }))
+const set = (p, x, y, w, s, u, a) => { p.x = x; p.y = y; p.w = w; p.s = s; p.u = u; p.a = a }
+
+/**
+ * The blade: an arc swept through the point of contact, bulging along the blow (angle). It is whole for
+ * an instant and then wears away from where it began. echo: the air it moved, a paler arc that follows.
+ */
+export function arc(x, y, s, angle, { ramp = 'metal', radius = 56, sweep = 2.7, width = 17, side = 1, sweepTime = 0.08, life = 0.32, delay = 0, echo = false, seed = Math.random() } = {}) {
   const r = radius * s, cx = x - Math.cos(angle) * r * 0.82, cy = y - Math.sin(angle) * r * 0.82
   const from = angle - (sweep / 2) * side
+  const line = thread(22), air = { ramp: 'steel', erode: 0.3, seed: seed + 0.6 }, glow = { ramp, erode: 0, seed }, blade = { ramp, erode: 0, seed: seed + 0.3 }, edge = { ramp: 'white', seed }
+  let head = 0, tail = 0, fade = 1
+  const band = (strips, w, alpha, u, out, style) => {
+    const rr = r + out * s
+    for (let i = 0; i < 22; i++) {
+      const f = i / 21, k = tail + (head - tail) * f, a = from + sweep * side * k
+      set(line[i], cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, w * s * Math.sin(Math.min(1, f * 1.04) * Math.PI) ** 0.55 * (0.45 + 0.55 * f), k * 2, u + (1 - f) * 0.5, alpha * fade)
+    }
+    strips.strip(line, style)
+  }
   vfx.ribbon((strips, age) => {
     if (age >= life) return false
-    const head = easeOut(age / sweepTime), tail = easeOut((age - sweepTime * 0.45) / (life - sweepTime * 0.45)) * 0.98
+    const worn = Math.max(0, (age - sweepTime * 0.8) / (life - sweepTime * 0.8)) ** 1.35 * 0.98
+    if (echo) {
+      head = easeOut((age - 0.045) / (sweepTime * 1.4)); tail = worn * 0.8; fade = (1 - age / life) * 0.5
+      if (head - tail > 0.02) band(strips, width * 1.5, 1, 0.35, 4 + age * 52, air)
+    }
+    head = easeOut(age / sweepTime); tail = worn; fade = 1 - smoothstep(life * 0.5, life, age)
     if (head - tail < 0.02) return true
-    const fade = 1 - smoothstep(life * 0.55, life, age)
-    const points = (w, alpha, u, out = 0) => Array.from({ length: 22 }, (_, i) => {
-      const f = i / 21, k = tail + (head - tail) * f
-      const a = from + sweep * side * k
-      const rr = r + out * s
-      return { x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, w: w * s * Math.sin(Math.min(1, f * 1.04) * Math.PI) ** 0.55 * (0.45 + 0.55 * f), s: k * 2, u: u + (1 - f) * 0.5, a: alpha * fade }
-    })
-    strips.strip(points(width * 2.3, 0.42, 0.45, -3), { ramp, erode: 0.15 + age * 1.2, seed })
-    strips.strip(points(width, 1, 0.1), { ramp, erode: age / life * 0.55, seed: seed + 0.3 })
-    strips.strip(points(width * 0.3, 1, 0, width * 0.18), { ramp: 'white', seed })
+    glow.erode = 0.12 + age * 1.1
+    blade.erode = (age / life) * 0.7
+    band(strips, width * 2.4, 0.45, 0.45, -3, glow)
+    band(strips, width, 1, 0.1, 0, blade)
+    band(strips, width * 0.32, 1 - worn, 0, width * 0.2, edge)
     return true
   }, delay)
 }
@@ -135,37 +177,62 @@ export function arc(x, y, s, angle, { ramp = 'metal', radius = 52, sweep = 2.5, 
 /** A straight cut or thrust, from a to b, that draws itself and thins away. */
 export function slit(ax, ay, bx, by, s, { ramp = 'metal', width = 9, drawTime = 0.06, life = 0.3, delay = 0, bend = 0, u = 0, add = 1, hot = true, seed = Math.random() } = {}) {
   const nx = -(by - ay), ny = bx - ax, len = Math.hypot(nx, ny) || 1
+  const line = thread(14), cut = { ramp, add, erode: 0, seed }, edge = { ramp: 'white', seed }
+  let head = 0, thin = 1
+  const band = (strips, w, alpha, shade, style) => {
+    for (let i = 0; i < 14; i++) {
+      const f = (i / 13) * head, b = Math.sin(f * Math.PI) * bend * s
+      set(line[i], ax + (bx - ax) * f + (nx / len) * b, ay + (by - ay) * f + (ny / len) * b, w * s * Math.sin(Math.min(0.97, i / 13 * 0.9 + 0.05) * Math.PI) ** 0.7 * thin, f, shade, alpha)
+    }
+    strips.strip(line, style)
+  }
   vfx.ribbon((strips, age) => {
     if (age >= life) return false
-    const head = easeOut(age / drawTime), fade = 1 - smoothstep(life * 0.4, life, age)
-    const points = (w, alpha, shade) => Array.from({ length: 14 }, (_, i) => {
-      const f = (i / 13) * head, b = Math.sin(f * Math.PI) * bend * s
-      return { x: ax + (bx - ax) * f + (nx / len) * b, y: ay + (by - ay) * f + (ny / len) * b, w: w * s * Math.sin(Math.min(0.97, i / 13 * 0.9 + 0.05) * Math.PI) ** 0.7 * (1 - age / life * 0.6), s: f, u: shade, a: alpha * fade }
-    })
-    strips.strip(points(width, 1, u + 0.12 + age / life * 0.5), { ramp, add, erode: age / life * 0.6, seed })
-    if (hot) strips.strip(points(width * 0.32, 1 - age / life, u), { ramp: 'white', seed })
+    const t = age / life, fade = 1 - smoothstep(life * 0.4, life, age)
+    head = easeOut(age / drawTime)
+    thin = 1 - t * 0.6
+    cut.erode = t * 0.6
+    band(strips, width, fade, u + 0.12 + t * 0.5, cut)
+    if (hot) band(strips, width * 0.32, (1 - t) * fade, u, edge)
     return true
   }, delay)
 }
 
+/** The way a shot will go: a thread of light from its point that sharpens for `dur` seconds and is gone as it leaves. */
+export function aim(x, y, s, angle, dur, { ramp = 'metal', length = 170 } = {}) {
+  const line = thread(8), style = { ramp, seed: Math.random() }, c = Math.cos(angle), k = Math.sin(angle)
+  vfx.ribbon((strips, age) => {
+    if (age >= dur) return false
+    const t = age / dur, far = length * s * (0.3 + 0.7 * t)
+    for (let i = 0; i < 8; i++) {
+      const f = i / 7
+      set(line[i], x + c * far * f, y + k * far * f, (8 - 4 * t) * s * (1 - f * 0.6), f, 0.1 + f * 0.6, 0.85 * t * (1 - f) ** 0.7)
+    }
+    strips.strip(line, style)
+    return true
+  })
+}
+
 /**
  * The wake of something in flight: push(x, y) at each step; it thins and cools behind the head.
- * stop() when it lands: what is left fades out.
+ * stop() when it lands: what is left fades out. fine: it comes to a point at the head too (a thread).
  */
-export function wake(s, { ramp = 'fire', width = 16, last = 0.16, u = 0.1, add = 1, erode = 0.25, reach = 0 } = {}) {
-  const samples = []
+export function wake(s, { ramp = 'fire', width = 16, last = 0.16, u = 0.1, add = 1, erode = 0.25, reach = 0, alpha = 1, fine = false } = {}) {
+  const samples = [], line = thread(48)
   let stopped = 0, fed = performance.now() / 1000
-  const seed = Math.random()
+  const seed = Math.random(), style = { ramp, add, erode, seed }
   vfx.ribbon((strips) => {
     const now = performance.now() / 1000
     while (samples.length && now - samples[0].t > last) samples.shift()
     while (reach && samples.length > 2 && samples[samples.length - 1].d - samples[1].d > reach) samples.shift()
-    if (samples.length >= 2) {
-      const points = samples.map((p, i) => {
-        const age = (now - p.t) / last
-        return { x: p.x, y: p.y, w: width * s * (1 - age) * (0.35 + 0.65 * (i / samples.length)), s: p.d / 90, u: u + age * 0.75, a: 1 - age * age }
-      })
-      strips.strip(points, { ramp, add, erode: erode, seed: seed - now * 1.3 })
+    const n = Math.min(samples.length, line.length), first = samples.length - n
+    if (n >= 2) {
+      for (let i = 0; i < n; i++) {
+        const p = samples[first + i], age = (now - p.t) / last
+        set(line[i], p.x, p.y, width * s * (1 - age) * (0.35 + 0.65 * (i / n)) * (fine ? Math.min(1, (n - 1 - i) / 4) : 1), p.d / 90, u + age * 0.75, alpha * (1 - age * age))
+      }
+      style.seed = seed - now * 1.3
+      strips.strip(line, style, n)
     }
     // over once landed, or when a flight was dropped and nothing feeds it any more
     return stopped ? samples.length > 0 && now - stopped <= last : now - fed < 1.5
@@ -179,6 +246,32 @@ export function wake(s, { ramp = 'fire', width = 16, last = 0.16, u = 0.1, add =
       samples.push({ x, y, t: fed, d: dist })
     },
     stop() { stopped = performance.now() / 1000 },
+  }
+}
+
+/**
+ * The light on the point of something that flies: at(x, y, angle) moves it, off() puts it out. It is drawn
+ * once in each frame, where it is (particles left on the way would show as a row of stars at such speeds).
+ */
+export function point(s, { ramp = 'metal', length = 66, width = 11 } = {}) {
+  const line = thread(5), style = { ramp, seed: Math.random() }
+  let x = 0, y = 0, angle = 0, fed = 0
+  const ray = (strips, a, l, w) => {
+    const c = Math.cos(a) * l * s * 0.5, k = Math.sin(a) * l * s * 0.5
+    for (let i = 0; i < 5; i++) { const f = i / 2 - 1, d = Math.abs(f); set(line[i], x + c * f, y + k * f, w * s * (1.05 - d), f, 0.02 + d * 0.5, 1 - d * 0.7) }
+    strips.strip(line, style)
+  }
+  vfx.ribbon((strips, age) => {
+    if (fed < 0 || (fed && performance.now() / 1000 - fed > 1.5)) return false
+    if (!fed) return age < 1.5
+    const beat = 0.85 + 0.15 * Math.sin(age * 70)
+    ray(strips, angle, length * beat, width)
+    ray(strips, angle + Math.PI / 2, length * 0.62 * beat, width * 0.8)
+    return true
+  })
+  return {
+    at(nx, ny, a) { x = nx; y = ny; angle = a; fed = performance.now() / 1000 },
+    off() { fed = -1 },
   }
 }
 
@@ -225,21 +318,58 @@ export function lightning(ax, ay, bx, by, s, { ramp = 'bolt', width = 7, life = 
 
 /** A pillar of light falling on (x, y): from `height` above down to it. */
 export function pillar(x, y, s, { ramp = 'holy', width = 54, height = 190, life = 0.7, delay = 0, alpha = 0.75, u = 0.1 } = {}) {
-  const seed = Math.random()
+  const seed = Math.random(), top = y - height * s
+  const line = thread(10), style = { ramp, seed }
   vfx.ribbon((strips, age) => {
     if (age >= life) return false
     const t = age / life
     const drop = easeOut(age / 0.14)
     const env = smoothstep(0, 0.1, t) * (1 - smoothstep(0.35, 1, t))
-    const top = y - height * s
-    const points = Array.from({ length: 10 }, (_, i) => {
+    for (let i = 0; i < 10; i++) {
       const f = (i / 9) * drop
-      return { x, y: top + (y - top) * f, w: width * s * (0.55 + 0.45 * f) * (1 - t * 0.35), s: f * 0.7, u: u + (1 - f) * 0.3, a: alpha * env * smoothstep(0, 0.45, i / 9) }
-    })
-    strips.strip(points, { ramp, seed: seed - age * 0.9 })
-    strips.strip(points.map(p => ({ ...p, w: p.w * 0.36, a: p.a * 0.8, u })), { ramp, seed: seed + 0.5 - age * 1.7 })
+      set(line[i], x, top + (y - top) * f, width * s * (0.55 + 0.45 * f) * (1 - t * 0.35), f * 0.7, u + (1 - f) * 0.3, alpha * env * smoothstep(0, 0.45, i / 9))
+    }
+    style.seed = seed - age * 0.9
+    strips.strip(line, style)
+    for (const p of line) { p.w *= 0.36; p.a *= 0.8; p.u = u }
+    style.seed = seed + 0.5 - age * 1.7
+    strips.strip(line, style)
     return true
   }, delay)
+}
+
+/**
+ * A thread of light that winds up round a body, from its feet at (x, y) to `height` above, shedding
+ * motes (`shed` a second) as it goes; it dims as it passes behind. start: where on the circle it begins.
+ * Left out when many are cured at once (engine.js ribbon: spare).
+ */
+export function coil(x, y, s, { ramp = 'heal', radius = 40, height = 120, turns = 1.5, start = 0, squash = 0.3, width = 7, rise = 0.62, life = 0.95, delay = 0, shed = 0, mote = 'glow' } = {}) {
+  const line = thread(24), seed = Math.random(), glow = { ramp, seed }, core = { ramp: 'white', seed }
+  const layers = [[width * 2.2, 0.5, 0.35, glow], [width, 1, 0.08, glow], [width * 0.34, 0.9, 0, core]]
+  let next = 0
+  const at = (k) => start + turns * TAU * k
+  vfx.ribbon((strips, age) => {
+    if (age >= life) return false
+    const head = smoothstep(-0.12, rise, age), tail = smoothstep(rise * 0.35, life, age)
+    const fade = 1 - smoothstep(life * 0.7, life, age)
+    // what falls off its head as it climbs
+    for (; shed && next <= age && next < rise; next += 1 / shed) {
+      const k = smoothstep(-0.12, rise, next), a = at(k), r = radius * s * (1 - 0.22 * k)
+      vfx.emit('top', {
+        x: x + Math.cos(a) * r, y: y - height * s * k + Math.sin(a) * r * squash, sprite: mote, ramp, vx: Math.cos(a) * rand(8, 34) * s, vy: -rand(6, 40) * s, drag: 1.6, turb: 5 * s,
+        size: rand(6, 11) * s, end: 2.5 * s, life: rand(0.4, 0.8), twinkle: rand(12, 20), u0: 0.02, u1: 0.6, fade: 0.05,
+      })
+    }
+    if (head - tail < 0.02) return true
+    for (const [w, bright, u, style] of layers) {
+      for (let i = 0; i < 24; i++) {
+        const f = i / 23, k = tail + (head - tail) * f, a = at(k), r = radius * s * (1 - 0.22 * k), front = 0.5 + 0.5 * Math.sin(a)
+        set(line[i], x + Math.cos(a) * r, y - height * s * k + Math.sin(a) * r * squash, w * s * Math.sin(Math.min(1, f * 1.03) * Math.PI) ** 0.6 * (0.4 + 0.6 * f) * (0.6 + 0.4 * front), k * 2, u + (1 - f) * 0.4, bright * fade * (0.22 + 0.78 * front))
+      }
+      strips.strip(line, style)
+    }
+    return true
+  }, delay, true)
 }
 
 /** Shafts of light turning out of a point. */

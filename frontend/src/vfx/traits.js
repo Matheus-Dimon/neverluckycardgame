@@ -29,6 +29,13 @@ export function blowOf(animation) {
   return blowOfCard(cardOf(animation.attackerId), animation.damage || 0)
 }
 
+/*
+ * What the creatures that shoot without a bow throw (holograms/figures.js SHOTS), as the element of what
+ * flies and lands. An arrow, like the shot of whoever holds a bow, has none.
+ */
+const SHOT_SCHOOL = { fire: 'fire', breath: 'fire', feather: 'fire', thunder: 'lightning', magic: 'arcane', curse: 'shadow', goo: 'poison', web: 'web' }
+export const schoolOfShot = (shot) => SHOT_SCHOOL[shot] || null
+
 /** What is hit: heroes are armoured; a unit is what its voice says. key: 'card:<id>' or 'hero:<key>'. */
 export function materialOf(key) {
   if (key?.startsWith('hero:')) return 'armor'

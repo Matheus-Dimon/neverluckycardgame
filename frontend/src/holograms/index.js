@@ -138,10 +138,18 @@ export const holograms = {
   /** Whether the unit `id` has a hologram on screen now (then its attack is the hologram's). */
   has: (id) => holograms.active() && id != null && stage.has(id),
   /**
-   * A unit acts. kind: 'melee' | 'arrow' | 'spell' | 'heal'; from, to: the centres on screen;
-   * duration: when the blow lands (ms). Returns whether the hologram shows it.
+   * A unit acts. kind: 'melee' | 'ranged' | 'heal'; to: the centre of its target on screen; duration:
+   * when the blow lands (ms); damage: how hard. shoot({ from, to, flight, over }): draws what it lets go,
+   * in the page's pixels, and says whether it did (if not, the hologram draws it). Returns false when no
+   * hologram shows it, else what goes with the gesture (HologramStage.cueOf).
    */
   act: (move) => (holograms.active() ? stage.act(move) : false),
+  /** The same, of a hero who has just cast ('hero:<player1|player2>'), or null. */
+  cueOf: (id) => (holograms.active() ? stage.cueOf(id) : null),
+  /** Where the body of who stands on 'card:<id>' or 'hero:<player1|player2>' is, on screen; null without a figure there. */
+  bodyOf: (key) => (key && holograms.active() ? stage.bodyOf(key) : null),
+  /** The board changed what a unit may do (data-spent, BattlefieldLane): whoever must kneel or rise does it now. */
+  stir: () => { if (holograms.active()) stage.stir() },
   /** Whether that side's hero ('player1' | 'player2') stands on their altar now. */
   hasHero: (key) => holograms.has(`hero:${key}`),
   /** A hero casts (HologramStage.cast). Returns when the spell leaves their hand, in ms, or null. */

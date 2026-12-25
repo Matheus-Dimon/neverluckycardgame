@@ -50,6 +50,8 @@ function restingPlace(el) {
   }
 }
 const unitElement = (id) => document.querySelector(`.lane-cards [data-card-id="${id}"]`)
+/** The same place, at the middle of the figure that stands there, when there is one: what heals or wounds it goes round its body. */
+const bodyPlace = (id, place) => ({ ...place, ...holograms.bodyOf(`card:${id}`) })
 const heroPlace = (key) => {
   const el = heroSpot(key)
   return el ? middle(el.getBoundingClientRect()) : null
@@ -109,7 +111,7 @@ function areaSpell(spell, effect, before) {
     // Two arrows for each one hit, and a few on the empty ground
     const marks = there(enemy, 'ranged').flatMap(p => [p, { ...p, x: p.x + p.h * 0.16 }])
     for (let i = 0; i < 4; i++) marks.push({ x: box.x + box.w * (i / 3 - 0.5) * 0.8, y: box.y + box.h * 0.2 })
-    if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400, null, { size: to.h || box.h })))
+    if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400, null, { size: to.h || box.h, plain: true })))
     for (const p of there(enemy, 'ranged')) later(lands, () => combatFX.impact(p.x, p.y, 'strike', p.h, { blow: 'arrow', angle: 1.25, damage: 3 }))
   } else if (effect === 'SPELL_DAMAGE_MELEE') {
     const places = there(enemy, 'melee'), box = laneBox(enemy, 'melee')
@@ -284,7 +286,7 @@ function compare(state, before, now) {
     // A wound from nowhere: dark when a last word deals it, else a knock that chips what it is made of
     const wound = (place, delay, id) => {
       if (lastWords) combatFX.play('curse', place.x, place.y, { size: place.h * 0.6, delay })
-      else later(delay, () => combatFX.impact(place.x, place.y, 'strike', place.h, { blow: 'blunt', angle: -Math.PI / 2, material: materialOf(`card:${id}`) }))
+      else later(delay, () => { const at = bodyPlace(id, place); combatFX.impact(at.x, at.y, 'strike', place.h, { blow: 'blunt', angle: -Math.PI / 2, material: materialOf(`card:${id}`) }) })
     }
 
     // Who left the field
@@ -340,7 +342,7 @@ function compare(state, before, now) {
       // The one that struck in person takes the answer as it gets back to its place
       const back = awayFor(id) / 1000
       if (life < 0 && number(place, -life, 'damage', `card:${id}`, Math.max(sneezedAt || areaAt, back)) && !enemyStorm && !area) wound(place, back, id)
-      if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) combatFX.play('heal', place.x, place.y, { size: place.h })
+      if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) { const at = bodyPlace(id, place); combatFX.play('heal', at.x, at.y, { size: place.h }) }
     }
 
     // The hero

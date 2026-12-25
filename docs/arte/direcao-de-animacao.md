@@ -23,10 +23,10 @@ tremor, não com tamanho de efeito. Tom sério: a graça fica na pose, nada de b
 
 | momento | antecipação | ação e contato | depois |
 |---|---|---|---|
-| corpo a corpo | 130 ms, `power2.out`, recua 16% da carta | 170 ms, `power3.in`, encosta aos 300 ms | segura 80 ms (110 se matou), volta 240 ms `back.out(1.2)` |
-| flecha | 420 ms armando | voo 380 ms linear, chega aos 800 | risco fino, sem fumaça |
+| corpo a corpo | 130 ms, `power2.out`, recua 16% da carta; pó onde o pé empurra | 170 ms, `power3.in`, encosta aos 300 ms; corte largo e faíscas na direção do golpe | segura 70 a 140 ms (mais dano, mais tempo), volta 240 ms `back.out(1.2)`; onda baixa no chão, lascas e pó |
+| flecha | 520 ms armando: o ar se junta na ponta e um fio de luz mostra o caminho | voo 280 ms linear, chega aos 800; risco claro, fios de ar e anéis atravessados | crava e treme 400 ms; farpas e faíscas para trás, onda e pouca fumaça |
 | pedra | 300 ms | 500 ms em arco | poeira |
-| luz (clérigo, cura) | 340 ms | 460 a 660 ms, `sine.in` | brilhos |
+| luz (clérigo, cura) | 340 ms, a luz se junta na mão | 460 a 660 ms, `sine.in`, dois fios em volta | coluna e dois fios de luz que sobem pelo corpo, feridas que fecham, brilho que fica por 1,3 s |
 | poder do herói | 280 ms inclinando | voo até os 800 ms | como o impacto |
 | impacto | — | clarão ≤ 100 ms no alvo; recuo de 6 a 14 px em 50 ms | volta 260 ms `back.out(2.5)`; lascas 350–500 ms |
 | tremor da tela | — | 2 px + 0,7 por dano (teto 8), na direção do golpe | decai em 240 ms |
@@ -68,7 +68,9 @@ números parados e transições só de opacidade.
 ## 5. Orçamento de desempenho
 
 - Nenhum canvas, contexto WebGL ou filtro do Pixi novo; o ticker continua dormindo parado.
-- ≤ 40 partículas por impacto e ≤ 60 por morte, no teto por nível de qualidade do `SpellFX`.
+- Por golpe ou cura, ≤ 115 partículas no nível de qualidade cheio, ≤ 75 no médio e ≤ 40 no mais leve
+  (`tests/spellFX.test.mjs`); ≤ 60 por morte. Os enfeites (`rich` e `extra` em `vfx/kit.js`) somem no
+  mais leve, que não pode ficar mais pesado.
 - Filtro CSS só na carta atingida, por ≤ 200 ms. Animar `transform` e `opacity`.
 - Metas de `direcao-de-arte.md` §4: ataque p95 ≤ 18 ms (desktop e celular), parado sem piora.
 
@@ -92,6 +94,9 @@ números parados e transições só de opacidade.
 
 ## Figuras 3D
 
+- Repouso: a unidade fica de pé desde que entra em campo. Só ajoelha depois de atacar (ou de curar),
+  quando o gesto termina, e se levanta ao voltar a poder agir, no começo da vez do dono. Recém-chegada,
+  roubada ou congelada sem ter atacado continua de pé. A regra está em `utils/combatState.js`.
 - Morte: a figura vira pedra junto da carta, cede em 380 ms e se estilhaça aos 550 ms (antes o estilhaço nunca tocava em partida).
 - Entrada: pousa no pedestal com um baque (achata 11% e volta). Herói derrotado vira pedra e afunda no altar.
 - Aceitação: nenhuma figura volta a subir enquanto a carta sai; movimento reduzido só esmaece.

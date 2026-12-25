@@ -21,9 +21,9 @@ import { artImage } from './model/sculpt.js'
  * when it lands (hit-stop), follow-through and a sway that lags behind (secondary motion), arcs when
  * they leap. From the hip down the shader walks the legs, swings the robes and sways the tails (GAIT
  * below); the arms, the knees, the weight on the feet and the head are in body.js and model/material.js.
- * Nothing turns like a showcase: each figure faces one way (FACING). Out of its card a unit goes down
- * on one knee, or its creature's equivalent (model/pose.js), rises when it is picked to strike or
- * acts, and goes down again; heroes stand.
+ * Nothing turns like a showcase: each figure faces one way (FACING). A unit stands while it may strike
+ * and until it does; once it has struck, it goes down on one knee, or its creature's equivalent
+ * (model/pose.js), until it may strike again (data-spent, BattlefieldLane). Heroes always stand.
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
@@ -77,6 +77,10 @@ const GAIT = {
 }
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
+/** How long the pose holds when a blow lands (ms): the harder it is, the longer. */
+const holdOf = (style, damage) => (style === 'melee' ? Math.max(HIT_STOP, Math.min(130, 52 + damage * 9)) : HIT_STOP)
+/** Who strikes in person crouches, leaves the floor and lands (ms) a moment before the blow, which falls at `D`. */
+const leapOf = (D) => ({ leaves: Math.min(170, D * 0.24), lands: D - 150 })
 const ART_WAIT = 1500 // the longest a figure waits for its own picture before showing without it
 const CRUMBLE = 550 // turned to stone, a figure stands this long before it breaks (CRUMBLE_AT in useBoardFX)
 const SLUMP = 380 // how long the stone takes to set and the body to give way
@@ -85,8 +89,11 @@ const SLUMP = 380 // how long the stone takes to set and the body to give way
  * quarters, which shows the volume and the bent knee; the heroes, who command, nearly to the front.
  */
 const FACING = { mine: 0.85, theirs: -0.65, hero: 0.3, spot: 0.4, heroSpot: 0.2 }
-/* Going down on one knee (after a breath out of the card, or after a blow) and getting up again */
-const KNEEL_MS = 520, KNEEL_WAIT = 90, RISE_MS = 240, RISE_TO_ACT_MS = 120
+/*
+ * Going down on one knee once it has struck and is back in its place, and getting up again when it may
+ * strike: the units of a side one after the other (up to RISE_SPREAD apart), and at once if it has to act.
+ */
+const KNEEL_MS = 520, KNEEL_WAIT = 90, RISE_MS = 440, RISE_SPREAD = 220, RISE_TO_ACT_MS = 120
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
@@ -94,6 +101,10 @@ const out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3
 const lerp = (a, b, t) => a + (b - a) * t
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+/** How far over the straight way what a figure lets go passes: low, so that it is seen to be fast. */
+const arcOf = (from, to) => Math.min(80, Math.hypot(to.x - from.x, to.y - from.y) * 0.08)
+/** Whether the unit of this card has struck and cannot strike again yet (BattlefieldLane marks its place). */
+const isSpent = (el) => !!el?.closest('[data-spent]')
 
 /* ── Shaders ───────────────────────────────────────────────── */
 const DOT_VERT = `
@@ -392,6 +403,45 @@ export class HologramStage {
     return !!entry && entry.ready && entry.state !== 'out' && entry.visible
   }
 
+  /** The middle of a figure where it rests (a low creature's, a little over its back; on its knee, lower). */
+  middle(entry) {
+    const { H, rig, down } = entry, sunk = rig.down ? rig.down.head.y * down.k * 0.5 : 0
+    return { x: entry.homeX, y: entry.homeY + Math.max(H * (rig.top * 0.42 - sunk), entry.rect.height * 0.3) }
+  }
+
+  /** The same, in the page's pixels, for 'card:<id>' or 'hero:<player1|player2>'; null without a figure there. */
+  bodyOf(key) {
+    const id = key.startsWith('card:') ? key.slice(5) : key
+    if (!this.has(id)) return null
+    const { x, y } = this.middle(this.entries.get(`c:${id}`))
+    return { x, y: -y }
+  }
+
+  /** Where a figure holds what it is about to let go, at the top of its gesture (see pose). */
+  hand(entry, style) {
+    const lift = style === 'bow' ? 0 : style === 'slam' ? 0.2 : 0.14
+    return { x: entry.homeX, y: entry.homeY + entry.H * (entry.rig.top * 0.72 * Math.cos(TILT) - 0.1 * Math.sin(TILT) + lift) }
+  }
+
+  /**
+   * What goes with the gesture a figure has just begun, for who draws the light and the dust round it
+   * (AnimationLayer): in the page's pixels, and in ms from the start. A blow struck in person: `jump`,
+   * from its feet to where it stands to strike, when it leaves the floor and lands, and where the raised
+   * weapon is. What it lets go: when (`release`), from which `hand`, how far `over` the straight way and
+   * what it is (`shot`: SHOTS in figures.js; none for a hero). null: it does nothing now.
+   */
+  cueOf(id) {
+    const entry = this.entries.get(`c:${id}`), a = entry?.action
+    if (!a) return null
+    const page = ({ x, y }) => ({ x, y: -y })
+    if (a.style === 'melee') {
+      const blade = { x: a.stop.x, y: a.stop.y + entry.H * entry.rig.top * 0.95 * Math.cos(TILT) }
+      return { jump: { from: page({ x: entry.homeX, y: entry.homeY }), stand: page(a.stop), blade: page(blade), leaves: a.leaves, lands: a.lands } }
+    }
+    const hand = this.hand(entry, a.style)
+    return { release: a.D - a.flight, hand: page(hand), over: arcOf(hand, a.at), shot: a.hero ? null : entry.plan.shot }
+  }
+
   /* ── The renderer, made when needed and freed when idle ── */
   ensureRenderer() {
     if (this.renderer) return true
@@ -486,7 +536,7 @@ export class HologramStage {
 
   /**
    * Everything the GPU held belonged to the lost context: models, tiles, atlas, shots, bursts. It is
-   * all let go and the next scan builds it again on a new canvas, the figures already standing.
+   * all let go and the next scan builds it again on a new canvas, each figure already as it was.
    */
   contextBack() {
     clearTimeout(this.restoreTimer)
@@ -593,11 +643,11 @@ export class HologramStage {
         this.dispose(entry)
         entry = null
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: keepShown || this.rebuilt || this.reduced })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, spent: isSpent(el), instant: keepShown || this.rebuilt || this.reduced })
       }
       if (!entry) {
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, instant: this.rebuilt || this.reduced })
+        entry = this.make(key, card, { side, skin, frame, themeKey, spot, spent: isSpent(el), instant: this.rebuilt || this.reduced })
       }
       if (entry.el !== el) entry.rect = null
       entry.el = el
@@ -637,7 +687,7 @@ export class HologramStage {
   }
 
   /* ── A figure ── */
-  make(key, card, { side, skin, frame, themeKey, spot, instant = false }) {
+  make(key, card, { side, skin, frame, themeKey, spot, spent = false, instant = false }) {
     const theme = themeOf({ side, skin, frame })
     const p = plan(card)
     const tint = new THREE.Color(theme.tint)
@@ -673,8 +723,10 @@ export class HologramStage {
       return mat
     }
 
-    // Only the units rest on a knee; a figure that is already on the field is already down
-    const down = card.hero || spot ? null : { k: instant ? 1 : 0, from: 0, to: instant ? 1 : 0, at: 0, ms: 1 }
+    // Only the units kneel. One that had struck before its figure was made (the page loaded halfway
+    // through a match, a lost context) is down from the start, without the way there
+    const knee = spent ? 1 : 0
+    const down = card.hero || spot ? null : { k: knee, from: knee, to: knee, at: 0, ms: 1 }
     const entry = {
       key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, down,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
@@ -998,39 +1050,43 @@ export class HologramStage {
   }
 
   /* ── Acting ── */
+  /** A unit acts (see holograms.act, index.js). Returns what goes with it (cueOf), or false without a hologram to show it. */
   act(move) {
     if (!this.awake || this.off || this.down) return false
     const entry = this.entries.get(`c:${move.attackerId}`)
     if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered) return false
     const now = performance.now()
     const target = move.targetId != null ? this.entries.get(`c:${move.targetId}`) : null
-    const D = Math.max(300, move.duration || 600)
+    const D = Math.max(300, move.duration || 600), damage = move.damage || 0, heal = move.kind === 'heal'
     const to = { x: move.to?.x ?? entry.x, y: -(move.to?.y ?? -entry.y) }
+    const at = target?.visible ? this.middle(target) : to // what is struck is the figure, not the card under it
     let style = entry.plan.style
-    if (move.kind === 'heal') style = 'cast'
+    if (heal) style = 'cast'
     else if (move.kind === 'melee' && style !== 'melee') style = entry.plan.style
     else if (move.kind !== 'melee' && style === 'melee') style = 'cast'
     const dist = Math.hypot(to.x - entry.x, to.y - entry.y)
-    const flight = clamp(dist * 0.85, 200, Math.min(420, D - 160))
+    // An arrow is drawn for longer and then crosses the board in a breath; a spell takes its time, a cure more
+    const flight = style === 'bow' ? clamp(dist * 0.55, 170, Math.min(300, D - 160)) : clamp(dist * 0.85, heal ? 320 : 200, Math.min(420, D - 160))
     const dx = entry.x - to.x, dy = entry.y - to.y
     const len = Math.hypot(dx, dy) || 1
     const back = target ? target.H * 0.55 : 40
     entry.action = {
-      style, start: now, D, to, flight, fired: false, heal: move.kind === 'heal',
+      style, start: now, D, to, at, flight, fired: false, heal, shoot: move.shoot, ...leapOf(D), hold: holdOf(style, damage),
       stop: { x: to.x + (dx / len) * back, y: to.y + (dy / len) * back },
     }
-    if (target && target !== entry) target.hit = { at: now + D, heal: move.kind === 'heal' }
+    if (target && target !== entry) target.hit = { at: now + D, heal, force: clamp(0.8 + damage * 0.06, 0.85, 1.4) }
     this.kick()
-    return true
+    return this.cueOf(move.attackerId)
   }
 
   /**
    * A hero casts. key: 'player1' | 'player2'; school: see SCHOOLS; to: [{ x, y }] on screen, or none
-   * for a spell of their own side; duration: when it lands (ms); flies: whether the stage draws what
-   * flies (false: the board's films do, from `release` on); strike: they go in person.
+   * for a spell of their own side (at: the middle of what is there, when it is not the same); duration:
+   * when it lands (ms); flies: whether the stage draws what flies (false: the board's effects do, from
+   * `release` on); strike: they go in person, as hard as `damage`.
    * Returns when it leaves the hand, in ms, or null if there is no hologram to show it.
    */
-  cast({ key, school = 'arcane', to = [], duration = 500, flies = false, heal = false, strike = false }) {
+  cast({ key, school = 'arcane', to = [], duration = 500, flies = false, heal = false, strike = false, damage = 0 }) {
     if (!this.awake || this.off || this.down || this.reduced) return null
     const entry = this.entries.get(`c:hero:${key}`)
     if (!entry || !entry.ready || entry.state === 'out' || !entry.visible || entry.covered || entry.action) return null
@@ -1040,10 +1096,12 @@ export class HologramStage {
     const targets = to.slice(0, 3).map(p => ({ x: p.x, y: -p.y }))
     // With nobody to aim at, towards the other side
     const aim = targets[0] || { x: entry.x, y: entry.y + (key === 'player1' ? 200 : -200) }
+    const at = to[0]?.at ? { x: to[0].at.x, y: -to[0].at.y } : aim
     const flight = strike ? 0 : clamp(D * 0.55, 80, 460)
     const dx = entry.x - aim.x, dy = entry.y - aim.y, len = Math.hypot(dx, dy) || 1
+    const style = strike ? 'melee' : entry.plan.style
     entry.action = {
-      style: strike ? 'melee' : entry.plan.style, hero: true, start: now, D, to: aim, targets, flight, fired: false, heal, school, look, flies, tail: 650,
+      style, hero: true, start: now, D, to: aim, at, targets, flight, fired: false, heal, school, look, flies, tail: 650, ...leapOf(D), hold: holdOf(style, damage),
       stop: { x: aim.x + (dx / len) * entry.H * 0.4, y: aim.y + (dy / len) * entry.H * 0.4 },
     }
     if (!strike) { this.sigil(entry, school); this.gather(entry, look) }
@@ -1126,6 +1184,12 @@ export class HologramStage {
   }
 
   /* ── The loop ── */
+  /** Something on the board changed that the figures show: the next frame is drawn, even with the loop stopped. */
+  stir() {
+    this.dirty = true
+    this.kick()
+  }
+
   kick() {
     if (this.raf || !this.awake || !this.renderer || document.hidden || this.down) return
     this.raf = requestAnimationFrame(this.frame)
@@ -1160,7 +1224,8 @@ export class HologramStage {
   isBusy(now) {
     for (const entry of this.entries.values()) {
       if (entry.action || entry.dance || entry.state !== 'live' || (entry.hit && now < entry.hit.at + HIT) || (entry.dyingAt && now < entry.dyingAt + CRUMBLE)) return true
-      if (entry.down && entry.visible && !entry.dyingAt && entry.down.k !== entry.down.to) return true
+      // On the way down or up, or about to be: a card is marked and unmarked without another scan
+      if (entry.down && entry.visible && !entry.dyingAt && (entry.down.k !== entry.down.to || entry.down.to !== (isSpent(entry.el) ? 1 : 0))) return true
     }
     return this.busyFx()
   }
@@ -1222,7 +1287,7 @@ export class HologramStage {
         const gone = entry.visible && el && !el.isConnected && !!document.querySelector('.board-root')
           && !document.querySelector(`.card.card-field[data-card-id="${CSS.escape(el.dataset.cardId)}"]`)
         const a = entry.action
-        if (!entry.dyingAt && shown && el.closest('.is-petrifying') && (!a || now - a.start > a.D + 580)) {
+        if (!entry.dyingAt && shown && el.closest('.is-petrifying') && (!a || now - a.start > a.D + a.hold + 580)) {
           entry.dyingAt = now
           entry.action = null
         }
@@ -1260,14 +1325,15 @@ export class HologramStage {
     return FACING[entry.side] - (entry.rig?.yaw || 0)
   }
 
-  /** How far down a unit is, 0 standing to 1 at rest: towards `to`, in `ms`, after `wait`. */
+  /** How far down a unit is, 0 standing to 1 on its knee: towards `to`, in `ms`, after `wait`. */
   settle(entry, to, now, ms, wait = 0) {
     const d = entry.down
-    if (d.to !== to) Object.assign(d, { from: d.k, to, at: now + wait, ms })
+    // Another way to go, or the same one in a hurry (told to strike while it is still getting up)
+    if (d.to !== to || ms < d.ms) Object.assign(d, { from: d.k, to, at: now + wait, ms })
     if (this.reduced) d.k = to
     else if (d.k !== to && now >= d.at) {
       const p = clamp((now - d.at) / d.ms, 0, 1)
-      d.k = p >= 1 ? to : lerp(d.from, to, to ? ease(p) : out(p))
+      d.k = p >= 1 ? to : lerp(d.from, to, ms <= RISE_TO_ACT_MS ? out(p) : ease(p))
     }
     return d.k
   }
@@ -1334,16 +1400,15 @@ export class HologramStage {
       let e = now - a.start
       const D = a.D
       // Hit-stop: the pose holds for an instant when the blow lands
-      if (e > D && e < D + HIT_STOP) e = D
-      else if (e >= D + HIT_STOP) e -= HIT_STOP
+      if (e > D) e = Math.max(D, e - a.hold)
       // A creature stands turned to show its flank; to strike, it takes that turn back (the short way round)
       const face = (tx, ty) => {
         const v = Math.atan2(tx - entry.x, -(ty - entry.y)) - rig.yaw
         return Math.atan2(Math.sin(v), Math.cos(v))
       }
       if (a.style === 'melee') {
-        const crouch = Math.min(170, D * 0.24) // anticipation
-        const land = D - 150 // the leap ends; the blow follows
+        const crouch = a.leaves // anticipation
+        const land = a.lands // the leap ends; the blow follows
         const back = 380
         if (e < crouch) {
           const k = ease(e / crouch)
@@ -1373,7 +1438,7 @@ export class HologramStage {
           const k = (e - D) / 200
           x = a.stop.x; y = a.stop.y
           yaw = face(a.to.x, a.to.y)
-          if (!a.fired) { a.fired = true; this.slash(entry, a.to); this.burst(a.to.x, a.to.y, entry, 'impact') }
+          if (!a.fired) { a.fired = true; this.slash(entry, a.at); this.burst(a.at.x, a.at.y, entry, 'impact') }
           // The strike snaps through, then settles (follow-through)
           const snap = out(Math.min(1, k * 3))
           bend = lerp(-0.38, 0.5, snap) * (1 - ease(Math.max(0, k * 1.5 - 0.5)) * 0.6)
@@ -1426,15 +1491,24 @@ export class HologramStage {
       }
     }
 
-    // A unit on its knee gets up when it is picked to strike or acts, and goes down again after
-    const picked = !!entry.down && !a && !!entry.el?.classList.contains('selected')
-    if (picked && entry.state === 'live') striking(entry.plan.style, { drawn: 0.3 }, joints, rig.joints)
+    // On its feet until it strikes, and on its knee from the end of the blow until it may strike again
+    const spent = !!entry.down && isSpent(entry.el)
+    // Picked to strike, it readies its weapon (a spent one can still be picked, as the target of a power)
+    if (entry.down && !spent && !a && entry.state === 'live' && entry.el?.classList.contains('selected')) striking(entry.plan.style, { drawn: 0.3 }, joints, rig.joints)
     let down = 0
     if (entry.down) {
       if (entry.dyingAt) down = entry.down.k // turned to stone as it was
       else if (a) down = this.settle(entry, 0, now, RISE_TO_ACT_MS)
-      else if (picked) down = this.settle(entry, 0, now, RISE_MS)
-      else down = entry.state === 'live' ? this.settle(entry, 1, now, KNEEL_MS, KNEEL_WAIT) : 0
+      else if (entry.state !== 'live') down = entry.down.k // it comes out of its card as it is
+      else down = spent ? this.settle(entry, 1, now, KNEEL_MS, KNEEL_WAIT) : this.settle(entry, 0, now, RISE_MS, (ph % 1) * RISE_SPREAD)
+    }
+    // Now and then it looks about, each unit in its own time: standing, the trunk turns a little and
+    // the feet stay where they are; on its knee, only the head lifts (writeDown, below)
+    const life = t * 0.11 + ph * 0.137
+    const glance = idle && life % 1 < 0.2 ? Math.sin(((life % 1) / 0.2) * Math.PI) ** 2 : 0
+    if (entry.down && !a && !d) {
+      twist += (Math.floor(life) % 2 ? 0.16 : -0.16) * glance * (1 - down)
+      joints.nod -= 0.08 * glance * (1 - down)
     }
 
     let shake = 0, jolt = 0
@@ -1466,11 +1540,12 @@ export class HologramStage {
         const k = 1 - p
         if (entry.hit.heal) { entry.u.uFlash.value = 0; charge = Math.max(charge, k); sy *= 1 + 0.05 * k }
         else {
+          const f = k * (entry.hit.force || 1) // harder for a harder blow
           jolt = k
           entry.u.uFlash.value = p < 0.18 ? 0.85 : k * 0.4
-          shake += Math.sin(p * 46) * k * entry.H * 0.045
-          bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * k
-          sy *= 1 - 0.12 * k; sx *= 1 + 0.08 * k
+          shake += Math.sin(p * 46) * f * entry.H * 0.045
+          bend += -0.45 * Math.sin(Math.min(1, p * 2.2) * Math.PI) * f
+          sy *= 1 - 0.12 * f; sx *= 1 + 0.08 * f
           joints.left[0] -= 0.7 * k; joints.right[0] -= 0.7 * k; joints.left[1] += 0.35 * k; joints.right[1] += 0.35 * k
           joints.dip += 0.05 * k; joints.nod -= 0.25 * k
         }
@@ -1522,13 +1597,11 @@ export class HologramStage {
     if (!rig.gait.stride) rig.pose.legs[0] = rig.pose.legs[1] = 0
     writePose(u, rig.pose, rig.joints)
     u.uDrift.value = idle ? t * 1.7 + ph : ph
-    // At rest it is alive: it breathes, shifts its weight a little and lifts its head now and then, waiting for orders
-    const alive = idle && !entry.dyingAt
-    const look = (t * 0.11 + ph * 0.137) % 1
+    // On its knee it is alive too: it breathes, shifts its weight a little and lifts its head now and then
     writeDown(u, rig.down, down, {
-      rise: alive ? 0.007 * Math.sin(t * 2.1 + ph) : 0,
-      lean: alive ? 0.02 * Math.sin(t * 0.53 + ph * 2) : 0,
-      peek: alive && look < 0.2 ? 0.2 * Math.sin((look / 0.2) * Math.PI) ** 2 : 0,
+      rise: idle ? 0.007 * Math.sin(t * 2.1 + ph) : 0,
+      lean: idle ? 0.02 * Math.sin(t * 0.53 + ph * 2) : 0,
+      peek: 0.2 * glance,
       jolt,
     })
     // What a frame wears over or behind the head goes where the head went
@@ -1662,28 +1735,32 @@ export class HologramStage {
   letGo(entry, from, a) {
     this.burst(from.x, from.y, entry, 'impact', a.heal, a.look)
     if (a.style === 'slam') for (const s of [-1, 1]) this.burst(entry.homeX + s * entry.H * 0.3, entry.homeY, entry, 'impact', a.heal, a.look)
-    if (a.flies) for (const to of a.targets) this.fire(entry, from, { ...a, to })
+    if (a.flies) for (const at of a.targets) this.fire(entry, from, { ...a, at })
   }
 
+  /** What a figure lets go, from its hand to where it lands as the blow does. */
   fire(entry, from, a) {
     const theme = entry.theme
     const isArrow = a.style === 'bow'
+    const now = performance.now(), to = a.at || a.to, over = arcOf(from, to)
+    const flight = Math.max(60, a.start + a.D - now)
+    // The board's effects draw it (AnimationLayer) when they can; the trail of a look from the shop goes with it
+    const drawn = !!a.shoot?.({ from: { x: from.x, y: -from.y }, to: { x: to.x, y: -to.y }, flight, over })
+    if (drawn && (a.heal || !theme.particles)) return
     // The look's own shape, when there is a look; else what the unit throws
     const sprite = a.look ? a.look.sprite : a.heal ? 'leaf' : SKIN_SPRITE[theme.particles] || entry.plan.shotSprite
     const color = new THREE.Color(a.look ? a.look.color : a.heal ? '#7affa0' : theme.particles ? theme.tint : entry.plan.shotColor)
     const core = new THREE.Color(a.look ? a.look.core : theme.glow)
     const s = this.shot(isArrow ? 'arrow' : 'bolt', sprite, color, core)
     if (!s) return
-    const now = performance.now()
     Object.assign(s, {
-      active: true, start: now, end: now + a.flight, from: { x: from.x, y: from.y }, to: { ...a.to },
-      arc: Math.min(120, Math.hypot(a.to.x - from.x, a.to.y - from.y) * (isArrow ? 0.2 : 0.12)),
+      active: true, start: now, end: now + flight, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, arc: over,
       entry, sprite, heal: a.heal, look: a.look || null, H: entry.H, history: [],
     })
     s.group.scale.setScalar(entry.H * 0.42)
     s.trail.mat.uniforms.uSize.value = entry.H * (isArrow ? 0.12 : 0.24)
     s.group.position.set(from.x, from.y, 120)
-    s.group.visible = isArrow
+    s.group.visible = isArrow && !drawn
     s.trail.points.visible = true
   }
 
