@@ -1,5 +1,6 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.cosmetics.CosmeticService;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
 import com.neverlucky.login.model.Hero;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,7 +21,9 @@ import java.util.Set;
 @Transactional
 public class PresetService {
 
-    static final int MAX_PRESETS     = 3;
+    static final int MAX_PRESETS     = 3; // every account; the shop sells more (EXTRA_SLOTS)
+    /** The items of the shop that add places for decks, and how many each adds (CosmeticCatalog). */
+    static final Map<String, Integer> EXTRA_SLOTS = Map.of("slots_deck_3", 3, "slots_deck_6", 6);
     static final int DECK_MIN        = 15;
     static final int DECK_MAX        = 20;
     static final int MAX_CARD_COPIES = 3;
@@ -40,10 +44,18 @@ public class PresetService {
 
     private final PresetRepository presets;
     private final CardCatalogService catalog;
+    private final CosmeticService cosmetics;
 
-    public PresetService(PresetRepository presets, CardCatalogService catalog) {
+    public PresetService(PresetRepository presets, CardCatalogService catalog, CosmeticService cosmetics) {
         this.presets = presets;
         this.catalog = catalog;
+        this.cosmetics = cosmetics;
+    }
+
+    /** How many decks the account can keep: the three of everyone and the ones it bought. */
+    public int slots(Long userId) {
+        return MAX_PRESETS + EXTRA_SLOTS.entrySet().stream()
+                .filter(extra -> cosmetics.owns(userId, extra.getKey())).mapToInt(Map.Entry::getValue).sum();
     }
 
     public List<PresetDTO> list(Long userId) {
@@ -78,7 +90,7 @@ public class PresetService {
 
     /** Saves into the slot, replacing whatever was there. */
     public PresetDTO save(Long userId, int slot, PresetRequest request) {
-        requireValidSlot(slot);
+        requireValidSlot(slot, slots(userId));
         requireValidPassives(request.passiveSkills());
         requireValidPowers(request.heroPowers());
         requireValidDeck(request.deckCards());
@@ -98,9 +110,10 @@ public class PresetService {
         presets.deleteByUserIdAndSlot(userId, slot);
     }
 
-    private void requireValidSlot(int slot) {
-        if (slot < 1 || slot > MAX_PRESETS)
-            throw new IllegalArgumentException("Slot must be between 1 and " + MAX_PRESETS);
+    /** A deck in a slot past the account's slots (a refund took them back) stays, and can still be loaded or deleted. */
+    private void requireValidSlot(int slot, int slots) {
+        if (slot < 1 || slot > slots)
+            throw new IllegalArgumentException("Slot must be between 1 and " + slots);
     }
 
     /**

@@ -18,7 +18,8 @@ import java.util.Optional;
  * The look of each one is drawn by the front (styles/cosmetics.css) from the existing stone and
  * pixel art.
  *
- * None of these is read by the rules of a match.
+ * None of these is read by the rules of a match. The deck slots are not cosmetics, but they are sold
+ * and kept the same way: owning one only lets the account save more decks.
  *
  * Card backs are gone: the game never shows the back of a card, so they sold nothing anyone would
  * see. Their ids stay at the end of the list, out of the shop and never worn (see
@@ -207,6 +208,14 @@ public class CosmeticCatalog {
                     "Coroa de rubi e manto carmim sobre osso. De quem fechou a temporada no passe.",
                     "A ruby crown and a crimson mantle over bone. For those who finished the pass.",
                     "LEGENDARY", 0, 0, Origin.PASS, null),
+
+            // More places to save a deck (PresetService.EXTRA_SLOTS): bought once each, and both add up
+            item("slots_deck_3", CosmeticType.DECK_SLOTS, "+3 Espaços de Deck", "+3 Deck Slots",
+                    "Três espaços a mais para guardar decks na conta, para sempre.", "Three more places to keep decks in the account, for good.",
+                    "RARE", 990, 990, Origin.SHOP, null),
+            item("slots_deck_6", CosmeticType.DECK_SLOTS, "+6 Espaços de Deck", "+6 Deck Slots",
+                    "Seis espaços a mais para guardar decks na conta, para sempre.", "Six more places to keep decks in the account, for good.",
+                    "EPIC", 1490, 1490, Origin.SHOP, null),
 
             // Retired: card backs. Kept only so the ids already stored still mean something.
             retired("back_brasa", "Verso de Brasa", "Ember Back", "RARE", 490, 490, Origin.SHOP),

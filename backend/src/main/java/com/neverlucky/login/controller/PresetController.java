@@ -37,6 +37,12 @@ public class PresetController {
         return presets.list(userId(auth));
     }
 
+    /** How many decks the account can keep: 3, and the ones bought in the shop. */
+    @GetMapping("/slots")
+    public java.util.Map<String, Integer> slots(Authentication auth) {
+        return java.util.Map.of("slots", presets.slots(userId(auth)));
+    }
+
     @PutMapping("/{slot}")
     public PresetDTO save(@PathVariable int slot, @Valid @RequestBody PresetRequest request,
                           Authentication auth) {

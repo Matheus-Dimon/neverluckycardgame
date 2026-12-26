@@ -34,8 +34,8 @@ public record CosmeticItem(
         return active && origin == Origin.FREE;
     }
 
-    /** Card backs left the game (no card is ever seen face down): one may be owned, never worn. Emotes are used, not worn. */
+    /** Card backs left the game (no card is ever seen face down): one may be owned, never worn. Emotes are used, not worn, and deck slots are only had. */
     public boolean wearable() {
-        return type != CosmeticType.CARD_BACK && type != CosmeticType.EMOTE;
+        return type != CosmeticType.CARD_BACK && type != CosmeticType.EMOTE && type != CosmeticType.DECK_SLOTS;
     }
 }

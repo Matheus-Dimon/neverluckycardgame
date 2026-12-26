@@ -337,3 +337,8 @@
 .shop-page .shop-item:not(:hover):not(:focus-within) *::before,
 .shop-page .shop-item:not(:hover):not(:focus-within) *::after { animation-play-state: paused; }
 .shop-page .shop-item:not(:hover):not(:focus-within) .fx-p > i:nth-child(2n) { display: none; }
+
+/* ── Espaços de deck: um baú por espaço que o item abre ─────── */
+.preview-slots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 160px; margin: 0 auto; color: var(--gold); font-size: 26px; }
+.preview-slots .icon { filter: drop-shadow(0 1px 1px #000); }
+.preview-slots strong { flex-basis: 100%; color: var(--gold-light); font: 700 22px var(--carved-font); text-align: center; }

@@ -5,7 +5,7 @@ import Icon from '../components/icons'
 import PresetCard from '../components/PresetCard'
 import SurrenderButton from '../components/SurrenderButton'
 import TurnTimer from '../components/TurnTimer'
-import usePresets, { PRESET_SLOTS, isReady } from '../hooks/usePresets'
+import usePresets, { isReady } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { CHOSEN_POWERS } from '../utils/constants'
@@ -16,7 +16,7 @@ import '../styles/presets.css'
 export default function LoadoutChoice() {
   const { state, dispatch } = useContext(GameContext)
   const { t } = useLanguage()
-  const { presets, failed, load } = usePresets()
+  const { presets, failed, load, slots } = usePresets()
   const { online, sending, confirm } = useSetupStep('PassiveSkills')
 
   const { ranked } = state
@@ -72,7 +72,7 @@ export default function LoadoutChoice() {
         <p className="presets-status">{t('presets.loading')}</p>
       ) : (
         <div className="preset-grid">
-          {PRESET_SLOTS.map(slot => {
+          {slots.map(slot => {
             const preset = presets.find(p => p.slot === slot)
             return (
               <PresetCard key={slot} slot={slot} preset={preset}>

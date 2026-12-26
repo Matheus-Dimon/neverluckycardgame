@@ -5,6 +5,8 @@ import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
 import { TALENT_POINTS, encodeBuild, loadBuilds, signaturePower, spent } from '../utils/talents.js'
 import { keepTalents, syncTalents } from '../utils/talentSync.js'
+import { cosmetics, skinPortrait, useCosmetics } from '../utils/cosmetics.js'
+import { sfx } from '../utils/sfx.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { AbilityIcon, Portrait } from './PixelArt.jsx'
@@ -13,12 +15,32 @@ import SetupHeader from './SetupHeader.jsx'
 import TalentTree from './TalentTree.jsx'
 import Tile from './Tile.jsx'
 import '../styles/heroes.css'
+import '../styles/cosmetic-fx.css' // the palette of each skin on the portrait
 
 /** The first step of the setup: who the player is and the power that comes with it. */
 export default function HeroSetup() {
   const { state, dispatch } = useContext(GameContext)
-  const { t, tr } = useLanguage()
+  const { t, tr, language } = useLanguage()
   const step = useSetupStep('Hero')
+  // The look of each hero: one skin per hero, kept in the account (the slot HERO_SKIN:<hero> of the server)
+  const { catalog, owned, equipped, trials } = useCosmetics()
+  const [lookError, setLookError] = useState(false)
+  useEffect(() => {
+    cosmetics.loadCatalog().catch(() => {})
+    cosmetics.loadMine().catch(() => {}) // offline or logged out: every hero as drawn
+  }, [])
+  const wearable = new Set([...owned.map(o => o.itemId), ...trials.filter(x => Date.parse(x.expiresAt) > Date.now()).map(x => x.itemId)])
+  const skinsOf = (heroId) => catalog.filter(item => item.type === 'HERO_SKIN' && item.hero === heroId && (wearable.has(item.id) || item.origin === 'FREE'))
+  const wear = async (heroId, skinId) => {
+    setLookError(false)
+    try {
+      if (skinId) await cosmetics.equip(skinId)
+      else await cosmetics.unequip(`HERO_SKIN:${heroId}`)
+      sfx.play(skinId ? 'equip' : 'deselect')
+    } catch {
+      setLookError(true)
+    }
+  }
   const { selectedHero, challenge } = state
   // The talents of each hero, from the account; the tree opens over the chosen hero
   const [saved] = useState(loadBuilds)
@@ -54,6 +76,8 @@ export default function HeroSetup() {
           const selected = hero.id === selectedHero
           const build = builds[hero.id] || {}
           const power = signaturePower(hero.id, build) || hero.power
+          const skins = skinsOf(hero.id)
+          const skin = equipped[`HERO_SKIN:${hero.id}`] || null
           return (
             <Tile
               key={hero.id}
@@ -62,7 +86,9 @@ export default function HeroSetup() {
               sound="select"
               onClick={() => { if (!step.sending) dispatch({ type: 'SET_SELECTED_HERO', payload: hero.id }) }}
             >
-              <Portrait who={hero.portrait} mood={selected ? 'happy' : 'calm'} />
+              <span className="hero-card-look" data-skin={skin || undefined}>
+                <Portrait who={skinPortrait(skin, hero.portrait)} mood={selected ? 'happy' : 'calm'} />
+              </span>
               <div className="hero-card-who">
                 <span className="hero-card-class">{tr(hero.className)}</span>
                 <h3>{tr(hero.title)}</h3>
@@ -79,6 +105,19 @@ export default function HeroSetup() {
                 <strong><Icon name="shield" /> {tr(hero.passive.name)}</strong>
                 <p>{tr(hero.passive.description)}</p>
               </div>
+              {skins.length > 0 && (
+                <div className="hero-card-skins" role="group" aria-label={t('setup.heroLook')} onKeyDown={e => e.stopPropagation()}>
+                  <small>{t('setup.heroLook')}</small>
+                  {[null, ...skins].map(item => (
+                    <button key={item?.id || 'default'} type="button"
+                      className={`btn btn-small ${(item?.id || null) === skin ? 'is-on' : ''}`}
+                      aria-pressed={(item?.id || null) === skin}
+                      onClick={e => { e.stopPropagation(); if ((item?.id || null) !== skin) wear(hero.id, item?.id || null) }}>
+                      {item ? (item.name[language] || item.name.pt) : t('setup.heroLookDefault')}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 className="btn btn-small hero-card-talents"
@@ -93,6 +132,8 @@ export default function HeroSetup() {
           )
         })}
       </div>
+
+      {lookError && <p className="setup-note" role="alert">{t('setup.heroLookError')}</p>}
 
       {treeOf && (
         <TalentTree

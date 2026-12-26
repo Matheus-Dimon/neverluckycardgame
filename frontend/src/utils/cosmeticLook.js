@@ -1,7 +1,7 @@
 /* What a player wears and what an item costs: no React, no server, so node --test reads it. */
 
 // No CARD_BACK: card backs left the game (no card is ever seen face down)
-export const TYPE_ORDER = ['CARD_FRAME', 'HERO_SKIN', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION', 'EMOTE']
+export const TYPE_ORDER = ['CARD_FRAME', 'HERO_SKIN', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION', 'EMOTE', 'DECK_SLOTS']
 
 export const itemOf = (catalog, id) => catalog.find(item => item.id === id)
 

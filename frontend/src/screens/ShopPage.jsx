@@ -280,6 +280,7 @@ export default function ShopPage({ onRenamed }) {
               const peeks = item.type === 'HERO_SKIN' && !!hero
               const frame = item.type === 'CARD_FRAME'
               const emote = item.type === 'EMOTE' // used in the match, never worn
+              const slots = item.type === 'DECK_SLOTS' // more places for decks: only had
               const holo = frame || emote
               return (
                 <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
@@ -306,7 +307,7 @@ export default function ShopPage({ onRenamed }) {
                           <Icon name={trial ? 'hourglass' : 'check'} />{' '}
                           {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t(item.origin === 'FREE' ? 'shop.free' : 'shop.owned')}
                         </span>
-                        {emote ? <small>{t('shop.emoteUse')}</small> : (
+                        {slots ? <small>{t('shop.slotsUse')}</small> : emote ? <small>{t('shop.emoteUse')}</small> : (
                           <button type="button" className="btn btn-small" disabled={busy === item.id} onClick={() => wear(item, !wearing)}>
                             {wearing ? t('shop.unequip') : t('shop.equip')}
                           </button>

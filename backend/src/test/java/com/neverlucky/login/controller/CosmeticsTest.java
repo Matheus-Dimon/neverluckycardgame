@@ -74,7 +74,8 @@ class CosmeticsTest {
         for (CosmeticItem item : catalog.all()) {
             if (!item.soldAlone()) continue;
             boolean big = item.type() == CosmeticType.HERO_SKIN || item.type() == CosmeticType.BOARD;
-            boolean grand = item.type() == CosmeticType.EMOTE && item.rarity().equals("LEGENDARY");
+            boolean grand = item.type() == CosmeticType.EMOTE && item.rarity().equals("LEGENDARY")
+                    || item.type() == CosmeticType.DECK_SLOTS; // +6 places costs more than +3
             assertThat(item.priceBrlCents()).as(item.id()).isBetween(big ? 1490 : 490, big ? 2490 : grand ? 1490 : 990);
             assertThat(item.priceUsdCents()).as(item.id()).isEqualTo(item.priceBrlCents());
         }

@@ -6,7 +6,7 @@ import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import RankBadge from '../components/RankBadge'
 import RankingTable from '../components/RankingTable'
-import usePresets, { PRESET_SLOTS, isReady } from '../hooks/usePresets'
+import usePresets, { isReady } from '../hooks/usePresets'
 import { gameAPI, progressAPI } from '../utils/api'
 import { analytics } from '../utils/analytics'
 import { openMatch } from '../utils/onlineMatch'
@@ -31,13 +31,13 @@ export default function RankedPage() {
   const [searching, setSearching] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const entering = useRef(false)
-  const { presets, failed: decksFailed, load: loadDecks } = usePresets()
+  const { presets, failed: decksFailed, load: loadDecks, slots } = usePresets()
   // The server asks for a deck too (MatchmakingService.join): if the list did not come, it decides
   const needsDeck = !!presets && !presets.some(isReady)
 
   /** The first free slot; with none free, the first unfinished deck, to be completed. */
   const createDeck = () => {
-    const free = PRESET_SLOTS.find(slot => !presets.some(p => p.slot === slot))
+    const free = slots.find(slot => !presets.some(p => p.slot === slot))
     const deck = free ? { slot: free } : presets.find(p => !isReady(p))
     dispatch({ type: 'EDIT_PRESET', payload: { ...deck, ranked: true } })
   }

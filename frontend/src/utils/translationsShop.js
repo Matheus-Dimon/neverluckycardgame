@@ -14,6 +14,7 @@ export const SHOP_TEXTS = {
       owned: "Já possui",
       free: "Grátis para todos",
       emoteUse: "Use na partida, no botão da máscara",
+      slotsUse: "Já liberados em Decks salvos",
       wearing: "Em uso",
       equip: "Equipar",
       unequip: "Desequipar",
@@ -25,7 +26,8 @@ export const SHOP_TEXTS = {
         TITLE: "Títulos",
         BADGE: "Selos",
         VICTORY_ANIMATION: "Animações de vitória",
-        EMOTE: "Emotes"
+        EMOTE: "Emotes",
+        DECK_SLOTS: "Espaços de deck"
       },
       rarity: { COMMON: "Comum", RARE: "Rara", EPIC: "Épica", LEGENDARY: "Lendária" },
       peek: {
@@ -169,6 +171,7 @@ export const SHOP_TEXTS = {
       owned: "Owned",
       free: "Free for everyone",
       emoteUse: "Use it in a match, on the mask button",
+      slotsUse: "Already open in Saved decks",
       wearing: "In use",
       equip: "Equip",
       unequip: "Unequip",
@@ -180,7 +183,8 @@ export const SHOP_TEXTS = {
         TITLE: "Titles",
         BADGE: "Seals",
         VICTORY_ANIMATION: "Victory animations",
-        EMOTE: "Emotes"
+        EMOTE: "Emotes",
+        DECK_SLOTS: "Deck slots"
       },
       rarity: { COMMON: "Common", RARE: "Rare", EPIC: "Epic", LEGENDARY: "Legendary" },
       peek: {

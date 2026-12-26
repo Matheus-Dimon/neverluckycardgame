@@ -297,6 +297,11 @@ export const presetsAPI = {
   async remove(slot) {
     return apiRequest(`/api/presets/${slot}`, { method: 'DELETE', headers: authHeader() });
   },
+
+  /** { slots }: how many decks the account can keep, the 3 of everyone and the ones bought in the shop. */
+  async slots() {
+    return apiRequest('/api/presets/slots', { headers: authHeader() });
+  },
 };
 
 /** The talent trees kept in the account, by hero (talentSync.js decides what goes and what comes). */

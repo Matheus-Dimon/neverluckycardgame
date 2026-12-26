@@ -1,5 +1,6 @@
 import React from 'react'
 import Card from './Card'
+import Icon from './icons'
 import { Portrait } from './PixelArt'
 import { HeroBadge, HeroTitle } from './CosmeticBits'
 import { BoardFX, SkinAura, SkinSparks } from './CosmeticFX'
@@ -84,6 +85,16 @@ export default function CosmeticPreview({ item, live = false }) {
       return <div className="preview-badge"><HeroBadge id={item.id} /></div>
     case 'EMOTE':
       return <EmotePreview id={item.id} live={live} />
+    case 'DECK_SLOTS': {
+      // As many chests as places it opens (slots_deck_3, slots_deck_6)
+      const count = Number(item.id.split('_').pop()) || 3
+      return (
+        <div className="preview-slots" aria-hidden="true">
+          {Array.from({ length: count }, (_, i) => <Icon key={i} name="chest" />)}
+          <strong>+{count}</strong>
+        </div>
+      )
+    }
     default:
       return null
   }

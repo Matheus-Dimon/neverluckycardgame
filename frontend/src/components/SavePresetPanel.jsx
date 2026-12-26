@@ -3,14 +3,14 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import { CHOSEN_POWERS, DECK_MAX, DECK_MIN } from '../utils/constants.js'
-import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
+import usePresets from '../hooks/usePresets'
 import '../styles/presets.css'
 
 /** Saves the setup just assembled for a game into one of the account's 3 slots. */
 export default function SavePresetPanel() {
   const { state } = useContext(GameContext)
   const { t } = useLanguage()
-  const { presets, failed, load, save } = usePresets()
+  const { presets, failed, load, save, slots } = usePresets()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -60,7 +60,7 @@ export default function SavePresetPanel() {
             value={name}
             onChange={e => setName(e.target.value)}
           />
-          {PRESET_SLOTS.map(slot => {
+          {slots.map(slot => {
             const current = presets.find(p => p.slot === slot)
             return (
               <button key={slot} className="btn btn-small" disabled={!complete || busy} onClick={() => handleSave(slot, current)}>

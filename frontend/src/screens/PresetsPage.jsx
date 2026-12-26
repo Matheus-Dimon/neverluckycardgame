@@ -4,14 +4,14 @@ import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
 import PresetCard from '../components/PresetCard'
-import usePresets, { PRESET_SLOTS } from '../hooks/usePresets'
+import usePresets from '../hooks/usePresets'
 import '../styles/presets.css'
 
 /** The account's 3 saved setups: create, edit and delete them outside of a game. */
 export default function PresetsPage() {
   const { dispatch } = useContext(GameContext)
   const { t } = useLanguage()
-  const { presets, failed, load, remove } = usePresets()
+  const { presets, failed, load, remove, slots, count } = usePresets()
   const [error, setError] = useState('')
 
   const edit = (preset) => dispatch({ type: 'EDIT_PRESET', payload: preset })
@@ -31,7 +31,7 @@ export default function PresetsPage() {
     <div className="presets-page">
       <div className="setup-header">
         <h2><Icon name="chest" />{t('presets.title')}</h2>
-        <p className="setup-subtitle">{t('presets.subtitle')}</p>
+        <p className="setup-subtitle">{t('presets.subtitle', { count })}</p>
       </div>
       <ErrorNote>{error}</ErrorNote>
 
@@ -44,7 +44,7 @@ export default function PresetsPage() {
         <p className="presets-status">{t('presets.loading')}</p>
       ) : (
         <div className="preset-grid">
-          {PRESET_SLOTS.map(slot => {
+          {slots.map(slot => {
             const preset = presets.find(p => p.slot === slot)
             return (
               <PresetCard key={slot} slot={slot} preset={preset}>

@@ -1,5 +1,6 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.cosmetics.CosmeticService;
 import com.neverlucky.login.dto.CardDTO;
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.PresetDTO;
@@ -35,6 +36,7 @@ class PresetTest {
     @Autowired private PresetService presets;
     @Autowired private GameService games;
     @Autowired private UserRepository users;
+    @Autowired private CosmeticService cosmetics;
 
     private Long ana, bia;
 
@@ -71,6 +73,29 @@ class PresetTest {
             assertThatThrownBy(() -> presets.save(ana, slot, request("X", DECK)))
                     .isInstanceOf(IllegalArgumentException.class);
         assertThat(presets.list(ana)).hasSize(3);
+    }
+
+    @Test
+    void theShopSellsThreeAndSixSlotsMoreThatAddUp() {
+        CosmeticService.Cause bought = new CosmeticService.Cause(CosmeticService.Source.PURCHASE, null, null, "test");
+        assertThat(presets.slots(ana)).isEqualTo(3);
+
+        cosmetics.grant(ana, "slots_deck_3", bought);
+        assertThat(presets.slots(ana)).isEqualTo(6);
+        presets.save(ana, 6, request("Sexto", DECK));
+        assertThatThrownBy(() -> presets.save(ana, 7, request("X", DECK))).isInstanceOf(IllegalArgumentException.class);
+
+        cosmetics.grant(ana, "slots_deck_6", bought);
+        assertThat(presets.slots(ana)).isEqualTo(12);
+        presets.save(ana, 12, request("Décimo segundo", DECK));
+        assertThatThrownBy(() -> presets.save(ana, 13, request("X", DECK))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(presets.slots(bia)).isEqualTo(3);
+
+        // A refund takes the places back; what was saved there stays, to be loaded or deleted
+        cosmetics.revoke(ana, "slots_deck_6", bought);
+        assertThat(presets.slots(ana)).isEqualTo(6);
+        assertThat(presets.list(ana)).extracting(PresetDTO::slot).contains(12);
+        assertThatThrownBy(() -> presets.save(ana, 12, request("X", DECK))).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
