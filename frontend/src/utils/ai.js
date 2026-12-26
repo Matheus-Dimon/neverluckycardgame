@@ -12,13 +12,16 @@ const AI = 'player2'
 const other = (key) => (key === 'player1' ? 'player2' : 'player1')
 
 // width: how many lines of play it compares at each move.
-// foresees: whether it also considers how the player can answer with what is on the board.
+// foresees: whether it also considers how the player can answer with what is on the board (in
+// `foreseen` of its best lines). races: whether it weighs the damage each field threatens against the life
+// of the hero it threatens, so that it clears a field that is about to kill it and runs at a hero who
+// cannot stop it (added on 25 December 2026, when the rivals could not stop a wide field of archers).
 const SKILLS = {
   1: { width: 3, foresees: false },
-  2: { width: 10, foresees: true },
-  3: { width: 32, foresees: true },
+  2: { width: 10, foresees: true, foreseen: 32 },
+  3: { width: 32, foresees: true, foreseen: 32 },
+  4: { width: 48, foresees: true, foreseen: 48, races: true },
 }
-const FORESEEN_LINES = 32
 
 const HARMFUL = ['damage', 'destroy', 'strike', 'smite', 'double_shot', 'frost', 'pierce']
 const UNITS_ONLY = ['destroy', 'strike', 'smite', 'frost', 'pierce', 'empower']
@@ -134,10 +137,19 @@ const unitValue = (c) => (c.healValue ? c.healValue * 0.7 : c.attack * 1.2) + c.
 const heroValue = (p) => 10 * Math.sqrt(p.hp + p.armor)
 const sideValue = (p) => heroValue(p) + p.hand.length * 1.5 + unitsOf(p).reduce((sum, c) => sum + unitValue(c), 0)
 
-/** How good the position is for `key`. */
-function evaluate(state, key) {
+// The damage a field can deal next turn, worth more the closer it comes to the whole life of the hero
+const RACE = 1.5, RACE_MOST = 4
+function pressure(from, to) {
+  const damage = unitsOf(from).reduce((sum, c) => sum + (c.healValue ? 0 : c.attack || 0), 0)
+  const life = Math.max(1, to.hp + (to.armor || 0))
+  return damage * RACE * Math.min(RACE_MOST, 1 + 3 * damage / life)
+}
+
+/** How good the position is for `key`. races: see SKILLS. */
+function evaluate(state, key, races = false) {
   if (state.gameOver) return state.winner === key ? WIN : -WIN
-  return sideValue(state[key]) - sideValue(state[other(key)])
+  const me = state[key], them = state[other(key)]
+  return sideValue(me) - sideValue(them) + (races ? pressure(me, them) - pressure(them, me) : 0)
 }
 
 /** What can still be done this turn: only matters while comparing unfinished lines. */
@@ -149,15 +161,15 @@ const sideKey = (p) => [p.hp, p.armor, p.mana, p.usedHeroPowers, p.hand.map(c =>
 const signature = (state) => `${sideKey(state.player1)}#${sideKey(state.player2)}`
 
 /** The position after the best answer of who plays against `key`, with the units and powers everyone can see. */
-function afterAnswer(state, reduce, key) {
+function afterAnswer(state, reduce, key, races) {
   const player = other(key)
   let current = reduce(state, { type: 'END_TURN' })
   for (;;) {
     let best = current
-    let bestValue = evaluate(current, player)
+    let bestValue = evaluate(current, player, races)
     for (const move of possibleMoves(current, player, { cards: false })) {
       const next = reduce(current, move)
-      const value = evaluate(next, player)
+      const value = evaluate(next, player, races)
       if (value > bestValue) [best, bestValue] = [next, value]
     }
     if (best === current || best.gameOver) return best
@@ -171,7 +183,7 @@ const pause = () => new Promise(resolve => setTimeout(resolve))
 
 /** The moves of `side` until the end of its turn (END_TURN not included). In a match it is always the AI's. */
 export async function planTurn(start, reduce, skill, side = AI) {
-  const { width, foresees } = SKILLS[skill]
+  const { width, foresees, foreseen, races } = SKILLS[skill]
   const first = { state: { ...start, gameLog: null }, moves: [] }
   const all = [first]
   const seen = new Set([signature(first.state)])
@@ -194,7 +206,7 @@ export async function planTurn(start, reduce, skill, side = AI) {
         const key = signature(state)
         if (seen.has(key)) continue
         seen.add(key)
-        const value = evaluate(state, side)
+        const value = evaluate(state, side, races)
         next.push({ state, moves, value, rank: value + potential(state[side]) })
       }
       await breathe()
@@ -203,15 +215,15 @@ export async function planTurn(start, reduce, skill, side = AI) {
     all.push(...lines)
   }
 
-  first.value = evaluate(first.state, side)
+  first.value = evaluate(first.state, side, races)
   for (const line of all) line.value -= line.state[side].mana * IDLE_MANA
   all.sort((a, b) => b.value - a.value)
   if (!foresees) return all[0].moves
 
   let best = null
-  for (const line of all.slice(0, FORESEEN_LINES)) {
+  for (const line of all.slice(0, foreseen)) {
     // Tempo: mana left on the table is gone
-    const value = evaluate(afterAnswer(line.state, reduce, side), side) - line.state[side].mana * IDLE_MANA
+    const value = evaluate(afterAnswer(line.state, reduce, side, races), side, races) - line.state[side].mana * IDLE_MANA
     if (!best || value > best.value) best = { moves: line.moves, value }
     await breathe()
   }

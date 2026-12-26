@@ -1,0 +1,150 @@
+{
+ "presets": [
+  {
+   "slot": 1,
+   "name": "Deck 1",
+   "hero": "WARRIOR",
+   "deckCards": [
+    "p1_032",
+    "p1_032",
+    "p1_032",
+    "p1_004",
+    "p1_004",
+    "p1_004",
+    "p1_048",
+    "p1_037",
+    "p1_019",
+    "p1_029",
+    "p1_022",
+    "p1_022",
+    "p1_027",
+    "p1_027",
+    "p1_027",
+    "p1_040",
+    "p1_040",
+    "p1_030",
+    "p1_030",
+    "p1_030"
+   ],
+   "passiveSkills": [
+    "passive_hero_power_cheap",
+    "passive_mana_regen",
+    "passive_charge_melee"
+   ],
+   "heroPowers": [
+    "p1_storage",
+    "p1_charge",
+    "p1_resurrect"
+   ]
+  },
+  {
+   "slot": 2,
+   "name": "Deck 2",
+   "hero": "MAGE",
+   "deckCards": [
+    "p1_042",
+    "p1_042",
+    "p1_042",
+    "p1_046",
+    "p1_046",
+    "p1_046",
+    "p1_048",
+    "p1_057",
+    "p1_057",
+    "p1_029",
+    "p1_029",
+    "p1_029",
+    "p1_067",
+    "p1_028",
+    "p1_028",
+    "p1_028",
+    "p1_030",
+    "p1_030",
+    "p1_030",
+    "p1_066"
+   ],
+   "passiveSkills": [
+    "passive_hero_power_cheap",
+    "passive_mana_regen",
+    "passive_cheaper_minions"
+   ],
+   "heroPowers": [
+    "p1_storage",
+    "p1_resurrect",
+    "p1_draw"
+   ]
+  },
+  {
+   "slot": 3,
+   "name": "Deck 3",
+   "hero": "ARCHER",
+   "deckCards": [
+    "p1_031",
+    "p1_031",
+    "p1_031",
+    "p1_001",
+    "p1_001",
+    "p1_002",
+    "p1_002",
+    "p1_002",
+    "p1_050",
+    "p1_050",
+    "p1_050",
+    "p1_059",
+    "p1_059",
+    "p1_048",
+    "p1_048",
+    "p1_028",
+    "p1_028",
+    "p1_028",
+    "p1_030",
+    "p1_030"
+   ],
+   "passiveSkills": [
+    "passive_mana_regen",
+    "passive_ranged_damage",
+    "passive_hero_power_cheap"
+   ],
+   "heroPowers": [
+    "p1_mana_boost",
+    "p1_resurrect",
+    "p1_fireblast"
+   ]
+  }
+ ],
+ "talents": {
+  "WARRIOR": [
+   "w_u1b:1",
+   "w_u2a:2",
+   "w_u3c:1",
+   "w_u4a:1",
+   "w_u5a:1",
+   "w_m1a:1",
+   "w_m2b:2",
+   "w_m3b:1",
+   "hero_warrior_banner:1"
+  ],
+  "MAGE": [
+   "m_d1c:1",
+   "m_d2a:2",
+   "m_d3b:1",
+   "m_d4b:1",
+   "m_d5b:1",
+   "m_m1a:1",
+   "m_m2b:2",
+   "m_m3b:1",
+   "hero_mage_firerain:1"
+  ],
+  "ARCHER": [
+   "a_u1b:1",
+   "a_u2a:2",
+   "a_u3c:1",
+   "a_u4a:1",
+   "a_u5a:1",
+   "a_m1a:1",
+   "a_m2b:2",
+   "a_m3b:1",
+   "hero_archer_pack:1"
+  ]
+ }
+}

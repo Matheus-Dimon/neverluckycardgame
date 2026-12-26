@@ -149,7 +149,7 @@ test('the life is there for the units it summons by power and by card, raises, c
   assert.deepEqual(lives(copied), [2, whole(zombie)])
 
   const { hand, graveyard } = use('rival_recall', { graveyard: [fallen(zombie), fallen(printed('p2_010'))] })
-  assert.deepEqual(hand.map(card => [card.id.slice(0, 6), card.attack, card.defense]), [['p2_004', zombie.attack, zombie.defense + rival.unitLife]])
+  assert.deepEqual(hand.map(card => [card.id.slice(0, 6), card.attack, card.defense]), [['p2_004', zombie.attack - rival.attackCut, zombie.defense + rival.unitLife]])
   assert.equal(graveyard.length, 1)
   const again = reducer(ready({ hand }), { type: 'PLAY_CARD', payload: { playerKey: 'player2', cardId: hand[0].id } }).player2
   assert.deepEqual(lives(again), [whole(zombie)])

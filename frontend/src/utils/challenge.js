@@ -42,9 +42,20 @@ const DIVINE = { id: 'passive_hero_power_cheap_p2', description: 'Os poderes del
 
 export const PASSIVES = { VIGOR, FURY, CARDS, ARMOR, CHARGE, SNIPER, LIFE, MANA, DIVINE }
 
-/** A row of the rivals' table with its passives, powers and cards complete. */
+// On 25 December 2026, measured with the owner's own decks (scripts/balance/decks), the rivals of the
+// Challenge, the Story and the Dungeon got smarter and their cards stronger, never more life: those decks
+// win in three or four rounds, before any life counts. Each rival thinks one level higher (SKILLS in ai.js;
+// the 4 also weighs the race), and on top of the table every unit of his hits POWER_EDGE harder
+// (ATTACK_CUT) and every power that deals damage deals POWER_EDGE more.
+export const POWER_EDGE = 1
+const SMARTER = 1, MOST_SKILL = 4
+
+/** A row of the rivals' table with its passives, powers and cards complete, and the edge above. */
 export const dressRival = (rival, powers) => ({
   ...rival,
+  skill: Math.min(MOST_SKILL, rival.skill + SMARTER),
+  attackCut: rival.attackCut ?? ATTACK_CUT,
+  talents: { ...rival.talents, powerDamage: (rival.talents?.powerDamage || 0) + POWER_EDGE },
   passives: rival.passives.map(p => ({ ...HERO_PASSIVE_OPTIONS.P2.find(option => option.id === p.id), ...p })),
   powers: rival.powers.map(key => powers[key]),
   deck: rival.deck.map(n => `p2_${String(n).padStart(3, '0')}`),
@@ -75,9 +86,10 @@ const RIVALS = [
   { name: 'Rei Lich',          portrait: 'lich', hp: 112, mana: 6, growth: 4, maxMana: 30, unitLife: 6, draw: 1, skill: 3, talents: { unitAtk: 2, powerDamage: 1 }, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 13, 3, 16, 11, 19, 65, 51, 17, 18, 23, 9, 66, 57, 25, 62, 28, 24, 12, 48, 27, 22, 64, 47, 60, 30, 40, 24, 67] },
 ]
 
-// The units of the Challenge rivals hit this much less than the card says (never below 1). It was 2
-// until the talents came to outgrow the rivals (23 December 2026); the Dungeon still counts from here.
-export const ATTACK_CUT = 0
+// The units of the rivals hit this much less than the card says (never below 1), or more when negative.
+// It was 2 until the talents came to outgrow the rivals (23 December 2026), 0 until 25 December 2026
+// (see POWER_EDGE); the Story uses it too, and the Dungeon counts from here.
+export const ATTACK_CUT = -POWER_EDGE
 
 /**
  * The card as the rival plays it. cut: the attack it loses (see ATTACK_CUT), or gains when negative
@@ -117,4 +129,6 @@ export function rivalOf(level) {
   }, POWERS)
 }
 
-export const MAX_SKILL = Math.max(...RIVALS.map(r => r.skill))
+export const MAX_SKILL = Math.min(MOST_SKILL, Math.max(...RIVALS.map(r => r.skill)) + SMARTER)
+/** The brain of the solo duel, which did not get harder with the rivals. */
+export const SOLO_SKILL = 3

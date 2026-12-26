@@ -9,7 +9,7 @@ export const SOURCE = `
   export * as rogue from './utils/rogue.js'
   export { boonOf } from './utils/boons.js'
   export { rivalIn } from './utils/rivals.js'
-  export { TREES, changeRank, defaultBuild, saveBuild, spent } from './utils/talents.js'
+  export { TREES, changeRank, decodeBuild, defaultBuild, saveBuild, spent } from './utils/talents.js'
   export { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, HEROES } from './utils/constants.js'
 `
 
@@ -48,11 +48,23 @@ export function setupOf(m, seed) {
   }
 }
 
-async function play(m, start, skill, first, hp) {
+/**
+ * A deck saved by a real account, in place of a drawn one: the file has what the game's server answers,
+ * { "presets": [GET /api/presets], "talents": GET /api/talents }. The seed picks the deck and who starts.
+ */
+export function savedSetupOf(m, saved, seed) {
+  const preset = saved.presets[(seed - 1) % saved.presets.length]
+  return {
+    hero: preset.hero, passives: preset.passiveSkills, powers: preset.heroPowers, deck: preset.deckCards,
+    build: m.decodeBuild(saved.talents?.[preset.hero]), first: random(seed * 7919 + 13)() < 0.5, name: preset.name,
+  }
+}
+
+async function play(m, start, skill, first, hp, rivalSkill) {
   let state = m.reducer(start, { type: 'CHOOSE_TURN', payload: { playsFirst: first } })
   if (hp) state = { ...state, player2: { ...state.player2, hp } }
   state = m.reducer(state, { type: 'START_FIRST_TURN' })
-  const rivalSkill = m.rivalIn(start.challenge).skill
+  rivalSkill = rivalSkill || m.rivalIn(start.challenge).skill
   while (!state.gameOver && state.turnCount < MAX_TURNS) {
     const side = state.turn === 1 ? 'player1' : 'player2'
     const plan = await m.planTurn(state, m.reducer, side === 'player1' ? skill : rivalSkill, side)
@@ -65,32 +77,33 @@ async function play(m, start, skill, first, hp) {
   return state
 }
 
-/** One match of the Challenge or of the Story. hp: another life for the rival, to look for the right one. */
-export async function fight(m, { mode, level, player, seed, hp }) {
+/** One match of the Challenge or of the Story. hp: another life for the rival, to look for the right one (scale: his life times this). */
+export async function fight(m, { mode, level, player, seed, hp, scale, saved, rivalSkill }) {
   store.clear()
   const { skill, talents } = PLAYERS[player]
-  const setup = setupOf(m, seed)
-  if (talents) m.saveBuild(setup.hero, m.defaultBuild(setup.hero))
+  const setup = saved ? savedSetupOf(m, saved, seed) : setupOf(m, seed)
+  if (saved) m.saveBuild(setup.hero, setup.build)
+  else if (talents) m.saveBuild(setup.hero, m.defaultBuild(setup.hero))
   let state = m.reducer(m.reducer(undefined, { type: '@@simulation' }), { type: 'APPLY_PRESET', payload: {
     hero: setup.hero, passiveSkills: setup.passives, deckCards: setup.deck, heroPowers: setup.powers,
   } })
   state = m.reducer(state, { type: 'START_CHALLENGE', payload: { level, story: mode === 'story' } })
-  const end = await play(m, state, skill, setup.first, hp)
+  const end = await play(m, state, skill, setup.first, hp || (scale && Math.round(m.rivalIn(state.challenge).hp * scale)), rivalSkill)
   return { won: end.winner === 'player1', rounds: Math.ceil(end.turnCount / 2) }
 }
 
 /** A run of the Dungeon, until it is lost or `last` floors are won. scale: the rivals' life times this. */
-export async function descend(m, { player, seed, last = 40, scale = 1 }) {
+export async function descend(m, { player, seed, last = 40, scale = 1, saved, rivalSkill }) {
   store.clear()
   const { skill, talents } = PLAYERS[player]
-  const setup = setupOf(m, seed)
-  let run = { ...m.rogue.newRun({ ...setup, build: talents ? m.defaultBuild(setup.hero) : {} }), offline: true }
+  const setup = saved ? savedSetupOf(m, saved, seed) : setupOf(m, seed)
+  let run = { ...m.rogue.newRun({ ...setup, build: saved ? setup.build : talents ? m.defaultBuild(setup.hero) : {} }), offline: true }
   let rounds = 0
   while (run.floor <= last) {
     m.rogue.saveRun(run)
     const start = m.reducer(m.reducer(undefined, { type: '@@simulation' }), { type: 'START_ROGUE', payload: { run } })
     const hp = Math.round(m.rivalIn(start.challenge).hp * scale)
-    const end = await play(m, start, skill, setup.first, hp)
+    const end = await play(m, start, skill, setup.first, hp, rivalSkill)
     rounds += end.turnCount / 2
     const { run: after } = await m.rogue.finishFloor(run, { won: end.winner === 'player1', life: end.player1.hp, rounds: 1, fullHp: start.challenge.fullHp })
     run = after

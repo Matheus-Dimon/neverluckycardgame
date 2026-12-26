@@ -2,9 +2,11 @@
 //   node scripts/balance/simulate.mjs challenge --player regular --levels 1-10 --matches 12
 //   node scripts/balance/simulate.mjs challenge --levels 5 --hp 40,50,60     (looks for the right life)
 //   node scripts/balance/simulate.mjs rogue --player strong --matches 9 --scale 1,1.2
+//   node scripts/balance/simulate.mjs story --player strong --decks admin.json --split 1   (the decks of an account, each in its row; see savedSetupOf)
 // Prints the share of victories (or the floors won, in the Dungeon). The same call always gives the
 // same numbers, unless it stops at --seconds (55 by default), when it tells how many it played.
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { PLAYERS, SOURCE, descend, fight } from './match.mjs'
@@ -30,11 +32,12 @@ if (!isMainThread) {
   const list = (text) => text ? text.split(',').map(Number) : [undefined]
   const levels = mode === 'rogue' ? [undefined] : range(options.levels || '1-10')
   const end = Date.now() + Number(options.seconds || 55) * 1000
+  const saved = options.decks ? JSON.parse(readFileSync(options.decks, 'utf8')) : undefined
 
   // Seed by seed, so that stopping early leaves every row with about as many matches
   const jobs = []
   for (let seed = 1; seed <= matches; seed++) for (const player of players) for (const level of levels) {
-    for (const hp of list(options.hp)) for (const scale of list(options.scale)) jobs.push({ mode, player, level, hp, scale, seed })
+    for (const hp of list(options.hp)) for (const scale of list(options.scale)) jobs.push({ mode, player, level, hp, scale, seed, saved, rivalSkill: Number(options.rivalSkill) || undefined })
   }
 
   const { load } = await import('../../tests/bundle.mjs')
@@ -50,7 +53,8 @@ if (!isMainThread) {
     worker.on('message', ({ job, result }) => {
       if (job) {
         played++
-        const key = [job.player, job.level && `level ${job.level}`, job.hp && `hp ${job.hp}`, job.scale && `scale ${job.scale}`].filter(Boolean).join(' · ')
+        const deck = job.saved && options.split ? job.saved.presets[(job.seed - 1) % job.saved.presets.length].name : null
+        const key = [job.player, deck, job.level && `level ${job.level}`, job.hp && `hp ${job.hp}`, job.scale && `scale ${job.scale}`].filter(Boolean).join(' · ')
         rows.set(key, [...(rows.get(key) || []), result])
       }
       const next = jobs.shift()

@@ -9,7 +9,7 @@ import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/o
 import { isPossible, planTurn, simpleAttack, worthCasting } from '../utils/ai.js'
 import { finishChapter, recordChallenge } from '../utils/progress.js'
 import { rivalIn } from '../utils/rivals.js'
-import { MAX_SKILL, asRivals } from '../utils/challenge.js'
+import { SOLO_SKILL, asRivals } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
@@ -2128,7 +2128,7 @@ export function GameProvider({children}){
       if (cancelled) return
 
       // The tutorial has its own simple rival; the solo duel plays as well as it can
-      const skill = state.challenge ? rivalIn(state.challenge).skill : state.tutorialMode ? 0 : MAX_SKILL
+      const skill = state.challenge ? rivalIn(state.challenge).skill : state.tutorialMode ? 0 : SOLO_SKILL
       if (skill > 0) return runRival(skill)
 
       let mana = stateRef.current.player2.mana

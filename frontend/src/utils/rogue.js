@@ -32,10 +32,13 @@ export const MAX_FORGE = 3 // how many times the same unit can be forged
 // first floors, 1 harder every HARDER_EVERY floors, and below the floor DEEP, where whoever is left has a
 // run too strong for the Challenge's numbers, each floor gives them 1 more attack and 1 more life. On 25
 // December 2026 the "strong" player of scripts/balance won 2.2 floors a run (200 runs); before, 3.75.
+// On 25 December 2026 the Dungeon got harder than the other two without any more life (see POWER_EDGE in
+// challenge.js): its rivals no longer hit 1 less on the first floors but 1 more than the Challenge's, hit 1
+// harder every 3 floors (it was 4) and their powers deal DUNGEON_EDGE more damage than there.
 const RIVAL_LIFE = 0.9, RIVAL_GROWTH = 0.08, RIVAL_MOST = 2
-const HARDER_EVERY = 4, DEEP = 4
+const HARDER_EVERY = 3, DEEP = 4, DUNGEON_EDGE = 1
 const below = (floor) => Math.max(0, floor - DEEP)
-const attackCut = (floor) => ATTACK_CUT + 1 - Math.floor((floor - 1) / HARDER_EVERY) - below(floor)
+const attackCut = (floor) => ATTACK_CUT - DUNGEON_EDGE - Math.floor((floor - 1) / HARDER_EVERY) - below(floor)
 const rivalLife = (floor) => Math.min(RIVAL_MOST, RIVAL_LIFE + RIVAL_GROWTH * (floor - 1))
 
 /** How much of the life lost heals after each victory of this run. */
@@ -46,6 +49,7 @@ export function rogueRival(floor) {
   const rival = rivalOf(floor)
   return {
     ...rival, hp: Math.round(rival.hp * rivalLife(floor)), attackCut: attackCut(floor), unitLife: rival.unitLife + below(floor), rogue: true,
+    talents: { ...rival.talents, powerDamage: (rival.talents?.powerDamage || 0) + DUNGEON_EDGE },
   }
 }
 

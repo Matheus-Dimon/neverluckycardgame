@@ -9,6 +9,7 @@ const { load } = await import('./bundle.mjs')
 const m = await load(`
   export { reducer } from './context/GameContext.jsx'
   export * as rogue from './utils/rogue.js'
+  export { rivalOf } from './utils/challenge.js'
   export * as boons from './utils/boons.js'
   export { gameText } from './utils/gameText.js'
   export { CARD_OPTIONS } from './utils/constants.js'
@@ -103,9 +104,10 @@ test('the rivals keep up: more of their life on each floor', () => {
   assert.ok(share(9) > share(1))
 })
 
-test('their units start with less attack than in the Challenge and never stop getting stronger', () => {
+test('their units start with more attack than in the Challenge and never stop getting stronger', () => {
   const { attackCut, unitLife, growth } = rogue.rogueRival(1)
-  assert.deepEqual([attackCut, unitLife, growth], [1, 2, 2])
+  assert.deepEqual([attackCut, unitLife, growth], [-2, 2, 2])
+  assert.ok(rogue.rogueRival(1).talents.powerDamage > m.rivalOf(1).talents.powerDamage, 'their powers hurt more')
   for (let floor = 2; floor <= 40; floor++) {
     const now = rogue.rogueRival(floor), before = rogue.rogueRival(floor - 1)
     assert.ok(now.attackCut <= before.attackCut, `attack on floor ${floor}`)
