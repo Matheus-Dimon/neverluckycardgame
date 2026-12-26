@@ -45,7 +45,7 @@ async function syncChallenge() {
 
   for (let pending; (pending = read('challenge.pending', [])).length > 0;) {
     try {
-      mine = await progressAPI.challengeResult(pending[0])
+      mine = pending[0].restart ? await progressAPI.restartChallenge() : await progressAPI.challengeResult(pending[0])
     } catch (error) {
       if (!isRefusal(error)) throw error
       console.error('Challenge result refused:', error)
@@ -69,12 +69,16 @@ export function recordChallenge(result) {
   return loadChallenge()
 }
 
-export const restartChallenge = () => inOrder(async () => {
-  await syncChallenge()
-  const mine = await progressAPI.restartChallenge()
-  write('challenge', { level: mine.level, best: mine.best })
-  return mine
-})
+/**
+ * Back to level 1, at once in this device. The account is told in its turn, after the results still
+ * waiting: a win sent after the restart would take the player back up. So neither a server asleep
+ * nor a result it does not take yet (429) keeps the player from starting over.
+ */
+export function restartChallenge() {
+  write('challenge', { level: 1, best: localChallenge().best })
+  write('challenge.pending', [...read('challenge.pending', []), { restart: true }])
+  return loadChallenge()
+}
 
 /* ------------------- STORY ------------------- */
 /** How many chapters have been finished. */

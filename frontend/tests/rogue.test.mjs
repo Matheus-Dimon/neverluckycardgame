@@ -40,20 +40,29 @@ test('nothing is offered beyond its most, and there is always something until al
   assert.ok(boons.BOONS.every(b => b.kind === 'relic' || boons.boonCount(taken, b.id) === b.max))
 })
 
-test('winning a floor: first the improvement, then the spoil, each one once', async () => {
+test('winning a floor gives one reward: an improvement, a card or a forging, never two', async () => {
   const { run: won } = await rogue.finishFloor(run(), { won: true, life: 20, rounds: 5, fullHp: 30 })
   assert.equal(won.floor, 2)
   assert.equal(won.wounds, 6)
-  assert.ok(rogue.takeSpoil(won, 0).reward, 'the spoil waits for the improvement')
-  const after = rogue.takeBoon(won, won.reward.boons[2])
-  assert.deepEqual(after.boons, ['mana'])
-  assert.equal(after.reward.boons, null)
-  assert.deepEqual(rogue.takeBoon(after, 'life').boons, ['mana'], 'only one')
-  const forge = after.reward.spoils.findIndex(s => s.type === 'forge')
-  assert.ok(rogue.takeSpoil(after, forge, 'p1_045').reward, 'a spell cannot be forged')
-  const forged = rogue.takeSpoil(after, forge, 'p1_006')
-  assert.deepEqual(forged.forged, { p1_006: 1 })
-  assert.equal(forged.reward, null)
+  const { spoils } = won.reward
+  const forge = spoils.findIndex(s => s.type === 'forge'), card = spoils.findIndex(s => s.type === 'card')
+  const taken = (r) => [r.boons.length, r.deck.length - DECK.length, Object.keys(r.forged).length, r.reward]
+  // Whatever is tried after the first choice, nothing else comes
+  const all = (r) => rogue.takeSpoil(rogue.takeSpoil(rogue.takeBoon(r, 'mana'), forge, 'p1_006'), card)
+
+  assert.deepEqual(taken(all(rogue.takeBoon(won, won.reward.boons[2]))), [1, 0, 0, null])
+  rogue.saveRun(won)
+  assert.ok(rogue.takeSpoil(won, forge, 'p1_045').reward, 'a spell cannot be forged')
+  assert.deepEqual(taken(all(rogue.takeSpoil(won, forge, 'p1_006'))), [0, 0, 1, null])
+  rogue.saveRun(won)
+  assert.deepEqual(taken(all(rogue.takeSpoil(won, card))), [0, 1, 0, null])
+})
+
+test('a run saved between the two choices there used to be still takes its spoil', () => {
+  const r = run({ boons: ['mana'], reward: { boons: null, spoils: [{ type: 'rest' }] }, wounds: 9 })
+  rogue.saveRun(r)
+  const after = rogue.takeSpoil(rogue.loadRun(), 0)
+  assert.deepEqual([after.wounds, after.boons, after.reward], [0, ['mana'], null])
 })
 
 test('throwing a card away takes one copy', () => {

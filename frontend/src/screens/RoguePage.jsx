@@ -18,6 +18,7 @@ import '../styles/challenge.css'
 import '../styles/ranking.css'
 import '../styles/rogue.css'
 
+const REWARD_ICONS = { boon: 'star', relic: 'star', card: 'cards', forge: 'sword', rest: 'heart', purge: 'flame' }
 const cardOf = (id) => CARD_OPTIONS.P1.find(c => c.id === id)
 
 /**
@@ -31,7 +32,7 @@ export default function RoguePage() {
   const [account, setAccount] = useState(null)
   const [talentsOpen, setTalentsOpen] = useState(false)
   const [fled, setFled] = useState(false)
-  const [picking, setPicking] = useState(null) // the spoil whose card is being chosen: { index, type }
+  const [picking, setPicking] = useState(null) // the kind of reward being looked at, until one is taken
 
   useEffect(() => {
     let live = true
@@ -56,12 +57,14 @@ export default function RoguePage() {
     abandonRun().then(mine => { if (mine) setAccount(mine) })
     setRun(null)
   }
-  const choose = (index, card) => {
-    const { type } = run.reward.spoils[index]
-    if (!card && (type === 'forge' || type === 'purge')) return setPicking({ index, type })
-    setRun(takeSpoil(run, index, card))
-    setPicking(null)
-  }
+  // One reward a floor: its kind first, then which one; until it is taken, the player can go back
+  const spoilAt = (type) => run.reward.spoils.findIndex(s => s.type === type)
+  const kinds = !run?.reward ? [] : [
+    ...(run.reward.boons?.length ? [run.reward.boons.some(id => boonOf(id)?.kind === 'relic') ? 'relic' : 'boon'] : []),
+    ...new Set(run.reward.spoils.map(s => s.type)),
+  ]
+  const take = (next) => { setRun(next); setPicking(null) }
+  const open = (type) => (type === 'rest' ? take(takeSpoil(run, spoilAt('rest'))) : setPicking(type))
 
   const hero = run && heroOf(run.hero)
   const points = run ? talentPoints(run.hero, run.floor) : 0
@@ -127,38 +130,15 @@ export default function RoguePage() {
             </section>
           )}
 
-          {run.reward?.boons && (
-            <section className="panel rogue-rewards" aria-label={t('rogue.boonTitle')}>
-              <h3>{t(run.reward.boons.some(id => boonOf(id)?.kind === 'relic') ? 'rogue.relicTitle' : 'rogue.boonTitle')}<small>{t('rogue.step', { step: 1 })}</small></h3>
+          {run.reward && !picking && (
+            <section className="panel rogue-rewards" aria-label={t('rogue.rewardTitle')}>
+              <h3>{t('rogue.rewardTitle')}<small>{t('rogue.onlyOne')}</small></h3>
               <div className="rogue-offers">
-                {run.reward.boons.map(boonOf).filter(Boolean).map(boon => (
-                  <button key={boon.id} type="button" data-sfx={boon.kind === 'relic' ? 'reward' : 'equip'} className={`rogue-offer panel-flat is-${boon.kind}`} onClick={() => setRun(takeBoon(run, boon.id))}>
-                    <em>{t(`rogue.kinds.${boon.kind}`)}</em>
-                    <Icon name={boon.icon} />
-                    <strong>{tr(boon.name)}</strong>
-                    <small>{tr(boon.text)}</small>
-                    {boon.max > 1 && <small className="rogue-taken">{t('rogue.taken', { count: boonCount(run.boons, boon.id), max: boon.max })}</small>}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {run.reward && !run.reward.boons && !picking && (
-            <section className="panel rogue-rewards" aria-label={t('rogue.spoilTitle')}>
-              <h3>{t('rogue.spoilTitle')}<small>{t('rogue.step', { step: 2 })}</small></h3>
-              <div className="rogue-offers">
-                {run.reward.spoils.map((offer, i) => (
-                  <button key={i} type="button" className="rogue-offer panel-flat" onClick={() => choose(i)}>
-                    {offer.type === 'card' && cardOf(offer.card) && (
-                      <>
-                        <span className="rogue-offer-card"><Card card={{ ...forgedCard(cardOf(offer.card), run.forged), id: `${offer.card}_offer${i}` }} inert /></span>
-                        <small>{t('rogue.takeCard')}</small>
-                      </>
-                    )}
-                    {offer.type === 'forge' && (<><Icon name="sword" /><strong>{t('rogue.forge')}</strong><small>{t('rogue.forgeText', { n: FORGE })}</small></>)}
-                    {offer.type === 'purge' && (<><Icon name="flame" /><strong>{t('rogue.purge')}</strong><small>{t('rogue.purgeText')}</small></>)}
-                    {offer.type === 'rest' && (<><Icon name="heart" /><strong>{t('rogue.rest')}</strong><small>{t('rogue.restText')}</small></>)}
+                {kinds.map(type => (
+                  <button key={type} type="button" data-sfx={type === 'relic' ? 'reward' : undefined} className={`rogue-offer panel-flat ${type === 'relic' ? 'is-relic' : ''}`} onClick={() => open(type)}>
+                    <Icon name={REWARD_ICONS[type]} />
+                    <strong>{t(`rogue.${type}`)}</strong>
+                    <small>{t(`rogue.${type}Text`, { n: FORGE })}</small>
                   </button>
                 ))}
               </div>
@@ -166,11 +146,26 @@ export default function RoguePage() {
           )}
 
           {run.reward && picking && (
-            <section className="panel rogue-rewards" aria-label={t(picking.type === 'forge' ? 'rogue.pickForge' : 'rogue.pickPurge')}>
-              <h3>{t(picking.type === 'forge' ? 'rogue.pickForge' : 'rogue.pickPurge')}</h3>
-              <div className="rogue-offers rogue-picker">
-                {(picking.type === 'forge' ? forgeable(run) : [...new Set(run.deck)]).map(id => (
-                  <button key={id} type="button" className="rogue-offer panel-flat" onClick={() => choose(picking.index, id)}>
+            <section className="panel rogue-rewards" aria-label={t(`rogue.pick.${picking}`)}>
+              <h3>{t(`rogue.pick.${picking}`)}</h3>
+              <div className={`rogue-offers ${picking === 'forge' || picking === 'purge' ? 'rogue-picker' : ''}`}>
+                {(picking === 'boon' || picking === 'relic') && run.reward.boons.map(boonOf).filter(Boolean).map(boon => (
+                  <button key={boon.id} type="button" data-sfx={boon.kind === 'relic' ? 'reward' : 'equip'} className={`rogue-offer panel-flat is-${boon.kind}`} onClick={() => take(takeBoon(run, boon.id))}>
+                    <em>{t(`rogue.kinds.${boon.kind}`)}</em>
+                    <Icon name={boon.icon} />
+                    <strong>{tr(boon.name)}</strong>
+                    <small>{tr(boon.text)}</small>
+                    {boon.max > 1 && <small className="rogue-taken">{t('rogue.taken', { count: boonCount(run.boons, boon.id), max: boon.max })}</small>}
+                  </button>
+                ))}
+                {picking === 'card' && run.reward.spoils.map((offer, i) => offer.type === 'card' && cardOf(offer.card) && (
+                  <button key={i} type="button" className="rogue-offer panel-flat" onClick={() => take(takeSpoil(run, i))}>
+                    <span className="rogue-offer-card"><Card card={{ ...forgedCard(cardOf(offer.card), run.forged), id: `${offer.card}_offer${i}` }} inert /></span>
+                    <small>{t('rogue.takeCard')}</small>
+                  </button>
+                ))}
+                {(picking === 'forge' || picking === 'purge') && (picking === 'forge' ? forgeable(run) : [...new Set(run.deck)]).map(id => (
+                  <button key={id} type="button" className="rogue-offer panel-flat" onClick={() => take(takeSpoil(run, spoilAt(picking), id))}>
                     <span className="rogue-offer-card"><Card card={{ ...forgedCard(cardOf(id), run.forged), id: `${id}_pick` }} inert /></span>
                     {run.forged[id] > 0 && <small className="rogue-taken">{t('rogue.forged', { n: run.forged[id] * FORGE })}</small>}
                   </button>

@@ -9,9 +9,9 @@ import { boonOffers, boonStats } from './boons.js'
  * and a talent build, and goes down floor by floor against the Challenge's rivals:
  * - the life the hero loses stays lost from one floor to the next (REST heals part of it);
  * - each floor won gives TALENT_GROWTH talent points, until the whole tree can be filled;
- * - after each floor the player chooses twice: first one of three improvements, for the hero, for the
- *   units or of tactics (more mana to start with, more cards...), or a relic every five floors
- *   (boons.js); then one spoil: a card, a unit of the deck forged stronger, rest, or a card less;
+ * - after each floor the player takes ONE reward: an improvement, for the hero, for the units or of
+ *   tactics (more mana to start with, more cards...), which is a relic every five floors (boons.js);
+ *   or a card; or a unit of the deck forged stronger; or rest, or a card less;
  * - the rivals get tougher faster than in the Challenge, since the hero does too;
  * - the first defeat ends the run. Leaving a fight halfway counts as a defeat.
  * Nothing in it depends on luck, as everywhere in the game: the rivals and the rewards of each floor
@@ -62,8 +62,8 @@ export const forgeable = (run) => [...new Set(run.deck)].filter(id => isUnit(id)
 
 /**
  * What can be chosen after winning a floor (always the same for the same floor and run):
- * boons: three improvements, one to choose; then spoils, one to choose: two cards of about the
- * floor's strength, forging a unit, and rest (odd floors) or throwing a card away (even ones).
+ * one thing among the boons, three improvements, and the spoils: two cards of about the floor's
+ * strength, forging a unit, and rest (odd floors) or throwing a card away (even ones).
  */
 export function rewardsOf(floor, run) {
   const { deck } = run
@@ -106,7 +106,8 @@ const key = () => `neverlucky.rogue.${localStorage.getItem('userId') || 'guest'}
  * run: { serverId, offline, hero, powers, passives, deck, build, floor (the one to face), score,
  *        wounds (life lost), bonusHp (maximum life of runs from before the improvements), boons (the
  *        improvements and relics taken, in order), forged ({ card: times }), fighting (a fight began
- *        and has not ended), reward ({ boons | null once chosen, spoils } waiting for a choice) | null, over }
+ *        and has not ended), reward ({ boons, spoils } waiting for one choice; boons is null in a run saved when there were
+ *        two choices and the improvement had been taken) | null, over }
  */
 export function loadRun() {
   try {
@@ -136,17 +137,17 @@ export const newRun = ({ hero, powers, passives, deck, build }) => ({
   floor: 1, score: 0, wounds: 0, bonusHp: 0, boons: [], forged: {}, fighting: false, reward: null, over: false,
 })
 
-/** Takes one of the improvements offered on the floor just won: the first of the two choices. */
+/** Takes one of the improvements offered on the floor just won, as its reward. */
 export function takeBoon(given, id) {
   const run = loadRun() || given // what is saved: the account's answer may have come meanwhile
   if (!run.reward?.boons?.includes(id)) return run
-  return saveRun({ ...run, boons: [...run.boons, id], reward: { ...run.reward, boons: null } })
+  return saveRun({ ...run, boons: [...run.boons, id], reward: null })
 }
 
-/** Takes one of the spoils, the second choice. card: the one to forge or to throw away. */
+/** Takes one of the spoils, as the floor's reward. card: the one to forge or to throw away. */
 export function takeSpoil(given, index, card = null) {
   const run = loadRun() || given
-  const offer = run.reward?.boons ? null : run.reward?.spoils[index]
+  const offer = run.reward?.spoils[index]
   if (!offer) return run
   const next = { ...run, reward: null }
   if (offer.type === 'card' && run.deck.length < MAX_DECK) next.deck = withCard(run.deck, offer.card)

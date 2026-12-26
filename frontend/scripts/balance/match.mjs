@@ -7,6 +7,7 @@ export const SOURCE = `
   export { reducer } from './context/GameContext.jsx'
   export { planTurn } from './utils/ai.js'
   export * as rogue from './utils/rogue.js'
+  export { boonOf } from './utils/boons.js'
   export { rivalIn } from './utils/rivals.js'
   export { TREES, changeRank, defaultBuild, saveBuild, spent } from './utils/talents.js'
   export { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, HEROES } from './utils/constants.js'
@@ -94,19 +95,24 @@ export async function descend(m, { player, seed, last = 40, scale = 1 }) {
     const { run: after } = await m.rogue.finishFloor(run, { won: end.winner === 'player1', life: end.player1.hp, rounds: 1, fullHp: start.challenge.fullHp })
     run = after
     if (run.over) break
-    run = spend(m, m.rogue.takeBoon(run, run.reward.boons[(seed + run.floor) % run.reward.boons.length]))
+    run = spend(m, run, seed)
   }
   return { floors: run.floor - 1, rounds: Math.round(rounds) }
 }
 
-/** The spoil and the talent point of the floor, as somebody careful takes them. */
-function spend(m, run) {
-  const { spoils } = run.reward
+/**
+ * The one reward and the talent point of the floor, as somebody careful takes them: rest when badly
+ * hurt, any relic, and otherwise an improvement and a forging in turns.
+ */
+function spend(m, run, seed) {
+  const { boons, spoils } = run.reward
+  const relics = boons.some(id => m.boonOf(id).kind === 'relic')
   const index = (type) => spoils.findIndex(s => s.type === type)
   const build = { ...run.build }
   const points = m.rogue.talentPoints(run.hero, run.floor)
   let next
   if (run.wounds > 12 && index('rest') >= 0) next = m.rogue.takeSpoil(run, index('rest'))
+  else if (boons.length && (relics || run.floor % 2 === 0)) next = m.rogue.takeBoon(run, boons[(seed + run.floor) % boons.length])
   else if (index('forge') >= 0) next = m.rogue.takeSpoil(run, index('forge'), m.rogue.forgeable(run)[Math.min(3, m.rogue.forgeable(run).length - 1)])
   else next = m.rogue.takeSpoil(run, 0)
   return grow(m, next, build, points)

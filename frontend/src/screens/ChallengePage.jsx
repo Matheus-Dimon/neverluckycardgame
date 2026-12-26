@@ -15,16 +15,21 @@ import '../styles/ranking.css'
 export default function ChallengePage() {
   const { state, dispatch } = useContext(GameContext)
   const { t, place } = useLanguage()
-  // The account's situation; until it arrives, what this device remembers is enough to play
+  // What this device remembers is enough to play; the account's situation brings the points
+  const [{ level, best }, setLocal] = useState(localChallenge)
   const [account, setAccount] = useState(null)
-  const [failed, setFailed] = useState(false)
-  const { level, best } = account || localChallenge()
+  const [failed, setFailed] = useState(null) // the text that says why the account did not answer
+  const here = account?.level === level ? account : null // what the account says of this level
   const hasLoadout = state.selectedHeroPowers.length === CHOSEN_POWERS
 
   const show = (request) => {
     let current = true
-    setFailed(false)
-    request.then(mine => { if (current) setAccount(mine) }, () => { if (current) setFailed(true) })
+    setFailed(null)
+    setLocal(localChallenge())
+    request.then(
+      mine => { if (current) { setAccount(mine); setLocal(localChallenge()) } },
+      ({ status }) => { if (current) setFailed(status === 429 ? 'challenge.tooSoon' : 'challenge.offline') }
+    )
     return () => { current = false }
   }
   useEffect(() => show(loadChallenge()), [])
@@ -46,13 +51,13 @@ export default function ChallengePage() {
         <div className="panel-flat"><dt>{t('ranked.position')}</dt><dd>{account?.position ? place(account.position) : '—'}</dd></div>
         <div className="panel-flat">
           <dt>{t('challenge.worth')}</dt>
-          <dd>{account ? t('challenge.upToPoints', { points: account.worth }) : '…'}</dd>
+          <dd>{here ? t('challenge.upToPoints', { points: here.worth }) : '…'}</dd>
         </div>
       </div>
-      {account?.defeats > 0 && (
-        <p className="score-note">{t('challenge.penalty', { percent: Math.min(50, account.defeats * 10), count: account.defeats })}</p>
+      {here?.defeats > 0 && (
+        <p className="score-note">{t('challenge.penalty', { percent: Math.min(50, here.defeats * 10), count: here.defeats })}</p>
       )}
-      {failed && <p className="score-note">{t('challenge.offline')}</p>}
+      {failed && <p className="score-note">{t(failed)}</p>}
 
       <RivalCard rival={rivalOf(level)} badge={t('challenge.level', { level })} />
 
