@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
+import useDraggable from '../hooks/useDraggable.js'
 
 const CLASS_ICON = { 'Clérigo': 'chalice', Arqueiro: 'bow' }
 const ENTRY_ICON = { card_played: 'sword', attack: 'swords', heal: 'cross', hero_power: 'flame', turn_start: 'hourglass' }
@@ -8,6 +9,7 @@ const ENTRY_ICON = { card_played: 'sword', attack: 'swords', heal: 'cross', hero
 export default function GameLog({ log = [], maxEntries = 20, onClose }) {
   const { t, tr } = useLanguage()
   const logEndRef = useRef(null)
+  const place = useDraggable('gameLog') // dragged by its title anywhere on the screen
 
   const scrollToBottom = () => {
     logEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -37,8 +39,8 @@ export default function GameLog({ log = [], maxEntries = 20, onClose }) {
   const recentLog = log.slice(-maxEntries)
 
   return (
-    <div className="game-log-panel side-panel panel">
-      <h3>{t('gamelog.title')}</h3>
+    <div ref={place.ref} style={place.style} className="game-log-panel side-panel panel">
+      <h3 className="drag-handle" title={t('gameUI.dragNote')} {...place.handle}>{t('gamelog.title')}</h3>
       <button type="button" className="btn btn-tool panel-close" data-sfx="back" onClick={onClose} aria-label={t('gameUI.close')}>
         <Icon name="close" />
       </button>

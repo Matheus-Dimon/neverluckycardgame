@@ -5,11 +5,16 @@ import com.neverlucky.login.model.Preset;
 
 import java.util.List;
 
+/** looks: the look saved with the deck, "SLOT=item" (an empty list: everything as drawn); null when it has none. */
 public record PresetDTO(int slot, String name, Hero hero, List<String> passiveSkills,
-                        List<String> deckCards, List<String> heroPowers) {
+                        List<String> deckCards, List<String> heroPowers, List<String> looks) {
 
     public static PresetDTO from(Preset preset) {
         return new PresetDTO(preset.getSlot(), preset.getName(), preset.getHero(),
-                preset.getPassiveSkills(), preset.getDeckCards(), preset.getHeroPowers());
+                preset.getPassiveSkills(), preset.getDeckCards(), preset.getHeroPowers(), looksOf(preset.getLooks()));
+    }
+
+    public static List<String> looksOf(String column) {
+        return column == null ? null : column.isEmpty() ? List.of() : List.of(column.split(","));
     }
 }

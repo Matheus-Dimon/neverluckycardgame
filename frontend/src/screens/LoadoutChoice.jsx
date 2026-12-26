@@ -10,6 +10,7 @@ import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { CHOSEN_POWERS } from '../utils/constants'
 import { encodeBuild, loadBuild } from '../utils/talents'
+import { wearDeckLook } from '../utils/deckLook'
 import '../styles/presets.css'
 
 /** Entering a game: play with a saved setup or assemble a new one. A ranked match takes only a saved one. */
@@ -21,7 +22,8 @@ export default function LoadoutChoice() {
 
   const { ranked } = state
 
-  const play = (preset) => {
+  const play = async (preset) => {
+    await wearDeckLook(preset) // the deck's look, before the others see the match
     // Saved when each hero brought 2 powers: the setup opens with everything chosen, to add the third
     if ((preset.heroPowers?.length || 0) < CHOSEN_POWERS) {
       dispatch({ type: 'APPLY_PRESET', payload: preset })

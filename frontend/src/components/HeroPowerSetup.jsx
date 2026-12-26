@@ -1,9 +1,11 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { CHOSEN_POWERS, HERO_POWER_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI, presetsAPI } from '../utils/api.js'
 import { sfx } from '../utils/sfx.js'
+import { cosmetics } from '../utils/cosmetics.js'
+import { currentLook } from '../utils/deckLook.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { AbilityIcon } from './PixelArt.jsx'
@@ -20,6 +22,7 @@ export default function HeroPowerSetup() {
   const step = useSetupStep('HeroPowers')
   const [savingPreset, setSavingPreset] = useState(false)
   const { presetEdit } = state
+  useEffect(() => { if (presetEdit) cosmetics.loadMine().catch(() => {}) }, [presetEdit])
 
   const toggle = (id) => {
     if (step.confirmed || step.sending || savingPreset) return
@@ -39,6 +42,8 @@ export default function HeroPowerSetup() {
         passiveSkills: state.selectedPassiveSkills,
         deckCards: state.selectedDeckCards,
         heroPowers: selected,
+        // A deck with no look yet takes the one worn now; one that has a look keeps it (the saved decks page changes it)
+        ...(!presetEdit.hasLook && { looks: currentLook(cosmetics.get().equipped, state.selectedHero) }),
       })
       dispatch({ type: 'GO_TO_PRESETS' })
     } catch (error) {

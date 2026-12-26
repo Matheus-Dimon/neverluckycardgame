@@ -298,6 +298,11 @@ export const presetsAPI = {
     return apiRequest(`/api/presets/${slot}`, { method: 'DELETE', headers: authHeader() });
   },
 
+  /** Puts on the look saved with the deck; answers what is worn afterwards. */
+  async wear(slot) {
+    return apiRequest(`/api/presets/${slot}/wear`, { method: 'POST', headers: authHeader() });
+  },
+
   /** { slots }: how many decks the account can keep, the 3 of everyone and the ones bought in the shop. */
   async slots() {
     return apiRequest('/api/presets/slots', { headers: authHeader() });

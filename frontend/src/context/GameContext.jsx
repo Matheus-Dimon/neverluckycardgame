@@ -1074,11 +1074,12 @@ export function reducer(state=initialState, action){
 
     case 'EDIT_PRESET': {
       // Só o espaço é obrigatório: sem o resto, começa um deck salvo novo
-      const { slot, name = '', ranked = false, hero = null, passiveSkills = [], deckCards = [], heroPowers = [] } = action.payload
+      const { slot, name = '', ranked = false, hero = null, passiveSkills = [], deckCards = [], heroPowers = [], looks = null } = action.payload
       return {
         ...state,
         gamePhase: 'PASSIVE_SKILLS',
-        presetEdit: { slot, name, ranked },
+        // hasLook: the deck already keeps a look, which editing it leaves as it is (deckLook.js)
+        presetEdit: { slot, name, ranked, hasLook: !!looks },
         selectedHero: hero,
         heroChosen: false,
         selectedPassiveSkills: passiveSkills,

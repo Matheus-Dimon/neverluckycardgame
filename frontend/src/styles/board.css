@@ -358,3 +358,7 @@
 
 /* Quem morre atacando continua visível até voltar ao lugar; só então vira pedra (utils/combatAnimation.js) */
 .lane-cards > [data-back-at] > .card { opacity: 1 !important; transform: none !important; }
+
+/* Painéis que o jogador arrasta pelo cabeçalho (hooks/useDraggable.js): próximas compras e histórico */
+.drag-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.drag-handle:active { cursor: grabbing; }

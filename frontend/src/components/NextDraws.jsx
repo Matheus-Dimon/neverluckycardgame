@@ -3,6 +3,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { isSpell } from '../utils/cards'
 import { upcomingCards } from '../utils/nextDraws.js'
 import useInfo from '../hooks/useInfo.js'
+import useDraggable from '../hooks/useDraggable.js'
 import CardTooltip from './CardTooltip'
 import Icon from './icons'
 
@@ -39,6 +40,7 @@ function Row({ card, index }) {
 export default function NextDraws({ player }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(startsOpen)
+  const place = useDraggable('nextDraws') // dragged by its head anywhere on the screen
   const cards = upcomingCards(player)
   const left = player?.deckSize ?? player?.deck?.length ?? 0
   const toggle = () => setOpen(was => {
@@ -47,9 +49,9 @@ export default function NextDraws({ player }) {
   })
 
   return (
-    <aside className={`next-draws panel${open ? ' is-open' : ''}`} aria-label={t('gameUI.nextDraws')}>
-      <button type="button" className="next-draws-head" onClick={toggle} aria-expanded={open}
-        title={open ? t('gameUI.nextDrawsHide') : t('gameUI.nextDrawsShow')}>
+    <aside ref={place.ref} style={place.style} className={`next-draws panel${open ? ' is-open' : ''}`} aria-label={t('gameUI.nextDraws')}>
+      <button type="button" className="next-draws-head drag-handle" onClick={toggle} aria-expanded={open} {...place.handle}
+        title={`${open ? t('gameUI.nextDrawsHide') : t('gameUI.nextDrawsShow')} · ${t('gameUI.dragNote')}`}>
         <Icon name="cards" />
         {open && <span className="next-draws-title">{t('gameUI.nextDraws')}</span>}
         <span className="next-draws-count">{left}</span>

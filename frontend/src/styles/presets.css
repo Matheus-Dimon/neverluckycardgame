@@ -67,3 +67,7 @@
   .setup-footer { gap: 9px; margin: 14px -14px -14px; padding: 18px 58px 12px 14px; }
   .setup-footer .btn { --px: 16px; font-size: 14px; }
 }
+
+/* O visual guardado com o deck */
+.preset-look-none { margin: 0; color: var(--parchment-dim); font-size: 14px; font-style: italic; }
+.save-preset-look { display: block; margin-top: 8px; font-size: 14px; }

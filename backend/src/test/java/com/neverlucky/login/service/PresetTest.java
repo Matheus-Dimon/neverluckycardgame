@@ -52,7 +52,7 @@ class PresetTest {
     void keepsTheChosenOrderAndBelongsToOneAccountOnly() {
         presets.save(ana, 2, request("Controle", DECK));
 
-        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", Hero.ARCHER, PASSIVES, DECK, POWERS));
+        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", Hero.ARCHER, PASSIVES, DECK, POWERS, null));
         assertThat(presets.list(bia)).isEmpty();
         assertThatThrownBy(() -> presets.get(bia, 2)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -96,6 +96,33 @@ class PresetTest {
         assertThat(presets.slots(ana)).isEqualTo(6);
         assertThat(presets.list(ana)).extracting(PresetDTO::slot).contains(12);
         assertThatThrownBy(() -> presets.save(ana, 12, request("X", DECK))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aDeckKeepsTheLookItWasSavedWithAndPutsItOnWhenPlayed() {
+        CosmeticService.Cause gift = new CosmeticService.Cause(CosmeticService.Source.GRANT, null, null, "test");
+        cosmetics.grant(ana, "skin_arqueiro_ouro", gift);
+        cosmetics.grant(ana, "frame_solar", gift);
+        cosmetics.grant(ana, "board_cripta", gift);
+        List<String> look = List.of("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "CARD_FRAME=frame_solar",
+                "BOARD=board_solar",                       // not hers: left out
+                "HERO_SKIN:MAGE=skin_mago_sombra",         // another hero's place: left out
+                "CARD_FRAME=frame_bronze");                // the place is already taken
+        PresetDTO saved = presets.save(ana, 1, new PresetRequest("Ouro", Hero.ARCHER, PASSIVES, DECK, POWERS, look));
+        assertThat(saved.looks()).containsExactly("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "CARD_FRAME=frame_solar");
+
+        // Saving again without a look keeps the one it had
+        assertThat(presets.save(ana, 1, request("Ouro", DECK)).looks()).hasSize(2);
+
+        cosmetics.equip(ana, "board_cripta");
+        assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:ARCHER", "skin_arqueiro_ouro")
+                .containsEntry("CARD_FRAME", "frame_solar").doesNotContainKey("BOARD");
+
+        // A deck with no look changes nothing
+        presets.save(ana, 2, request("Sem visual", DECK));
+        cosmetics.equip(ana, "board_cripta");
+        assertThat(presets.wear(ana, 2)).containsEntry("BOARD", "board_cripta").containsEntry("CARD_FRAME", "frame_solar");
+        assertThatThrownBy(() -> presets.wear(bia, 1)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

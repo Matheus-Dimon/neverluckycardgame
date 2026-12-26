@@ -49,6 +49,12 @@ public class PresetController {
         return presets.save(userId(auth), slot, request);
     }
 
+    /** Wears the look saved with the deck; answers what is worn afterwards. */
+    @PostMapping("/{slot}/wear")
+    public java.util.Map<String, String> wear(@PathVariable int slot, Authentication auth) {
+        return presets.wear(userId(auth), slot);
+    }
+
     @DeleteMapping("/{slot}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable int slot, Authentication auth) {

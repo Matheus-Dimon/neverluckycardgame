@@ -1,7 +1,10 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { CARD_OPTIONS, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS, heroOf } from '../utils/constants.js'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
+import ItemName from './ItemName'
+import { cosmetics, itemOf, useCosmetics } from '../utils/cosmetics.js'
+import { lookItems, lookPlaces } from '../utils/deckLook.js'
 import { AbilityIcon, Portrait } from './PixelArt'
 import '../styles/presets.css'
 
@@ -10,6 +13,8 @@ const find = (options, ids) => ids.map(id => options.find(o => o.id === id)).fil
 /** A saved setup (or an empty slot). `children` are the actions available for it. */
 export default function PresetCard({ slot, preset, children }) {
   const { t, tr } = useLanguage()
+  const { catalog } = useCosmetics()
+  useEffect(() => { cosmetics.loadCatalog().catch(() => {}) }, [])
 
   if (!preset) {
     return (
@@ -53,6 +58,15 @@ export default function PresetCard({ slot, preset, children }) {
       <ul className="preset-list">
         {powers.map(p => <li key={p.id} title={tr(p.description)}><AbilityIcon of={p} /> {tr(p.name)}</li>)}
       </ul>
+
+      <div className="preset-section">{t('presets.look')}</div>
+      {(() => {
+        const items = lookItems(preset.looks)
+        const worn = lookPlaces(preset.hero).map(place => itemOf(catalog, items[place])).filter(Boolean)
+        return worn.length
+          ? <ul className="preset-list preset-look">{worn.map(item => <li key={item.id}><Icon name="star" /> <ItemName item={item} /></li>)}</ul>
+          : <p className="preset-look-none">{t(preset.looks ? 'presets.lookDefault' : 'presets.lookNone')}</p>
+      })()}
 
       <div className="preset-section">{t('presets.deck')} · {t('presets.average', { mana: averageMana.toFixed(1) })} <Icon name="mana" /></div>
       <ol className="preset-deck" title={t('presets.order')}>

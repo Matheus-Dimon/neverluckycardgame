@@ -1,5 +1,7 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.cosmetics.CosmeticCatalog;
+import com.neverlucky.login.cosmetics.CosmeticItem;
 import com.neverlucky.login.cosmetics.CosmeticService;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
@@ -45,11 +47,58 @@ public class PresetService {
     private final PresetRepository presets;
     private final CardCatalogService catalog;
     private final CosmeticService cosmetics;
+    private final CosmeticCatalog looks;
 
-    public PresetService(PresetRepository presets, CardCatalogService catalog, CosmeticService cosmetics) {
+    public PresetService(PresetRepository presets, CardCatalogService catalog, CosmeticService cosmetics, CosmeticCatalog looks) {
         this.presets = presets;
         this.catalog = catalog;
         this.cosmetics = cosmetics;
+        this.looks = looks;
+    }
+
+    /** The places a deck's look covers: what is worn in every match, and the skin of the deck's hero. */
+    static List<String> lookSlots(Hero hero) {
+        return List.of("HERO_SKIN:" + hero, "CARD_FRAME", "BOARD", "TITLE", "BADGE", "VICTORY_ANIMATION");
+    }
+
+    /**
+     * The look to keep, "SLOT=item": only what the account owns, in a place of the deck's look, one each.
+     * Anything else is left out rather than refused, so a deck is always saved.
+     */
+    private String keptLook(Long userId, Hero hero, List<String> wanted) {
+        List<String> places = lookSlots(hero);
+        Map<String, String> kept = new java.util.LinkedHashMap<>();
+        for (String entry : wanted) {
+            if (entry == null) continue;
+            String[] parts = entry.split("=", 2);
+            if (parts.length != 2 || !places.contains(parts[0]) || kept.containsKey(parts[0])) continue;
+            looks.find(parts[1]).filter(CosmeticItem::wearable).filter(item -> item.slot().equals(parts[0]))
+                    .filter(item -> cosmetics.owns(userId, item.id()))
+                    .ifPresent(item -> kept.put(parts[0], item.id()));
+        }
+        return String.join(",", kept.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList());
+    }
+
+    /**
+     * Puts on the look saved with the deck: each of its places gets the deck's item, or the look of
+     * everyone when the deck has none there or the item is no longer owned. A deck with no look changes nothing.
+     */
+    public Map<String, String> wear(Long userId, int slot) {
+        Preset preset = presets.findByUserIdAndSlot(userId, slot)
+                .orElseThrow(() -> new IllegalArgumentException("No preset saved in slot " + slot));
+        Map<String, String> equipped = null;
+        List<String> saved = PresetDTO.looksOf(preset.getLooks());
+        if (saved == null) return cosmetics.inventory(userId).equipped();
+        Map<String, String> wanted = new java.util.HashMap<>();
+        for (String entry : saved) {
+            String[] parts = entry.split("=", 2);
+            if (parts.length == 2) wanted.put(parts[0], parts[1]);
+        }
+        for (String place : lookSlots(preset.getHero())) {
+            String item = wanted.get(place);
+            equipped = item != null && cosmetics.canWear(userId, item) ? cosmetics.equip(userId, item) : cosmetics.unequip(userId, place);
+        }
+        return equipped;
     }
 
     /** How many decks the account can keep: the three of everyone and the ones it bought. */
@@ -103,6 +152,7 @@ public class PresetService {
         preset.setPassiveSkills(request.passiveSkills());
         preset.setDeckCards(request.deckCards());
         preset.setHeroPowers(request.heroPowers());
+        if (request.looks() != null) preset.setLooks(keptLook(userId, preset.getHero(), request.looks()));
         return PresetDTO.from(presets.save(preset));
     }
 

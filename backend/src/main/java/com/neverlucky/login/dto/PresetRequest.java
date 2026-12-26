@@ -14,5 +14,11 @@ public record PresetRequest(
         Hero hero, // the warrior when it is missing
         @NotNull(message = "passiveSkills is required") List<String> passiveSkills,
         @NotNull(message = "deckCards is required") List<String> deckCards,
-        @NotNull(message = "heroPowers is required") List<String> heroPowers
-) {}
+        @NotNull(message = "heroPowers is required") List<String> heroPowers,
+        // The look to keep with the deck ("SLOT=item"); null keeps the one it had
+        @Size(max = 12, message = "looks has too many entries") List<String> looks
+) {
+    public PresetRequest(String name, Hero hero, List<String> passiveSkills, List<String> deckCards, List<String> heroPowers) {
+        this(name, hero, passiveSkills, deckCards, heroPowers, null);
+    }
+}
