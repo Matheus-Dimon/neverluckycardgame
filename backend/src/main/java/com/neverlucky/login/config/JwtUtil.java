@@ -41,6 +41,10 @@ public class JwtUtil {
     /** The claim with the account's User.tokenVersion when the token was issued. */
     static final String VERSION = "tv";
 
+    // Ours have a few hundred bytes. A longer one is refused before the library opens it: the
+    // jjwt versions up to 0.13.0 can decompress a crafted token until the memory runs out (CVE-2026-142242).
+    static final int MAX_TOKEN_LENGTH = 4096;
+
     /** A token of an account whose password never changed (User.tokenVersion 0). */
     public String generateToken(String username) {
         return generateToken(username, 0);
@@ -104,6 +108,8 @@ public class JwtUtil {
 
     private String stripBearer(String token) {
         if (token == null) throw new IllegalArgumentException("Token cannot be null");
-        return token.startsWith("Bearer ") ? token.substring(7) : token;
+        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
+        if (jwt.length() > MAX_TOKEN_LENGTH) throw new IllegalArgumentException("Token too long");
+        return jwt;
     }
 }
