@@ -166,3 +166,39 @@ Perfis da thread principal (`PROFILE=`):
   - dano em área não dispara "ao morrer";
   - imunidade não impede o "ao morrer";
   - no online, as animações continuam tocando antes da resposta do servidor.
+
+## Combate cinematográfico (branch feat/combate-cinematico, 2026-12-27)
+
+**Base válida.** O `measure.mjs` da fase 0 errava os ataques: todos eram recusados pela regra de corpo a corpo, então os números de ataque da fase 0 não mediam nada. A base certa é o código antigo (d6210843) medido com o medidor consertado, com a máquina livre:
+
+| Perfil | Parado | Ataque (fps / p95 / pior) | Invocação (fps / p95) | Holograma | Heap em 50 jogadas |
+| --- | --- | --- | --- | --- | --- |
+| desktop | 73 | 60,5 / 26,6 / 600 | 62,5 / 13,5 | 0 | — |
+| phone | 74,9 | 53,5 / 40 / 708 | 57,3 / 26,7 | 1 | — |
+| nível baixo (Q=2, STRESS) | 74,2 | 45,9 / 40,2 / 640 | 2,6 / 388 | 2 | 15,6 → 18,9 MB |
+| phone no nível baixo | 73 | 46,6 / 40 / 894 | 30,6 / 213 | 2 | — |
+
+A fase 1, com a máquina livre, mediu no desktop: parado 74,2 fps e ataque 59,7 fps. O impacto chegou com atraso mediano de −4 ms e pior de +17 ms (cerca de 1 quadro).
+
+**Fases 2 a 4: medição inválida.** Nas fases 2 a 4, o navegador do dono ficou entre 85% e 100% da CPU durante horas. Medido nessa mesma carga, o código antigo também caiu para 37–41 fps parado e 1–14 fps em ataque.
+
+Por isso o código antigo e o novo foram medidos em pares, um logo depois do outro. Nessa carga:
+
+- os dois ficaram na mesma faixa: parado 33–41 fps, ataque 1–15 fps;
+- os 50 movimentos seguidos fizeram o heap crescer igual nos dois: antigo 16 → 17,4 MB, novo 16,1 → 17,8 MB;
+- as seis telas do estúdio (360×640, 390×844, 844×390, 768×1024, 1366×768, 1920×1080) rodaram sem erro, e os ataques acertaram em todas.
+
+O critério "nível baixo até 10% pior que a base" **não pôde ser conferido**. Para refazer a medição com a máquina livre, dentro de `frontend`:
+
+```
+npm run build
+node scripts/perf/measure.mjs desktop
+Q=2 STRESS=1 node scripts/perf/measure.mjs desktop
+```
+
+**KTX2, avaliado e não adotado.**
+
+- A arte das cartas são 136 imagens pixel art de 128×180 em `<img>`, que o KTX2 não atende.
+- O que vai para a GPU é gerado em código: o atlas de partículas (1024×512, 2 MB) e as texturas pequenas dos hologramas.
+- O KTX2 economizaria no máximo cerca de 1,5 MB de memória de vídeo e nada de download.
+- Em troca, exigiria um transcodificador de cerca de 500 KB e borraria as bordas do pixel art.
