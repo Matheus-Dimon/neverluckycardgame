@@ -44,6 +44,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/analytics/events").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/cosmetics/catalog", "/api/shop/products", "/api/shop/founders",
                         "/api/supporter/credits").permitAll()
+                // The portal's news and poll, read before any login (the vote needs one: PortalController)
+                .requestMatchers(HttpMethod.GET, "/api/portal/news", "/api/portal/poll").permitAll()
                 // Payment notices: open, because the provider has no login; the signature is checked inside
                 .requestMatchers(HttpMethod.POST, "/api/payments/webhook/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

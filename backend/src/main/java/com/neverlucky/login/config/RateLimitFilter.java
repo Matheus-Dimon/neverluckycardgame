@@ -35,7 +35,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "analytics", 120,    // product events, sent in bursts while playing
             "orders", 40,        // creating orders and asking about them (the checkout asks every 5 s)
             "webhook", 120,      // payment provider notifications
-            "rewards", 20);      // rewarded ads
+            "rewards", 20,       // rewarded ads
+            "portal", 60);       // the portal's news, poll and votes, open to anyone
 
     private final WindowCounter attempts = new WindowCounter(WINDOW_SECONDS, MAX_KEYS);
     private final Clock clock;
@@ -52,6 +53,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/shop/orders")) return "orders";
         if (path.startsWith("/api/payments/webhook")) return "webhook";
         if (path.startsWith("/api/rewards/")) return "rewards";
+        if (path.startsWith("/api/portal/") || path.startsWith("/api/admin/portal/")) return "portal";
         return null;
     }
 
