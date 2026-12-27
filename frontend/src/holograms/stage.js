@@ -97,6 +97,25 @@ const FACING = { mine: 0.85, theirs: -0.65, hero: 0.3, spot: 0.4, heroSpot: 0.2 
 const KNEEL_MS = 520, KNEEL_WAIT = 90, RISE_MS = 440, RISE_SPREAD = 220, RISE_TO_ACT_MS = 120
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+/**
+ * How a figure dies, by the kind its card was marked with (choreography/ops/death.js, data-death):
+ * the colour it fades to and how its body goes. Each one also moves its own way, so they tell apart
+ * without colour. slump: how far it bends and gives way (below 0 it straightens up); shake and freq:
+ * the shudder's size (of its height) and period (ms); sink: how much it sinks into the pedestal; rise:
+ * how much it lifts (of its height); flicker: the colour comes and goes; jerk: it moves in steps.
+ */
+const DEATH_LOOK = {
+  stone: { tint: [0.95, 0.9, 0.82], slump: 1, shake: 0.025, freq: 12 },
+  ice: { tint: [0.78, 0.92, 1.15], slump: 0.12, shake: 0.012, freq: 5 },
+  lightning: { tint: [1.05, 1.05, 1.2], slump: 0.6, shake: 0.05, freq: 4, flicker: true },
+  melt: { tint: [0.55, 0.5, 0.45], slump: 0.9, shake: 0.006, freq: 20, sink: 0.4 },
+  holy: { tint: [1.2, 1.08, 0.78], slump: -0.3, shake: 0, freq: 12, rise: 0.1 },
+  fire: { tint: [1.15, 0.6, 0.32], slump: 0.8, shake: 0.03, freq: 7 },
+  thrown: { tint: [0.9, 0.86, 0.8], slump: 1.6, shake: 0.015, freq: 10 },
+  machine: { tint: [0.72, 0.74, 0.78], slump: 0.9, shake: 0.04, freq: 30, jerk: true },
+  legendary: { tint: [1.2, 1.0, 0.6], slump: 0.5, shake: 0.03, freq: 9, rise: 0.04 },
+}
+
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 const out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3
 const lerp = (a, b, t) => a + (b - a) * t
@@ -639,7 +658,7 @@ export class HologramStage {
       // A unit that is falling is not raised again while its card is still on the way out
       if ((!entry || entry.state === 'out') && !hero && !spot && el.closest('.is-petrifying, .is-dying')) continue
       // A hero who fell stands up again once the result is gone (the next match on the same board)
-      if (entry?.dyingAt && hero && now0 - entry.dyingAt > 3000 && !document.querySelector('.game-over-overlay')) { entry.dyingAt = 0; entry.u.uStone.value = 0 }
+      if (entry?.dyingAt && hero && now0 - entry.dyingAt > 3000 && !document.querySelector('.game-over-overlay')) { entry.dyingAt = 0; entry.u.uStone.value = 0; this.markDeath(entry, 'stone') }
       if (entry && (entry.themeKey !== themeKey || entry.state === 'out')) {
         const keepShown = entry.state !== 'out'
         this.dispose(entry)
@@ -706,7 +725,7 @@ export class HologramStage {
       uLegs: { value: new THREE.Vector2() }, uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() },
       // The models' own (model/material.js): the arms' rest, the outline's width, the runes and the pedestal held rigid
       uRestL: { value: new THREE.Vector3() }, uRestR: { value: new THREE.Vector3() }, uOutline: { value: 1.2 },
-      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uStone: { value: 0 },
+      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
       ...downUniforms(),
     }
     const group = new THREE.Group()
@@ -1129,6 +1148,12 @@ export class HologramStage {
     entry.dance = null
   }
 
+  /** How this figure will die (DEATH_LOOK); stone when the kind is unknown. */
+  markDeath(entry, kind) {
+    entry.deathKind = DEATH_LOOK[kind] ? kind : 'stone'
+    entry.u.uStoneTint?.value.set(...DEATH_LOOK[entry.deathKind].tint)
+  }
+
   /** A hero has fallen: they turn to stone and sink on their altar. */
   fall(key) {
     const entry = this.entries.get(`c:hero:${key}`)
@@ -1136,6 +1161,7 @@ export class HologramStage {
     this.endDance(entry)
     entry.action = null
     entry.dyingAt = performance.now()
+    this.markDeath(entry, 'stone')
     this.kick()
   }
 
@@ -1283,7 +1309,7 @@ export class HologramStage {
         this.fade(entry, 1 - p)
         continue
       }
-      // Death. The card turns to stone first (useBoardFX) and its figure with it, then both break. A
+      // Death. The card dies its kind of death first (choreography) and its figure with it (DEATH_LOOK), then both break. A
       // card taken off the page between two scans dies here too, while its figure can still be seen
       if (entry.ready && !entry.spot && !entry.card.hero) {
         const gone = entry.visible && el && !el.isConnected && !!document.querySelector('.board-root')
@@ -1291,6 +1317,7 @@ export class HologramStage {
         const a = entry.action
         if (!entry.dyingAt && shown && el.closest('.is-petrifying, .is-dying') && (!a || now - a.start > a.D + a.hold + 580)) {
           entry.dyingAt = now
+          this.markDeath(entry, el.closest('.is-dying')?.dataset.death)
           entry.action = null
         }
         if (gone || (entry.dyingAt && shown && now - entry.dyingAt >= (this.reduced ? 0 : CRUMBLE))) { this.die(entry, now); continue }
@@ -1554,14 +1581,18 @@ export class HologramStage {
       } else if (p >= 1) { entry.hit = null; entry.u.uFlash.value = 0 }
     }
 
-    // Falling: a shudder as the stone takes it, and the body gives way and stays
+    // Falling: a shudder as death takes it, and the body goes its kind's way (DEATH_LOOK) and stays
     if (entry.dyingAt && !this.reduced) {
-      const k = ease((now - entry.dyingAt) / SLUMP)
-      shake += Math.sin((now - entry.dyingAt) / 12) * entry.H * 0.025 * (1 - k)
-      bend += 0.34 * k; sy *= 1 - 0.1 * k; sx *= 1 + 0.04 * k
-      joints.nod += 0.3 * k; joints.dip += 0.1 * k
-      for (const arm of [joints.left, joints.right]) { arm[0] *= 1 - 0.7 * k; arm[1] *= 1 - 0.7 * k }
-      entry.u.uStone.value = k
+      const look = DEATH_LOOK[entry.deathKind] || DEATH_LOOK.stone
+      let k = ease((now - entry.dyingAt) / SLUMP)
+      if (look.jerk) k = Math.floor(k * 5) / 5
+      const give = Math.max(0, look.slump), limp = Math.min(1, give)
+      shake += Math.sin((now - entry.dyingAt) / look.freq) * entry.H * look.shake * (1 - k)
+      bend += 0.34 * k * look.slump; sy *= 1 - (0.1 * limp + (look.sink || 0)) * k; sx *= 1 + 0.04 * k
+      hop += (look.rise || 0) * k
+      joints.nod += 0.3 * k * limp; joints.dip += 0.1 * k * limp
+      for (const arm of [joints.left, joints.right]) { arm[0] *= 1 - 0.7 * k * limp; arm[1] *= 1 - 0.7 * k * limp }
+      entry.u.uStone.value = look.flicker ? k * (0.55 + 0.45 * Math.sign(Math.sin(now / 23))) : k
       entry.u.uCharge.value = 0
     }
 

@@ -153,7 +153,7 @@ uniform highp sampler2D uRamps;
 uniform highp sampler2D uSkin; // the figure's own pixel art (paint.js)
 uniform sampler2D uArt; // a sculpted figure's pictures (sculpt.js), once they arrive
 uniform float uArtReady;
-uniform vec3 uTint, uRing;
+uniform vec3 uTint, uRing, uStoneTint;
 uniform float uAlpha, uFlash, uCharge, uTime, uReveal, uDissolve, uBase, uHeight, uMode, uScan, uTop, uRune, uStone;
 varying vec2 vUv;
 varying vec3 vN;
@@ -288,7 +288,7 @@ void main() {
   if (uScan > 1.5) c *= 0.975 + 0.025 * sin(vY * 0.8 * uScan - uTime * 5.0);
   float born = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
   c += uTint * born * step(uReveal, 0.999) * 1.6;
-  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.95, 0.9, 0.82), uStone); // turned to stone as it dies
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * uStoneTint, uStone); // as it dies: stone, ice, ash... (DEATH_LOOK in stage.js)
   c = mix(c, vec3(1.0), uFlash);
   gl_FragColor = vec4(c, uAlpha);
 }`
@@ -360,7 +360,7 @@ export function modelUniforms(shared, textures, body, skin, ring) {
     uRestL: { value: new THREE.Vector3(...body.rest.l) },
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
-    uRune: { value: 1 }, uStone: { value: 0 },
+    uRune: { value: 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
     uOutline: { value: 1.2 },
     ...downUniforms(),
     ...shared,
