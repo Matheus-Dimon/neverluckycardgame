@@ -29,6 +29,9 @@ export function hash(text) {
 /** The catalog id of a unit on the board ('p1_012_xy' → 'p1_012'); a hero's id stays as it is. */
 export const speakerOf = (id) => String(id || '').match(/^p[12]_(?:\d{3}|t\d{2})/)?.[0] || id
 
+/** A hero's id is in capitals (MAGE); a card's is not (p1_012). */
+const isHero = (speaker) => /^[A-Z]+$/.test(String(speaker || ''))
+
 const gameLanguage = () => (typeof document !== 'undefined' && document.documentElement.lang?.startsWith('en') ? 'en' : 'pt')
 
 const indexes = {} // lang → Promise<{ id: file }>
@@ -77,8 +80,9 @@ function roomFor(priority) {
  */
 export async function say({ speaker, trigger, at, seed = '', cry = null, kind = trigger, always = false }) {
   try {
+    if (!isHero(speaker)) return // only the heroes speak: a card says nothing, cry and balloon included
     if (combatSettings.talk === 0 && !always) return
-    const priority = PRIORITY[speaker && /^[A-Z]+$/.test(speaker) && trigger === 'death' ? 'hero.death' : kind] ?? PRIORITY.other
+    const priority = PRIORITY[trigger === 'death' ? 'hero.death' : kind] ?? PRIORITY.other
     if (!roomFor(priority)) return
     const voiceLang = combatSettings.voiceLanguage(gameLanguage())
     const chosen = chooseTake(speaker, trigger, voiceLang, seed)
@@ -106,7 +110,7 @@ export async function prepare(speakers) {
   try {
     const lang = combatSettings.voiceLanguage(gameLanguage())
     const index = await indexOf(lang)
-    const urls = [...new Set(speakers.map(speakerOf))].flatMap(speaker => Object.keys(index).filter(id => id.startsWith(`${speaker}.`)).map(id => `${BASE}${lang}/${index[id]}`))
+    const urls = [...new Set(speakers.map(speakerOf))].filter(isHero).flatMap(speaker => Object.keys(index).filter(id => id.startsWith(`${speaker}.`)).map(id => `${BASE}${lang}/${index[id]}`))
     sfx.preload(urls)
   } catch { /* they come when first needed */ }
 }

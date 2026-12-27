@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
-const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE_MANIFEST, LICENSES, LANGUAGES, HERO_LINES, CARD_LINES, longestFor } = await load(`
+const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE_MANIFEST, LICENSES, LANGUAGES, HERO_LINES, longestFor } = await load(`
   export { CUES } from './choreography/cues/index.js'
   export { problemsOf, problemsOfAll } from './choreography/schema.js'
   export { resolveMove } from './choreography/resolver.js'
@@ -11,7 +11,6 @@ const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE
   export { reducer } from './context/GameContext.jsx'
   export { VOICE_MANIFEST, LICENSES, LANGUAGES, longestFor } from './audio/voiceManifest.js'
   export { HERO_LINES } from './audio/lines/heroes.js'
-  export { CARD_LINES } from './audio/lines/cards.js'
 `)
 
 const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
@@ -91,7 +90,7 @@ test('every op a score names is drawn by some track', () => {
 })
 
 test('every line has its Portuguese and its English, of 2 to 7 words, and a license', () => {
-  const groups = [...Object.values(HERO_LINES).flatMap(Object.values), ...Object.values(CARD_LINES).flatMap(Object.values)]
+  const groups = Object.values(HERO_LINES).flatMap(Object.values)
   for (const takes of groups) for (const take of takes) {
     assert.equal(take.length, 2, JSON.stringify(take))
     for (const text of take) {
@@ -99,7 +98,7 @@ test('every line has its Portuguese and its English, of 2 to 7 words, and a lice
       assert.ok(words >= 2 && words <= 7, text)
     }
   }
-  for (const [speaker, lines] of Object.entries(CARD_LINES)) for (const takes of Object.values(lines)) assert.equal(takes.length, 2, speaker)
+  assert.ok(VOICE_MANIFEST.every(line => /^[A-Z]+$/.test(line.speaker)), 'only the heroes speak')
   for (const [speaker, lines] of Object.entries(HERO_LINES)) for (const takes of Object.values(lines)) assert.equal(takes.length, 3, speaker)
   assert.deepEqual(LANGUAGES, ['pt', 'en'])
   const ids = new Set(VOICE_MANIFEST.map(line => `${line.lang}:${line.id}`))

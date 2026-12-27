@@ -2,7 +2,7 @@
 
 ## Vozes
 
-As falas dos heróis e das cartas foram geradas neste computador com o **Kokoro-82M**, de hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), sob a licença **Apache-2.0**. Nenhuma voz de pessoa real foi copiada ou imitada.
+As falas dos heróis (só eles falam) foram geradas neste computador com o **Kokoro-82M**, de hexgrad (https://huggingface.co/hexgrad/Kokoro-82M), sob a licença **Apache-2.0**. Nenhuma voz de pessoa real foi copiada ou imitada.
 
 - Vozes do modelo usadas em português: `pf_dora`, `pm_alex` e `pm_santa`.
 - Vozes do modelo usadas em inglês: `af_heart`, `am_michael`, `am_fenrir`, `bm_george` e `bf_emma`.

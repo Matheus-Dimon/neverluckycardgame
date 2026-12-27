@@ -1,7 +1,5 @@
-import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
 import { HEROES } from '../utils/constants.js'
 import { castOf } from './casting.js'
-import { CARD_LINES } from './lines/cards.js'
 import { HERO_LINES } from './lines/heroes.js'
 
 /*
@@ -10,7 +8,8 @@ import { HERO_LINES } from './lines/heroes.js'
  * comes from and its licence. scripts/voices/csv.mjs makes from it the list the voices are generated
  * from; the build refuses a recording of public/voices that has no entry here with a licence
  * (scripts/voices/check.mjs). A line without its recording plays the CC0 cry of the character,
- * with its balloon in the player's language.
+ * with its balloon in the player's language. Only the heroes speak: the cards' lines were taken
+ * out on 2026-12-27, at the owner's word.
  */
 export const LANGUAGES = ['pt', 'en']
 
@@ -27,8 +26,6 @@ const DIRECTION = 'Voz grave e contida, séria; quem fala não percebe que foi e
 const ORIGIN = (voice) => `Kokoro-82M (hexgrad), voz ${voice}, gerada localmente por scripts/voices`
 /** The licences a recording of a voice may have. */
 export const LICENSES = ['Apache-2.0', 'CC0-1.0']
-
-const CATALOG = new Map([...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2].map(card => [card.id, card]))
 
 function entriesOf(speaker, name, moments, cast, legendary) {
   return Object.entries(moments).flatMap(([trigger, takes]) => takes.flatMap((texts, n) => LANGUAGES.map((lang, l) => {
@@ -51,10 +48,6 @@ function entriesOf(speaker, name, moments, cast, legendary) {
 
 export const VOICE_MANIFEST = [
   ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => entriesOf(hero.id, hero.name, HERO_LINES[hero.id], castOf(hero.id), false)),
-  ...Object.entries(CARD_LINES).flatMap(([id, moments]) => {
-    const card = CATALOG.get(id)
-    return entriesOf(id, card?.name || id, moments, castOf(id, card?.voice), card?.rarity === 'Legendary')
-  }),
 ]
 
 /** The takes of a moment of a speaker, in the language asked: [{ id, text, file }...]. */
