@@ -1,6 +1,6 @@
 /*
  * Measures the animations in the scenario of docs/perf-animacoes.md (utils/perfScenario.js):
- *   npm run build && node scripts/perf/measure.mjs [desktop|phone] [label]
+ *   npm run build && node scripts/perf/measure.mjs [desktop|phone|WxH] [label]
  * Q=0|1|2 forces the quality level (2: the low one); STRESS=1 adds 50 moves in a row and the heap
  * before and after them. Errors thrown in the page and how late each score's impact was are counted.
  * Serves dist/ with `vite preview`, opens it in a headless Edge (or Chrome) driven by the DevTools
@@ -19,7 +19,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const profile = process.argv[2] || 'desktop'
 const label = process.argv[3] || ''
 const PORT = 4178, DEBUG = 9333
-const VIEW = profile === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 3, mobile: true } : { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }
+// desktop, phone, or a size WxH (a phone when under 900 px wide or tall: touch, 3x pixels... or 2x for a tablet)
+const sized = profile.match(/^(\d+)x(\d+)$/)
+const VIEW = sized
+  ? (([w, h]) => ({ width: w, height: h, deviceScaleFactor: Math.min(w, h) < 600 ? 3 : Math.min(w, h) < 900 ? 2 : 1, mobile: Math.min(w, h) < 900 }))([Number(sized[1]), Number(sized[2])])
+  : profile === 'phone' ? { width: 390, height: 844, deviceScaleFactor: 3, mobile: true } : { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }
 
 const BROWSERS = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',

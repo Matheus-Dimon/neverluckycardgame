@@ -128,16 +128,36 @@ function load(...groups) {
   })
 }
 
-const lines = new Map() // url → Promise<AudioBuffer | null>
-/** A line's recording, decoded once; null when it cannot be had (then the cry stands for it). */
+/*
+ * The lines' recordings: their bytes, fetched ahead for the cards of the match (small: a few KB each),
+ * and the last few decoded (a decoded second of voice is ~190 KB, so only DECODED_MAX are kept).
+ */
+const bytes = new Map() // url → Promise<ArrayBuffer | null>
+const lines = new Map() // url → Promise<AudioBuffer | null>, the most recent last
+const DECODED_MAX = 24
+function fetched(url) {
+  if (!bytes.has(url)) {
+    const job = fetch(url).then(answer => (answer.ok === false ? null : answer.arrayBuffer())).catch(() => null)
+    bytes.set(url, job)
+    job.then(data => { if (!data) bytes.delete(url) }) // the next time, again
+  }
+  return bytes.get(url)
+}
+/** A line's recording, decoded; null when it cannot be had (then the cry stands for it). */
 function decoded(url) {
   if (!ctx) return Promise.resolve(null)
-  if (!lines.has(url)) {
-    const job = fetch(url).then(answer => (answer.ok === false ? null : answer.arrayBuffer())).then(data => data && ctx.decodeAudioData(data)).catch(() => null)
-    lines.set(url, job)
-    job.then(buffer => { if (!buffer) lines.delete(url) }) // the next time, again
+  if (lines.has(url)) {
+    const job = lines.get(url)
+    lines.delete(url)
+    lines.set(url, job) // the most recent last
+    return job
   }
-  return lines.get(url)
+  // decodeAudioData takes the bytes away: it is given a copy, the bytes stay for the next time
+  const job = fetched(url).then(data => data && ctx.decodeAudioData(data.slice(0))).catch(() => null)
+  lines.set(url, job)
+  job.then(buffer => { if (!buffer) lines.delete(url) })
+  while (lines.size > DECODED_MAX) lines.delete(lines.keys().next().value)
+  return job
 }
 
 const bags = {}
@@ -334,7 +354,7 @@ export const sfx = {
     }
   },
   /** Brings the recordings of these lines before they are needed (the cards of the match). */
-  preload(urls) { if (ctx) urls.forEach(url => decoded(url)) },
+  preload(urls) { urls.forEach(url => fetched(url)) },
 
   has: (name) => name in RECIPES,
   get names() { return Object.keys(RECIPES) },
