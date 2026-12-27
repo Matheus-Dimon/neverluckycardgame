@@ -6,6 +6,7 @@ import { AnimatedSprite, Application, Container, Graphics, Rectangle, Sprite, Te
 import { gsap } from 'gsap'
 import { density, films, numbers } from '../images/fx/fx.json'
 import { reducedMotion } from '../utils/heroMotion.js'
+import { combatSettings } from '../choreography/settings.js'
 import { spellFX } from './SpellFX.js'
 import { fxGone, fxSettled } from '../utils/gpuTurn.js'
 import { vfx } from '../vfx/engine.js'
@@ -471,7 +472,7 @@ class CombatFXEngine {
   /** One push along the blow (any way when not given) that dies out in 240 ms; at most 8 px. */
   shake(intensity = 8, angle = Math.random() * Math.PI * 2) {
     const el = document.querySelector('.board-root')
-    if (!el || reducedMotion()) return
+    if (!el || reducedMotion() || !combatSettings.shake) return
     const push = Math.min(8, intensity * 0.6)
     const decay = (v) => [0, v, -v * 0.65, v * 0.4, -v * 0.2, 0]
     gsap.killTweensOf(el, 'x,y')

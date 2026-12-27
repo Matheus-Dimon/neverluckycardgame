@@ -13,11 +13,15 @@ import { SOLO_SKILL, asRivals } from '../utils/challenge.js'
 import { analytics } from '../utils/analytics.js'
 import { monetization } from '../utils/monetization.js'
 import { opponentAnimation } from '../utils/combatAnimation.js'
+import { combatSettings } from '../choreography/settings.js'
+import { STUDIO } from '../studio/flag.js'
+import { paramOf } from '../choreography/cues/index.js'
 import { INITIAL_HAND, MAX_ARMOR, MAX_LANE_SIZE, MAX_LIFESTEAL_HP, baseId, canRevive, isFrozen, isImmune, isShielded, lastFallen, spellTargets, strictRules, strongest, unitsOf } from '../utils/rules.js'
 import useOnlineMatch from '../hooks/useOnlineMatch.js'
 
 export const GameContext = createContext(null)
-const PERF = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('perf')
+// The animation studio (its own build: studio/flag.js) plays on the same board
+const PERF = (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('perf')) || STUDIO
 const STARTING_DECK_SIZE = 15
 const LUCK_MS = 2100 // quanto o sorteio de um poder de sorte fica na tela (ver LuckOverlay)
 
@@ -2165,7 +2169,8 @@ export function GameProvider({children}){
 
         const animation = aiMoveAnimation(move, current)
         dispatch(animation ? {type: 'INITIATE_ANIMATION', payload: {...animation, callbackAction: move}} : move)
-        await delay(animation ? animation.duration + 400 : 700)
+        // The blow shows at the player's speed, and a moment more (the score pace.ai)
+        await delay((animation ? animation.duration + paramOf('pace.ai', 'afterMove') : paramOf('pace.ai', 'withoutAnimation')) / combatSettings.timeScale)
         if (cancelled) return
       }
       dispatch({type: 'END_TURN'})

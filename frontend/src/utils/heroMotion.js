@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { paramOf } from '../choreography/cues/index.js'
 
 /*
  * How the heroes and the units move when something happens to them. Only transform: the match
@@ -67,11 +68,11 @@ export function headbutt(key, targetRect, ms = 400) {
     .to(el, { x: 0, y: 0, rotation: 0, scale: 1, duration: 0.5, ease: 'back.out(2.2)' })
 }
 
-/** How long Dom Robinaldo takes to draw the bow before the arrows leave (ms). */
-export const BOW_DRAW = 260
+/** How long Dom Robinaldo takes to draw the bow before the arrows leave (ms): the score power.bow. */
+export const BOW_DRAW = paramOf('power.bow', 'releaseMs', 260)
 
 /** Dom Robinaldo draws the bow away from the target and lets go. */
-export function drawBow(key, targetRect) {
+export function drawBow(key, targetRect, ms = BOW_DRAW) {
   const el = heroFrame(key)
   if (!el || !targetRect || reducedMotion()) return
   const from = centre(el.getBoundingClientRect()), to = centre(targetRect)
@@ -79,13 +80,13 @@ export function drawBow(key, targetRect) {
   const ux = (to.x - from.x) / dist, uy = (to.y - from.y) / dist
   gsap.killTweensOf(el)
   gsap.timeline({ onComplete: () => gsap.set(el, { clearProps: 'transform' }) })
-    .to(el, { x: -ux * 7, y: -uy * 7, scaleX: 0.94, scaleY: 1.04, duration: BOW_DRAW / 1000, ease: 'power2.out' })
+    .to(el, { x: -ux * 7, y: -uy * 7, scaleX: 0.94, scaleY: 1.04, duration: ms / 1000, ease: 'power2.out' })
     .to(el, { x: ux * 5, y: uy * 5, scaleX: 1.06, scaleY: 0.97, duration: 0.07, ease: 'power4.in' })
     .to(el, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.4, ease: 'elastic.out(1, 0.5)' })
 }
 
-/** When Zebedelfo's sneeze bursts out, from the start of the gesture (ms). */
-export const SNEEZE_AT = 460
+/** When Zebedelfo's sneeze bursts out, from the start of the gesture (ms): the score power.sneeze. */
+export const SNEEZE_AT = paramOf('power.sneeze', 'sneezeAt', 460)
 
 /** Zebedelfo breathes in twice and sneezes toward the enemy side (-1 up, 1 down). */
 export function sneeze(key, towardEnemy = key === 'player1' ? -1 : 1) { // the enemy sits above player 1

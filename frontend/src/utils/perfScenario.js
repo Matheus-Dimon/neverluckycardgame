@@ -9,6 +9,7 @@ import { CARD_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
 import { holograms } from '../holograms/index.js'
 import { combatFX } from '../components/CombatFX.jsx'
+import { director } from '../choreography/director.js'
 
 const LOOKS = {
   mine: { skin: 'skin_mago_astral', frame: 'frame_solar' },
@@ -38,8 +39,26 @@ function pixiCount() {
   return n - 1
 }
 
+/** How late each score's impact came, against what it says (ms): kept from the director's runs. */
+const lateness = []
+let played = 0
+director.onPlay((run) => {
+  played++
+  const expected = run.cue.impactMs / run.speed
+  const watch = setInterval(() => {
+    if (!run.impacted) return
+    clearInterval(watch)
+    lateness.push(Math.round(run.impactedAt - run.started - expected))
+  }, 16)
+})
+
 export function installPerfScenario(dispatch, getState) {
   window.__nlPerf = {
+    /** The lateness of the impacts: how many, the median and the worst (ms). */
+    choreo() {
+      const sorted = [...lateness].sort((a, b) => a - b)
+      return { runs: director.last ? played : 0, last: director.last?.cue?.id || null, impacts: sorted.length, medianLateMs: sorted[Math.floor(sorted.length / 2)] ?? null, worstLateMs: sorted.at(-1) ?? null }
+    },
     /** The board full, the looks on, a hand of units and spells. */
     fill() {
       const state = getState()

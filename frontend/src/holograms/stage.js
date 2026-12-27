@@ -350,8 +350,9 @@ export class HologramStage {
     this.reduced = reducedMotion()
     const memory = navigator.deviceMemory ?? 8
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-    this.watchdog = new Watchdog(Math.max(start, memory <= 4 || coarse ? 1 : 0))
-    this.level = quality.level = this.watchdog.level
+    this.watchdog = new Watchdog(quality.forced ?? Math.max(start, memory <= 4 || coarse ? 1 : 0))
+    // A forced level (the studio, ?perf&q=) stays where it was put
+    this.level = quality.level = quality.forced ?? this.watchdog.level
     this.onScroll = () => { this.dirty = true; this.kick() }
     this.onResize = () => { this.resize(); this.kick() }
     this.onVisible = () => { if (!document.hidden) { this.scan(); this.kick() } }
@@ -574,7 +575,7 @@ export class HologramStage {
 
   /** A new level: resolution, particles, idle and the detail of the figures already standing follow it. */
   applyLevel(level, why) {
-    this.level = quality.level = level // the light of the powers follows (utils/quality.js)
+    this.level = quality.level = quality.forced ?? level // the light of the powers follows (utils/quality.js)
     this.note(`level ${level}: ${why}`)
     this.resize()
     for (const entry of this.entries.values()) {

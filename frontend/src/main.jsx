@@ -11,6 +11,7 @@ import { LanguageProvider } from './context/LanguageContext.jsx'
 import { installInterfaceSounds } from './utils/sfx.js'
 import { installSessionTracking } from './utils/monetization.js'
 import { watchStaleBuild } from './utils/staleBuild.js'
+import { STUDIO } from './studio/flag.js'
 
 // What build this is (see vite.config.js): readable on the page as <html data-commit>
 document.documentElement.dataset.commit = __APP_COMMIT__
@@ -45,3 +46,6 @@ async function openApp() {
 
 if (isNativeApp()) openApp()
 else draw()
+
+// Only in the studio's own build (npm run studio): the panel over the board
+if (STUDIO) import('./studio/mount.jsx').then(({ mountStudio }) => mountStudio())

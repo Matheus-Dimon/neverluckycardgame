@@ -4,6 +4,10 @@ import { useLanguage } from '../context/LanguageContext'
 import { combatState, readLane } from '../utils/combatState.js'
 import { holograms } from '../holograms/index.js'
 import Card from './Card'
+import { cueOf } from '../choreography/cues/index.js'
+
+const ENTRY = cueOf('entry.land').params
+const DEATH = cueOf('death.stone')
 
 // choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
 export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
@@ -38,7 +42,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
       scale: 1,
       rotate: 0,
       transition: {
-        duration: 0.26,
+        duration: ENTRY.landing / 1000,
         ease: [0.55, 0, 0.8, 0.45],
         opacity: { duration: 0.12 }
       }
@@ -55,7 +59,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
       rotate: [0, 0, 0, 0, 0, 0, -2, 6], // it topples as it breaks
       opacity: [1, 1, 1, 1, 1, 1, 1, 0],
       transition: {
-        duration: 1.1,
+        duration: DEATH.totalMs / 1000,
         times: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.5, 1],
         ease: "easeIn"
       }
@@ -82,7 +86,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                 layoutId={c.id}
                 exit="exit"
                 // The flight from the hand and the row closing up: short and even (LANDING in useBoardFX)
-                transition={{ layout: { duration: 0.28, ease: [0.45, 0, 0.35, 1] } }}
+                transition={{ layout: { duration: ENTRY.flight / 1000, ease: [0.45, 0, 0.35, 1] } }}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 1.1 }}
               >

@@ -9,6 +9,7 @@ import { awayFor, heroSpot, land } from '../utils/combatAnimation.js'
 import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
 import { materialOf } from '../vfx/traits.js'
 import { holograms } from '../holograms/index.js'
+import { cueOf, paramOf } from '../choreography/cues/index.js'
 
 /*
  * The animations of everything that changes on the board, in every mode. Like useMatchSounds, it
@@ -20,11 +21,11 @@ import { holograms } from '../holograms/index.js'
 const PLAYERS = ['player1', 'player2']
 const SNEEZE_POWER = heroOf('MAGE').power.id
 /** When the sneeze reaches the enemy units, in seconds. */
-const SNEEZE_LANDS = SNEEZE_AT / 1000 + 0.28
+const SNEEZE_LANDS = cueOf('power.sneeze').impactMs / 1000
 /** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
-const CRUMBLE_AT = 0.55
+const CRUMBLE_AT = paramOf('death.stone', 'crumbleAt') / 1000
 /** How long an arriving card takes to reach its place (BattlefieldLane), in seconds. */
-const LANDING = 0.26
+const LANDING = paramOf('entry.land', 'landing') / 1000
 /** The powers drawn here, not by AnimationLayer. */
 const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana',
   'face', 'fortify', 'ready', 'freeze_strongest']
@@ -34,7 +35,8 @@ const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
 const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 
 /** When each area spell reaches whom it hits, in seconds: its wounds show then. */
-const AREA_LANDS = { SPELL_DAMAGE_RANGED: 0.28, SPELL_DAMAGE_MELEE: 0.2, SPELL_DAMAGE_EVERYONE: 0.3, SPELL_DAMAGE_ALL: 0.15 }
+const AREA_LANDS = Object.fromEntries(Object.entries({ SPELL_DAMAGE_RANGED: 'ranged', SPELL_DAMAGE_MELEE: 'melee', SPELL_DAMAGE_EVERYONE: 'everyone', SPELL_DAMAGE_ALL: 'all' })
+  .map(([effect, shape]) => [effect, cueOf(`spell.area-${shape}`).impactMs / 1000]))
 
 const middle = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, h: rect.height })
 
@@ -315,7 +317,7 @@ function compare(state, before, now) {
         continue
       }
       // It reaches its place and settles there, with the weight of its cost: a squash and dust
-      const delay = arrivals++ * 0.08, landing = delay + LANDING
+      const delay = arrivals++ * paramOf('entry.land', 'stagger') / 1000, landing = delay + LANDING
       const heavy = isLegendary(unit) || (unit.mana || 0) >= 5
       later(landing, () => land(unitElement(id), Math.min(1, 0.45 + (unit.mana || 0) * 0.08)))
       spellFX.dust(place.x, place.y + place.h * 0.46, place.h * 0.75, { n: 6 + Math.min(6, unit.mana || 0), delay: landing })

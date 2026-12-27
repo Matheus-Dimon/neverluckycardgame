@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { STUDIO } from './studio/flag.js';
 import HomePage from './screens/HomePage';
 import LoginPage from './screens/LoginPage';
 import RegisterPage from './screens/RegisterPage';
@@ -53,7 +54,7 @@ const App = () => {
 
   useEffect(() => {
     // The measured scenario (docs/perf-animacoes.md): straight into a local match, no account, no server
-    if (new URLSearchParams(window.location.search).has('perf')) {
+    if (new URLSearchParams(window.location.search).has('perf') || STUDIO) {
       setTutorialMode(true);
       setCurrentScreen('game');
       setSessionChecked(true);

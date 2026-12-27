@@ -53,6 +53,7 @@ build/
 # ============================================================
 **/node_modules/
 frontend/dist/
+frontend/dist-studio/
 frontend/.vite/
 .npm/
 *.tsbuildinfo

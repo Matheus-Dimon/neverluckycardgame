@@ -1,6 +1,8 @@
 /*
  * Measures the animations in the scenario of docs/perf-animacoes.md (utils/perfScenario.js):
  *   npm run build && node scripts/perf/measure.mjs [desktop|phone] [label]
+ * Q=0|1|2 forces the quality level (2: the low one); STRESS=1 adds 50 moves in a row and the heap
+ * before and after them. Errors thrown in the page and how late each score's impact was are counted.
  * Serves dist/ with `vite preview`, opens it in a headless Edge (or Chrome) driven by the DevTools
  * protocol, fills the board and records: fps and frame times (requestAnimationFrame) at rest and
  * during attacks, long tasks, canvases and WebGL contexts, holograms' draw calls and Pixi objects.
@@ -68,9 +70,13 @@ async function connect() {
   await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail })
   let id = 0
   const pending = new Map()
+  const errors = []
   ws.onmessage = (m) => {
     const msg = JSON.parse(m.data)
     if (msg.id && pending.has(msg.id)) { const { ok, fail } = pending.get(msg.id); pending.delete(msg.id); msg.error ? fail(new Error(msg.error.message)) : ok(msg.result) }
+    // What went wrong in the page: thrown, or told to the console as an error
+    if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails?.exception?.description?.split('\n')[0] || msg.params.exceptionDetails?.text)
+    if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(msg.params.args.map(a => a.value ?? a.description ?? '').join(' ').split('\n')[0])
   }
   const send = (method, params = {}) => new Promise((ok, fail) => { const n = ++id; pending.set(n, { ok, fail }); ws.send(JSON.stringify({ id: n, method, params })) })
   const evaluate = async (expression) => {
@@ -78,7 +84,7 @@ async function connect() {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text)
     return r.result.value
   }
-  return { send, evaluate, close: () => ws.close() }
+  return { send, evaluate, errors, close: () => ws.close() }
 }
 
 /* ── In the page: frame times over `ms`, while `during` runs ── */
@@ -91,7 +97,7 @@ const SAMPLE = (ms, during = '') => `(async () => {
   requestAnimationFrame(loop)
   const work = (async () => { ${during} })()
   await new Promise(r => setTimeout(r, ${ms}))
-  stop = true; obs.disconnect(); await work
+  stop = true; obs.disconnect(); const did = await work
   frames.shift()
   const sorted = [...frames].sort((a, b) => a - b)
   const avg = frames.length ? frames.reduce((a, b) => a + b, 0) / frames.length : ${ms}
@@ -102,19 +108,25 @@ const SAMPLE = (ms, during = '') => `(async () => {
     worst: sorted.length ? +sorted.at(-1).toFixed(1) : null,
     over50: frames.filter(f => f > 50).length,
     longTasks: long.length, longestTask: long.length ? Math.max(...long) : 0,
-    holo: window.__nlPerf.holograms().stage, pixi: window.__nlPerf.pixiCount(),
+    holo: window.__nlPerf.holograms().stage, pixi: window.__nlPerf.pixiCount(), did,
   }
 })()`
 
-// Attacks, one every 1.4 s: one of mine (still able) at the enemy's first unit
+// Attacks, one every 1.4 s: one of mine (still able) at an enemy melee unit, the row anybody may strike
+// (before 2026-12-27 it aimed at any unit and the rules refused every blow: nothing was measured)
 const ATTACKS = `
-  for (let i = 0; i < 6; i++) {
+  const life = () => { const s = window.__nlPerf.state(); return [...s.player2.field.melee, ...s.player2.field.ranged].reduce((a, c) => a + c.defense, 0) }
+  const before = life(), seen = []
+  let i = 0
+  for (; i < 6; i++) {
     const mine = [...document.querySelectorAll('.board-bottom .card.card-field.unit-attackable')]
-    const theirs = [...document.querySelectorAll('.board-top .card.card-field')]
+    const theirs = [...document.querySelectorAll('.board-top .lane-melee .card.card-field')]
     if (!mine.length || !theirs.length) break
     mine[0].click(); await new Promise(r => setTimeout(r, 120)); theirs[i % theirs.length].click()
-    await new Promise(r => setTimeout(r, 1400))
-  }`
+    await new Promise(r => setTimeout(r, 60)); seen.push(window.__nlPerf.state().animation?.active ? window.__nlPerf.state().animation.cue || 'active-no-cue' : 'none')
+    await new Promise(r => setTimeout(r, 1340))
+  }
+  return { attacks: i, lifeLost: before - life(), seen, attackable: document.querySelectorAll('.board-bottom .card.card-field').length }`
 
 // A unit from the hand: the long tasks around its arrival (relief built, figure made)
 const SUMMON = `
@@ -176,7 +188,9 @@ async function main() {
   await cdp.send('Emulation.setDeviceMetricsOverride', VIEW)
   if (VIEW.mobile) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true })
   await cdp.send('Page.enable')
-  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?perf` })
+  await cdp.send('Runtime.enable')
+  const level = /^[012]$/.test(process.env.Q || '') ? `&q=${process.env.Q}` : ''
+  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?perf${level}` })
   await until(() => cdp.evaluate('!!window.__nlPerf'), 30000, 'the perf scenario')
   // From the board filling until every figure stands: the long tasks of their arrival
   const standing = 'document.querySelectorAll(".card.card-field").length > 0 && [...document.querySelectorAll(".card.card-field")].every(el => window.__nlPerf.isShown(el.dataset.cardId))'
@@ -195,9 +209,31 @@ async function main() {
   const idle = await profiled(cdp, 'idle', () => cdp.evaluate(SAMPLE(8000)))
   const attack = await profiled(cdp, 'attack', () => cdp.evaluate(SAMPLE(9000, ATTACKS)))
   const summon = await profiled(cdp, 'summon', () => cdp.evaluate(SAMPLE(2500, SUMMON)))
+  // 50 moves in a row, the board filled again whenever nobody can strike: the heap must not keep growing
+  let stress = null
+  if (process.env.STRESS) {
+    const heap = async () => { await cdp.send('HeapProfiler.collectGarbage').catch(() => {}); return Math.round((await cdp.send('Runtime.getHeapUsage')).usedSize / 1048576 * 10) / 10 }
+    const moves = (n) => cdp.evaluate(`(async () => { let done = 0
+      while (done < ${n}) {
+        const mine = [...document.querySelectorAll('.board-bottom .card.card-field.unit-attackable')]
+        const theirs = [...document.querySelectorAll('.board-top .lane-melee .card.card-field')]
+        if (!mine.length || !theirs.length) { window.__nlPerf.fill(); await new Promise(r => setTimeout(r, 1500)); continue }
+        mine[0].click(); await new Promise(r => setTimeout(r, 100)); theirs[done % theirs.length].click()
+        await new Promise(r => setTimeout(r, 900)); done++
+      } return done })()`)
+    await moves(10)
+    const after10 = await heap()
+    await moves(40)
+    await sleep(3000)
+    const after50 = await heap()
+    stress = { moves: 50, heapAfter10MB: after10, heapAfter50MB: after50 }
+  }
+  // How late each impact came against its score (ms), from the director's runs
+  const sync = await cdp.evaluate('({ ...(window.__nlPerf.choreo?.() || {}), hidden: document.hidden, visibility: document.visibilityState })')
   const result = {
-    at: new Date().toISOString(), label, profile, viewport: `${VIEW.width}x${VIEW.height}@${VIEW.deviceScaleFactor}`, gpu,
-    webglCanvases: canvases.filter(c => c.webgl).length, canvases, appear, idle, attack, summon,
+    at: new Date().toISOString(), label, profile, level: process.env.Q ?? 'auto', viewport: `${VIEW.width}x${VIEW.height}@${VIEW.deviceScaleFactor}`, gpu,
+    webglCanvases: canvases.filter(c => c.webgl).length, canvases, appear, idle, attack, summon, stress, sync,
+    errors: { count: cdp.errors.length, first: [...new Set(cdp.errors)].slice(0, 5) },
   }
   console.log(JSON.stringify(result))
   await cdp.send('Browser.close').catch(() => {})

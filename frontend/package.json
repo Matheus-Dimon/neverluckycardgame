@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "studio": "vite build --mode studio --outDir dist-studio",
     "preview": "vite preview",
     "pixel-art": "node scripts/pixel-art/build.mjs",
     "holo-art": "node scripts/pixel-art/holo.mjs",
