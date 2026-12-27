@@ -111,6 +111,7 @@ export const ACCOUNT_TEXTS = {
       youtube: "YouTube",
       facebook: "Facebook",
       tiktok: "TikTok",
+      steam: "Steam",
       support: "Apoie o jogo"
     },
 
@@ -242,6 +243,7 @@ export const ACCOUNT_TEXTS = {
       youtube: "YouTube",
       facebook: "Facebook",
       tiktok: "TikTok",
+      steam: "Steam",
       support: "Support the game"
     },
 

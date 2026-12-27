@@ -43,7 +43,7 @@ import { pendingOrder } from '../utils/pendingOrder'
 // The steps before an online match starts: leaving one of them gives the match up
 const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
 
-function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
+function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onPortal }) {
   const context = useContext(GameContext)
   const { t } = useLanguage()
   if (!context) {
@@ -55,6 +55,12 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   // app was open): the shop reopens it and asks the server whether it was paid.
   useEffect(() => {
     if (!tutorialMode && state.gamePhase === 'START_MENU' && pendingOrder.get()) dispatch({ type: 'GO_TO_SHOP' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Opened from the portal's My account: the account screen first, the menu after it
+  useEffect(() => {
+    if (!tutorialMode && startAt === 'ACCOUNT' && state.gamePhase === 'START_MENU') dispatch({ type: 'GO_TO_ACCOUNT' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -80,7 +86,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   let key
   switch (current) {
     case 'START_MENU':
-      screen = <StartMenu username={currentUser?.username} onLogout={onLogout} />
+      screen = <StartMenu username={currentUser?.username} onLogout={onLogout} onPortal={onPortal} />
       key = 'START_MENU'
       break
     case 'CHALLENGE':
@@ -219,10 +225,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   )
 }
 
-export default function AppScreen({ tutorialMode, currentUser, onLogout, onRenamed }) {
+export default function AppScreen({ tutorialMode, currentUser, onLogout, onRenamed, startAt = null, onPortal = null }) {
   return (
     <ErrorBoundary>
-      <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} onRenamed={onRenamed} />
+      <InnerApp tutorialMode={tutorialMode} currentUser={currentUser} onLogout={onLogout} onRenamed={onRenamed} startAt={startAt} onPortal={onPortal} />
       <GlobalErrorCatcher />
     </ErrorBoundary>
   )

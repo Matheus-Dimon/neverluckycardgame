@@ -459,3 +459,20 @@ export const monetizationAPI = {
     method: 'POST', headers: authHeader(), body: JSON.stringify({ token }), retries: 0,
   }),
 };
+
+/*
+ * The portal's news and poll (PortalController on the server). Read without an account; the poll
+ * also says, with one, which option this account voted for. Few retries: the portal never waits on a
+ * sleeping server, its section just stays hidden until the answer comes.
+ */
+const quick = { timeout: 12000, retries: 1, retryDelay: 3000 };
+const optionalAuth = () => (authAPI.isAuthenticated() ? authHeader() : {});
+export const portalAPI = {
+  news: () => apiRequest('/api/portal/news', quick),
+  // A session that ended (401) still reads the poll, as a visitor
+  poll: () => apiRequest('/api/portal/poll', { ...quick, headers: optionalAuth() })
+    .catch(error => (error.status === 401 ? apiRequest('/api/portal/poll', quick) : Promise.reject(error))),
+  vote: (pollId, optionId) => apiRequest(`/api/portal/poll/${encodeURIComponent(pollId)}/vote`, {
+    method: 'PUT', headers: authHeader(), body: JSON.stringify({ optionId }), retries: 0,
+  }),
+};

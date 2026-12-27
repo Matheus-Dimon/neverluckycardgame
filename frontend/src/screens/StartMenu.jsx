@@ -34,7 +34,7 @@ const MODES = [
   { action: 'GO_TO_SHOP', icon: 'coins', label: 'shop.menu' },
 ]
 
-const StartMenu = ({ username, onLogout }) => {
+const StartMenu = ({ username, onLogout, onPortal = null }) => {
   const { dispatch } = useContext(GameContext)
   const { t } = useLanguage()
   const { me } = useMonetization()
@@ -59,6 +59,8 @@ const StartMenu = ({ username, onLogout }) => {
       <div className="account-bar">
         {username && <span><Icon name="helm" /> {username}</span>}
         <LanguageButton />
+        {/* The site's portal (news, roadmap, poll); an installed app has none */}
+        {onPortal && <button type="button" className="btn btn-small" onClick={onPortal}>{t('portal.nav.portal')}</button>}
         {username && (
           <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'GO_TO_ACCOUNT' })}>
             {t('account.menu')}
