@@ -6,6 +6,7 @@ import { holograms } from '../../holograms/index.js'
 import { recoil } from '../../utils/combatAnimation.js'
 import { materialOf, schoolOfShot } from '../../vfx/traits.js'
 import { combatSettings } from '../settings.js'
+import { noteBlow } from '../causes.js'
 
 /*
  * What AnimationLayer drew before the scores, unchanged: the gesture of the hologram or the hero,
@@ -14,6 +15,8 @@ import { combatSettings } from '../settings.js'
  */
 
 export function launch(entry, scene, run) {
+  // An archetype that draws its own anticipation (the crush rises first) says so in its entry
+  if (entry.params?.ownAnticipation) scene.ownAnticipation = true
   // In real time: the player may have asked for faster fights
   const duration = scene.duration / run.speed
   const { animation, ends, projectile, isHeal, school, blow, damage, angle, start: s, end: e } = scene
@@ -64,6 +67,8 @@ export function launch(entry, scene, run) {
 
 export function impact(entry, scene) {
   const { animation, ends, projectile, isHeal, isFire, curses, blesses, school, blow, damage, angle } = scene
+  // What killed it, if this kills it: noted before the result arrives (causes.js)
+  for (const { key } of ends) noteBlow(key, { school: projectile || animation.heroPowerEffect ? school : null, blow, damage, heal: isHeal, angle })
   if (!scene.wayOf) return // the launch failed: the result still comes, without its picture
   const { shown, thrown, caster, wayOf } = scene
   const impactKind = curses ? 'curse' : blesses ? 'magic' : isHeal ? 'heal' : isFire ? 'fire' : projectile === 'spark' || thrown ? 'magic' : 'strike'

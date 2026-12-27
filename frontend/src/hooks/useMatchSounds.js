@@ -100,7 +100,7 @@ function sign(powerId, key) {
 }
 
 /** What an animation sounds like: leaving, on its way (null: nothing) and landing (null: the board's change says it). */
-function soundsOf({ projectile, heroPowerEffect: effect, spellCardId, attackerId }) {
+function soundsOf({ projectile, heroPowerEffect: effect, spellCardId, attackerId, powerId }) {
   if (spellCardId) {
     const school = schoolOfSpell(spellCardId)
     return [`cast.${school}`, `fly.${school}`, effect === 'heal_target' ? 'heal' : effect === 'damage' ? `hit.${school}` : null]
@@ -109,7 +109,7 @@ function soundsOf({ projectile, heroPowerEffect: effect, spellCardId, attackerId
   const flight = FLIGHT[projectile]
   if (flight) return [flight[0], null, flight[1]]
   if (!projectile) return ['meleeSwing', null, 'meleeHit']
-  const school = effect ? schoolOfPower(effect) : schoolOfVoice(unitOf(attackerId)?.voice)
+  const school = effect ? schoolOfPower(effect, powerId) : schoolOfVoice(unitOf(attackerId)?.voice)
   return [`cast.${school}`, `fly.${school}`, `hit.${school}`]
 }
 

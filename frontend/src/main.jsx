@@ -12,6 +12,7 @@ import { installInterfaceSounds } from './utils/sfx.js'
 import { installSessionTracking } from './utils/monetization.js'
 import { watchStaleBuild } from './utils/staleBuild.js'
 import { STUDIO } from './studio/flag.js'
+import './choreography/device.js' // what the device can do, judged apart from the holograms
 
 // What build this is (see vite.config.js): readable on the page as <html data-commit>
 document.documentElement.dataset.commit = __APP_COMMIT__

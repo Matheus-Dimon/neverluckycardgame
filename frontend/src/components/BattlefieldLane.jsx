@@ -5,9 +5,11 @@ import { combatState, readLane } from '../utils/combatState.js'
 import { holograms } from '../holograms/index.js'
 import Card from './Card'
 import { cueOf } from '../choreography/cues/index.js'
+import { deathOf } from '../choreography/causes.js'
+import { awayFor } from '../utils/combatAnimation.js'
 
 const ENTRY = cueOf('entry.land').params
-const DEATH = cueOf('death.stone')
+const GONE = 0.12 // s: the wrapper's last fade, once the death has played on the card's face
 
 // choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
 export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
@@ -47,23 +49,12 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
         opacity: { duration: 0.12 }
       }
     },
-    // The death (useBoardFX marks the card .is-petrifying): it cracks with a tremor, stands as
-    // stone for a moment, and only then breaks and sinks out of the field
-    exit: calm ? {
-      opacity: 0,
-      transition: { duration: 0.6, delay: 0.5 }
-    } : {
-      x: [0, -3, 3, -2, 2, 0, 0, 0],
-      y: [0, 0, 0, 0, 0, 0, 3, 22],
-      scale: [1, 1, 1, 1, 1, 1, 0.98, 0.88],
-      rotate: [0, 0, 0, 0, 0, 0, -2, 6], // it topples as it breaks
-      opacity: [1, 1, 1, 1, 1, 1, 1, 0],
-      transition: {
-        duration: DEATH.totalMs / 1000,
-        times: [0, 0.06, 0.12, 0.18, 0.24, 0.3, 0.5, 1],
-        ease: "easeIn"
-      }
-    }
+    // The death plays on the card's face (choreography/ops/death.js); the wrapper only stays for
+    // as long as its score lasts (causes.js), then goes
+    exit: (id) => {
+      const stays = id ? deathOf(id, awayFor(id)).stays / 1000 : 1.1
+      return { opacity: 0, transition: { duration: GONE, delay: Math.max(0, stays - GONE) } }
+    },
   }
 
   return (
@@ -85,6 +76,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                 layout
                 layoutId={c.id}
                 exit="exit"
+                custom={c.id}
                 // The flight from the hand and the row closing up: short and even (LANDING in useBoardFX)
                 transition={{ layout: { duration: ENTRY.flight / 1000, ease: [0.45, 0, 0.35, 1] } }}
                 whileHover={{ scale: 1.05 }}

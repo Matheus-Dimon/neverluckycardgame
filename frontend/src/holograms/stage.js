@@ -637,7 +637,7 @@ export class HologramStage {
       const themeKey = `${side}|${skin}|${frame}${portrait ? `|${portrait}` : ''}`
       let entry = this.entries.get(key)
       // A unit that is falling is not raised again while its card is still on the way out
-      if ((!entry || entry.state === 'out') && !hero && !spot && el.closest('.is-petrifying')) continue
+      if ((!entry || entry.state === 'out') && !hero && !spot && el.closest('.is-petrifying, .is-dying')) continue
       // A hero who fell stands up again once the result is gone (the next match on the same board)
       if (entry?.dyingAt && hero && now0 - entry.dyingAt > 3000 && !document.querySelector('.game-over-overlay')) { entry.dyingAt = 0; entry.u.uStone.value = 0 }
       if (entry && (entry.themeKey !== themeKey || entry.state === 'out')) {
@@ -1289,7 +1289,7 @@ export class HologramStage {
         const gone = entry.visible && el && !el.isConnected && !!document.querySelector('.board-root')
           && !document.querySelector(`.card.card-field[data-card-id="${CSS.escape(el.dataset.cardId)}"]`)
         const a = entry.action
-        if (!entry.dyingAt && shown && el.closest('.is-petrifying') && (!a || now - a.start > a.D + a.hold + 580)) {
+        if (!entry.dyingAt && shown && el.closest('.is-petrifying, .is-dying') && (!a || now - a.start > a.D + a.hold + 580)) {
           entry.dyingAt = now
           entry.action = null
         }

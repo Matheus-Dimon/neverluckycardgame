@@ -41,5 +41,6 @@ export function sceneOf(animation) {
     actorEl: unitEl(animation.actorId), // a unit that acts without striking (a cleric healing)
     actor: cardOf(animation.actorId),
     caster: animation.caster || null,
+    title: animation.title || null,
   }
 }

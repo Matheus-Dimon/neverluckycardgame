@@ -1,0 +1,103 @@
+/*
+ * The fights' own pieces (src/choreography): the speech balloons, the name of a great spell, the
+ * darkening of the scene, and the overlays of the deaths. Every duration comes from the score that
+ * plays it, through a variable (--speech-ms, --dim-ms, --title-ms, --death-*): none is written here.
+ */
+
+/* ── Speech balloons: parchment on stone, carved letters, a tail towards who speaks ── */
+.speech-layer { position: fixed; inset: 0; pointer-events: none; z-index: 320; }
+.speech-balloon {
+  position: fixed;
+  max-width: min(240px, 62vw);
+  padding: 6px 10px 7px;
+  font-family: var(--carved-font, serif);
+  font-size: 13px;
+  line-height: 1.25;
+  color: #2a1f14;
+  background: linear-gradient(180deg, #e9dcc0, #d2c09a);
+  border: 2px solid #3a2c1d;
+  border-radius: 3px;
+  box-shadow: 0 2px 0 #15100b;
+  image-rendering: pixelated;
+  animation: speech-in 120ms steps(3, end) both, speech-out 160ms steps(3, end) calc(var(--speech-ms) - 160ms) forwards;
+}
+.speech-balloon::after {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  background: #d2c09a;
+  border: 2px solid #3a2c1d;
+  border-top: 0; border-left: 0;
+}
+.speech-balloon.tail-down::after { left: calc(50% - 5px); bottom: -6px; transform: rotate(45deg); }
+.speech-balloon.tail-up::after { left: calc(50% - 5px); top: -6px; transform: rotate(-135deg); }
+.speech-balloon.tail-left::after { top: calc(50% - 5px); left: -6px; transform: rotate(135deg); }
+.speech-balloon.tail-right::after { top: calc(50% - 5px); right: -6px; transform: rotate(-45deg); }
+@keyframes speech-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes speech-out { to { opacity: 0; } }
+
+/* ── The scene darkens for a great spell (camera.dim) ── */
+.combat-dim {
+  position: fixed; inset: 0; z-index: 290; pointer-events: none;
+  background: radial-gradient(ellipse at var(--dim-x, 50%) var(--dim-y, 50%), rgba(8, 6, 10, 0.25), rgba(4, 3, 6, 0.78));
+  opacity: 0;
+  animation: combat-dim var(--dim-ms, 1s) steps(6, end) forwards;
+}
+@keyframes combat-dim { 15%, 80% { opacity: var(--dim-depth, 0.7); } 100% { opacity: 0; } }
+
+/* ── The name of a great spell, the first time in the match (camera.title) ── */
+.spell-title {
+  position: fixed; left: 50%; top: 30%; z-index: 330; pointer-events: none;
+  transform: translateX(-50%);
+  font-family: var(--carved-font, serif);
+  font-size: clamp(20px, 5vw, 40px);
+  letter-spacing: 0.08em;
+  color: #f1e2bd;
+  text-shadow: 0 2px 0 #1a120b, 0 0 1px #1a120b, 2px 0 0 #1a120b, -2px 0 0 #1a120b;
+  white-space: nowrap;
+  opacity: 0;
+  animation: spell-title var(--title-ms, 1.4s) steps(8, end) forwards;
+}
+.spell-title::before, .spell-title::after { content: '—'; margin: 0 0.4em; color: #8c6d3f; }
+@keyframes spell-title { 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── Deaths (deaths.js): the card's face is what dies; these lie over it ── */
+.lane-cards > .is-dying { pointer-events: none; }
+.lane-cards > .is-dying .nlc-tilt { will-change: transform, filter, opacity; }
+.lane-cards > .is-dying::before,
+.lane-cards > .is-dying::after {
+  content: ''; position: absolute; z-index: 4; inset: 2%; border-radius: 7%; pointer-events: none; opacity: 0;
+}
+/* Ice: a blue rime closes over the card, then it breaks */
+.lane-cards > .is-dying[data-death="ice"]::before {
+  background: var(--rock) 0 0 / 90px, linear-gradient(160deg, #cfe8f2, #6c9fb8 60%, #2c4f66);
+  background-blend-mode: overlay;
+  mix-blend-mode: hard-light;
+  animation: death-veil var(--death-veil-ms, 300ms) steps(4, end) var(--death-veil-at, 0ms) forwards;
+}
+/* Fire: the rim chars first, then the whole card turns to ash */
+.lane-cards > .is-dying[data-death="fire"]::before {
+  background: radial-gradient(ellipse at 50% 55%, transparent 35%, #ff7a1a 52%, #3a0e04 64%, #120604 74%);
+  mix-blend-mode: multiply;
+  animation: death-veil var(--death-veil-ms, 300ms) steps(5, end) var(--death-veil-at, 0ms) forwards;
+}
+/* Shadow and poison: the colour is drained from the top down, as if it ran */
+.lane-cards > .is-dying[data-death="melt"]::before {
+  background: linear-gradient(180deg, #120a18 0%, #2b1631 55%, transparent 80%);
+  mix-blend-mode: multiply;
+  animation: death-veil var(--death-veil-ms, 300ms) steps(5, end) var(--death-veil-at, 0ms) forwards;
+}
+/* A machine: the lines of a failing picture */
+.lane-cards > .is-dying[data-death="machine"]::before {
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0 2px, transparent 2px 5px);
+  animation: death-veil var(--death-veil-ms, 300ms) steps(3, end) var(--death-veil-at, 0ms) forwards;
+}
+@keyframes death-veil { to { opacity: 0.95; } }
+
+/* Less motion: nothing moves; the veils just show */
+@media (prefers-reduced-motion: reduce) {
+  .speech-balloon { animation: none; }
+  .combat-dim { animation: none; opacity: 0; }
+  .spell-title { animation: none; opacity: 1; }
+  .lane-cards > .is-dying::before { animation: none; opacity: 0.9; }
+}

@@ -82,3 +82,5 @@ deploy-backend.sh
 
 # Windows program
 desktop/dist/
+frontend/scripts/voices/.venv/
+frontend/scripts/voices/.cache/

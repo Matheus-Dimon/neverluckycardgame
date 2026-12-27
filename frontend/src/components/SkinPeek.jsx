@@ -84,7 +84,7 @@ export default function SkinPeek({ item, anchor }) {
       const rect = unit.getBoundingClientRect()
       const me = heroFrame(KEY)
       holograms.cast({
-        key: KEY, school: schoolOfPower(hero.power.effect), strike: hero.power.effect === 'strike',
+        key: KEY, school: schoolOfPower(hero.power.effect, hero.power.id), strike: hero.power.effect === 'strike',
         to: [centre(unit)], duration: HIT_AT[hero.id] || 400, flies: true,
       })
       if (me) { const { x, y } = centre(me); spellFX.cast(KEY, x, y) }

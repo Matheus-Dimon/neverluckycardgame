@@ -45,7 +45,7 @@ export function materialOf(key) {
 /** The element of a queued animation: a spell's school, a power's, or the voice of who casts. */
 export function schoolOf(animation) {
   if (animation.spellCardId) return schoolOfSpell(animation.spellCardId)
-  if (animation.heroPowerEffect) return schoolOfPower(animation.heroPowerEffect)
+  if (animation.heroPowerEffect) return schoolOfPower(animation.heroPowerEffect, animation.powerId)
   if (animation.projectile === 'healglow') return 'heal'
   const caster = cardOf(animation.holo?.attackerId || animation.attackerId)
   const school = schoolOfVoice(caster?.voice)

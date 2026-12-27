@@ -30,6 +30,8 @@ import { isSpell, spellTarget } from '../utils/cards.js'
 import { sfx } from '../utils/sfx.js'
 import useMatchSounds from '../hooks/useMatchSounds.js'
 import useBoardFX from '../hooks/useBoardFX.js'
+import useMatchVoices from '../hooks/useMatchVoices.js'
+import SpeechLayer from './SpeechLayer.jsx'
 import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
 import HeroStage from './HeroStage.jsx'
@@ -40,6 +42,7 @@ import HoloNotice from './HoloNotice.jsx'
 import NextDraws from './NextDraws.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
+import '../styles/combat.css'
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
 // aberto cobriria as lanes, então ele começa fechado.
@@ -50,6 +53,7 @@ export default function Board({ onLogout }) {
   const { t, tr, language } = useLanguage()
   const { player1, player2, turn, animation, targeting, gameOver, winner, gameLog, tutorialMode, tutorialStep, tutorialHighlights, tutorialMessage, isMultiplayer, challenge } = state
   const [panel, setPanel] = React.useState(() => window.innerWidth >= MIN_WIDTH_WITH_LOG ? 'log' : null)
+  useMatchVoices(state) // first: what killed whom is known before the lanes render
   useMatchSounds(state)
   useBoardFX(state)
 
@@ -357,7 +361,7 @@ export default function Board({ onLogout }) {
     }
 
     if (attackerEl && targetEl) {
-      animate(attackAnimation(attacker, attackerEl, targetEl), attack)
+      animate(attackAnimation(attacker, attackerEl, targetEl, isHero ? state[targetHeroKey] : target), attack)
     } else {
       play(attack)
     }
@@ -755,6 +759,7 @@ export default function Board({ onLogout }) {
       <ClaimVictory waiting={turn !== 1} />
       {state.luck && <LuckOverlay {...state.luck} rival={opponentName(state, tr)} />}
 
+      <SpeechLayer />
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
           dispatch({ type: 'END_ANIMATION' })

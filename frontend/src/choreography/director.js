@@ -34,7 +34,7 @@ function report(error, where) {
 
 /** Runs an op of a track; a failing one is skipped, never the rest of the score. */
 function runOp(track, entry, scene, run) {
-  const op = OPS[track]?.[entry.op]
+  const op = OPS[track]?.[entry.op] || OPS.any[entry.op]
   if (!op) return
   try {
     const animation = op(entry, scene, run)

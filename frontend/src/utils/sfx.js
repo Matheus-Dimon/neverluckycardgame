@@ -22,6 +22,10 @@ const REPEAT_MS = 45 // the same sound again within this time is the same event,
 const FOLDER = `${import.meta.env.BASE_URL || '/'}sfx/`
 
 const settings = { volume: 0.7, muted: false, ...read(SETTINGS_KEY) }
+// The channels besides the effects (settings.volume/muted): the interface's and the voices', each with
+// its own volume and mute, kept on the device. The interface starts as the effects were set.
+settings.ui ||= { volume: settings.volume, muted: settings.muted }
+settings.voice ||= { volume: 0.85, muted: false }
 const listeners = new Set()
 const lastPlayed = {}
 
@@ -32,6 +36,7 @@ function read(key) {
 /* ── Engine ──────────────────────────────────────────────── */
 let ctx = null
 let desk, room, hall
+let channels = null // { effects, ui, voice }: gains into the desk
 
 function start() {
   if (ctx) return
@@ -39,9 +44,18 @@ function start() {
   if (!Context) return
   ctx = new Context()
   desk = createDesk(ctx)
+  channels = Object.fromEntries(['effects', 'ui', 'voice'].map(name => {
+    const gain = ctx.createGain()
+    gain.connect(desk.bus)
+    return [name, gain]
+  }))
   applyVolume()
-  room = createRoom(ctx, desk.bus, 0.95, 3, 0.36)
-  hall = createRoom(ctx, desk.bus, 2.2, 3.4, 0.34)
+  // The rooms answer the effects: muting them mutes their echo too
+  room = createRoom(ctx, channels.effects, 0.95, 3, 0.36)
+  hall = createRoom(ctx, channels.effects, 2.2, 3.4, 0.34)
+  // A call, a phone's lock or Safari's interruption: back as soon as the page is seen again
+  ctx.onstatechange = () => { if (ctx.state === 'interrupted' && !document.hidden) ctx.resume().catch(() => {}) }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx.state !== 'running') ctx.resume().catch(() => {}) })
   load('ui', 'battle')
 }
 
@@ -52,7 +66,17 @@ function wake() {
 }
 
 function applyVolume() {
-  if (desk) desk.volume.gain.value = settings.muted ? 0 : settings.volume
+  if (!desk) return
+  desk.volume.gain.value = 1
+  channels.effects.gain.value = settings.muted ? 0 : settings.volume
+  channels.ui.gain.value = settings.ui.muted ? 0 : settings.ui.volume
+  channels.voice.gain.value = settings.voice.muted ? 0 : settings.voice.volume
+}
+
+/** Whether the channel a sound goes to is heard. */
+const heard = (name) => {
+  const channel = DRY.has(name) ? settings.ui : settings
+  return !channel.muted && channel.volume > 0
 }
 
 /* ── Recordings ──────────────────────────────────────────── */
@@ -102,6 +126,18 @@ function load(...groups) {
   listing.then(() => {
     for (const [name, { group }] of Object.entries(manifest?.families || {})) if (wanted.has(group)) loadFamily(name)
   })
+}
+
+const lines = new Map() // url → Promise<AudioBuffer | null>
+/** A line's recording, decoded once; null when it cannot be had (then the cry stands for it). */
+function decoded(url) {
+  if (!ctx) return Promise.resolve(null)
+  if (!lines.has(url)) {
+    const job = fetch(url).then(answer => (answer.ok === false ? null : answer.arrayBuffer())).then(data => data && ctx.decodeAudioData(data)).catch(() => null)
+    lines.set(url, job)
+    job.then(buffer => { if (!buffer) lines.delete(url) }) // the next time, again
+  }
+  return lines.get(url)
 }
 
 const bags = {}
@@ -198,7 +234,7 @@ function makeRoom(start, level, voices) {
 export function playSfx(name, options = {}) {
   const { delay = 0, volume = 1, pitch = 1, variation, pan, panTo, far = 0, time = 0.6 } = options
   const recipe = RECIPES[name]
-  if (!recipe || !ctx || ctx.state !== 'running' || settings.muted || !settings.volume) return
+  if (!recipe || !ctx || ctx.state !== 'running' || !heard(name)) return
   const now = performance.now() + delay * 1000
   if (Math.abs(now - (lastPlayed[name] ?? -Infinity)) < REPEAT_MS) return
   const start = ctx.currentTime + 0.005 + delay
@@ -231,7 +267,7 @@ export function playSfx(name, options = {}) {
       through(panner)
     }
     const last = chain.at(-1)
-    last.connect(desk.bus)
+    last.connect(dry ? channels.ui : channels.effects)
     if (!dry) {
       const send = ctx.createGain()
       send.gain.value = (CLOSE.has(name) ? 0.5 : 1) * (1 + 0.8 * far)
@@ -265,11 +301,48 @@ export const sfx = {
     playSfx(`${kind}.${voice}`, options)
   },
 
+  /**
+   * A recorded line of a character (the URL of its file): fetched and decoded once, played dry on the
+   * voices' channel, the music stepping back while it lasts. Resolves to { duration, stop, ended }
+   * once it starts, or null when it cannot be heard (no sound yet, the voices muted, no network).
+   * timeout: ms after which a line still on its way is not played (it would come too late).
+   */
+  async line(url, { volume = 1, timeout = 700 } = {}) {
+    if (!ctx || ctx.state !== 'running' || settings.voice.muted || !settings.voice.volume) return null
+    const asked = performance.now()
+    const buffer = await decoded(url)
+    if (!buffer || performance.now() - asked > timeout || ctx.state !== 'running') return null
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gain = ctx.createGain()
+    gain.gain.value = volume
+    source.connect(gain)
+    gain.connect(channels.voice)
+    const ended = new Promise(resolve => { source.onended = resolve })
+    source.start()
+    ended.then(() => { source.disconnect(); gain.disconnect() })
+    duckers.forEach(duck => duck(buffer.duration * 1000 + 250, 0.45))
+    return {
+      duration: buffer.duration,
+      ended,
+      stop() {
+        try {
+          gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03)
+          source.stop(ctx.currentTime + 0.12)
+        } catch { /* already over */ }
+      },
+    }
+  },
+  /** Brings the recordings of these lines before they are needed (the cards of the match). */
+  preload(urls) { if (ctx) urls.forEach(url => decoded(url)) },
+
   has: (name) => name in RECIPES,
   get names() { return Object.keys(RECIPES) },
 
   get settings() { return settings },
+  /** change: { volume, muted } of the effects, and { ui: {...} } or { voice: {...} } of those channels. */
   set(change) {
+    for (const name of ['ui', 'voice']) if (change[name]) change = { ...change, [name]: { ...settings[name], ...change[name] } }
     Object.assign(settings, change)
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
     applyVolume()

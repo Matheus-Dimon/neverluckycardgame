@@ -10,6 +10,8 @@ import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
 import { materialOf } from '../vfx/traits.js'
 import { holograms } from '../holograms/index.js'
 import { cueOf, paramOf } from '../choreography/cues/index.js'
+import { director } from '../choreography/director.js'
+import { deathOf } from '../choreography/causes.js'
 
 /*
  * The animations of everything that changes on the board, in every mode. Like useMatchSounds, it
@@ -22,8 +24,6 @@ const PLAYERS = ['player1', 'player2']
 const SNEEZE_POWER = heroOf('MAGE').power.id
 /** When the sneeze reaches the enemy units, in seconds. */
 const SNEEZE_LANDS = cueOf('power.sneeze').impactMs / 1000
-/** When a unit turned to stone breaks apart (see .is-petrifying in hero-frames.css). */
-const CRUMBLE_AT = paramOf('death.stone', 'crumbleAt') / 1000
 /** How long an arriving card takes to reach its place (BattlefieldLane), in seconds. */
 const LANDING = paramOf('entry.land', 'landing') / 1000
 /** The powers drawn here, not by AnimationLayer. */
@@ -190,21 +190,23 @@ function lastWordsFX(unit, place, key, before) {
 }
 
 /**
- * The unit cracks and turns to stone where it fell, and only then breaks apart and leaves.
- * wait: seconds until it is back from the blow it struck, when it died striking.
+ * The unit dies where it fell, as its death score says (causes.js decides which, once, as its card
+ * starts to leave, and BattlefieldLane keeps the card for that long). wait: seconds until it is back
+ * from the blow it struck, when it died striking. Returns when, in seconds, it has fallen.
  */
-function petrify(id, place, wait = 0) {
-  const el = unitElement(id) // still on the field: AnimatePresence keeps it while it leaves
-  const harden = () => el?.classList.add('is-petrifying')
-  if (wait) later(wait, harden)
-  else harden()
-  const delay = wait + (reducedMotion() ? 0 : CRUMBLE_AT)
-  // Stone first, seen alone; the smoke of death comes out as it breaks
-  combatFX.death(place.x, place.y, { size: place.h * 0.6, delay })
-  // It breaks apart: chunks fall, dust rises and the floor gives a little
-  spellFX.rubble({ x: place.x, y: place.y, w: place.h * 0.72, h: place.h }, { delay })
-  if (!reducedMotion()) later(delay, () => combatFX.shake(5, Math.PI / 2))
-  combatFX.play('puff', place.x, place.y + place.h * 0.34, { delay, size: place.h })
+function fall(id, unit, place, wait = 0) {
+  const death = deathOf(id, wait * 1000)
+  const scene = { id, key: `card:${id}`, place, card: unit, angle: death.angle }
+  later(wait, () => director.play(death.cue, scene))
+  return wait + (reducedMotion() ? 0 : (cueOf(death.cue).params?.crumbleAt ?? cueOf(death.cue).totalMs * 0.5) / 1000)
+}
+
+/** A score without a target, played where the hero stands. */
+function castAt(key, id, school) {
+  const at = heroPlace(key)
+  if (!at || !cueOf(id) || cueOf(id).id !== id) return
+  const place = { x: at.x, y: at.y, h: at.h, w: at.h }
+  director.play(id, { from: place, to: place, ends: [{ at: place, h: at.h, key: `hero:${key}` }], caster: key, school, damage: 0, angle: -Math.PI / 2 })
 }
 
 function compare(state, before, now) {
@@ -221,7 +223,9 @@ function compare(state, before, now) {
   const area = spell?.effects.find(effect => AREA_LANDS[effect])
   if (area) areaSpell(spell, area, before)
   // A spell with no target: the hero casts it where they stand (one that flew has its gesture already)
-  else if (spell) holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), duration: 320 })
+  else if (spell) holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), duration: cueOf('spell.untargeted').impactMs })
+  // Its circle, its acts and the hero's line (an aimed one had them on its way: AnimationLayer)
+  if (spell && !spell.targetCardId && !spell.targetIsHero) castAt(spell.player, `spell.${schoolOfSpell(spell.cardId)}.cast`, schoolOfSpell(spell.cardId))
 
   PLAYERS.forEach((key, side) => {
     const was = before[key], is = now[key], player = side ? theirs : mine
@@ -233,7 +237,10 @@ function compare(state, before, now) {
     const primary = spent.map(power => power?.effect)
     const powers = spent.flatMap(effectsOf)
     const cast = primary.find(effect => UNTARGETED.includes(effect))
-    const shown = cast && holograms.cast({ key, school: schoolOfPower(cast), duration: 420, heal: cast === 'armor' }) !== null
+    const castPower = spent.find(power => power?.effect === cast)
+    const shown = cast && holograms.cast({ key, school: schoolOfPower(cast, castPower?.id), duration: cueOf('power.untargeted').impactMs, heal: cast === 'armor' }) !== null
+    // A power without a target: the acts of its school at the hero, and the hero's line
+    if (cast && castPower?.id) castAt(key, `power.${schoolOfPower(cast, castPower.id)}-cast`, schoolOfPower(cast, castPower.id))
     if (!shown && is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER)) sneeze(key)
     for (const effect of powers) {
       // The light of the hero's look, for the powers that have no target (the others: AnimationLayer)
@@ -294,10 +301,9 @@ function compare(state, before, now) {
     // Who left the field
     for (const [id, { unit, place }] of was.units) {
       if (onField(now, id) || !place) continue
-      const wait = awayFor(id) / 1000
-      petrify(id, place, wait)
+      const fallen = fall(id, unit, place, awayFor(id) / 1000)
       // Its last words are heard once it has fallen
-      if (unit.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.play('curse', place.x, place.y, { delay: wait + CRUMBLE_AT + 0.2, size: place.h * 0.6 })
+      if (unit.effects?.some(e => e.type === 'DEATHRATTLE')) combatFX.play('curse', place.x, place.y, { delay: fallen + 0.2, size: place.h * 0.6 })
       lastWordsFX(unit, place, key, before)
     }
 
@@ -391,14 +397,8 @@ function finale(winner) {
   const loser = winner === 'player1' ? 'player2' : 'player1'
   const hero = heroPlace(loser)
   if (!hero || reducedMotion()) return
-  holograms.fall(loser)
-  combatFX.play('explosion', hero.x, hero.y, { size: hero.h * 1.25 })
-  spellFX.chips(hero.x, hero.y, -Math.PI / 2, { n: 30 })
-  combatFX.play('explosion', hero.x + hero.h * 0.14, hero.y + hero.h * 0.12, { delay: 0.2, size: hero.h })
-  spellFX.rubble({ x: hero.x, y: hero.y, w: hero.h * 0.6, h: hero.h * 0.8 }, { delay: 0.25 })
-  combatFX.screenFlash(loser === 'player1' ? 0x5a0d12 : 0xb78f3d, 0.35, 0.6)
-  combatFX.shake(14, Math.PI / 2)
-  later(0.25, () => combatFX.shake(11))
+  // Its flash in the colour of who lost: red for the player, gold for the rival
+  director.play('death.hero', { side: loser, place: hero, flashColor: loser === 'player1' ? 0x5a0d12 : 0xb78f3d, angle: Math.PI / 2 })
 }
 
 export default function useBoardFX(state) {

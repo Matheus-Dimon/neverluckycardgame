@@ -61,10 +61,13 @@ export function land(el, weight = 1) {
     { y: 0, scaleX: 1, scaleY: 1, duration: paramOf('entry.land', 'settle') / 1000, ease: 'back.out(3)', onComplete: () => gsap.set(body, { clearProps: 'transform,transformOrigin' }) })
 }
 
-export function attackAnimation(attacker, attackerEl, targetEl) {
+/** target: the unit or the player struck, when known: a blow that should kill it is shown as one. */
+export function attackAnimation(attacker, attackerEl, targetEl, target = null) {
   const startRect = attackerEl.getBoundingClientRect()
   const endRect = rectOf(targetEl)
   const damage = attacker.attack || 1
+  // Only the look: the rules decide whether it dies (a shield, an armour may still save it)
+  const lethal = !!target && damage >= (target.defense ?? (target.hp || 0) + (target.armor || 0))
 
   const targets = [targetKey(targetEl)]
   const attackerId = attacker.id // who strikes: for the sounds (useMatchSounds) and the score
@@ -74,7 +77,7 @@ export function attackAnimation(attacker, attackerEl, targetEl) {
     : null
 
   // In person: the score moves the card (or the hologram walks) and the blow lands on the impact
-  if (attacker.type.lane === 'melee') return scored({ startRect, endRect, damage, targets, holo, attackerId })
+  if (attacker.type.lane === 'melee') return scored({ startRect, endRect, damage, targets, holo, attackerId, lethal })
 
   // Ranged / caster: the card readies the shot (the hologram does it itself) and combatFX flies it
   const unit = attacker.type.name.toLowerCase()
@@ -123,13 +126,14 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
     endRect,
     secondRect: secondEl ? rectOf(secondEl) : undefined,
     leans,
-    heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect), strike: effect === 'strike' } : null,
+    heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect, power.id), strike: effect === 'strike' } : null,
     targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),
     damage: POWERS_WITH_DAMAGE.includes(effect) ? power.amount || 1 : null,
     projectile,
     heroPowerEffect: power.effect,
     powerId: power.id,
     spellCardId: power.spellCardId, // when it is a spell on its way, not a power
+    title: power.spellCardId ? power.name : undefined, // shown over a great spell (camera.title)
     caster: playerKey, // whose look lights it (SpellFX)
     faction: playerKey === 'player1' ? 'luz' : 'trevas',
   }, drawing || leans)
@@ -156,7 +160,7 @@ export function opponentAnimation({ type, unitId, power, targetId, targetIsHero,
   const unit = unitsOf(state.player2).find(c => c.id === unitId)
   const unitEl = unit && cardElement(unit.id)
   if (!unitEl) return null
-  if (type === 'ATTACK') return attackAnimation(unit, unitEl, targetEl)
+  if (type === 'ATTACK') return attackAnimation(unit, unitEl, targetEl, targetIsHero ? state.player1 : unitsOf(state.player1).find(c => c.id === targetId))
   if (type === 'HEAL') return healAnimation(amount, unitEl, targetEl)
   return null
 }

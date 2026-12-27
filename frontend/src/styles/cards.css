@@ -31,7 +31,6 @@
 .card.rarity-rare { --rarity: #b9b4a8; }
 .card.rarity-epic { --rarity: #a13c2f; }
 .card.rarity-legendary { --rarity: #d8a945; }
-
 /* Campo: limitada pela altura da fileira E pela largura dividida por --n cartas. */
 .card-field {
   --card-h: min(100cqh, (100cqw - (var(--n, 1) - 1) * var(--gap)) / var(--n, 1) * 150 / 110, 165px);
@@ -68,6 +67,21 @@
     inset 0 -2px 1px rgba(0, 0, 0, 0.6),
     0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
 }
+
+/* The finish of each rarity: only the frame, the gem and the stone behind; the art is never touched.
+   Of the lowest weight (:where), so that a frame from the shop and a spell's frame still win.
+   Told apart in black and white: one line, two lines, two lines and a studded rim. Nothing moves. */
+:where(.card.rarity-rare) .nlc-frame { box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.2) rgba(185, 180, 168, 0.55), inset 0 1px 0 rgba(255, 238, 205, 0.35), inset 0 -2px 1px rgba(0, 0, 0, 0.6), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75); }
+:where(.card.rarity-epic) .nlc-frame {
+  background: linear-gradient(170deg, rgba(255, 238, 205, 0.16), rgba(0, 0, 0, 0.6)), var(--rock) 0 0 / 170px, color-mix(in srgb, #6b1d16 34%, color-mix(in srgb, var(--faction) 30%, var(--stone-3)));
+  box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.2) rgba(161, 60, 47, 0.75), inset 0 0 0 calc(var(--u) * 2.6) rgba(0, 0, 0, 0.55), inset 0 0 0 calc(var(--u) * 3.4) rgba(161, 60, 47, 0.45), inset 0 -2px 1px rgba(0, 0, 0, 0.6), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+}
+:where(.card.rarity-legendary) .nlc-frame {
+  background: radial-gradient(circle at 20% 15%, rgba(216, 169, 69, 0.22) 0 1px, transparent 1.5px) 0 0 / calc(var(--u) * 9) calc(var(--u) * 9), linear-gradient(170deg, rgba(255, 238, 205, 0.2), rgba(0, 0, 0, 0.55)), var(--rock) 0 0 / 170px, color-mix(in srgb, #5c4216 30%, color-mix(in srgb, var(--faction) 30%, var(--stone-3)));
+  background-blend-mode: normal, normal, overlay, normal;
+  box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--state), inset 0 0 0 calc(var(--u) * 1.2) rgba(216, 169, 69, 0.85), inset 0 0 0 calc(var(--u) * 2.6) rgba(0, 0, 0, 0.6), inset 0 0 0 calc(var(--u) * 3.6) rgba(216, 169, 69, 0.55), inset 0 -2px 1px rgba(0, 0, 0, 0.6), 0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.75);
+}
+
 
 /* ── Arte ────────────────────────────────────────────────── */
 .nlc-art { position: relative; width: 100%; height: 100%; overflow: hidden; background: #050404; box-shadow: 0 0 0 1px #000, 0 1px 0 1px rgba(255, 238, 205, 0.16); }
@@ -214,6 +228,10 @@
   transform: translateX(-50%) rotate(45deg);
   background: linear-gradient(135deg, #fff2cf -30%, var(--rarity) 45%, #17110c 130%);
 }
+/* The gem: cut once for a rare, twice for an epic, with a set of gold for a legendary */
+:where(.card.rarity-rare) .nlc-rarity-gem { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45); }
+:where(.card.rarity-epic) .nlc-rarity-gem { box-shadow: inset 1px 1px 0 rgba(255, 220, 200, 0.5), inset -2px -2px 0 rgba(0, 0, 0, 0.45); }
+:where(.card.rarity-legendary) .nlc-rarity-gem { width: calc(var(--u) * 14); height: calc(var(--u) * 14); box-shadow: 0 0 0 calc(var(--u) * 1.5) #3a2a0e, 0 0 0 calc(var(--u) * 2.5) #d8a945, inset 1px 1px 0 rgba(255, 250, 220, 0.7), inset -2px -2px 0 rgba(0, 0, 0, 0.45); }
 
 .card-field .nlc-name { display: none; }
 

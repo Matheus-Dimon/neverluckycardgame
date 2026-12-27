@@ -7,6 +7,7 @@ import Icon from './icons'
 import { hologramSettings } from '../holograms/index.js'
 import menu from '../SoundEffects/background.mp3'
 import battle from '../SoundEffects/battle.mp3'
+import { SPEEDS, TALK, VOICE_LANGUAGES, combatSettings } from '../choreography/settings.js'
 
 const MusicContext = createContext(null)
 const LOUDEST = 0.3 // at the slider's maximum; the track is much louder than the effects
@@ -164,6 +165,37 @@ function Channel({ icon, name, on, toggle, volume, onVolume, onRelease }) {
   )
 }
 
+/** How the fights are shown: their speed, the shake, the balloons, how often units talk, the voices' language. */
+function CombatOptions({ t }) {
+  const [, redraw] = useState(0)
+  useEffect(() => combatSettings.subscribe(() => redraw(n => n + 1)), [])
+  const now = combatSettings.all
+  const choice = (name, options) => (
+    <label>
+      <span>{t(`gameUI.combat.${name}`)}</span>
+      <select value={now[name]} onChange={event => combatSettings.set({ [name]: event.target.value })}>
+        {options.map(option => <option key={option} value={option}>{t(`gameUI.combat.${name}_${option}`)}</option>)}
+      </select>
+    </label>
+  )
+  const toggle = (name) => (
+    <label>
+      <span>{t(`gameUI.combat.${name}`)}</span>
+      <input type="checkbox" checked={now[name] !== false} onChange={event => combatSettings.set({ [name]: event.target.checked })} />
+    </label>
+  )
+  return (
+    <div className="combat-options">
+      <strong>{t('gameUI.combat.title')}</strong>
+      {choice('speed', Object.keys(SPEEDS))}
+      {choice('talk', Object.keys(TALK))}
+      {choice('voiceLanguage', VOICE_LANGUAGES)}
+      {toggle('subtitles')}
+      {toggle('shake')}
+    </div>
+  )
+}
+
 /** The button that opens the sound panel. Music and effects are set, and remembered, apart. */
 export function SoundToggle({ className = '' }) {
   const musicPlayer = useContext(MusicContext) // null before entering the game: only the effects exist
@@ -214,6 +246,15 @@ export function SoundToggle({ className = '' }) {
             icon="sound" name={t('gameUI.effects')} on={!muted} toggle={() => sfx.set({ muted: !muted })}
             volume={volume} onVolume={value => sfx.set({ volume: value })} onRelease={() => sfx.play('meleeHit')}
           />
+          <Channel
+            icon="mask" name={t('gameUI.voices')} on={!sfx.settings.voice.muted} toggle={() => sfx.set({ voice: { muted: !sfx.settings.voice.muted } })}
+            volume={sfx.settings.voice.volume} onVolume={value => sfx.set({ voice: { volume: value } })}
+          />
+          <Channel
+            icon="cards" name={t('gameUI.interface')} on={!sfx.settings.ui.muted} toggle={() => sfx.set({ ui: { muted: !sfx.settings.ui.muted } })}
+            volume={sfx.settings.ui.volume} onVolume={value => sfx.set({ ui: { volume: value } })} onRelease={() => sfx.play('select')}
+          />
+          <CombatOptions t={t} />
           <div className="holo-setting">
             <button
               type="button" className="btn btn-tool" aria-pressed={hologramSettings.on}

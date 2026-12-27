@@ -8,10 +8,9 @@ import { cue, table } from './util.js'
 export const BOARD = table(
   // The rival waits for the blow to show, and a little more, before the next move
   cue('pace.ai', 0, 800, {}, { thinking: 800, afterMove: 400, withoutAnimation: 700 }),
-  // A card reaches its place from the hand (the flight and the row closing up) and settles
-  cue('entry.land', 260, 600, {}, { flight: 280, landing: 260, stagger: 80, settle: 300 }),
-  // The unit cracks and turns to stone where it fell, and only then breaks apart (BattlefieldLane)
-  cue('death.stone', 0, 1100, {}, { crumbleAt: 550 }),
+  // A card reaches its place from the hand (the flight and the row closing up) and settles; its
+  // line is said as it lands (useMatchVoices), after `speaks` ms
+  cue('entry.land', 260, 600, {}, { flight: 280, landing: 260, stagger: 80, settle: 300, speaks: 300 }),
   // When each area spell reaches whom it hits: its wounds show then
   cue('spell.area-ranged', 280, 900, {}),
   cue('spell.area-melee', 200, 900, {}),

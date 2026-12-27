@@ -39,7 +39,15 @@ export const schoolOfSpell = (cardId) => SPELL_SCHOOL[String(cardId).slice(0, 6)
 
 /** The school of a hero power, by what it does. */
 const POWER_SCHOOL = { damage: 'fire', heal_target: 'holy', heal: 'holy', frost: 'ice', destroy: 'shadow', drain: 'shadow', damage_all_enemies: 'lightning', empower: 'holy', revive_last: 'holy', face: 'fire', fortify: 'holy', freeze_strongest: 'ice' }
-export const schoolOfPower = (effect) => POWER_SCHOOL[effect] || 'arcane'
+/*
+ * The powers whose effect says nothing of their element: Zebedelfo's meteor and rain of fire are fire,
+ * his sun ray is light (December 2026: they sounded and looked like lightning and fire). By id first.
+ */
+const POWER_ID_SCHOOL = {
+  hero_mage: 'lightning', hero_mage_frost: 'ice', hero_mage_meteor: 'fire', hero_mage_sunray: 'holy', hero_mage_firerain: 'fire',
+  hero_mage_servants: 'arcane', hero_mage_blessing: 'holy', hero_mage_aegis: 'arcane', hero_mage_prism: 'arcane', hero_mage_winter: 'ice', hero_mage_flux: 'arcane',
+}
+export const schoolOfPower = (effect, id) => POWER_ID_SCHOOL[id] || POWER_SCHOOL[effect] || 'arcane'
 
 /** The school of the bolt a unit throws, by its voice. */
 const VOICE_SCHOOL = { fire: 'fire', thunder: 'lightning', choir: 'holy', undead: 'shadow', bones: 'shadow' }

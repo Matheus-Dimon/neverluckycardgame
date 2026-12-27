@@ -311,6 +311,16 @@ const translations = {
       sound: "Som",
       music: "Música",
       effects: "Efeitos",
+      voices: "Vozes",
+      interface: "Interface",
+      combat: {
+        title: "Combate",
+        speed: "Velocidade", speed_normal: "Normal", speed_fast: "Rápida",
+        talk: "Falas das cartas", talk_always: "Sempre", talk_normal: "Às vezes", talk_rare: "Raramente", talk_never: "Nunca",
+        voiceLanguage: "Idioma das vozes", voiceLanguage_game: "O do jogo", voiceLanguage_pt: "Português", voiceLanguage_en: "Inglês",
+        subtitles: "Balões de fala",
+        shake: "Tremor da tela"
+      },
       holograms: "Hologramas 3D",
       hologramsOn: "Ligados: as unidades lutam em 3D",
       hologramsOff: "Desligados: mais leve para o aparelho",
@@ -935,6 +945,16 @@ const translations = {
       sound: "Sound",
       music: "Music",
       effects: "Effects",
+      voices: "Voices",
+      interface: "Interface",
+      combat: {
+        title: "Combat",
+        speed: "Speed", speed_normal: "Normal", speed_fast: "Fast",
+        talk: "Card lines", talk_always: "Always", talk_normal: "Sometimes", talk_rare: "Rarely", talk_never: "Never",
+        voiceLanguage: "Voice language", voiceLanguage_game: "The game's", voiceLanguage_pt: "Portuguese", voiceLanguage_en: "English",
+        subtitles: "Speech balloons",
+        shake: "Screen shake"
+      },
       holograms: "3D holograms",
       hologramsOn: "On: the units fight in 3D",
       hologramsOff: "Off: lighter on the device",

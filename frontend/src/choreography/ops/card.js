@@ -51,6 +51,33 @@ export function lunge({ params: p }, scene) {
     .to(body, { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, filter: 'brightness(1)', duration: s(p.home.dur), ease: p.home.ease })
 }
 
+/** The card goes up over the target, hangs, and comes down on it with its whole weight. */
+export function rise({ params: p }, scene) {
+  if (still(scene)) return null
+  const el = scene.attackerEl, body = face(el), lane = el.closest('.lane-cards')
+  const way = heading(scene.start, scene.end)
+  const h = scene.start.height
+  const travel = Math.max(0, way.length - h * 0.62)
+  const hold = Math.min(p.hold.most, p.hold.base + scene.damage * p.hold.perDamage)
+  el.dataset.backAt = performance.now() + s(p.up.dur + p.drop.dur + hold + p.away) * 1000
+  gsap.killTweensOf(body, 'x,y,scale,scaleX,scaleY,rotation,filter')
+  return gsap.timeline({
+    onComplete: () => {
+      gsap.set(body, { clearProps: 'transform,filter' })
+      el.style.zIndex = ''
+      if (lane) lane.style.zIndex = ''
+      if (!el.classList.contains('is-dying') && !el.classList.contains('is-petrifying')) delete el.dataset.backAt
+    },
+  })
+    .set(el, { zIndex: 60 })
+    .set(lane || el, { zIndex: 20 })
+    .to(body, { x: way.x * travel, y: way.y * travel - h * p.up.lift, scale: p.up.scale, duration: s(p.up.dur), ease: p.up.ease })
+    .to(body, { y: way.y * travel, scale: 1, duration: s(p.drop.dur), ease: p.drop.ease })
+    .to(body, { scaleX: p.contact.scaleX, scaleY: p.contact.scaleY, duration: s(p.contact.dur), ease: 'none' }) // the contact
+    .to(body, { scaleX: 1, scaleY: 1, duration: s(Math.max(0, hold - p.contact.dur)), ease: 'none' })
+    .to(body, { x: 0, y: 0, duration: s(p.home.dur), ease: p.home.ease })
+}
+
 /** A unit readies its shot: draws back brightening, and lets go at releaseMs (kick: recoil of the weapon). */
 export function windUp({ params: p }, scene) {
   const el = scene.actorEl || scene.attackerEl
@@ -92,4 +119,4 @@ export function drawBowOp({ params: p }, scene) {
   return null
 }
 
-export const CARD_OPS = { lunge, windUp, castPose, headbutt: headbuttOp, drawBow: drawBowOp }
+export const CARD_OPS = { lunge, rise, windUp, castPose, headbutt: headbuttOp, drawBow: drawBowOp }

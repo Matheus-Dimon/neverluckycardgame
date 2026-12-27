@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/voices/check.mjs && vite build",
     "studio": "vite build --mode studio --outDir dist-studio",
     "preview": "vite preview",
     "pixel-art": "node scripts/pixel-art/build.mjs",

@@ -42,6 +42,11 @@
 .sound-panel .btn { grid-row: 1 / span 2; font-size: 18px; }
 .sound-panel .btn[aria-pressed="false"] { --letters: #857a66; --slab: var(--stone-2); }
 .sound-panel .holo-setting small { font-size: 12px; opacity: 0.75; }
+.sound-panel { max-height: calc(100dvh - 80px); overflow-y: auto; }
+.sound-panel .combat-options { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.sound-panel .combat-options label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.sound-panel .combat-options select { max-width: 52%; font: inherit; color: #e8dcc0; background: var(--stone-2, #2a241f); border: 1px solid #000; padding: 2px 4px; }
+.sound-panel .combat-options input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b88f3e; }
 /* The game turned the holograms off by itself (HoloNotice): said once, quietly, with a way back */
 .holo-notice { position: fixed; left: 10px; bottom: 10px; z-index: 1001; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100vw - 80px)); padding: 6px 10px; border-radius: 6px; background: rgba(12, 10, 9, 0.86); color: #e8dcc0; font-size: 12px; }
 

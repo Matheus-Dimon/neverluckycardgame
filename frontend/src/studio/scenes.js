@@ -17,7 +17,7 @@ export function buildStudioScene(cue, { state, attacker, target, damage, school,
   const targetEl = elementOf(target)
   const unit = unitsOf(state?.player1).find(u => u.id === attacker)
   const unitEl = unit && cardElement(unit.id)
-  const own = STUDIO_SCENES[kind]
+  const own = /[.-]cast$/.test(cue.id) ? STUDIO_SCENES.cast : STUDIO_SCENES[kind]
   if (own) return own(cue, { state, unit, unitEl, target, targetEl, damage, school, cause })
   if (!targetEl) return null
   let move = null
