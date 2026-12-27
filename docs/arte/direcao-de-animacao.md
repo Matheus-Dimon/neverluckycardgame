@@ -94,9 +94,10 @@ números parados e transições só de opacidade.
 
 ## Figuras 3D
 
-- Repouso: a unidade fica de pé desde que entra em campo. Só ajoelha depois de atacar (ou de curar),
-  quando o gesto termina, e se levanta ao voltar a poder agir, no começo da vez do dono. Recém-chegada,
-  roubada ou congelada sem ter atacado continua de pé. A regra está em `utils/combatState.js`.
+- Repouso: a unidade que entra em campo sem poder atacar (aura amarela: recém-chegada, roubada ou
+  ressuscitada) já sai da carta de joelhos e se levanta quando pode atacar; com Investida entra de pé.
+  Depois de atacar (ou de curar) ajoelha quando o gesto termina e se levanta ao voltar a poder agir, no
+  começo da vez do dono. Congelada sem ter atacado continua de pé. A regra está em `utils/combatState.js`.
 - Morte: a figura vira pedra junto da carta, cede em 380 ms e se estilhaça aos 550 ms (antes o estilhaço nunca tocava em partida).
 - Entrada: pousa no pedestal com um baque (achata 11% e volta). Herói derrotado vira pedra e afunda no altar.
 - Aceitação: nenhuma figura volta a subir enquanto a carta sai; movimento reduzido só esmaece.

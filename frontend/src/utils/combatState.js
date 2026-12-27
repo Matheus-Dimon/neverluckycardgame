@@ -12,10 +12,12 @@ import { isFrozen } from './rules.js'
  * each unit is compared with what the lane showed of it before.
  */
 const hasCharge = (card) => !!card.effects?.some(e => e?.effect === 'CHARGE')
+/** It came into the field since its owner's last turn began (summoned, stolen, reborn). */
+const cameNow = (card, turnCount) => card.turnPlayed >= (card.currentTurn ?? turnCount)
 
 /** One the lane has not shown yet. live: it comes into a lane that was already on screen. */
 function foundSpent(card, turnCount, live) {
-  const came = card.turnPlayed >= (card.currentTurn ?? turnCount) // since its owner's last turn began
+  const came = cameNow(card, turnCount)
   if (live && came) return false // whatever `hasAttacked` says of its old body
   if (typeof card.hasAttacked === 'boolean') return card.hasAttacked
   // An online match loaded halfway: one that could have struck is taken to have done so, which is
@@ -34,15 +36,17 @@ function stillSpent(card, was, mine) {
 }
 
 /**
- * The units of a lane: Map id → { can, spent, … }. before: what this returned for the lane last time,
- * null the first. Asking again for the same cards changes nothing (React may render twice).
+ * The units of a lane: Map id → { can, spent, kneels, … }. before: what this returned for the lane last
+ * time, null the first. kneels: its figure is down, once it has struck (spent) and also from the moment
+ * it comes into the field until it may strike (the yellow aura, 'summoned'), but not for the ice alone. Asking again for the same cards changes nothing (React may render twice).
  */
 export function readLane(cards, before, { turnCount, mine }) {
   const units = new Map()
   for (const card of cards) {
     const was = before?.get(card.id), can = !!card.canAttack
     const spent = !can && (was ? stillSpent(card, was, mine) : foundSpent(card, turnCount, !!before))
-    units.set(card.id, { can, spent, iced: isFrozen(card), turn: card.currentTurn })
+    const kneels = spent || (!can && cameNow(card, turnCount))
+    units.set(card.id, { can, spent, kneels, iced: isFrozen(card), turn: card.currentTurn })
   }
   return units
 }

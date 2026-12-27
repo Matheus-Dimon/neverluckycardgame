@@ -101,6 +101,24 @@ test('a unit kneels only once it has struck, and gets up when it may strike agai
   assert.deepEqual(kneelsIn([able, struck, { ...struck, canAttack: true }, struck]), [false, true, false, true]) // charge_melee keeps hasAttacked
 })
 
+test('one that comes into the field unable to strike (the yellow aura) is down until it may strike', () => {
+  const down = (states, mine = true) => {
+    let units = readLane([], null, { turnCount: 1, mine })
+    return states.map((unit) => {
+      units = readLane([{ id: 'u', effects: [], ...unit }], units, { turnCount: unit.currentTurn, mine })
+      return units.get('u').kneels
+    })
+  }
+  const came = { canAttack: false, hasAttacked: false, turnPlayed: 1, currentTurn: 1 }
+  const able = { ...came, canAttack: true, currentTurn: 3 }
+  const struck = { ...able, canAttack: false, hasAttacked: true }
+  for (const mine of [true, false]) assert.deepEqual(down([came, came, able, struck], mine), [true, true, false, true])
+  // With Charge it may strike at once: it comes standing
+  assert.deepEqual(down([{ ...came, canAttack: true, effects: [CHARGE] }]), [false])
+  // The ice alone, on one that was already there, does not put it down
+  assert.deepEqual(down([able, { ...able, canAttack: false, effects: [ICE] }]), [false, false])
+})
+
 test('ice alone puts nobody on their knee, nor gets up who had already struck', () => {
   const able = { canAttack: true, hasAttacked: false, turnPlayed: 1, currentTurn: 3 }
   const struck = { ...able, canAttack: false, hasAttacked: true }

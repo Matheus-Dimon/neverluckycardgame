@@ -11,11 +11,12 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
   const calm = useReducedMotion()
 
   // O que cada unidade ainda pode fazer (utils/combatState.js): decide a aura da carta e, por
-  // data-spent, se a figura 3D fica de pé ou de joelhos (só ajoelha quem já atacou)
+  // data-spent, se a figura 3D fica de pé ou de joelhos (quem já atacou e quem
+  // acabou de entrar em campo, até poder atacar)
   const seen = useRef(null)
   const units = readLane(cards, seen.current, { turnCount, mine: playerKey === 'player1' })
   seen.current = units
-  const spent = cards.filter(c => units.get(c.id).spent).map(c => c.id).join()
+  const spent = cards.filter(c => units.get(c.id).kneels).map(c => c.id).join()
   // Sem movimento em repouso (aparelho fraco), as figuras só olham a mesa de vez em quando: avisa na hora
   useEffect(() => { holograms.stir() }, [spent])
 
@@ -75,7 +76,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
               <motion.div
                 key={c.id}
                 data-card-id={c.id}
-                data-spent={unit.spent || undefined}
+                data-spent={unit.kneels || undefined}
                 variants={cardVariants}
                 layout
                 layoutId={c.id}

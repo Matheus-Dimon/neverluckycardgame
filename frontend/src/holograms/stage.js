@@ -22,8 +22,9 @@ import { artImage } from './model/sculpt.js'
  * they leap. From the hip down the shader walks the legs, swings the robes and sways the tails (GAIT
  * below); the arms, the knees, the weight on the feet and the head are in body.js and model/material.js.
  * Nothing turns like a showcase: each figure faces one way (FACING). A unit stands while it may strike
- * and until it does; once it has struck, it goes down on one knee, or its creature's equivalent
- * (model/pose.js), until it may strike again (data-spent, BattlefieldLane). Heroes always stand.
+ * and until it does; once it has struck, or when it comes into the field unable to strike yet, it is
+ * down on one knee, or its creature's equivalent (model/pose.js), until it may strike (data-spent,
+ * BattlefieldLane). Heroes always stand.
  * What a look (skin) does is drawn into the figure itself (frost, void, gold, embers, smoke, flames,
  * sun, stars, leaves) and in particles shaped like what they are, never plain dots or rings.
  * See index.js for what it promises about performance; the numbers that keep them are here.
