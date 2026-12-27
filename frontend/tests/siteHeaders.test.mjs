@@ -67,7 +67,12 @@ test('the page has no inline script for the policy to block', () => {
   const scripts = html.match(/<script\b[^>]*>/gi) || []
 
   assert.ok(scripts.length > 0)
-  for (const tag of scripts) assert.match(tag, /\ssrc=/, tag)
+  // The one inline block allowed is data for search engines (application/ld+json): a browser never
+  // runs it, so the policy has nothing to block there. It must be plain JSON, nothing else.
+  for (const tag of scripts) if (!/type="application\/ld\+json"/.test(tag)) assert.match(tag, /\ssrc=/, tag)
+  for (const [, data] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    assert.doesNotThrow(() => JSON.parse(data.replaceAll('%SITE_URL%', 'https://example.test')))
+  }
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i) // onclick=, onload=...
   assert.doesNotMatch(html, /javascript:/i)
 })

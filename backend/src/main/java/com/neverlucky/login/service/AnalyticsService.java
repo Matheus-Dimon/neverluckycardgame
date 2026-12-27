@@ -46,17 +46,27 @@ public class AnalyticsService {
             Map.entry("rewarded_ad_completed", List.of("placement")),
             // The banner experiment: which group this browser is in (once a day) and how long it played
             Map.entry("ad_experiment", List.of("variant")),
-            Map.entry("session_length", List.of("minutes", "variant")));
+            Map.entry("session_length", List.of("minutes", "variant")),
+            // The portal: arriving, pressing Play, downloading, voting and opening a network
+            Map.entry("portal_arrival", List.of("section")),
+            Map.entry("portal_play", List.of("where")),
+            Map.entry("portal_download", List.of("platform")),
+            Map.entry("portal_vote", List.of()),
+            Map.entry("portal_social", List.of("network")));
 
-    private static final Map<String, Set<String>> VALUES = Map.of(
-            "mode", Set.of("solo", "story", "challenge", "friends", "ranked", "tutorial"),
-            "result", Set.of("win", "loss"),
-            "daysAway", Set.of("1", "2-7", "8-30", "30+"),
-            "placement", Set.of("menu", "lobby", "profile", "shop", "collection"),
-            "source", Set.of("discord", "instagram", "facebook", "youtube", "x", "tiktok"),
-            "post", posts(),
-            "variant", Set.of("banner", "none", "hidden"),
-            "minutes", Set.of("0-5", "5-15", "15-30", "30-60", "60+"));
+    private static final Map<String, Set<String>> VALUES = Map.ofEntries(
+            Map.entry("mode", Set.of("solo", "story", "challenge", "friends", "ranked", "tutorial")),
+            Map.entry("result", Set.of("win", "loss")),
+            Map.entry("daysAway", Set.of("1", "2-7", "8-30", "30+")),
+            Map.entry("placement", Set.of("menu", "lobby", "profile", "shop", "collection")),
+            Map.entry("source", Set.of("discord", "instagram", "facebook", "youtube", "x", "tiktok")),
+            Map.entry("post", posts()),
+            Map.entry("variant", Set.of("banner", "none", "hidden")),
+            Map.entry("minutes", Set.of("0-5", "5-15", "15-30", "30-60", "60+")),
+            Map.entry("section", Set.of("top", "home", "portal", "news", "roadmap", "download")),
+            Map.entry("where", Set.of("bar", "hero", "downloads", "final")),
+            Map.entry("platform", Set.of("windows", "apk", "play", "steam")),
+            Map.entry("network", Set.of("discord", "instagram", "facebook", "youtube", "x", "tiktok", "steam", "support")));
 
     /** "bio", or the number of a post: p01 to p99. */
     private static Set<String> posts() {

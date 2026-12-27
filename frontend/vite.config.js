@@ -76,7 +76,7 @@ const siteFiles = (env) => {
       const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source });
       if (client) emit('ads.txt', adsTxt(client));
       emit('robots.txt', `User-agent: *\nAllow: /\nDisallow: /reset-password\n\nSitemap: ${site}/sitemap.xml\n`);
-      const pages = ['/', '/about', '/terms', '/privacy'].map(path => `  <url><loc>${site}${path}</loc></url>`).join('\n');
+      const pages = ['/', '/portal', '/news', '/roadmap', '/download', '/about', '/terms', '/privacy'].map(path => `  <url><loc>${site}${path}</loc></url>`).join('\n');
       emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages}\n</urlset>\n`);
     },
   };

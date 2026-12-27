@@ -78,3 +78,28 @@ test('the portal has its own addresses, and an installed app never shows it', ()
   for (const path of ['/portal', '/news', '/roadmap', '/download']) assert.ok(app.includes(`'${path}'`), path)
   assert.match(app, /PORTAL\.has\(screen\) && isInstalled\(\)/)
 })
+
+test('the portal counts only what the server accepts, with the same values on both sides', async () => {
+  const { EVENTS } = await load(`export { EVENTS } from './utils/analyticsCore.js'`)
+  const java = readFileSync(new URL('../../backend/src/main/java/com/neverlucky/login/service/AnalyticsService.java', import.meta.url), 'utf8')
+  for (const name of ['portal_arrival', 'portal_play', 'portal_download', 'portal_vote', 'portal_social']) {
+    assert.ok(EVENTS[name], name)
+    const entry = java.match(new RegExp(`Map\\.entry\\("${name}", List\\.of\\(([^)]*)\\)\\)`))
+    assert.ok(entry, `${name} on the server`)
+    assert.deepEqual(entry[1].split(',').map(key => key.trim().replace(/"/g, '')).filter(Boolean), EVENTS[name])
+  }
+  const events = src('screens/portal/events.js')
+  assert.doesNotMatch(events, /username|email|userId|token/i)
+})
+
+test('every address of the portal has its own title and description', () => {
+  for (const language of ['pt', 'en']) {
+    const seo = PORTAL_TEXTS[language].portal.seo
+    for (const route of ['portal', 'news', 'roadmap', 'download']) {
+      assert.ok(seo[route].title.length >= 10 && seo[route].title.length <= 70, `${language} ${route} title`)
+      assert.ok(seo[route].description.length >= 50 && seo[route].description.length <= 200, `${language} ${route} description`)
+    }
+  }
+  const config = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
+  for (const path of ['/portal', '/news', '/roadmap', '/download']) assert.ok(config.includes(`'${path}'`), `sitemap ${path}`)
+})

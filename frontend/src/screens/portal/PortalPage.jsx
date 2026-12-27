@@ -9,6 +9,7 @@ import { systemOf } from './system'
 import { PortalNews, PortalPoll } from './PortalLive'
 import PortalBar from './PortalBar'
 import { portalEvents } from './events'
+import { setPortalHead } from './head'
 import '../../styles/portal.css'
 
 /*
@@ -22,11 +23,13 @@ import '../../styles/portal.css'
 export const SECTIONS = { news: 'news', roadmap: 'roadmap', download: 'downloads' }
 
 export default function PortalPage({ section, user, onPlay, onLogin, onRegister, onAccount, onLogout, onOpenLegal, onSection, onWarmGame }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const system = systemOf(typeof navigator === 'undefined' ? '' : navigator.userAgent)
   const main = useRef(null)
 
   useEffect(() => { portalEvents.arrived(section) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Each address with its own title, description and canonical address, in the language in use
+  useEffect(() => { setPortalHead(section, t) }, [section, language]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Opened by the address of a section, the page starts there; back at /portal or /, at the top
   useEffect(() => {
@@ -37,6 +40,8 @@ export default function PortalPage({ section, user, onPlay, onLogin, onRegister,
   }, [section])
 
   const play = (where) => { portalEvents.play(where); onPlay() }
+  // Leaving the portal (the game, a login page) gives the page back the game's own title
+  useEffect(() => () => { document.title = 'NeverLucky Card Game' }, [])
 
   return (
     <div className="portal">

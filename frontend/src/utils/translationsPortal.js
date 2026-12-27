@@ -7,6 +7,12 @@ export const PORTAL_TEXTS = {
   pt: {
     portal: {
       skip: "Pular para o conteúdo",
+      seo: {
+        portal: { title: "NeverLucky Card Game: sem sorte, só habilidade", description: "Card game de masmorra sem nenhum fator de sorte: deck ordenado, escolhas antes da partida e resultado sempre igual para a mesma jogada. Jogue grátis no navegador, no Windows ou no Android." },
+        news: { title: "Novidades do NeverLucky", description: "O que mudou no NeverLucky: modos, heróis, visual e tudo o que chegou ao jogo." },
+        roadmap: { title: "Roadmap do NeverLucky", description: "As próximas fases do NeverLucky: o que está sendo feito agora, o que vem a seguir e o que vem depois." },
+        download: { title: "Baixar o NeverLucky", description: "Jogue NeverLucky no navegador ou baixe para Windows e Android. A mesma conta em todas as plataformas." },
+      },
       nav: {
         label: "Portal do NeverLucky",
         portal: "Portal",
@@ -139,6 +145,12 @@ export const PORTAL_TEXTS = {
   en: {
     portal: {
       skip: "Skip to content",
+      seo: {
+        portal: { title: "NeverLucky Card Game: no luck, only skill", description: "A dungeon card game with no luck at all: an ordered deck, choices made before the match and the same result for the same play. Play for free in the browser, on Windows or on Android." },
+        news: { title: "NeverLucky news", description: "What changed in NeverLucky: modes, heroes, looks and everything that came to the game." },
+        roadmap: { title: "NeverLucky roadmap", description: "NeverLucky's next phases: what is being done now, what comes next and what comes later." },
+        download: { title: "Download NeverLucky", description: "Play NeverLucky in the browser or download it for Windows and Android. The same account on every platform." },
+      },
       nav: {
         label: "NeverLucky portal",
         portal: "Portal",

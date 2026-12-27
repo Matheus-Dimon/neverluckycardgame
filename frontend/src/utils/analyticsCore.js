@@ -29,11 +29,20 @@ export const EVENTS = {
   // hidden = a supporter or pass holder, outside the experiment
   ad_experiment: ['variant'],
   session_length: ['minutes', 'variant'],
+  // The portal (screens/portal): arriving, pressing Play, downloading, voting and opening a network
+  portal_arrival: ['section'],
+  portal_play: ['where'],
+  portal_download: ['platform'],
+  portal_vote: [],
+  portal_social: ['network'],
 }
 
 /** The networks and the posts a link can name: 'bio' or the number of a post, p01 to p99. */
 export const SOURCES = ['discord', 'instagram', 'facebook', 'youtube', 'x', 'tiktok']
 export const POSTS = ['bio', ...Array.from({ length: 99 }, (_, i) => `p${String(i + 1).padStart(2, '0')}`)]
+
+/** The parts of the portal an address opens on (App.jsx); top: / or /portal. */
+export const PORTAL_SECTIONS = ['top', 'home', 'portal', 'news', 'roadmap', 'download']
 
 export const MODES = ['solo', 'story', 'challenge', 'friends', 'ranked', 'tutorial']
 const ALLOWED_VALUES = {
@@ -44,6 +53,10 @@ const ALLOWED_VALUES = {
   post: POSTS,
   variant: ['banner', 'none', 'hidden'],
   minutes: ['0-5', '5-15', '15-30', '30-60', '60+'],
+  section: PORTAL_SECTIONS,
+  where: ['bar', 'hero', 'downloads', 'final'],
+  platform: ['windows', 'apk', 'play', 'steam'],
+  network: ['discord', 'instagram', 'facebook', 'youtube', 'x', 'tiktok', 'steam', 'support'],
 }
 
 const KEYS = {
