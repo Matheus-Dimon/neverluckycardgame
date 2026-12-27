@@ -11,7 +11,9 @@ import '../styles/presets.css'
 
 /** The account's 3 saved setups: create, edit and delete them outside of a game. */
 export default function PresetsPage() {
-  const { dispatch } = useContext(GameContext)
+  const { state, dispatch } = useContext(GameContext)
+  // In the tutorial only making a deck is on offer
+  const lesson = !!state.tutorialGuide
   const { t } = useLanguage()
   const { presets, failed, load, remove, save, slots, count } = usePresets()
   const [error, setError] = useState('')
@@ -71,8 +73,8 @@ export default function PresetsPage() {
                 {preset ? (
                   <>
                     <button className="btn btn-small" onClick={() => edit(preset)}>{t('presets.edit')}</button>
-                    <button className="btn btn-small" disabled={lookBusy === preset.slot} title={t('presets.keepLookNote')} onClick={() => keepLook(preset)}>{t('presets.keepLookButton')}</button>
-                    <button className="btn btn-small btn-danger" onClick={() => handleRemove(preset)}>{t('presets.remove')}</button>
+                    {!lesson && <button className="btn btn-small" disabled={lookBusy === preset.slot} title={t('presets.keepLookNote')} onClick={() => keepLook(preset)}>{t('presets.keepLookButton')}</button>}
+                    {!lesson && <button className="btn btn-small btn-danger" onClick={() => handleRemove(preset)}>{t('presets.remove')}</button>}
                   </>
                 ) : (
                   <button className="btn" onClick={() => edit({ slot })}>{t('presets.create')}</button>

@@ -121,6 +121,11 @@ public class PresetService {
         return list(userId).stream().filter(this::isReady).findFirst();
     }
 
+    /** All of those setups, in the order of the slots: the ranked bots play the owner's (BotService). */
+    public List<PresetDTO> listReady(Long userId) {
+        return list(userId).stream().filter(this::isReady).toList();
+    }
+
     private boolean isReady(PresetDTO preset) {
         try {
             requireValidPassives(preset.passiveSkills());

@@ -2,9 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useContext } from 'rea
 import { GameContext } from '../context/GameContext.jsx'
 import { analytics } from '../utils/analytics'
 import { useLanguage } from '../context/LanguageContext'
-import { CHAPTERS, SETUP_CHAPTER } from '../utils/tutorialChapters.js'
-import { heroOf } from '../utils/constants.js'
-import { TALENT_POINTS, spent } from '../utils/talents.js'
+import { CHAPTERS, TUTORIAL_DONE_KEY } from '../utils/tutorialChapters.js'
 import Icon from './icons.jsx'
 
 const TOTAL_STEPS = CHAPTERS.reduce((n, c) => n + c.steps.length, 0)
@@ -21,10 +19,13 @@ function graveyardTotal(state) {
 /* ═══════════════════════════════════════════════════════════
    Component
 ═══════════════════════════════════════════════════════════ */
-/** The lessons, over the training fight and then over the setup screens. onLeave: out of the tutorial. */
+/**
+ * The lessons, opened from the main menu: over the saved decks page, the screens where a deck is
+ * made and the duel played with it. onLeave: out of the tutorial, back to the menu.
+ */
 export default function ImmersiveTutorial({ onLeave }) {
   const { state, dispatch } = useContext(GameContext)
-  const { t, tr, language } = useLanguage()
+  const { t, language } = useLanguage()
 
   const [phase, setPhase]           = useState('intro') // 'intro' | 'step' | 'done'
   const [chapterIdx, setChapterIdx] = useState(0)
@@ -46,14 +47,6 @@ export default function ImmersiveTutorial({ onLeave }) {
 
   const cardRef = useRef(null)
 
-  /* ── from the fight to the setup screens ── */
-  const startSetup = useCallback(() => {
-    dispatch({ type: 'START_TUTORIAL_SETUP' })
-    setChapterIdx(SETUP_CHAPTER)
-    setStepIdx(0)
-    setPhase('intro')
-  }, [dispatch])
-
   /* ── advance to the next step/chapter ── */
   const advance = useCallback(() => {
     const { chapterIdx: ci, stepIdx: si } = posRef.current
@@ -61,17 +54,25 @@ export default function ImmersiveTutorial({ onLeave }) {
     if (si + 1 < ch.steps.length) {
       setStepIdx(si + 1)
       setPhase('step')
-    } else if (ci + 1 === SETUP_CHAPTER) {
-      startSetup()
     } else if (ci + 1 < CHAPTERS.length) {
       setChapterIdx(ci + 1)
       setStepIdx(0)
       setPhase('intro')
     } else {
       setPhase('done')
+      try { localStorage.setItem(TUTORIAL_DONE_KEY, '1') } catch { /* private mode: the menu keeps pointing to it */ }
       analytics.track('tutorial_completed')
     }
-  }, [startSetup]) // posRef handles staleness
+  }, []) // posRef handles staleness
+
+  // The match ended before its last lesson (the rival fell early): straight to the end
+  useEffect(() => {
+    if (state.gameOver && phase !== 'done' && CHAPTERS[chapterIdx]?.duel) {
+      setChapterIdx(CHAPTERS.length - 1)
+      setStepIdx(CHAPTERS[CHAPTERS.length - 1].steps.length - 1)
+      setPhase('step')
+    }
+  }, [state.gameOver, phase, chapterIdx])
 
   /* ── capture the baseline state when a 'do' step begins ──
      Runs only on step entry (not on every state change) so the first action
@@ -89,9 +90,9 @@ export default function ImmersiveTutorial({ onLeave }) {
     if (posRef.current.phase !== 'step') return
     const currentStep = CHAPTERS[posRef.current.chapterIdx]?.steps[posRef.current.stepIdx]
     if (!currentStep || currentStep.type !== 'do') return
-    // The setup steps say themselves when they are done, also if they already were on arriving
+    // These steps say themselves when they are done, also if they already were on arriving
     if (currentStep.done) {
-      if (state.tutorialSetup && currentStep.done(state, prevStateRef.current || state)) advance()
+      if (currentStep.done(state, prevStateRef.current || state)) advance()
       return
     }
     if (!prevStateRef.current) { prevStateRef.current = state; return }
@@ -151,21 +152,23 @@ export default function ImmersiveTutorial({ onLeave }) {
     if (inSetup) dispatch({ type: 'TUTORIAL_NOTE', payload: { confirm: confirms } })
   }, [inSetup, confirms, dispatch])
 
+  // Room for the banner also on the screen that says who begins
+  const padded = inSetup || state.gamePhase === 'TURN_CHOICE'
   useEffect(() => {
-    if (!inSetup) return
+    if (!padded) return
     document.body.classList.add('tutorial-setup')
     return () => document.body.classList.remove('tutorial-setup')
-  }, [inSetup])
+  }, [padded])
   useEffect(() => {
     const card = phase === 'step' && step?.type === 'do' ? cardRef.current : null
-    if (!inSetup || !card) return
+    if (!padded || !card) return
     const fit = new ResizeObserver(() => document.body.style.setProperty('--tutorial-banner', `${card.offsetHeight + 14}px`))
     fit.observe(card)
     return () => {
       fit.disconnect()
       document.body.style.removeProperty('--tutorial-banner')
     }
-  }, [inSetup, phase, step])
+  }, [padded, phase, step])
 
   if (phase === 'intro') {
     return (
@@ -178,10 +181,7 @@ export default function ImmersiveTutorial({ onLeave }) {
           <p>{t('tutorial.lessons', { count: chapter.steps.length, progress })}</p>
           <button className="btn btn-primary" onClick={() => setPhase('step')}>{t('tutorial.startChapter')}</button>
           {chapterIdx === 0 && (
-            <>
-              <div><button className="link-button" onClick={startSetup}>{t('tutorial.toSetup')}</button></div>
-              <div><button className="link-button" onClick={onLeave}>{t('tutorial.skip')}</button></div>
-            </>
+            <div><button className="link-button" onClick={onLeave}>{t('tutorial.skip')}</button></div>
           )}
         </div>
       </div>
@@ -189,20 +189,18 @@ export default function ImmersiveTutorial({ onLeave }) {
   }
 
   if (phase === 'done') {
+    const won = state.winner === 'player1'
     return (
       <div className="tutorial-overlay">
         <div className="tutorial-card is-cover panel">
           <Icon name="chalice" className="tutorial-sigil" />
           <h2>{t('tutorial.done')}</h2>
-          <p>{t('tutorial.doneDetails')}</p>
-          <ul className="tutorial-checklist panel-flat">
-            <li className="is-done"><Icon name="helm" /><span>{tr(heroOf(state.selectedHero)?.name)}</span><b>{t('talents.summary', { spent: spent(state.selectedHero, state.tutorialSetup?.build || {}), total: TALENT_POINTS })}</b></li>
-            <li className="is-done"><Icon name="candle" /><span>{t('presets.passives')}</span><b>{state.selectedPassiveSkills.length}</b></li>
-            <li className="is-done"><Icon name="cards" /><span>{t('presets.deck')}</span><b>{state.selectedDeckCards.length}</b></li>
-            <li className="is-done"><Icon name="flame" /><span>{t('presets.powers')}</span><b>{state.selectedHeroPowers.length}</b></li>
-          </ul>
-          <p>{t('tutorial.howToPlay', { duel: t('menu.duel'), create: t('presets.newLoadout') })}</p>
-          <button className="btn btn-primary" onClick={onLeave}><Icon name="swords" /> {t('tutorial.toMenu')}</button>
+          <p>{t(won ? 'tutorial.doneWon' : 'tutorial.doneDetails')}</p>
+          <p>{t('tutorial.howToPlay', { duel: t('menu.duel'), decks: t('menu.decks') })}</p>
+          <button className="btn btn-primary btn-wide" onClick={() => dispatch({ type: 'END_TUTORIAL', payload: 'duel' })}>
+            <Icon name="swords" /> {t('tutorial.toDuel')}
+          </button>
+          <div><button className="link-button" onClick={onLeave}>{t('tutorial.toMenu')}</button></div>
         </div>
       </div>
     )
@@ -244,6 +242,9 @@ export default function ImmersiveTutorial({ onLeave }) {
                 </button>
               )}
               {!step.checklist && <span className="tutorial-waiting">{t('tutorial.waiting')}</span>}
+              {step.skippable && (
+                <div><button type="button" className="link-button" data-sfx="page" onClick={advance}>{t('tutorial.skipStep')}</button></div>
+              )}
             </>
           )}
           <div className="bar"><i style={{ width: `${progress}%` }} /></div>

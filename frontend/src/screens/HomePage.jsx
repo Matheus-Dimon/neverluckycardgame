@@ -6,7 +6,7 @@ import CommunityLinks from '../components/CommunityLinks';
 import DownloadLinks from '../components/DownloadLinks';
 import LegalLinks from '../components/LegalLinks';
 
-const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial, onOpenLegal }) => {
+const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onOpenLegal }) => {
   const { t } = useLanguage();
 
   return (
@@ -27,10 +27,6 @@ const HomePage = ({ onNavigateToLogin, onNavigateToRegister, onStartTutorial, on
             {t('registerButton')}
           </button>
         </div>
-
-        <button className="btn homepage-tutorial" onClick={onStartTutorial}>
-          <Icon name="book" /> {t('tutorial.start')}
-        </button>
 
         <div className="game-features">
           <div className="feature panel-flat">

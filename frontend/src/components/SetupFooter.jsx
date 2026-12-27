@@ -16,7 +16,7 @@ export default function SetupFooter({ step, ready, missingLabel, confirmLabel, c
   return (
     <div className="setup-footer">
       {step.online && <SurrenderButton className="btn btn-small btn-danger" />}
-      {state.presetEdit && (
+      {state.presetEdit && !state.tutorialGuide && (
         <button className="btn" data-sfx="back" onClick={() => dispatch({ type: 'GO_TO_PRESETS' })}>
           {t('common.cancel')}
         </button>

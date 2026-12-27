@@ -73,8 +73,11 @@ const translations = {
       leave: "Sair",
       leaveTitle: "Sair do tutorial",
       done: "Tutorial Concluído!",
-      doneDetails: "Você já sabe lutar e montar um setup do zero. Este foi o seu:",
-      howToPlay: "Para jogar: entre na sua conta, escolha \"{{duel}}\" e depois \"{{create}}\". São as mesmas quatro telas, na mesma ordem.",
+      doneDetails: "Você montou e salvou um deck completo e jogou com ele.",
+      doneWon: "Você montou e salvou um deck completo e venceu o duelo de treino com ele.",
+      howToPlay: "Agora é para valer: em \"{{duel}}\" você escolhe um deck salvo e enfrenta um rival de verdade. Para mudar ou criar decks, use \"{{decks}}\".",
+      toDuel: "Jogar um Duelo",
+      skipStep: "Pular esta lição",
       toMenu: "Ir para o Menu"
     },
 
@@ -84,7 +87,8 @@ const translations = {
       friends: "Amigos",
       decks: "Decks Salvos",
       tagline: "Zero sorte · Pura habilidade",
-      duel: "Iniciar Duelo"
+      duel: "Iniciar Duelo",
+      tutorial: "Tutorial"
     },
 
     // Shared by several screens
@@ -213,6 +217,10 @@ const translations = {
       look: "Visual",
       lookNone: "Nenhum guardado: joga com o que você estiver usando",
       lookDefault: "O de todos, sem itens",
+      lookTitle: "Visual do deck",
+      lookDetails: "Escolha a skin do herói, a moldura, o tabuleiro, o título, o selo e a vitória deste deck. Eles são vestidos sempre que você jogar com ele.",
+      lookNothing: "Você ainda não tem cosméticos. Os da loja e do passe aparecem aqui.",
+      lookPlain: "Padrão",
       saveDetails: "Herói, passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.",
       saveButton: "Salvar configuração",
       replace: "Substituir \"{{name}}\"",
@@ -689,8 +697,11 @@ const translations = {
       leave: "Leave",
       leaveTitle: "Leave the tutorial",
       done: "Tutorial Complete!",
-      doneDetails: "You can fight and make a setup from scratch. This was yours:",
-      howToPlay: "To play: log in, choose \"{{duel}}\" and then \"{{create}}\". It is the same four screens, in the same order.",
+      doneDetails: "You built and saved a complete deck and played with it.",
+      doneWon: "You built and saved a complete deck and won the training duel with it.",
+      howToPlay: "Now it is for real: in \"{{duel}}\" you pick a saved deck and face a real rival. To change or create decks, use \"{{decks}}\".",
+      toDuel: "Play a Duel",
+      skipStep: "Skip this lesson",
       toMenu: "Go to the Menu"
     },
 
@@ -700,7 +711,8 @@ const translations = {
       friends: "Friends",
       decks: "Saved Decks",
       tagline: "Zero luck · Pure skill",
-      duel: "Start Duel"
+      duel: "Start Duel",
+      tutorial: "Tutorial"
     },
 
     // Shared by several screens
@@ -829,6 +841,10 @@ const translations = {
       look: "Look",
       lookNone: "None kept: it plays with whatever you are wearing",
       lookDefault: "Everyone's, with no items",
+      lookTitle: "Look of the deck",
+      lookDetails: "Choose the hero skin, the frame, the board, the title, the seal and the victory of this deck. They are put on whenever you play with it.",
+      lookNothing: "You have no cosmetics yet. Those from the shop and the pass show up here.",
+      lookPlain: "Default",
       saveDetails: "Hero, passives, deck and powers are kept in your account for the next matches.",
       saveButton: "Save setup",
       replace: "Replace \"{{name}}\"",

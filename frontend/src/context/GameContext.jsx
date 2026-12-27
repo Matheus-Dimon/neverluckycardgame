@@ -94,6 +94,8 @@ const initialState = {
   soundEnabled: true,
   gameLog: [],
   tutorialMode: false,
+  // The tutorial opened from the menu (ImmersiveTutorial): the saved decks, the setup and a duel
+  tutorialGuide: false,
   // The tutorial on the setup screens: { confirm (their last button works), tree (open), build, ready }
   tutorialSetup: null,
   tutorialStep: 0,
@@ -169,6 +171,18 @@ function selectAIPowers() {
 
 /** The life the rival of the solo duel has on top of a hero's usual. */
 const SOLO_EDGE = 12
+
+/*
+ * The rival of the tutorial's duel (state.tutorialGuide): it plays its cheap units and never attacks
+ * (runAI), its only power costs more mana than it ever has, and it falls quickly.
+ */
+const TUTORIAL_RIVAL = {
+  hp: 20,
+  passives: [],
+  deck: CARD_OPTIONS.P2.filter(card => card.kind !== 'spell' && card.mana <= 3)
+    .sort((a, b) => a.mana - b.mana).slice(0, 8).flatMap(card => [card.id, card.id]),
+  powers: [{ id: 'p2_tutorial', name: 'Tutorial', effect: 'damage', cost: 99, amount: 1 }],
+}
 
 // O rival do duelo solo também é um herói, e nunca o mesmo do jogador
 const selectAIHero = (mine) => HEROES[(HEROES.indexOf(mine) + 1) % HEROES.length]
@@ -965,7 +979,7 @@ export function reducer(state=initialState, action){
   switch(action.type){
 
     case 'GO_TO_START_MENU': {
-      return { ...state, gamePhase: 'START_MENU', tutorialMode: false, tutorialSetup: null, challenge: null };
+      return { ...state, gamePhase: 'START_MENU', tutorialMode: false, tutorialGuide: false, tutorialSetup: null, challenge: null };
     }
 
     case 'GO_TO_FRIENDS': {
@@ -973,7 +987,7 @@ export function reducer(state=initialState, action){
     }
 
     case 'GO_TO_LOGIN': {
-      return { ...state, gamePhase: 'LOGIN_PAGE', tutorialMode: false, tutorialSetup: null };
+      return { ...state, gamePhase: 'LOGIN_PAGE', tutorialMode: false, tutorialGuide: false, tutorialSetup: null };
     }
 
     case 'GO_TO_PASSIVE_SKILLS': {
@@ -1053,7 +1067,7 @@ export function reducer(state=initialState, action){
     case 'GO_TO_PRESETS': {
       // A deck made because the ranked queue asked for one: back to the queue
       if (state.presetEdit?.ranked) return { ...initialState, gamePhase: 'RANKED' };
-      return { ...state, gamePhase: 'PRESETS' };
+      return { ...state, gamePhase: 'PRESETS', presetEdit: null };
     }
 
     case 'CREATE_NEW_LOADOUT': {
@@ -1078,8 +1092,8 @@ export function reducer(state=initialState, action){
       return {
         ...state,
         gamePhase: 'PASSIVE_SKILLS',
-        // hasLook: the deck already keeps a look, which editing it leaves as it is (deckLook.js)
-        presetEdit: { slot, name, ranked, hasLook: !!looks },
+        // looks: the deck's look, chosen on the last screen (DeckLookPicker); null: none kept yet
+        presetEdit: { slot, name, ranked, looks },
         selectedHero: hero,
         heroChosen: false,
         selectedPassiveSkills: passiveSkills,
@@ -1090,6 +1104,10 @@ export function reducer(state=initialState, action){
 
     case 'SET_PRESET_NAME': {
       return { ...state, presetEdit: { ...state.presetEdit, name: action.payload } };
+    }
+
+    case 'SET_PRESET_LOOKS': {
+      return { ...state, presetEdit: { ...state.presetEdit, looks: action.payload } };
     }
 
     case 'START_MULTIPLAYER_SETUP': {
@@ -1226,8 +1244,9 @@ export function reducer(state=initialState, action){
       const points = rogue?.run ? talentPoints(hero.id, rogue.level) : TALENT_POINTS
       const build = rogue?.run ? rogue.run.build : loadBuild(hero.id)
       const talents = withBoons(talentStats(hero.id, build, points), rogue?.run?.boons)
-      const rivalBuild = rivalHero ? defaultBuild(rivalHero.id) : {}
-      const rival = state.challenge ? rivalIn(state.challenge) : {
+      // The rival of the tutorial's duel: cheap units, a power it can never pay for, and no tree
+      const rivalBuild = rivalHero && !state.tutorialGuide ? defaultBuild(rivalHero.id) : {}
+      const rival = state.challenge ? rivalIn(state.challenge) : state.tutorialGuide ? TUTORIAL_RIVAL : {
         passives: selectAIPassives().map(id => ({id})),
         deck: selectAIDeck(state.selectedDeckCards.length),
         powers: [signaturePower(rivalHero.id, rivalBuild), ...selectAIPowers().map(id => HERO_POWER_OPTIONS.P2.find(p => p.id === id))]
@@ -1282,7 +1301,10 @@ export function reducer(state=initialState, action){
         challenge,
         player1: me,
         // No Desafio, o rival tem a própria vida e começa com mais mana
-        player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana} : {...p2, hp: p2.hp + SOLO_EDGE},
+        player2: state.challenge ? {...p2, hp: rival.hp, mana: rival.mana, maxMana: rival.mana}
+          : state.tutorialGuide ? {...p2, hp: TUTORIAL_RIVAL.hp} : {...p2, hp: p2.hp + SOLO_EDGE},
+        // The setup lessons are over: the duel's start now
+        tutorialSetup: state.tutorialGuide ? null : state.tutorialSetup,
         gamePhase: 'TURN_CHOICE',
         turnCount: 1,
         luckStreak: 0,
@@ -1972,6 +1994,32 @@ export function reducer(state=initialState, action){
         tutorialMode: true,
         tutorialSetup: { confirm: false, tree: false, build: {}, ready: false },
       }
+    }
+
+    // The tutorial of the menu: from the saved decks page, through a deck made and saved, to a duel with it
+    case 'START_TUTORIAL_GUIDE': {
+      return {
+        ...initialState,
+        gamePhase: 'PRESETS',
+        tutorialMode: true,
+        tutorialGuide: true,
+        tutorialSetup: { confirm: false, tree: false, build: {}, ready: false },
+      }
+    }
+
+    // The deck was saved: to the screen that starts a match with a saved deck
+    case 'TUTORIAL_TO_LOADOUT': {
+      return {
+        ...state,
+        ...NO_SELECTION,
+        gamePhase: 'PASSIVE_SKILLS',
+        tutorialSetup: { ...state.tutorialSetup, ready: true },
+      }
+    }
+
+    // payload: 'duel' (a real duel, from the choice of a deck) or 'menu'
+    case 'END_TUTORIAL': {
+      return { ...initialState, gamePhase: action.payload === 'duel' ? 'PASSIVE_SKILLS' : 'START_MENU' }
     }
 
     case 'TUTORIAL_NOTE': {

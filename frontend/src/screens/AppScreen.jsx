@@ -171,6 +171,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
   const surrender = useSurrender()
   useBackHandler(() => {
     if (current === 'START_MENU') return false
+    if (state.tutorialGuide) {
+      if (window.confirm(t('native.leaveTutorial'))) dispatch({ type: 'GO_TO_START_MENU' })
+      return true
+    }
     if (tutorialMode || state.tutorialMode) {
       if (window.confirm(t('native.leaveTutorial'))) onLogout()
       return true
@@ -207,7 +211,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed }) {
       </AnimatePresence>
       {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas /></Suspense>}
       {/* Over the board and, afterwards, over the setup screens */}
-      {state.tutorialMode && <Suspense fallback={null}><ImmersiveTutorial onLeave={onLogout} /></Suspense>}
+      {state.tutorialGuide && <Suspense fallback={null}><ImmersiveTutorial onLeave={() => dispatch({ type: 'GO_TO_START_MENU' })} /></Suspense>}
       {state.tutorialSetup && <LanguageButton className="corner-top" />}
       {/* The board has its own, among its other buttons */}
       {key !== 'BOARD' && <SoundToggle className="corner-sound" />}

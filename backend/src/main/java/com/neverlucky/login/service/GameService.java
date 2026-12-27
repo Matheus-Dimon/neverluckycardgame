@@ -93,6 +93,10 @@ public class GameService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private TalentService talents;
 
+    // The bots' decks, from the owner's test account. Optional too: without it, BotBrain's.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BotService bots;
+
     private Instant now() {
         return (clock != null ? clock : Clock.systemUTC()).instant();
     }
@@ -595,8 +599,9 @@ public class GameService {
             if (bot.getWantsFirst() == null) {
                 // One step of the setup at a time, like a person on the setup screens: only the
                 // step the match is at, after a moment, and under the rules of a saved setup.
-                BotBrain.Setup setup = BotBrain.setup(BotService.heroOf(seat(game, botKey).getUsername()),
-                        BotBrain.Style.of(game.getId()));
+                String botName = seat(game, botKey).getUsername();
+                BotBrain.Setup setup = bots != null ? bots.setupFor(botName, game.getId())
+                        : BotBrain.setup(BotService.heroOf(botName), BotBrain.Style.of(game.getId()));
                 boolean did = false;
                 for (Game.GamePhase phase : SETUP_STEPS) {
                     if (completed(bot, phase)) continue;

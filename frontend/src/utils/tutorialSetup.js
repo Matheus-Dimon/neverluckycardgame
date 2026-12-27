@@ -1,6 +1,6 @@
 /*
- * The second half of the tutorial: putting a setup together, on the very screens it is done on in
- * the game. Each 'do' step has its own done(state), true for as long as what it asks for is there,
+ * The first half of the tutorial: making a deck on the saved decks page, on the very screens it is
+ * done on in the game, saving it, and starting a match with it. Each 'do' step has its own done(state), true for as long as what it asks for is there,
  * so whoever is ahead of it is never made to wait. confirms: the steps in which the button that
  * ends the screen works; in the others it waits for the lesson (see SetupFooter).
  * The screens tell what is not in the state (the open tree, its points) in state.tutorialSetup.
@@ -50,7 +50,32 @@ const lesson = (state) => state.tutorialSetup || {}
 const points = (state) => spent(state.selectedHero, lesson(state).build || {})
 const atCrossroads = (state) => !!TREES[state.selectedHero]?.nodes.some(node => node.tier === 2 && lesson(state).build?.[node.id])
 
-export const SETUP_CHAPTERS = [
+export const DECK_CHAPTERS = [
+  {
+    icon: 'chest',
+    title: { pt: 'Seus Decks', en: 'Your Decks' },
+    steps: [
+      {
+        type: 'read',
+        title: { pt: 'Decks Salvos', en: 'Saved Decks' },
+        text: {
+          pt: 'Aqui ficam os seus decks. Cada espaço guarda um deck completo: herói e talentos, passivas, cartas, poderes e o visual. Com um deck salvo, você entra em qualquer modo sem montar tudo de novo.',
+          en: 'Your decks live here. Each slot keeps a whole deck: hero and talents, passives, cards, powers and the look. With a saved deck, you go into any mode without putting it all together again.',
+        },
+      },
+      {
+        type: 'do',
+        title: { pt: 'Crie um Deck', en: 'Create a Deck' },
+        text: {
+          pt: 'Vamos montar um deck do zero. Se todos os espaços estiverem ocupados, use "Editar" em um deles: o deck daquele espaço só é trocado quando você salvar no fim.',
+          en: 'Let us build a deck from scratch. If every slot is taken, use "Edit" on one of them: the deck in that slot is only replaced when you save at the end.',
+        },
+        hint: { pt: 'Clique no botão de um espaço vazio', en: 'Click the button of an empty slot' },
+        highlights: ['.preset-card.empty .btn'],
+        done: (state) => !!state.presetEdit,
+      },
+    ],
+  },
   {
     icon: 'helm',
     setup: true,
@@ -58,10 +83,10 @@ export const SETUP_CHAPTERS = [
     steps: [
       {
         type: 'read',
-        title: { pt: 'O que é um Setup', en: 'What a Setup Is' },
+        title: { pt: 'As Quatro Telas', en: 'The Four Screens' },
         text: {
-          pt: 'Antes de uma partida você monta o seu setup, sempre em quatro telas, nesta ordem: herói e talentos, passivas, deck e poderes. Agora você vai montar um de verdade.',
-          en: 'Before a match you put your setup together, always on four screens, in this order: hero and talents, passives, deck and powers. Now you will make a real one.',
+          pt: 'Um deck é montado em quatro telas, sempre nesta ordem: herói e talentos, passivas, cartas e poderes. No fim, você dá um nome, escolhe o visual e salva.',
+          en: 'A deck is put together on four screens, always in this order: hero and talents, passives, cards and powers. At the end, you name it, choose its look and save it.',
         },
       },
       {
@@ -226,7 +251,7 @@ export const SETUP_CHAPTERS = [
   {
     icon: 'flame',
     setup: true,
-    title: { pt: 'Poderes e Partida', en: 'Powers and the Match' },
+    title: { pt: 'Poderes e Salvar', en: 'Powers and Saving' },
     steps: [
       {
         type: 'do',
@@ -241,23 +266,59 @@ export const SETUP_CHAPTERS = [
       },
       {
         type: 'read',
-        title: { pt: 'Guarde o que Funciona', en: 'Keep What Works' },
+        title: { pt: 'Nome e Visual', en: 'Name and Look' },
         text: {
-          pt: 'Com uma conta, é nesta tela que você salva o setup em um dos 3 espaços. Na próxima partida basta escolher o deck salvo, sem passar pelas quatro telas.',
-          en: 'With an account, this is the screen where you save the setup in one of 3 slots. In the next match you just pick the saved deck, without going through the four screens.',
+          pt: 'Embaixo, dê um nome ao deck e escolha o visual dele: skin do herói, moldura, tabuleiro, título, selo e vitória. Ele é vestido sempre que você jogar com este deck. Os cosméticos que você ganhar ou comprar aparecem ali.',
+          en: 'Below, name the deck and choose its look: hero skin, frame, board, title, seal and victory. It is put on whenever you play with this deck. The cosmetics you earn or buy show up there.',
         },
+        highlights: ['.deck-look'],
       },
       {
         type: 'do',
         confirms: true,
-        title: { pt: 'Tudo Pronto', en: 'All Set' },
+        title: { pt: 'Salve o Deck', en: 'Save the Deck' },
         text: {
-          pt: 'Em uma partida de verdade, este botão começa o duelo.',
-          en: 'In a real match, this button starts the duel.',
+          pt: 'Pronto: o deck está completo. Salve para usá-lo em qualquer modo.',
+          en: 'Done: the deck is complete. Save it to use it in any mode.',
         },
-        hint: { pt: 'Clique no botão dourado para concluir', en: 'Click the golden button to finish' },
+        hint: { pt: 'Clique no botão dourado, embaixo', en: 'Click the golden button, at the bottom' },
         highlights: ['.setup-footer .btn-primary'],
-        done: (state) => !!lesson(state).ready,
+        done: (state) => !state.presetEdit && !!lesson(state).ready,
+      },
+    ],
+  },
+  {
+    icon: 'swords',
+    title: { pt: 'Para a Partida', en: 'Into the Match' },
+    steps: [
+      {
+        type: 'read',
+        title: { pt: 'Comece uma Partida', en: 'Start a Match' },
+        text: {
+          pt: 'Em qualquer modo, o primeiro passo é escolher um deck salvo, ou montar um na hora. É esta tela que aparece quando você clica em "Iniciar Duelo" no menu.',
+          en: 'In any mode, the first step is to pick a saved deck, or make one on the spot. This is the screen that shows up when you click "Start Duel" in the menu.',
+        },
+      },
+      {
+        type: 'do',
+        title: { pt: 'Jogue com o Seu Deck', en: 'Play with Your Deck' },
+        text: {
+          pt: 'Escolha o deck que você acabou de salvar. A seguir vem um duelo de treino, e as regras são ensinadas conforme aparecem.',
+          en: 'Choose the deck you have just saved. Next comes a training duel, and the rules are taught as they come up.',
+        },
+        hint: { pt: 'Clique em "Jogar com este" no seu deck', en: 'Click "Play with this one" on your deck' },
+        highlights: ['.preset-card:not(.empty) .btn'],
+        done: (state) => state.gamePhase !== 'PASSIVE_SKILLS',
+      },
+      {
+        type: 'do',
+        title: { pt: 'Quem Começa', en: 'Who Goes First' },
+        text: {
+          pt: 'Antes de cada partida, cada um escolhe jogar primeiro ou em segundo. Quem joga em segundo recebe uma carta a mais. Se os dois quiserem o mesmo, os dados decidem.',
+          en: 'Before each match, each player chooses to go first or second. Whoever goes second gets one more card. If both want the same, dice decide.',
+        },
+        hint: { pt: 'Escolha uma das opções', en: 'Choose one of the options' },
+        done: (state) => state.gamePhase === 'PLAYING' && !state.turnDecision,
       },
     ],
   },

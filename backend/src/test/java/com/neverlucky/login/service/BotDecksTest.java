@@ -1,0 +1,66 @@
+package com.neverlucky.login.service;
+
+import com.neverlucky.login.dto.PresetRequest;
+import com.neverlucky.login.model.Hero;
+import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The ranked bots play the decks saved in the owner's test account, as they are at each match. */
+@SpringBootTest(properties = "admin.test-account.username=bot_deck_owner")
+class BotDecksTest {
+
+    private static final List<String> PASSIVES = List.of("passive_hp_boost", "passive_atk_boost", "passive_mana_regen");
+    private static final List<String> POWERS = List.of("p1_fireblast", "p1_armor", "p1_draw");
+    private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
+    private static final List<String> OTHER_DECK = IntStream.rangeClosed(2, 17).mapToObj(i -> String.format("p1_%03d", i)).toList();
+
+    @Autowired private BotService bots;
+    @Autowired private PresetService presets;
+    @Autowired private TalentService talents;
+    @Autowired private UserRepository users;
+
+    @Test
+    void theBotsPlayTheOwnersDecksAndFollowItsChanges() {
+        // No owner yet: BotBrain's decks
+        assertThat(bots.setupFor("Bot Morgana", 7L)).isEqualTo(BotBrain.setup(Hero.MAGE, BotBrain.Style.of(7L)));
+
+        User owner = new User();
+        owner.setUsername("bot_deck_owner");
+        owner.setPassword("unused");
+        Long id = users.save(owner).getId();
+        presets.save(id, 1, new PresetRequest("Mago", Hero.MAGE, PASSIVES, DECK, POWERS));
+
+        BotBrain.Setup mage = bots.setupFor("Bot Morgana", 7L);
+        assertThat(mage.hero()).isEqualTo(Hero.MAGE);
+        assertThat(mage.deck()).isEqualTo(DECK);
+        assertThat(mage.passives()).isEqualTo(PASSIVES);
+        assertThat(mage.powers()).isEqualTo(POWERS);
+        assertThat(mage.talents()).as("no tree kept: BotBrain's").isEqualTo(BotBrain.setup(Hero.MAGE, BotBrain.Style.of(7L)).talents());
+
+        // A bot of a hero with no deck there plays one of the others
+        assertThat(bots.setupFor("Bot Varek", 7L).deck()).isEqualTo(DECK);
+
+        // Changed in the account: changed for the bots from the next match on
+        presets.save(id, 1, new PresetRequest("Mago", Hero.MAGE, PASSIVES, OTHER_DECK, POWERS));
+        presets.save(id, 2, new PresetRequest("Guerreiro", Hero.WARRIOR, PASSIVES, DECK, POWERS));
+        assertThat(bots.setupFor("Bot Morgana", 7L).deck()).isEqualTo(OTHER_DECK);
+        assertThat(bots.setupFor("Bot Varek", 7L).hero()).isEqualTo(Hero.WARRIOR);
+
+        // With the account's tree for the deck's hero
+        List<String> tree = BotBrain.setup(Hero.WARRIOR, BotBrain.Style.TEMPO).talents();
+        talents.save(id, Hero.WARRIOR, tree);
+        assertThat(bots.setupFor("Bot Varek", 8L).talents()).isEqualTo(tree);
+
+        presets.delete(id, 1);
+        presets.delete(id, 2);
+        assertThat(bots.setupFor("Bot Morgana", 7L)).isEqualTo(BotBrain.setup(Hero.MAGE, BotBrain.Style.of(7L)));
+    }
+}

@@ -4,11 +4,12 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI, presetsAPI } from '../utils/api.js'
 import { sfx } from '../utils/sfx.js'
-import { cosmetics } from '../utils/cosmetics.js'
-import { currentLook } from '../utils/deckLook.js'
+import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
+import { currentLook, lookPlaces } from '../utils/deckLook.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { AbilityIcon } from './PixelArt.jsx'
+import DeckLookPicker from './DeckLookPicker.jsx'
 import SavePresetPanel from './SavePresetPanel.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
@@ -22,7 +23,11 @@ export default function HeroPowerSetup() {
   const step = useSetupStep('HeroPowers')
   const [savingPreset, setSavingPreset] = useState(false)
   const { presetEdit } = state
+  const { equipped } = useCosmetics()
   useEffect(() => { if (presetEdit) cosmetics.loadMine().catch(() => {}) }, [presetEdit])
+  // The deck's look: the one it keeps, or, for a deck with none yet, what is worn now
+  const deckLooks = (presetEdit?.looks ?? currentLook(equipped, state.selectedHero))
+    .filter(entry => lookPlaces(state.selectedHero).includes(entry.split('=')[0]))
 
   const toggle = (id) => {
     if (step.confirmed || step.sending || savingPreset) return
@@ -42,10 +47,10 @@ export default function HeroPowerSetup() {
         passiveSkills: state.selectedPassiveSkills,
         deckCards: state.selectedDeckCards,
         heroPowers: selected,
-        // A deck with no look yet takes the one worn now; one that has a look keeps it (the saved decks page changes it)
-        ...(!presetEdit.hasLook && { looks: currentLook(cosmetics.get().equipped, state.selectedHero) }),
+        looks: deckLooks,
       })
-      dispatch({ type: 'GO_TO_PRESETS' })
+      // In the tutorial, the next lesson is playing with it
+      dispatch({ type: state.tutorialGuide ? 'TUTORIAL_TO_LOADOUT' : 'GO_TO_PRESETS' })
     } catch (error) {
       console.error('Failed to save preset:', error)
       sfx.play('error')
@@ -55,10 +60,10 @@ export default function HeroPowerSetup() {
   }
 
   const handleStart = () => {
-    if (state.tutorialSetup) {
-      dispatch({ type: 'TUTORIAL_NOTE', payload: { ready: true } })
-    } else if (presetEdit) {
+    if (presetEdit) {
       savePreset()
+    } else if (state.tutorialSetup) {
+      dispatch({ type: 'TUTORIAL_NOTE', payload: { ready: true } })
     } else if (step.online) {
       step.confirm(
         () => gameAPI.selectHeroPowers(state.gameId, selected),
@@ -99,6 +104,7 @@ export default function HeroPowerSetup() {
       </div>
 
       {presetEdit ? (
+        <>
         <div className="save-preset panel-flat">
           <h3><Icon name="quill" /> {t('presets.name')}</h3>
           <div className="save-preset-row">
@@ -112,6 +118,8 @@ export default function HeroPowerSetup() {
             />
           </div>
         </div>
+        <DeckLookPicker heroId={state.selectedHero} value={deckLooks} onChange={looks => dispatch({ type: 'SET_PRESET_LOOKS', payload: looks })} />
+        </>
       ) : !state.tutorialSetup && (
         <SavePresetPanel />
       )}

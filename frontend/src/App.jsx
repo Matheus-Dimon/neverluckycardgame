@@ -115,12 +115,6 @@ const App = () => {
     go('home');
   };
 
-  const startTutorial = () => {
-    analytics.track('tutorial_started');
-    setTutorialMode(true);
-    go('game');
-  };
-
   const leavePage = () => go(isLoggedIn ? 'game' : 'home');
   // In the app the terms open in the browser, on the public site, and the form being filled stays
   const openLegalPage = (kind) => (isNativeApp() ? openLegal(kind) : go(kind));
@@ -212,7 +206,6 @@ const App = () => {
           <HomePage
             onNavigateToLogin={() => go('login')}
             onNavigateToRegister={() => go('register')}
-            onStartTutorial={startTutorial}
             onOpenLegal={openLegalPage}
           />
         );

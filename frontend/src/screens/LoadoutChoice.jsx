@@ -52,7 +52,7 @@ export default function LoadoutChoice() {
       )}
 
       {/* Outside ranked it never depends on the presets having loaded: playing must always be possible. */}
-      {!ranked && (
+      {!ranked && !state.tutorialGuide && (
         <button className="btn btn-primary btn-wide new-loadout" disabled={sending} onClick={() => dispatch({ type: 'CREATE_NEW_LOADOUT' })}>
           <Icon name="cards" /> {t('presets.newLoadout')}
         </button>

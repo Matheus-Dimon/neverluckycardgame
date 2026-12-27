@@ -71,3 +71,11 @@
 /* O visual guardado com o deck */
 .preset-look-none { margin: 0; color: var(--parchment-dim); font-size: 14px; font-style: italic; }
 .save-preset-look { display: block; margin-top: 8px; font-size: 14px; }
+
+/* The look of a deck, chosen while it is edited (DeckLookPicker) */
+.deck-look { width: 100%; max-width: 1000px; margin: 0 auto 10px; padding: 18px; text-align: center; }
+.deck-look h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: 0.06em; }
+.deck-look p { margin: 6px 0; }
+.deck-look-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.deck-look-label { flex: 0 0 100%; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.deck-look-row .btn.is-on { border-color: var(--gold-light); color: var(--gold-light); }

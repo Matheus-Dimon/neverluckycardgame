@@ -10,6 +10,8 @@ import LegalLinks from '../components/LegalLinks'
 import { openLegal } from '../native/platform'
 import AdBanner from '../components/AdBanner'
 import { monetization, useMonetization } from '../utils/monetization'
+import { analytics } from '../utils/analytics'
+import { TUTORIAL_DONE_KEY } from '../utils/tutorialChapters'
 import '../styles/board.css'
 
 const container = {
@@ -38,6 +40,12 @@ const StartMenu = ({ username, onLogout }) => {
   const { me } = useMonetization()
 
   useEffect(() => { monetization.load() }, [])
+  // Until it is done on this device, the tutorial's button stands out
+  const tutorialDone = (() => { try { return !!localStorage.getItem(TUTORIAL_DONE_KEY) } catch { return true } })()
+  const startTutorial = () => {
+    analytics.track('tutorial_started')
+    dispatch({ type: 'START_TUTORIAL_GUIDE' })
+  }
 
   // The pass appears in the menu only while a season runs (the server says so)
   const modes = me?.seasonRunning
@@ -74,6 +82,15 @@ const StartMenu = ({ username, onLogout }) => {
           onClick={() => dispatch({ type: 'GO_TO_PASSIVE_SKILLS' })}
         >
           <Icon name="swords" /> {t('menu.duel')}
+        </motion.button>
+
+        <motion.button
+          type="button"
+          className={`btn start-menu-tutorial ${tutorialDone ? '' : 'is-new'}`}
+          variants={rise}
+          onClick={startTutorial}
+        >
+          <Icon name="book" /> {t('menu.tutorial')}
         </motion.button>
 
         <motion.div className="start-menu-modes" variants={rise}>

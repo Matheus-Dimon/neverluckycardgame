@@ -5,7 +5,8 @@ import Icon from './icons'
 import { CHOSEN_POWERS, DECK_MAX, DECK_MIN } from '../utils/constants.js'
 import usePresets from '../hooks/usePresets'
 import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
-import { currentLook } from '../utils/deckLook.js'
+import { currentLook, lookPlaces } from '../utils/deckLook.js'
+import DeckLookPicker from './DeckLookPicker'
 import '../styles/presets.css'
 
 /** Saves the setup just assembled for a game into one of the account's 3 slots. */
@@ -19,6 +20,10 @@ export default function SavePresetPanel() {
   // The look worn now goes with the deck, and is put on again when it is played
   const { equipped } = useCosmetics()
   const [withLook, setWithLook] = useState(true)
+  // Chosen place by place; until then, what is worn now
+  const [chosenLook, setChosenLook] = useState(null)
+  const look = (chosenLook ?? currentLook(equipped, state.selectedHero))
+    .filter(entry => lookPlaces(state.selectedHero).includes(entry.split('=')[0]))
   useEffect(() => { cosmetics.loadMine().catch(() => {}) }, [])
 
   const complete = state.selectedPassiveSkills.length === 3
@@ -37,7 +42,7 @@ export default function SavePresetPanel() {
         passiveSkills: state.selectedPassiveSkills,
         deckCards: state.selectedDeckCards,
         heroPowers: state.selectedHeroPowers,
-        ...(withLook && { looks: currentLook(equipped, state.selectedHero) }),
+        ...(withLook && { looks: look }),
       })
       setMessage(t('presets.saved', { name: presetName, slot }))
     } catch (error) {
@@ -81,6 +86,7 @@ export default function SavePresetPanel() {
         <input type="checkbox" checked={withLook} onChange={e => setWithLook(e.target.checked)} />
         {' '}{t('presets.keepLook')}
       </label>
+      {withLook && <DeckLookPicker heroId={state.selectedHero} value={look} onChange={setChosenLook} />}
       {!complete && <p>{t('presets.incomplete')}</p>}
       {message && <p className="save-preset-message" role="status">{message}</p>}
     </div>

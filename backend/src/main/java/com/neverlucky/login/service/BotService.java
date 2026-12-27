@@ -1,8 +1,13 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -18,9 +23,15 @@ import java.util.concurrent.ThreadLocalRandom;
  * They are accounts of their own, made the first time they are needed. Their names have a space,
  * which no player can register, and say "Bot": nobody is fooled into thinking it is a person.
  * They keep no ranked points and earn no season xp (RankedService, GameService.finish).
+ *
+ * Their decks are the ones saved in the owner's test account (admin.test-account.username), read
+ * again at every match: a deck changed there is the bots' deck from the next match on. Without
+ * that account, or with no ready deck in it, they play the decks of BotBrain.
  */
 @Service
 public class BotService {
+
+    private static final Logger log = LoggerFactory.getLogger(BotService.class);
 
     /** Each bot always plays the same hero, so they feel like different opponents. */
     static final Map<String, Hero> ROSTER = new LinkedHashMap<>();
@@ -36,6 +47,14 @@ public class BotService {
     private static final String NO_PASSWORD = "!bot-cannot-log-in";
 
     private final UserRepository users;
+
+    // Optional: tests that build the services by hand have none, and the bots then play BotBrain's decks
+    @Autowired(required = false)
+    private PresetService presets;
+    @Autowired(required = false)
+    private TalentService talents;
+    @Value("${admin.test-account.username:admin}")
+    private String deckOwner = "admin";
 
     public BotService(UserRepository users) {
         this.users = users;
@@ -58,5 +77,42 @@ public class BotService {
             bot = users.save(bot);
         }
         return bot.getId();
+    }
+
+    /**
+     * What that bot takes into that match: a ready deck of the owner's test account, of the bot's own
+     * hero if there is one (any other otherwise), with the talent tree that account keeps for the
+     * deck's hero (BotBrain's tree when it keeps none). The same match always gets the same deck, so
+     * the steps of the setup agree with each other.
+     */
+    public BotBrain.Setup setupFor(String botName, Long gameId) {
+        Hero hero = heroOf(botName);
+        BotBrain.Style style = BotBrain.Style.of(gameId);
+        try {
+            List<PresetDTO> decks = ownerDecks();
+            if (!decks.isEmpty()) {
+                List<PresetDTO> same = decks.stream().filter(deck -> deck.hero() == hero).toList();
+                List<PresetDTO> from = same.isEmpty() ? decks : same;
+                PresetDTO deck = from.get((int) Math.floorMod(gameId == null ? 0L : gameId, (long) from.size()));
+                Hero played = deck.hero() == null ? Hero.WARRIOR : deck.hero();
+                User owner = users.findByUsername(deckOwner);
+                List<String> tree = talents == null || owner == null ? null : talents.list(owner.getId()).get(played);
+                if (tree == null) tree = BotBrain.setup(played, style).talents();
+                return new BotBrain.Setup(played, List.copyOf(deck.passiveSkills()), List.copyOf(deck.deckCards()),
+                        List.copyOf(deck.heroPowers()), true, List.copyOf(tree));
+            }
+        } catch (RuntimeException e) {
+            // The match always goes on: with BotBrain's decks
+            log.warn("The decks of '{}' could not be read for the bots: {}", deckOwner, e.toString());
+        }
+        return BotBrain.setup(hero, style);
+    }
+
+    /** The ready decks of the owner's test account, in the order of its slots. */
+    private List<PresetDTO> ownerDecks() {
+        if (presets == null || deckOwner == null || deckOwner.isBlank()) return List.of();
+        User owner = users.findByUsername(deckOwner.trim());
+        if (owner == null || owner.isBot() || owner.isDeleted()) return List.of();
+        return presets.listReady(owner.getId());
     }
 }
