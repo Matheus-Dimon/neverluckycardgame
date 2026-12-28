@@ -1,10 +1,10 @@
 import { gsap } from 'gsap'
-import { combatFX } from '../../components/CombatFX.jsx'
+import { combatFX } from '../../vfx/combat.js'
 import { spellFX } from '../../components/SpellFX.js'
 import { reducedMotion } from '../../utils/heroMotion.js'
 import { combatSettings } from '../settings.js'
 import { debris, embers, flash, inflow, lightning, mark, pillar, rand, scaleOf, shafts, smoke, sparks } from '../../vfx/kit.js'
-import { vfx } from '../../vfx/engine.js'
+import { vfx } from '../../vfx/target.js'
 import { face } from './card.js'
 import { holograms } from '../../holograms/index.js'
 

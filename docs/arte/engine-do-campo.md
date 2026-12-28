@@ -2,7 +2,7 @@
 
 A engine é a camada que vai desenhar o campo inteiro da partida: masmorra, miniaturas, luz, névoa, números e, mais adiante, os golpes. Mora em `frontend/src/engine/` e usa o Three.js que o jogo já tinha. Mão, painéis, menus e portal continuam no React.
 
-**Situação: fase 1, o núcleo.** A engine já mostra todos os estados de uma unidade, diz quem está sob o mouse ou o dedo, muda de qualidade sozinha e se recupera quando perde o contexto WebGL. Ainda não anima golpes. Só abre no estúdio: a partida de verdade usa o campo de hoje.
+**Situação: fase 2, as ações.** Além dos estados da fase 1, a engine mostra golpes, flechas, curas, magias, poderes, mortes, entradas, a troca de vez e o golpe final. Só abre no estúdio: a partida de verdade usa o campo de hoje.
 
 ## Como ver a prova
 
@@ -19,9 +19,10 @@ O terceiro comando abre o navegador. O endereço é `http://localhost:4173/?stud
 - põe em cena unidades que já atacaram, imunes, com escudo e congeladas;
 - mira um ataque, uma cura ou uma magia;
 - escolhe o tabuleiro de cada lado;
+- enche o campo de novo e troca as magias da mão;
 - derruba o contexto WebGL, para ver o campo voltar sozinho.
 
-Passar o mouse ou segurar o dedo descreve a unidade. Clicar numa sua escolhe quem age e mostra os alvos. Clicar no alvo só desfaz a escolha, porque a prova não joga.
+Passar o mouse ou segurar o dedo descreve a unidade. Clicar numa sua escolhe quem age e mostra os alvos. Clicar no alvo ataca de verdade: a prova é uma partida contra a IA, e o campo de hoje continua por baixo, escondido, aplicando as regras. Com "alguns já atacaram", "imune, escudo e gelo" ou uma mira ligada, a cena vira uma cópia e o clique no alvo só desfaz a escolha.
 
 O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&spent` (já atacaram), `&states` (imune, escudo e gelo), `&aim=attack`, `heal` ou `spell`, e `&boards=board_solar,board_astral` (o meu e o do rival).
 
@@ -30,6 +31,8 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 - **Um dono só.** A engine é a única que desenha o campo: um canvas, um contexto WebGL, uma câmera.
 - **Fronteira.** Entra o estado da partida, sai a intenção do jogador. Nenhuma regra mora na engine. O que ela sabe de cada unidade vem de `utils/combatState.js` e `utils/rules.js`, os mesmos que as cartas usam. Quem pode ser alvo vem de `utils/aim.js`, que lê as mesmas regras do clique.
 - **Tempo.** `src/choreography` diz o que acontece e quando. A engine diz como aparece. `onImpact` continua sendo chamado uma vez, no `impactMs`.
+- **Receitas de efeito.** São as mesmas nos dois campos (`src/vfx`, `components/SpellFX.js`, as operações da partitura). Elas pedem partículas e pinceladas a dois postos de `vfx/target.js`: no campo das cartas quem os ocupa é o Pixi; com a engine, é ela, que põe cada efeito na profundidade certa do salão. Na fase 4 sai o canvas do Pixi, não as receitas.
+- **Quem mostra a luta.** `choreography/presenter.js` guarda um só. Se a engine sai no meio de um golpe, a luta volta às cartas e o resultado chega na hora.
 - **Figuras.** São as de `src/holograms/model`, com outro material (`sceneMaterial`). O gerador de arte não muda.
 - **Qualidade.** Tudo que custa está em `engine/budget.js` e sobe ou desce junto. Nenhum nível perde miniatura, número ou estado.
 - **Se falhar.** A engine nunca prende a partida: quando não consegue continuar, solta tudo e avisa uma vez (`onFail`). Quem a montou volta ao campo das cartas.
@@ -49,6 +52,10 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `light.js` | as tochas e a sombra fria, as mesmas para pedra e figuras |
 | `stone.js`, `marks.js`, `props.js`, `arena.js` | chão, parede, marcas entalhadas, altares, tochas e névoa; a pedra é pintada na placa de vídeo ao abrir, sem baixar textura |
 | `boards.js`, `motes.js` | os nove tabuleiros à venda e o que flutua no ar de cada um |
+| `present.js` | assume a luta: responde às operações da partitura e diz onde cada um está |
+| `fight.js` | quem age, quem revida, quem acabou de cair e quem está entrando |
+| `poses.js`, `actors.js` | os gestos de cada ação, no tempo da partitura |
+| `fx/` | partículas, projéteis, pedaços, números, clarão e sombra das magias, dentro da cena |
 | `miniature.js` | a figura em pé: pose, contorno, sombra projetada, skin |
 | `ground.js` | sombra de contato e o que se lê no chão em volta da base |
 | `wards.js` | o cristal da imunidade, a redoma do escudo e o gelo |
@@ -79,6 +86,24 @@ Pela forma, não só pela cor. A regra é a de `utils/combatState.js`, a mesma d
 Fora da vez do dono, ninguém tem anel. Quem cura mostra o número numa cruz dourada, no lugar do pentágono vermelho de ataque. As fileiras têm uma espada ou um arco gravado no chão, no lugar dos nomes escritos. Os números ficam por cima de tudo, inclusive do cristal, da redoma e do gelo.
 
 O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel.
+
+## Como as ações aparecem
+
+Os tempos são os da partitura de sempre. A engine só decide como cada coisa é vista.
+
+| Ação | O que se vê |
+|---|---|
+| corpo a corpo | recua, salta, encosta na base do alvo no instante do impacto e volta; se o alvo também é corpo a corpo, revida |
+| distância | arma o tiro e solta a tempo de a flecha chegar no impacto; não leva revide |
+| cura | um gesto e um número só |
+| magia em área | cai em cada unidade onde ela está agora, mesmo que o campo tenha mudado de tamanho desde a última jogada |
+| morte | cada causa tem a sua; a figura fica no lugar até acabar, não pode ser escolhida, e só então a fileira fecha |
+| entrada | cai na base com o peso do custo, e já pode ser escolhida |
+| golpe final | é visto no herói antes da tela de vitória |
+
+Um estado que chega aparece na hora, mesmo no meio de um golpe. Com movimento reduzido ninguém sai do lugar: aparecem o ferimento e o número.
+
+`tests/engineActs.test.mjs` prende esse contrato com um relógio próprio: impacto uma vez só com a aba oculta, os quadros parados, a engine saindo, o contexto perdido ou as figuras falhando; fila longa que acelera sem pular ninguém; e a mesma partida com sorte e qualidade diferentes. Nele, compare objetos da engine com `same`, nunca com `assert.equal`: ao falhar, o Node escreve a cena inteira e gasta mais de 8 GB.
 
 ## Cosméticos no campo
 
@@ -117,6 +142,7 @@ Estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidad
 - `antes-*`: o jogo no commit `7c84d60a`, parado, no golpe e no recorte de uma carta em 1×.
 - `engine-*`: a cena de prova: parada (`repouso`), com todos os estados (`estados`), mirando um ataque (`mira`), no mesmo recorte (`carta`) e, no computador, os nove tabuleiros (`tabuleiros`).
 - `comparacao-*`: as duas lado a lado.
+- `acoes-*`: quadros em sequência de um ataque, um tiro, uma magia em área e o golpe final na cena de prova, com o tempo de cada um. Filmadas à parte: o comando abaixo não as refaz.
 
 Para refazer, dentro de `frontend`:
 
@@ -167,14 +193,37 @@ Contados em 28/12/2026 na cena de prova, com o campo cheio e tudo o que a fase a
 - **Contextos WebGL:** um, o da engine.
 - **Pacote:** 22 kB (gzip) da engine, mais o componente que a põe na página. O jogo e o portal continuam sem baixar nada disso.
 - **Vazamento:** em seis vezes abrindo e fechando, contextos, ouvintes e nós ficaram iguais; a memória cresceu 0,09 MB por vez no computador e 0,13 MB no celular.
-- **Quadros por segundo:** ainda não medidos nesta fase. Outros programas usavam de 31% a 57% do processador, e uma medida assim não vale. Vale a da fase 0 até a próxima.
+- **Quadros por segundo, parada:** 75 e 74,8 no computador, 75 e 75 no celular emulado, com p95 de 13,6 ms. No mesmo dia, o jogo de hoje fez 74,7 e 71,3 no computador e 71,8 e 72,3 no celular, com p95 de 13,5 a 13,8 ms. Os outros programas usavam de 12% a 23% do processador; duas rodadas com a máquina ocupada foram jogadas fora.
+- **Custo de um quadro (mediana e p95):** 3,8 a 4,9 ms e 5,3 a 6,6 ms no computador; 4 a 4,3 ms e 13 a 13,7 ms no celular.
+- **O golpe de hoje, para comparar com a fase 2:** 51,1 e 48 quadros por segundo no computador (p95 de 40 e 53 ms) e 52,5 e 50,7 no celular (p95 de 40 e 53 ms).
+
+## Números da fase 2
+
+Medidos em 28/12/2026, com os mesmos seis golpes em cada rodada. "Antes" é o jogo no commit `7c84d60a`; "agora" é o jogo com esta fase, ainda no campo das cartas. Os outros programas usavam de 15% a 23% do processador antes de cada rodada; uma rodada com a máquina ocupada foi jogada fora. No computador foram duas rodadas de cada, no celular emulado uma.
+
+| No ataque | Antes | Agora, nas cartas | Engine |
+|---|---|---|---|
+| Computador, quadros por segundo | 53,6 e 54,2 | 52,6 e 53,9 | 72,6 e 72,8 |
+| Computador, p95 | 39,8 e 39,9 ms | 40,2 e 40 ms | 13,7 e 13,7 ms |
+| Computador, pior quadro | 427 e 400 ms | 413 e 413 ms | 40 e 40 ms |
+| Celular emulado, quadros por segundo | 54,9 | 54,3 | 72,6 |
+| Celular emulado, p95 | 40,1 ms | 40 ms | 13,7 ms |
+| Celular emulado, pior quadro | 200 ms | 454 ms | 53 ms |
+
+- **Parado:** 72 a 74 quadros por segundo antes, 71 a 74 agora, 75 com a engine; p95 de 13,5 a 13,7 ms em todos.
+- **Custo de um quadro da engine (mediana e p95):** 3,9 a 4,2 ms e 6,3 a 7,1 ms no computador; 5,9 e 10,1 ms no celular.
+- **Desenho:** 67 chamadas e 166 mil triângulos ao fim dos golpes. O jogo de hoje faz 92 chamadas só nos hologramas.
+- **Atraso do impacto (mediana e pior):** 11 a 14 ms e 62 a 238 ms antes, 13 a 15 ms e 151 a 446 ms agora, 11 ms e 227 a 299 ms com a engine, no computador. O pior caso varia muito de uma rodada para outra nos três.
+- **Pacote:** a partida baixa 818 kB de JavaScript (gzip), 4 kB a mais que antes, pela divisão entre receitas e quem as desenha. A engine tem 46 kB e só o estúdio a baixa.
+- A engine foi medida com o campo de hoje montado por baixo, escondido, fazendo as jogadas. O custo dele está nesses números e sai na fase 3.
+- O estúdio medido é anterior a uma última correção de uma linha em `present.js`, que não mexe no desenho.
 
 ## Fases
 
 | Fase | O que entrega | Situação |
 |---|---|---|
 | 0 | "antes" guardado, flag e cena de prova | aprovada pelo dono em 28/12/2026 |
-| 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto no campo | pronta |
-| 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | não começou |
+| 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto no campo | na master (`e8cb6d26`) |
+| 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | pronta |
 | 3 | no tabuleiro, em todos os modos, atrás da flag | não começou |
 | 4 | retirada do que foi substituído e prova em produção | não começou |

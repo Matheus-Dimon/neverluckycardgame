@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { afterFx } from '../utils/gpuTurn.js'
+import { presenter } from '../choreography/presenter.js'
 
 /*
  * The 3D holograms over the units, seen from the rest of the game. This file has no three.js in
@@ -131,39 +132,56 @@ export function useHolograms(want = true) {
   return active
 }
 
-/** What the rest of the game tells the stage; nothing happens while it is not drawing. */
+/** The figures of the stage, over the cards; nothing happens while it is not drawing. */
+const overCards = {
+  active: () => !!stage?.awake && hologramSettings.on,
+  has: (id) => overCards.active() && id != null && stage.has(id),
+  act: (move) => (overCards.active() ? stage.act(move) : false),
+  cueOf: (id) => (overCards.active() ? stage.cueOf(id) : null),
+  bodyOf: (key) => (key && overCards.active() ? stage.bodyOf(key) : null),
+  stir: () => { if (overCards.active()) stage.stir() },
+  cast: (spell) => (overCards.active() ? stage.cast(spell) : null),
+  dance: (key, emote) => (overCards.active() ? stage.dance(key, emote) : false),
+  fall: (key) => { if (overCards.active()) stage.fall(key) },
+  hurt: (key, heal) => { if (overCards.active()) stage.hurt(key, heal) },
+  prefetch: (cardIds) => { if (overCards.active()) stage.prefetch(cardIds) },
+}
+/** Who stands on the field: the figures of whoever shows the fight (choreography/presenter.js), else the ones over the cards. */
+const figures = () => presenter.current?.figures || overCards
+
+/** What the rest of the game asks of the figures. */
 export const holograms = {
   /** Whether a unit's attack is shown by its hologram (the board then makes it last longer). */
-  active: () => !!stage?.awake && hologramSettings.on,
+  active: () => figures().active(),
   /** Whether the unit `id` has a hologram on screen now (then its attack is the hologram's). */
-  has: (id) => holograms.active() && id != null && stage.has(id),
+  has: (id) => figures().has(id),
   /**
    * A unit acts. kind: 'melee' | 'ranged' | 'heal'; to: the centre of its target on screen; duration:
    * when the blow lands (ms); damage: how hard. shoot({ from, to, flight, over }): draws what it lets go,
    * in the page's pixels, and says whether it did (if not, the hologram draws it). Returns false when no
    * hologram shows it, else what goes with the gesture (HologramStage.cueOf).
    */
-  act: (move) => (holograms.active() ? stage.act(move) : false),
+  act: (move) => figures().act(move),
   /** The same, of a hero who has just cast ('hero:<player1|player2>'), or null. */
-  cueOf: (id) => (holograms.active() ? stage.cueOf(id) : null),
+  cueOf: (id) => figures().cueOf(id),
   /** Where the body of who stands on 'card:<id>' or 'hero:<player1|player2>' is, on screen; null without a figure there. */
-  bodyOf: (key) => (key && holograms.active() ? stage.bodyOf(key) : null),
+  bodyOf: (key) => figures().bodyOf(key),
   /** The board changed what a unit may do (data-spent, BattlefieldLane): whoever must kneel or rise does it now. */
-  stir: () => { if (holograms.active()) stage.stir() },
+  stir: () => figures().stir(),
   /** Whether that side's hero ('player1' | 'player2') stands on their altar now. */
   hasHero: (key) => holograms.has(`hero:${key}`),
   /** A hero casts (HologramStage.cast). Returns when the spell leaves their hand, in ms, or null. */
-  cast: (spell) => (holograms.active() ? stage.cast(spell) : null),
+  cast: (spell) => figures().cast(spell),
   /** A hero does an emote (dances.js). Returns whether their hologram is there to do it. */
-  dance: (key, emote) => (holograms.active() ? stage.dance(key, emote) : false),
+  dance: (key, emote) => figures().dance(key, emote),
   /** A hero has fallen (the finishing blow). */
-  fall: (key) => { if (holograms.active()) stage.fall(key) },
+  fall: (key) => figures().fall(key),
   /** A hero is wounded or healed now. */
-  hurt: (key, heal) => { if (holograms.active()) stage.hurt(key, heal) },
+  hurt: (key, heal) => figures().hurt(key, heal),
   /** What happened to them, for whoever reports a problem: also `nlHolograms()` in the console. */
   diagnostics: () => ({ mode: readMode(), on: hologramSettings.on, autoOff: hologramSettings.autoOff, lastIssue, stage: stage?.diagnostics() ?? null }),
   /** Cards that may come to the field soon: their reliefs are made ahead, when the browser is idle. */
-  prefetch: (cardIds) => { if (holograms.active()) stage.prefetch(cardIds) },
+  prefetch: (cardIds) => figures().prefetch(cardIds),
   /** What each side wears: { mine: { skin, frame }, theirs: { skin, frame } }. */
   setLooks: (looks) => { pendingLooks = looks; stage?.setLooks(looks) },
   /** The same, as it was last told (what the engine of the battlefield reads). */

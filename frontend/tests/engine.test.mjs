@@ -213,6 +213,18 @@ test('a heal, a power and a spell each aim at who they allow', () => {
   assert.deepEqual(fieldOf(aiming({ active: true, power: { effect: 'double_shot' }, firstTarget: { isHero: true, heroKey: 'player2' } })).heroes.map(h => h.picked), [false, true])
 })
 
+test('a choice is over as soon as its move is on its way, and only that one', () => {
+  const mine = { melee: [unit('p1_001_a')], ranged: [unit('p1_003_b', { healValue: 3 })] }, theirs = { melee: [unit('p2_001_c')] }
+  const aiming = (targeting, animation, more = {}) => fieldOf(duel(mine, theirs, { targeting: { playerUsing: 'player1', ...targeting }, animation: { active: true, ...animation }, ...more })).aiming
+  const heal = { healingActive: true, healerId: 'p1_003_b' }, fire = { active: true, power: { id: 'hero_mage_1', effect: 'damage' } }
+  assert.equal(aiming(heal, { actorId: 'p1_003_b' }), null)
+  assert.equal(aiming(fire, { powerId: 'hero_mage_1' }), null)
+  assert.equal(aiming(heal, { attackerId: 'p1_001_a' }), 'heal', 'another blow is landing: the next choice shows already')
+  assert.equal(aiming(fire, { attackerId: 'p1_001_a' }), 'power')
+  assert.equal(aiming({}, { attackerId: 'p1_003_b' }, { selectedCardId: 'p1_001_a' }), 'attack')
+  assert.equal(aiming(heal, { active: false, actorId: 'p1_003_b' }), 'heal')
+})
+
 test('the signs: first who draws the blows, then what guards or holds; an immunity that is over guards nobody', () => {
   const effects = ['CHARGE', 'IMMUNE_FIRST_TURN', 'SHIELDED', 'TAUNT', 'FROZEN', 'CHARGE'].map(effect => ({ effect }))
   assert.deepEqual(signsOf({ effects }, true), ['TAUNT', 'FROZEN', 'SHIELDED', 'IMMUNE_FIRST_TURN', 'CHARGE'])
@@ -276,9 +288,14 @@ test('the mouse: who it is on stands out and is described, and a click chooses t
   pointer.move(mouse(5)); pointer.move(mouse(6))
   assert.deepEqual(heard(), ['over a', 'tell a'])
   pointer.down(mouse(6)); pointer.up(); pointer.click(mouse(6))
-  assert.deepEqual(heard(), ['pick a'], 'and it stays described')
+  assert.deepEqual(heard(), ['tell null', 'pick a'], 'what comes next is not behind its description')
+  pointer.move(mouse(7)); pointer.refresh()
+  assert.deepEqual(heard(), [], 'nor while the mouse is still on it')
   pointer.move(mouse(15))
   assert.deepEqual(heard(), ['over b', 'tell b'])
+  pointer.move(mouse(5))
+  assert.deepEqual(heard(), ['over a', 'tell a'], 'it is read again when the mouse comes back')
+  pointer.move(mouse(15)); heard()
   pointer.click(mouse(25))
   pointer.leave()
   assert.deepEqual(heard(), ['over null', 'tell null'])

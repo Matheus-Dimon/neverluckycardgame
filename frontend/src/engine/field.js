@@ -34,6 +34,27 @@ export function signsOf(card, immune) {
 }
 
 /**
+ * The same field with those who have just left it still in their places, while they are seen to die.
+ * fallen: their ids → { unit }; before: the field as it was seen, which says between whom each one stood.
+ */
+export function withFallen(field, fallen, before) {
+  if (!fallen.size) return field
+  const units = [], here = new Set([...field.units, ...field.heroes].map(u => u.id))
+  const rows = new Set([...field.units, ...before.units].map(u => u.row))
+  for (const row of rows) {
+    const list = field.units.filter(u => u.row === row), stood = before.units.filter(u => u.row === row)
+    stood.forEach((one, i) => {
+      if (here.has(one.id) || !fallen.has(one.id)) return
+      const left = stood.slice(0, i).findLast(other => list.some(u => u.id === other.id))
+      list.splice(left ? list.findIndex(u => u.id === left.id) + 1 : 0, 0, fallen.get(one.id).unit)
+    })
+    units.push(...list.map((u, index) => ({ ...u, index, count: list.length })))
+  }
+  const heroes = before.heroes.filter(h => !here.has(h.id) && fallen.has(h.id)).map(h => fallen.get(h.id).unit)
+  return { ...field, units, heroes: [...field.heroes, ...heroes] }
+}
+
+/**
  * state: the match's; looks: { mine: { skin, frame, board }, theirs: ... }; portraits: the hero of each
  * side; before: what this returned the last time (it tells who had struck, see readLane).
  */
@@ -76,5 +97,5 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
       })
     }
   }
-  return { turn, units, heroes, lanes, boards, aiming: aim?.kind ?? null }
+  return { game: state.gameId, turn, units, heroes, lanes, boards, aiming: aim?.kind ?? null }
 }

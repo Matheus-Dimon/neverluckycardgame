@@ -11,9 +11,10 @@ DOMAdapter.set({ ...DOMAdapter.get(), createCanvas: () => ({ getContext: () => g
 let clock = 1000
 performance.now = () => clock
 globalThis.window ??= { innerWidth: 1366, innerHeight: 768 }
-const { spellFX, combatFX, vfx, quality, strike, heal, shaft } = await load(`
+const { spellFX, combatFX, PixiPainter, painters, vfx, quality, strike, heal, shaft } = await load(`
   export { spellFX } from './components/SpellFX.js'
-  export { combatFX } from './components/CombatFX.jsx'
+  export { combatFX, PixiPainter } from './components/CombatFX.jsx'
+  export { painters } from './vfx/target.js'
   export { strike, heal, shaft } from './vfx/effects.js'
   export { vfx } from './vfx/engine.js'
   export { quality } from './utils/quality.js'`)
@@ -150,7 +151,7 @@ test('an arrow says whether the canvas draws it, sticks in what it hits and is g
   const from = { x: 200, y: 600 }, to = { x: 700, y: 300 }, move = ['arrow', 800, null, { flight: 200, over: 40, size: 120 }]
   await start()
   assert.equal(combatFX.projectile(from, to, ...move), false, 'the canvas is not there: the hologram has to draw its own')
-  Object.assign(combatFX, { app, ready: true, textures: { arrow: Array.from({ length: 16 }, () => Texture.WHITE) } })
+  const leave = painters.take(Object.assign(new PixiPainter(), { app, textures: { arrow: Array.from({ length: 16 }, () => Texture.WHITE) } }))
   gsap.ticker.remove(gsap.updateRoot) // its clock is turned by hand too
   gsap.updateRoot(clock / 1000)
   window.matchMedia = () => ({ matches: true })
@@ -171,5 +172,6 @@ test('an arrow says whether the canvas draws it, sticks in what it hits and is g
   run(3)
   assert.equal(vfx.busy, false)
   gsap.ticker.sleep()
-  Object.assign(combatFX, { app: null, ready: false, textures: {} })
+  leave()
+  assert.equal(combatFX.ready, false, 'the seat is given back')
 })

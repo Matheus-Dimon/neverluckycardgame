@@ -93,6 +93,7 @@ async function main() {
       check('the field has its 28 units, no head and no number under a panel', units.length === 28 && !covered.length, covered.map(s => `${s.id} under .${s.under}`).join(', ') || `${free.length} of ${units.length}`)
       const aiming = () => engine(`({ aiming: e.field.aiming, chosen: e.field.units.find(u => u.selected)?.id ?? null, targets: e.field.units.filter(u => u.aim === 'target').map(u => u.id) })`)
       const mine = free.find(u => u.side === 'mine' && u.act === 'ready'), tired = free.find(u => u.side === 'mine' && u.act === 'attacked')
+      if (!mine || !tired) throw new Error(`nobody of mine to act with: turn ${await engine('e.field.turn')}, ${units.filter(u => u.side === 'mine').map(u => u.act).join(' ')}`)
       const mouse = (type, at, more = {}) => cdp.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, ...more })
       const finger = (type, at, time) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [], ...(time ? { timestamp: time } : {}) })
       const again = async (id) => ({ ...(await run(`window.__nlCheck.spot('${id}')`)) }) // the raised one is a little higher

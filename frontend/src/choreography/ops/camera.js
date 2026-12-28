@@ -1,4 +1,4 @@
-import { combatFX } from '../../components/CombatFX.jsx'
+import { combatFX } from '../../vfx/combat.js'
 import { reducedMotion } from '../../utils/heroMotion.js'
 import { combatSettings } from '../settings.js'
 

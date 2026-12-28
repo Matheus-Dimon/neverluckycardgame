@@ -2,11 +2,14 @@
  * The light of the scene: one warm light from the top left, as in the cards' drawings, a cold fill on
  * the side it does not reach (never pure black), and the torches, which only add their own light near
  * them, each in the colour of its flame. One text of GLSL for everything that stands in the scene, and
- * its uniforms.
+ * its uniforms. What bursts in a fight (engine/fx) gives its own light for a moment, falling to nothing
+ * at its reach.
  */
 import * as THREE from 'three'
 
 export const TORCHES = 4
+/** The most lights a fight adds at once (the strongest ones; budget.js says how many at each level). */
+export const BLASTS = 3
 /** The light a plain flame gives; its strongest part is 1 (so is that of the boards' own flames, boards.js). */
 export const FIRE = [1, 0.56, 0.22]
 const unit = (v) => { const l = Math.hypot(...v); return v.map(x => x / l) }
@@ -20,6 +23,8 @@ const vec = (v) => `vec3(${v.map(x => x.toFixed(4)).join(', ')})`
 export const lightUniforms = () => ({
   nlTorch: { value: Array.from({ length: TORCHES }, () => new THREE.Vector4(0, -100, 0, 0)) }, // place, strength
   nlFlame: { value: Array.from({ length: TORCHES }, () => new THREE.Vector3(...FIRE)) }, // colour
+  nlBlast: { value: Array.from({ length: BLASTS }, () => new THREE.Vector4(0, -100, 0, 0)) }, // place, 1 / reach² (0: none)
+  nlBlastLight: { value: Array.from({ length: BLASTS }, () => new THREE.Vector3()) },
   nlHaze: { value: new THREE.Vector4(0.075, 0.07, 0.09, 0) }, // the colour of the far end; w: the z where it starts
   nlHazeDepth: { value: 6 },
 })
@@ -27,16 +32,24 @@ export const lightUniforms = () => ({
 export const LIGHT = `
 uniform vec4 nlTorch[${TORCHES}];
 uniform vec3 nlFlame[${TORCHES}];
+uniform vec4 nlBlast[${BLASTS}];
+uniform vec3 nlBlastLight[${BLASTS}];
 uniform vec4 nlHaze;
 uniform float nlHazeDepth;
 vec3 nlKeyDir() { return ${vec(KEY)}; }
-/* The light of the torches that gets to a place, facing n */
+/* The light of the torches, and of what bursts, that gets to a place, facing n */
 vec3 nlTorches(vec3 at, vec3 n) {
   vec3 sum = vec3(0.0);
   for (int i = 0; i < ${TORCHES}; i++) {
     vec3 to = nlTorch[i].xyz - at;
     float far = dot(to, to);
     sum += nlFlame[i] * (nlTorch[i].w * (0.4 + 0.6 * max(dot(to / sqrt(far + 0.01), n), 0.0)) / (1.0 + 0.32 * far));
+  }
+  for (int i = 0; i < ${BLASTS}; i++) {
+    if (nlBlast[i].w <= 0.0) continue;
+    vec3 to = nlBlast[i].xyz - at;
+    float far = dot(to, to), k = max(0.0, 1.0 - far * nlBlast[i].w);
+    sum += nlBlastLight[i] * (k * k * (0.45 + 0.55 * max(dot(to / sqrt(far + 0.01), n), 0.0)));
   }
   return sum;
 }

@@ -3,6 +3,8 @@ import { POWERS_WITH_DAMAGE, unitsOf } from './rules.js'
 import { reducedMotion, targetKey } from './heroMotion.js'
 import { cueOf, paramOf } from '../choreography/cues/index.js'
 import { resolveMove } from '../choreography/resolver.js'
+import { presenter } from '../choreography/presenter.js'
+import { heroElement, heroSpot, laneCard, places } from '../choreography/places.js'
 import { holograms } from '../holograms/index.js'
 import { schoolOfPower, schoolOfSpell } from './soundContext.js'
 
@@ -10,10 +12,7 @@ import { schoolOfPower, schoolOfSpell } from './soundContext.js'
  * What a move looks like, whoever makes it. Each function returns the payload of
  * INITIATE_ANIMATION, to be completed with the callbackAction that applies the result.
  */
-export const heroElement = (playerKey) => document.querySelector(`[data-hero="${playerKey}"]`)
-/** Where a hero stands: their hologram on the altar, when it is there, or their portrait. */
-export const heroSpot = (playerKey) => (holograms.hasHero(playerKey) && document.querySelector(`[data-hero-stage="${playerKey}"]`)) || heroElement(playerKey)
-const rectOf = (el) => (el.dataset?.hero ? heroSpot(el.dataset.hero) : el).getBoundingClientRect()
+export { heroElement, heroSpot }
 export const cardElement = (cardId) => document.querySelector(`[data-card-id="${cardId}"]`)
 
 /*
@@ -21,13 +20,16 @@ export const cardElement = (cardId) => document.querySelector(`[data-card-id="${
  * (.nlc-tilt) moves: the wrapper stays where framer-motion and the board measure it.
  */
 const face = (el) => el?.querySelector('.nlc-tilt') || el
-const laneCard = (id) => document.querySelector(`.lane-cards [data-card-id="${CSS.escape(id)}"]`)
 
-/** ms until a card that went to strike is back home (0: it is home). */
+/** ms until a card (or the figure on the field) that went to strike is back home (0: it is home). */
 export function awayFor(cardId) {
+  if (presenter.current) return presenter.current.awayFor(cardId)
   const back = Number(laneCard(cardId)?.dataset.backAt) || 0
   return Math.max(0, back - performance.now())
 }
+
+/** ms until a unit that went to strike takes the answer: where it stands, if whoever it struck is seen striking back, or else at home. */
+export const answerIn = (cardId) => presenter.current?.answerIn?.(cardId) ?? awayFor(cardId)
 
 /** The payload of a move, with its score: its duration is the score's impact (choreography/cues). */
 function scored(move, releases = false) {
@@ -63,8 +65,8 @@ export function land(el, weight = 1) {
 
 /** target: the unit or the player struck, when known: a blow that should kill it is shown as one. */
 export function attackAnimation(attacker, attackerEl, targetEl, target = null) {
-  const startRect = attackerEl.getBoundingClientRect()
-  const endRect = rectOf(targetEl)
+  const startRect = places.rect(attackerEl)
+  const endRect = places.rect(targetEl)
   const damage = attacker.attack || 1
   // Only the look: the rules decide whether it dies (a shield, an armour may still save it)
   const lethal = !!target && damage >= (target.defense ?? (target.hp || 0) + (target.armor || 0))
@@ -88,7 +90,7 @@ export function attackAnimation(attacker, attackerEl, targetEl, target = null) {
 export function healAnimation(amount, healerEl, targetEl) {
   const healerId = healerEl.dataset?.cardId
   const holo = healerId && holograms.has(healerId) ? { kind: 'heal', attackerId: healerId, targetId: targetEl.dataset?.cardId || null } : null
-  const startRect = healerEl.getBoundingClientRect(), endRect = rectOf(targetEl)
+  const startRect = places.rect(healerEl), endRect = places.rect(targetEl)
   return scored({
     holo,
     startRect,
@@ -110,7 +112,7 @@ const POWER_PROJECTILE = {
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   const { effect } = power
-  const endRect = rectOf(targetEl)
+  const endRect = places.rect(targetEl)
   // With a hologram on the altar, it is the hologram that casts (AnimationLayer)
   const casts = holograms.hasHero(playerKey) && !reducedMotion()
   // Each hero's own gesture (the score plays it): Godofredo goes in person, Robinaldo draws the bow first
@@ -120,9 +122,9 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   // Without a hologram the hero leans into what flies, and it leaves at the end of the lean
   const leans = !!projectile && !casts && !drawing && !reducedMotion()
   return scored({
-    startRect: heroSpot(playerKey).getBoundingClientRect(),
+    startRect: places.rect(heroElement(playerKey)),
     endRect,
-    secondRect: secondEl ? rectOf(secondEl) : undefined,
+    secondRect: secondEl ? places.rect(secondEl) : undefined,
     leans,
     heroCast: casts ? { school: power.spellCardId ? schoolOfSpell(power.spellCardId) : schoolOfPower(effect, power.id), strike: effect === 'strike' } : null,
     targets: [targetKey(targetEl), secondEl && targetKey(secondEl)].filter(Boolean),

@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
+/** The very same thing. Never assert.equal on what the engine is made of: to say what differs, it writes the whole scene down, in gigabytes. */
+const same = (one, other, said = 'not the same one') => assert.ok(one === other, said)
+
 /* ── A page that takes notes ── */
 const ears = () => {
   const list = []
@@ -78,7 +81,7 @@ test('the field comes on screen, and with the same figures the next one is there
   assert.ok(renderer.drawn >= 1)
   const next = fieldOf(match([{ ...A, defense: 1, canAttack: false, hasAttacked: true }, B], [C]))
   engine.setField(next) // not waited for
-  assert.equal(engine.field, next)
+  same(engine.field, next)
   assert.equal(engine.minis.get('p1_001_a').unit.life, 1)
   engine.dispose()
 })
@@ -87,7 +90,7 @@ test('of many fields in a row only the last one is shown, and nobody of the othe
   const { engine } = await playing(match([A]))
   const last = fieldOf(match([B], [D]))
   await Promise.all([engine.setField(fieldOf(match([A, unit('p1_006_x')]))), engine.setField(fieldOf(match([unit('p1_005_y')]))), engine.setField(last)])
-  assert.equal(engine.field, last)
+  same(engine.field, last)
   assert.deepEqual([...engine.minis.keys()].sort(), ['hero:player1', 'hero:player2', 'p1_004_b', 'p2_010_d'])
   assert.equal(engine.made.size, 0)
   assert.equal(engine.army.children.length, 4)
@@ -95,7 +98,7 @@ test('of many fields in a row only the last one is shown, and nobody of the othe
   const one = fieldOf(match([{ ...B, attack: 9 }], [D])), two = fieldOf(match([{ ...B, attack: 1 }], [D]))
   engine.setField(one)
   await engine.setField(two)
-  assert.equal(engine.field, two)
+  same(engine.field, two)
   engine.dispose()
 })
 
@@ -103,7 +106,7 @@ test('a look that arrives late dresses who is already there', async () => {
   const { engine } = await playing()
   const before = engine.minis.get('p1_001_a')
   await engine.setField(fieldOf(match([A, B], [C]), { looks: { mine: { frame: 'frame_solar', skin: 'skin_guerreiro_solar' } } }))
-  assert.notEqual(engine.minis.get('p1_001_a'), before)
+  assert.ok(engine.minis.get('p1_001_a') !== before)
   assert.equal(engine.army.children.length, 5, 'the old one left the scene')
   assert.equal(engine.minis.get('p2_001_c').look.includes('solar'), false)
   engine.dispose()
@@ -219,7 +222,7 @@ test('a context that is lost and comes back shows the same field', async () => {
   const drawn = renderer.drawn
   frames(2)
   assert.ok(renderer.drawn > drawn)
-  assert.notEqual(engine.arena, hall, 'its stone was painted again')
+  assert.ok(engine.arena !== hall, 'its stone was painted again')
   assert.deepEqual(shown(engine), ['p1_004_b', 'p2_001_c'])
   assert.deepEqual(said, [])
   engine.dispose()

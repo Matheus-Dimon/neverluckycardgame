@@ -13,6 +13,8 @@ import { motes } from './motes.js'
 import { FLOOR, TILES, WALL, paint } from './stone.js'
 import { flameOnBrazier, flameOnPillar, hall } from './props.js'
 
+const TURN = 0.75 // seconds the light of a new turn takes to run along its half
+
 const PLAIN = `
 varying vec2 vUv;
 varying vec3 vWorld;
@@ -23,6 +25,7 @@ uniform sampler2D uStone;
 uniform vec4 uField; // the middle of the rows, half their reach across and along, the middle line
 uniform vec3 uGold, uBlood;
 uniform vec2 uTurn; // how lit the metal of each half is: theirs, mine
+uniform vec3 uSweep; // the light that runs along the half whose turn begins: how far it has got, which half, how bright its head is
 varying vec2 vUv;
 varying vec3 vWorld;
 void main() {
@@ -33,7 +36,11 @@ void main() {
   vec3 c = stone.rgb * mix(NL_COLD * 0.55, NL_WARM * 1.12, pool);
   c += stone.rgb * nlSteps(nlTorches(vWorld, vec3(0.0, 1.0, 0.0)), 9.0) * 2.1;
   float mine = step(uField.w, vWorld.z);
-  c = mix(c, mix(uBlood, uGold, mine) * (0.34 + 0.5 * mix(uTurn.x, uTurn.y, mine)) * (0.55 + 0.55 * pool), stone.a * 0.9);
+  float own = 1.0 - abs(uSweep.y - mine), ran = mix(1.0, smoothstep(uSweep.x, uSweep.x - 0.8, vWorld.x), own);
+  float head = own * uSweep.z * exp(-abs(vWorld.x - uSweep.x) * 1.5);
+  float lit = 0.34 + 0.5 * mix(uTurn.x, uTurn.y, mine) * ran + head * 1.5;
+  c += stone.rgb * mix(uBlood, uGold, mine) * head * smoothstep(0.0, 0.7, abs(vWorld.z - uField.w)) * pool * 1.5; // and the stone under it answers
+  c = mix(c, mix(uBlood, uGold, mine) * lit * (0.55 + 0.55 * pool), stone.a * 0.9);
   gl_FragColor = vec4(nlAir(c, vWorld, 0.5), 1.0);
 }`
 
@@ -152,6 +159,9 @@ export class Arena {
     this.time = { value: 0 }
     this.right = { value: new THREE.Vector3(1, 0, 0) }
     this.turn = new THREE.Vector2(0, 1)
+    this.sweep = new THREE.Vector3(0, 1, 0)
+    this.ends = [left - 1, right + 1.6] // from the heroes to the last slot
+    this.wall = far
 
     // The floor
     const region = { x: reach.left, y: far, width: reach.right - reach.left, height: near - far }
@@ -172,7 +182,7 @@ export class Arena {
       vertexShader: PLAIN, fragmentShader: FLOOR_FRAG,
       uniforms: {
         ...light, uStone: { value: this.floorStone.texture }, uField: { value: new THREE.Vector4(middle, half + 1, (near - far) / 2, a.middle) },
-        uGold: { value: new THREE.Color('#e0b45a') }, uBlood: { value: new THREE.Color('#c4483a') }, uTurn: { value: this.turn },
+        uGold: { value: new THREE.Color('#e0b45a') }, uBlood: { value: new THREE.Color('#c4483a') }, uTurn: { value: this.turn }, uSweep: { value: this.sweep },
       },
     }))
     floor.renderOrder = 0
@@ -232,11 +242,29 @@ export class Arena {
     this.air.userData.set(budget.motes, ratio)
   }
 
-  /** Whose turn it is lights the metal of their half (0 to 1 each). */
-  setTurn(mine) { this.turn.set(mine ? 0 : 1, mine ? 1 : 0) }
+  /** Whose turn it is lights the metal of their half: the light runs along it from their hero, unless it is to be there `atOnce`. */
+  setTurn(mine, atOnce = false) {
+    if (mine === this.mine && !atOnce) return
+    this.passed = atOnce || this.mine === undefined ? 1 : 0
+    this.mine = mine
+    this.shine(this.passed)
+  }
 
-  /** time: in seconds; still: nothing moves (reduced motion, or the low level). */
-  update(time, still = false) {
+  /** Whether the light is still on its way. */
+  get turning() { return this.passed < 1 }
+
+  shine(k) {
+    const { mine, ends: [from, to] } = this, fading = 1 - Math.min(1, k * 2)
+    this.turn.set(mine ? fading : 1, mine ? 1 : fading)
+    this.sweep.set(k < 1 ? from + (to - from) * k : 1e3, mine ? 1 : 0, 0.9 * Math.sin(k * Math.PI))
+  }
+
+  /** time: in seconds; still: nothing moves (reduced motion, or the low level); seconds: since the last time. */
+  update(time, still = false, seconds = 0) {
+    if (this.turning) {
+      this.passed = still ? 1 : Math.min(1, this.passed + seconds / TURN)
+      this.shine(this.passed)
+    }
     this.time.value = still ? 2.4 : time
     this.air.visible = !still && this.much > 0
     this.fires.forEach((f, i) => {

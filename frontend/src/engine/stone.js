@@ -170,6 +170,19 @@ void main() {
 }`
 
 const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
+/*
+ * What each one is painted with, by renderer: kept, because the hall is painted again whenever the room it
+ * has is another (a window, a panel), and compiling these two took most of that time.
+ */
+const brushes = new WeakMap()
+function brushOf(renderer, fragment, uniforms) {
+  if (!brushes.has(renderer)) brushes.set(renderer, new Map())
+  const kept = brushes.get(renderer)
+  if (!kept.has(fragment)) kept.set(fragment, new THREE.ShaderMaterial({ vertexShader: QUAD, fragmentShader: fragment, depthTest: false, depthWrite: false, uniforms: {} }))
+  const material = kept.get(fragment)
+  for (const [name, { value }] of Object.entries(uniforms)) (material.uniforms[name] ||= { value }).value = value
+  return material
+}
 
 /** Paints one of them into a texture of its own. region: { x, y, width, height }, in units of the world. */
 export function paint(renderer, fragment, region, texels, uniforms = {}) {
@@ -178,10 +191,7 @@ export function paint(renderer, fragment, region, texels, uniforms = {}) {
     depthBuffer: false, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.NearestFilter,
     anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
   })
-  const material = new THREE.ShaderMaterial({
-    vertexShader: QUAD, fragmentShader: fragment, depthTest: false, depthWrite: false,
-    uniforms: { uSize: { value: new THREE.Vector2(width, height) }, uRegion: { value: new THREE.Vector4(region.x, region.y, region.width, region.height) }, ...uniforms },
-  })
+  const material = brushOf(renderer, fragment, { uSize: { value: new THREE.Vector2(width, height) }, uRegion: { value: new THREE.Vector4(region.x, region.y, region.width, region.height) }, ...uniforms })
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
   quad.frustumCulled = false
   const scene = new THREE.Scene()
@@ -191,6 +201,5 @@ export function paint(renderer, fragment, region, texels, uniforms = {}) {
   renderer.render(scene, new THREE.Camera())
   renderer.setRenderTarget(before)
   quad.geometry.dispose()
-  material.dispose()
   return target
 }

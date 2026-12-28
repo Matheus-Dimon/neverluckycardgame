@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { presenter } from '../choreography/presenter.js'
 import { isImmune, unitsOf } from '../utils/rules.js'
 import { sfx } from '../utils/sfx.js'
 import { MATERIAL, WEIGHT, band, heardAt, schoolOfPower, schoolOfSpell, schoolOfVoice, signatureOf } from '../utils/soundContext.js'
@@ -85,8 +86,10 @@ function placed(selector, side) {
   if (r?.width) return heardAt(r.left + r.width / 2, r.top + r.height / 2, window.innerWidth, window.innerHeight)
   return side ? { far: side === 'player1' ? 0.1 : 0.5 } : {}
 }
-const unitPlace = (id, side) => placed(`[data-card-id="${id}"]`, side)
-const heroPlace = (key) => placed(`[data-hero="${key}"]`, key)
+/** The same, of a place of the field where whoever shows the fight has it (the engine): nothing is asked of the page then. */
+const seenAt = (at) => at && heardAt(at.x, at.y, window.innerWidth, window.innerHeight)
+const unitPlace = (id, side) => seenAt(presenter.current?.places.unit(id)) || placed(`[data-card-id="${id}"]`, side)
+const heroPlace = (key) => seenAt(presenter.current?.places.hero(key)) || placed(`[data-hero="${key}"]`, key)
 const rectPlace = (r) => (r ? heardAt(r.left + r.width / 2, r.top + r.height / 2, window.innerWidth, window.innerHeight) : {})
 
 /** A hero's mark on their own power; a legendary look adds its ornament, quieter than the mark. */

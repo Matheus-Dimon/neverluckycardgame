@@ -11,8 +11,9 @@ const around = (list) => {
 
 /**
  * { width, height, area } for the engine, in CSS px from the corner of the table; null while there is no
- * table to measure. tight: the tab of the next draws finds no room beside the rows (engine.css sends it up
- * to the wall, where nobody stands); top: where that is on the page.
+ * table to measure. page: where that corner is on the page, { left, top }. tight: the tab of the next draws
+ * finds no room beside the rows (engine.css sends it up to the wall, where nobody stands); top: where that
+ * is on the page.
  */
 export function measure(root) {
   const rows = [...root.querySelectorAll('.board-section')], lanes = [...root.querySelectorAll('.field-row')]
@@ -29,7 +30,7 @@ export function measure(root) {
   if (!(all.width > 0 && all.height > 0 && free.width > 0 && free.height > 0)) return null
   return {
     width: Math.round(all.width), height: Math.round(all.height), area: { x: free.x - all.x, y: free.y - all.y, width: free.width, height: free.height },
-    tight: over && !spare, top: Math.round(free.y),
+    page: { left: all.x, top: all.y }, tight: over && !spare, top: Math.round(free.y),
   }
 }
 

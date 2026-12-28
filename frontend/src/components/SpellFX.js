@@ -1,12 +1,12 @@
 import { reducedMotion } from '../utils/heroMotion.js'
-import { load, vfx } from '../vfx/engine.js'
+import { load, vfx } from '../vfx/target.js'
 import { TAU, count, debris, embers, flash, light, outline, pick, rand, ring, scaleOf, shafts, smoke, sparks } from '../vfx/kit.js'
 
 /*
  * SpellFX: the light of the hero looks sold in the shop, when their hero uses a power, and the marks
  * that are not one card's (dust, rubble, the fields of the area spells).
  *
- * Drawn by the particle engine of CombatFX (vfx/engine.js). A hero without a look keeps only the
+ * Drawn with the particles of whoever shows the fight (vfx/target.js). A hero without a look keeps only the
  * effect of its element; one with a look also gets its theme (snow, shadow, gold, embers, sun,
  * stars, leaves), stronger the rarer the look is. Purely cosmetic, never read by the rules.
  * With less motion asked for, nothing here is drawn.
@@ -50,10 +50,6 @@ class SpellFXEngine {
   constructor() {
     this.looks = {}
   }
-
-  /* CombatFX owns the canvas and the particles */
-  attach() {}
-  detach() {}
 
   /** What a side wears, for its powers. key: the hero's data-hero ('player1', 'player2', ...). */
   setLook(key, skin, rarity) {
@@ -235,7 +231,7 @@ class SpellFXEngine {
     const life = seconds + 0.22
     vfx.emit('ground', { x: box.x, y: box.y, sprite: 'glow', ramp, size: box.w * 1.15, end: box.w * 1.3, aspect: (box.h * 1.5) / (box.w * 1.3), rot: 0, life, alpha: 0.75, add: 0.45, u0: 0.35, u1: 0.15, fade: seconds / life })
     const { x, y, w, h } = box, l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2
-    const edge = (ax, ay, bx, by) => outline(Array.from({ length: 16 }, (_, i) => [ax + ((bx - ax) * i) / 15, ay + ((by - ay) * i) / 15]), 1, { ramp, width: 5, life, drawTime: seconds * 0.7, alpha: 0.8 })
+    const edge = (ax, ay, bx, by) => outline(Array.from({ length: 16 }, (_, i) => [ax + ((bx - ax) * i) / 15, ay + ((by - ay) * i) / 15]), 1, { ramp, width: 5, life, drawTime: seconds * 0.7, alpha: 0.8, flat: true })
     edge(l, b, r, b)
     edge(r, t, l, t)
     for (let i = 0, n = count(Math.min(40, w / 14)); i < n; i++) {
@@ -298,6 +294,12 @@ class SpellFXEngine {
     }
     light(box.x, box.y, box.w * 0.5, 'poison', { delay: 0.2, life: 0.9, strength: 0.7 })
   }
+}
+
+/* What each of these draws is about whoever stands at the (x, y) it is given (see about in vfx/target.js) */
+for (const [name, first] of [['cast', 1], ['impact', 1], ['aura', 1], ['chips', 0], ['dust', 0]]) {
+  const draw = SpellFXEngine.prototype[name]
+  SpellFXEngine.prototype[name] = function (...args) { return vfx.about(args[first], args[first + 1], () => draw.apply(this, args)) }
 }
 
 export const spellFX = new SpellFXEngine()

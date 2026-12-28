@@ -4,7 +4,8 @@
  * Q=0|1|2 forces the quality level (2: the low one); STRESS=1 adds 50 moves in a row and the heap
  * before and after them. Errors thrown in the page and how late each score's impact was are counted.
  * DIST=<folder> measures another build (the one from before a change, kept aside). ENGINE=1 measures the
- * proof scene of the battlefield engine (npm run studio, ?studio&engine): it only rests for now.
+ * proof scene of the battlefield engine (npm run studio, ?studio&engine): the same match and the same blows,
+ * made on the board of today, which goes on under it, unseen, and costs what it costs.
  * How busy the machine was before the run goes in the result: a busy one makes the numbers worthless.
  * Serves dist/ with `vite preview`, opens it in a headless Edge (or Chrome) driven by the DevTools
  * protocol (browser.mjs), fills the board and records: fps and frame times (requestAnimationFrame) at rest and
@@ -170,11 +171,13 @@ async function drawnOn(cdp) {
   return { gpu, canvases }
 }
 
+/** How late each impact came against its score (ms), from the director's runs. */
+const syncOf = (cdp) => cdp.evaluate('({ ...(window.__nlPerf.choreo?.() || {}), hidden: document.hidden, visibility: document.visibilityState })')
 const loadedIn = (cdp) => cdp.evaluate(`performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => p.startsWith('/assets/'))`)
 const errorsOf = (cdp) => ({ count: cdp.errors.length, first: [...new Set(cdp.errors)].slice(0, 5) })
 const heading = (machine) => ({ at: new Date().toISOString(), label, profile, level: process.env.Q ?? 'auto', viewport: `${VIEW.width}x${VIEW.height}@${VIEW.deviceScaleFactor}`, machine })
 
-/* The proof scene of the engine: how long it takes to stand, the page at rest and what a frame costs */
+/* The proof scene of the engine: how long it takes to stand, the page at rest, what a frame costs, and the same blows as the cards */
 async function engineScene(cdp, machine) {
   const from = Date.now()
   await until(() => cdp.evaluate('window.__nlEngine?.ready === true'), 90000, 'the engine')
@@ -184,9 +187,11 @@ async function engineScene(cdp, machine) {
   const idle = await profiled(cdp, 'idle', () => cdp.evaluate(SAMPLE(8000)))
   const mouse = VIEW.mobile ? null : await cdp.evaluate(SAMPLE(4000, SWEEP))
   const frame = await cdp.evaluate(FRAME_COST)
+  const attack = await profiled(cdp, 'attack', () => cdp.evaluate(SAMPLE(9000, ATTACKS)))
+  const sync = await syncOf(cdp)
   const paths = await loadedIn(cdp)
   console.log(JSON.stringify({
-    ...heading(machine), gpu, webglCanvases: canvases.filter(c => c.webgl).length, canvases, appear, idle, mouse, frame,
+    ...heading(machine), gpu, webglCanvases: canvases.filter(c => c.webgl).length, canvases, appear, idle, mouse, frame, attack, sync,
     own: bundleOf(paths.filter(p => /\/engine-/.test(p))), errors: errorsOf(cdp),
   }))
   await cdp.send('Browser.close').catch(() => {})
@@ -234,8 +239,7 @@ async function main() {
     const after50 = await heap()
     stress = { moves: 50, heapAfter10MB: after10, heapAfter50MB: after50 }
   }
-  // How late each impact came against its score (ms), from the director's runs
-  const sync = await cdp.evaluate('({ ...(window.__nlPerf.choreo?.() || {}), hidden: document.hidden, visibility: document.visibilityState })')
+  const sync = await syncOf(cdp)
   const bundle = bundleOf(await loadedIn(cdp))
   const result = {
     ...heading(machine), gpu,

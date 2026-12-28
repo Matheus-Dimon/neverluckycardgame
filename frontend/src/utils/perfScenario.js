@@ -8,8 +8,9 @@
 import { CARD_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
 import { holograms } from '../holograms/index.js'
-import { combatFX } from '../components/CombatFX.jsx'
+import { painters } from '../vfx/target.js'
 import { director } from '../choreography/director.js'
+import { STUDIO } from '../studio/flag.js'
 
 const LOOKS = {
   mine: { skin: 'skin_mago_astral', frame: 'frame_solar' },
@@ -19,6 +20,7 @@ const LOOKS = {
 const DECK = 13 // cards still to draw: what the tutorial leaves when the player's first turn comes, filled before that or after
 
 let serial = 0
+let dealt = 3 // of the spells: the first ones are in the hand fill() gives
 const unitOf = (card) => ({
   ...card, id: `${card.id}_perf${++serial}`, canAttack: true, hasAttacked: false,
   immuneFirstTurn: false, turnPlayed: 0, effects: card.effects || [],
@@ -33,7 +35,7 @@ function side(cards, lanes = 7) {
 
 /** Pixi objects alive on the effects canvas (CombatFX + SpellFX share it). */
 function pixiCount() {
-  const stage = combatFX.app?.stage
+  const stage = painters.current?.app?.stage
   if (!stage) return null
   let n = 0
   const walk = (o) => { n++; o.children?.forEach(walk) }
@@ -61,14 +63,15 @@ export function installPerfScenario(dispatch, getState) {
       const sorted = [...lateness].sort((a, b) => a - b)
       return { runs: director.last ? played : 0, last: director.last?.cue?.id || null, impacts: sorted.length, medianLateMs: sorted[Math.floor(sorted.length / 2)] ?? null, worstLateMs: sorted.at(-1) ?? null }
     },
-    /** The board full, the looks on, a hand of units and spells. */
-    fill() {
+    /** The board full, the looks on, a hand of units and spells. fresh: as another match, so that nobody is seen to die or to come in. */
+    fill({ fresh = false } = {}) {
       const state = getState()
       const hand = [...CARD_OPTIONS.P1.filter(c => !isSpell(c)).slice(14, 17), ...CARD_OPTIONS.P1.filter(isSpell).slice(0, 3)]
         .map(c => ({ ...c, id: `${c.id}_perfhand${++serial}` }))
       dispatch({
         type: 'PERF_SCENARIO',
         payload: {
+          ...(fresh ? { gameId: `perf${++serial}` } : null),
           gamePhase: 'PLAYING', turn: 1, turnCount: 6, tutorialMode: false, tutorialStep: 0, tutorialHighlights: [], tutorialMessage: null,
           isMultiplayer: false, challenge: null, gameOver: false, winner: null, selectedCardId: null,
           player1: { ...state.player1, hp: 30, mana: 10, maxMana: 10, armor: 0, hand, deck: state.player1.deck.slice(-DECK), field: side(CARD_OPTIONS.P1), usedHeroPowers: [] },
@@ -82,9 +85,17 @@ export function installPerfScenario(dispatch, getState) {
         document.querySelector('.board-top, .board-section:not(.board-bottom)')?.setAttribute('data-frame', LOOKS.theirs.frame)
       }, 50)
     },
+    /** The next five spells in the hand, with the mana and the powers to use them. */
+    deal() {
+      const { player1 } = getState(), spells = CARD_OPTIONS.P1.filter(isSpell)
+      const hand = Array.from({ length: 5 }, () => spells[dealt++ % spells.length]).map(c => ({ ...c, id: `${c.id}_perfhand${++serial}` }))
+      dispatch({ type: 'PERF_SCENARIO', payload: { player1: { ...player1, mana: 10, maxMana: 10, hand, usedHeroPowers: [] } } })
+    },
     state: getState,
     pixiCount,
     holograms: () => holograms.diagnostics(),
     isShown: (id) => holograms.has(id),
   }
+  // Only in the studio's own build: any scene its tools need (a hero about to fall)
+  if (STUDIO) window.__nlPerf.set = (change) => dispatch({ type: 'PERF_SCENARIO', payload: change(getState()) })
 }

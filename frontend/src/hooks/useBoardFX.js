@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLanguage } from '../context/LanguageContext'
-import { combatFX } from '../components/CombatFX.jsx'
+import { combatFX } from '../vfx/combat.js'
 import { spellFX } from '../components/SpellFX.js'
 import { heroOf } from '../utils/constants.js'
 import { SNEEZE_AT, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { strongest, unitsOf } from '../utils/rules.js'
-import { awayFor, heroSpot, land } from '../utils/combatAnimation.js'
+import { answerIn, awayFor, land } from '../utils/combatAnimation.js'
 import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
 import { materialOf } from '../vfx/traits.js'
 import { holograms } from '../holograms/index.js'
 import { cueOf, paramOf } from '../choreography/cues/index.js'
 import { director } from '../choreography/director.js'
 import { deathOf } from '../choreography/causes.js'
+import { laneCard, places } from '../choreography/places.js'
+import { presenter } from '../choreography/presenter.js'
 
 /*
  * The animations of everything that changes on the board, in every mode. Like useMatchSounds, it
@@ -38,26 +40,8 @@ const isLegendary = (unit) => unit.rarity?.toLowerCase() === 'legendary'
 const AREA_LANDS = Object.fromEntries(Object.entries({ SPELL_DAMAGE_RANGED: 'ranged', SPELL_DAMAGE_MELEE: 'melee', SPELL_DAMAGE_EVERYONE: 'everyone', SPELL_DAMAGE_ALL: 'all' })
   .map(([effect, shape]) => [effect, cueOf(`spell.area-${shape}`).impactMs / 1000]))
 
-const middle = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, h: rect.height })
-
-/** Where a card rests, leaving out the lunge or the entrance it may be in the middle of. */
-function restingPlace(el) {
-  const lane = el.parentElement?.closest('.lane-cards')
-  if (!lane || el.offsetParent !== lane.offsetParent) return middle(el.getBoundingClientRect())
-  const box = lane.getBoundingClientRect()
-  return {
-    x: box.left + el.offsetLeft - lane.offsetLeft + el.offsetWidth / 2,
-    y: box.top + el.offsetTop - lane.offsetTop + el.offsetHeight / 2,
-    h: el.offsetHeight,
-  }
-}
-const unitElement = (id) => document.querySelector(`.lane-cards [data-card-id="${id}"]`)
 /** The same place, at the middle of the figure that stands there, when there is one: what heals or wounds it goes round its body. */
 const bodyPlace = (id, place) => ({ ...place, ...holograms.bodyOf(`card:${id}`) })
-const heroPlace = (key) => {
-  const el = heroSpot(key)
-  return el ? middle(el.getBoundingClientRect()) : null
-}
 
 function snapshot(player) {
   return {
@@ -65,10 +49,7 @@ function snapshot(player) {
     armor: player.armor || 0,
     used: player.usedHeroPowers || [],
     hand: new Set((player.hand || []).map(card => card.id)),
-    units: new Map(unitsOf(player).map(unit => {
-      const el = unitElement(unit.id)
-      return [unit.id, { unit, place: el && restingPlace(el) }]
-    })),
+    units: new Map(unitsOf(player).map(unit => [unit.id, { unit, place: places.unit(unit.id) }])),
   }
 }
 
@@ -79,15 +60,6 @@ function number(place, amount, kind, key, delay = 0) {
   return true
 }
 
-/** The part of the screen a lane takes, or (no lane) both lanes of a side. */
-function laneBox(key, lane) {
-  const rects = [...document.querySelectorAll(`.lane[data-player="${key}"]${lane ? `[data-lane="${lane}"]` : ''}`)].map(el => el.getBoundingClientRect())
-  if (!rects.length) return null
-  const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right))
-  const top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom))
-  return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top }
-}
-
 /** The area spells, each in its own shape, over whoever was there when it was cast. */
 function areaSpell(spell, effect, before) {
   const enemy = PLAYERS.find(key => key !== spell.player)
@@ -95,19 +67,19 @@ function areaSpell(spell, effect, before) {
   const lands = AREA_LANDS[effect]
   // The hologram of whoever cast it strikes the pose and throws it at the lanes it falls on
   const struckLanes = effect === 'SPELL_DAMAGE_RANGED' ? ['ranged'] : effect === 'SPELL_DAMAGE_MELEE' ? ['melee'] : ['melee', 'ranged']
-  holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), to: struckLanes.map(lane => laneBox(enemy, lane)).filter(Boolean), duration: lands * 1000, flies: true })
+  holograms.cast({ key: spell.player, school: schoolOfSpell(spell.cardId), to: struckLanes.map(lane => places.lane(enemy, lane)).filter(Boolean), duration: lands * 1000, flies: true })
   // Where it is about to fall shows before it does (the mist falls on both sides)
   const color = effect === 'SPELL_DAMAGE_EVERYONE' ? 0x5c8a22 : spell.effects.includes('SPELL_FREEZE_ALL') ? 0x5b7c99 : 0x7a1c18
   for (const key of effect === 'SPELL_DAMAGE_EVERYONE' ? PLAYERS : [enemy]) {
     for (const lane of struckLanes) {
-      const box = laneBox(key, lane)
+      const box = places.lane(key, lane)
       if (box) spellFX.telegraph(box, color, lands)
     }
   }
   later(lands, () => combatFX.shake(effect === 'SPELL_DAMAGE_EVERYONE' ? 8 : 10, Math.PI / 2))
   const school = schoolOfSpell(spell.cardId)
   if (effect === 'SPELL_DAMAGE_RANGED') {
-    const box = laneBox(enemy, 'ranged')
+    const box = places.lane(enemy, 'ranged')
     if (!box) return
     spellFX.rain(box)
     // Two arrows for each one hit, and a few on the empty ground
@@ -116,8 +88,8 @@ function areaSpell(spell, effect, before) {
     if (!reducedMotion()) marks.forEach((to, i) => later((i % 5) * 0.04, () => combatFX.projectile({ x: to.x - 110, y: to.y - 320 }, to, 'arrow', 400, null, { size: to.h || box.h, plain: true })))
     for (const p of there(enemy, 'ranged')) later(lands, () => combatFX.impact(p.x, p.y, 'strike', p.h, { blow: 'arrow', angle: 1.25, damage: 3 }))
   } else if (effect === 'SPELL_DAMAGE_MELEE') {
-    const places = there(enemy, 'melee'), box = laneBox(enemy, 'melee')
-    const spots = places.length ? places : box ? [-0.25, 0, 0.25].map(k => ({ x: box.x + box.w * k, y: box.y, h: box.h * 0.8 })) : []
+    const struck = there(enemy, 'melee'), box = places.lane(enemy, 'melee')
+    const spots = struck.length ? struck : box ? [-0.25, 0, 0.25].map(k => ({ x: box.x + box.w * k, y: box.y, h: box.h * 0.8 })) : []
     spots.forEach((p, i) => {
       // the earth breaks where the hands come out of it
       combatFX.play('hands', p.x, p.y + p.h * 0.5, { at: 0.94, delay: i * 0.04, size: p.h })
@@ -125,7 +97,7 @@ function areaSpell(spell, effect, before) {
     })
   } else if (effect === 'SPELL_DAMAGE_EVERYONE') {
     for (const key of PLAYERS) {
-      const box = laneBox(key)
+      const box = places.lane(key)
       if (box) spellFX.mist(box)
       there(key).forEach((p, i) => combatFX.play('poison', p.x, p.y, { delay: lands + i * 0.03, size: p.h }))
     }
@@ -133,12 +105,19 @@ function areaSpell(spell, effect, before) {
     there(enemy).forEach((p, i) => combatFX.play('frost', p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
   } else {
     // a sun for the holy ones, its own element for the others
-    const box = laneBox(enemy)
+    const box = places.lane(enemy)
     const blast = school === 'nature' ? 'poison' : school === 'ice' ? 'frost' : school === 'shadow' ? 'shadow' : school === 'holy' ? 'holy' : 'explosion'
     if (box && school === 'nature') spellFX.mist(box)
     else if (box && (school === 'holy' || school === 'fire')) spellFX.sun(box)
     there(enemy).forEach((p, i) => combatFX.play(blast, p.x, p.y, { delay: lands + i * 0.04, size: p.h }))
   }
+}
+
+/** A unit's card reaches its place, `delay` seconds from now: it squashes with the weight of its cost. */
+function landOn(place, unit, { side, delay = 0 }) {
+  const { id, mana = 0 } = unit
+  later(delay, () => land(laneCard(id), Math.min(1, 0.45 + mana * 0.08)))
+  combatFX.arrive(place, { mana, legendary: isLegendary(unit), faction: side === 'player1' || id.startsWith('p1_') ? 'luz' : 'trevas', delay })
 }
 
 /** What the cards from 7 mana on bring as they arrive, each in its own shape. The numbers show by themselves. */
@@ -163,15 +142,14 @@ function arrivalFX(unit, place, key, before, state, delay) {
     later(at, () => combatFX.shake(11))
   }
   if (has(unit, 'FREEZE_ALL_ENEMIES')) [...foes.values()].forEach((f, i) => f.place && combatFX.play('frost', f.place.x, f.place.y, { delay: at + i * 0.05, size: f.place.h }))
-  const target = has(unit, 'DAMAGE_ENEMY_HERO') && heroPlace(enemy)
+  const target = has(unit, 'DAMAGE_ENEMY_HERO') && places.hero(enemy)
   if (target && !reducedMotion()) later(at, () => combatFX.projectile(place, target, 'fireball', 380, null, { size: target.h }))
-  const own = heroPlace(key)
+  const own = places.hero(key)
   if (own && has(unit, 'GAIN_ARMOR')) combatFX.play('ward', own.x, own.y, { delay: at, size: own.h })
   if (has(unit, 'RAISE_FALLEN')) {
     for (const other of unitsOf(state[key])) {
-      const risen = other.id !== unit.id && !before[key].units.has(other.id) && unitElement(other.id)
-      if (!risen) continue
-      const there = restingPlace(risen)
+      const there = other.id !== unit.id && !before[key].units.has(other.id) && places.unit(other.id)
+      if (!there) continue
       combatFX.play('revive', there.x, there.y, { delay: at, size: there.h })
       combatFX.play('hands', there.x, there.y + there.h * 0.5, { at: 0.94, delay: at, size: there.h })
     }
@@ -203,7 +181,7 @@ function fall(id, unit, place, wait = 0) {
 
 /** A score without a target, played where the hero stands. */
 function castAt(key, id, school) {
-  const at = heroPlace(key)
+  const at = places.hero(key)
   if (!at || !cueOf(id) || cueOf(id).id !== id) return
   const place = { x: at.x, y: at.y, h: at.h, w: at.h }
   director.play(id, { from: place, to: place, ends: [{ at: place, h: at.h, key: `hero:${key}` }], caster: key, school, damage: 0, angle: -Math.PI / 2 })
@@ -230,7 +208,7 @@ function compare(state, before, now) {
   PLAYERS.forEach((key, side) => {
     const was = before[key], is = now[key], player = side ? theirs : mine
     const otherKey = PLAYERS[1 - side]
-    const hero = heroPlace(key)
+    const hero = places.hero(key)
 
     // Powers without a target (the others fly from the hero, with AnimationLayer)
     const spent = is.used.filter(id => !was.used.includes(id)).map(id => player.heroPowers?.find(p => p.id === id))
@@ -270,7 +248,7 @@ function compare(state, before, now) {
         if (to) combatFX.play('frost', to.x, to.y, { size: to.h })
       }
       if (effect === 'face' && hero && primary.includes('face') && !reducedMotion()) {
-        const foe = heroPlace(otherKey)
+        const foe = places.hero(otherKey)
         if (foe) combatFX.projectile(hero, foe, 'fireball', 380, null, { size: foe.h })
       }
       if (effect === 'damage_all_enemies') {
@@ -324,13 +302,7 @@ function compare(state, before, now) {
       }
       // It reaches its place and settles there, with the weight of its cost: a squash and dust
       const delay = arrivals++ * paramOf('entry.land', 'stagger') / 1000, landing = delay + LANDING
-      const heavy = isLegendary(unit) || (unit.mana || 0) >= 5
-      later(landing, () => land(unitElement(id), Math.min(1, 0.45 + (unit.mana || 0) * 0.08)))
-      spellFX.dust(place.x, place.y + place.h * 0.46, place.h * 0.75, { n: 6 + Math.min(6, unit.mana || 0), delay: landing })
-      if (heavy) later(landing, () => combatFX.shake(isLegendary(unit) ? 10 : 6, Math.PI / 2))
-      if (isLegendary(unit)) combatFX.legendaryReveal(place.x, place.y, place.h)
-      // The seal of its side lies on the floor under it: the portrait of who arrived stays in sight
-      else combatFX.play(key === 'player1' || id.startsWith('p1_') ? 'cast-luz' : 'cast-trevas', place.x, place.y + place.h * 0.44, { delay: landing, size: place.h })
+      if (!presenter.current) landOn(place, unit, { side: key, delay: landing }) // (the engine's figures land by themselves)
       if (has(unit, 'TAUNT')) combatFX.play('shield', place.x, place.y, { delay: landing + 0.2, size: place.h })
       if (has(unit, 'IMMUNE_FIRST_TURN')) combatFX.play('ward', place.x, place.y, { delay: landing + 0.3, size: place.h })
       if (unit.canAttack) combatFX.play('rush', place.x, place.y + place.h * 0.3, { delay: landing + 0.1, size: place.h * 0.6 })
@@ -347,8 +319,8 @@ function compare(state, before, now) {
       if (stronger) combatFX.play('buff', place.x, place.y, { size: place.h })
       else if ((unit.attack || 0) < (old.attack || 0)) combatFX.play('curse', place.x, place.y, { size: place.h })
       if (has(unit, 'SHIELDED') && !has(old, 'SHIELDED')) combatFX.play('ward', place.x, place.y, { size: place.h })
-      // The one that struck in person takes the answer as it gets back to its place
-      const back = awayFor(id) / 1000
+      // The one that struck in person takes the answer as whoever it struck gives it, or as it gets back to its place
+      const back = answerIn(id) / 1000
       if (life < 0 && number(place, -life, 'damage', `card:${id}`, Math.max(sneezedAt || areaAt, back)) && !enemyStorm && !area) wound(place, back, id)
       if (life > 0 && !stronger && number(place, life, 'heal', `card:${id}`)) { const at = bodyPlace(id, place); combatFX.play('heal', at.x, at.y, { size: place.h }) }
     }
@@ -380,14 +352,14 @@ function later(seconds, fn) {
 /** A plate on the divider that says whose turn it is (board.css). It takes no click. */
 function announceTurn(mine, text) {
   document.querySelector('.turn-banner')?.remove()
-  const divider = document.querySelector('.board-divider')?.getBoundingClientRect()
-  if (!divider) return
+  const at = places.middle()
+  if (!at) return
   const plate = document.createElement('div')
   plate.className = `turn-banner ${mine ? 'is-mine' : 'is-theirs'}`
   plate.setAttribute('aria-hidden', 'true') // the match log already tells it
   plate.textContent = text
-  plate.style.left = `${divider.left + divider.width / 2}px`
-  plate.style.top = `${divider.top + divider.height / 2}px`
+  plate.style.left = `${at.x}px`
+  plate.style.top = `${at.y}px`
   document.body.appendChild(plate)
   later(1.3, () => plate.remove())
 }
@@ -395,7 +367,7 @@ function announceTurn(mine, text) {
 /** The finishing blow, on the hero who fell, seen before the result covers the field (game-over.css). */
 function finale(winner) {
   const loser = winner === 'player1' ? 'player2' : 'player1'
-  const hero = heroPlace(loser)
+  const hero = places.hero(loser)
   if (!hero || reducedMotion()) return
   // Its flash in the colour of who lost: red for the player, gold for the rival
   director.play('death.hero', { side: loser, place: hero, flashColor: loser === 'player1' ? 0x5a0d12 : 0xb78f3d, angle: Math.PI / 2 })
@@ -412,6 +384,8 @@ export default function useBoardFX(state) {
     const before = previous.current
     previous.current = now
     if (!before || before.gameId !== gameId || before.over) return
+    // The engine knows where everybody is now, who has just fallen too: the field may have been framed again since the last state
+    if (presenter.current) for (const key of PLAYERS) for (const [id, one] of before[key].units) one.place = places.unit(id) || one.place
     compare(state, before, now)
     if (gameOver && state.winner) finale(state.winner)
     // Only the board matters: the rest of the state changes too often

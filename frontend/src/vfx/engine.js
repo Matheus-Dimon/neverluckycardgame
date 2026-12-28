@@ -1,6 +1,7 @@
 import { Buffer, BufferImageSource, BufferUsage, Container, Geometry, GlProgram, Mesh, Shader } from 'pixi.js'
 import { quality } from '../utils/quality.js'
 import { reducedMotion } from '../utils/heroMotion.js'
+import { particles } from './target.js'
 import { PARTICLE_FRAGMENT, PARTICLE_VERTEX, RIBBON_FRAGMENT, RIBBON_VERTEX } from './shaders.js'
 import { CELL, COLS, ROWS, SPRITE, atlasSteps, noisePixels, rampPixels, rampRow } from './textures.js'
 
@@ -20,9 +21,6 @@ const RIBBON_STRIDE = 10
 /** From how many ribbons on the spare ones are left out, by level. */
 const CROWD = [18, 12, 10]
 const LIGHTS = 8
-
-/** How much of everything this device draws: fewer and smaller on phones and slow devices. */
-export const load = () => [1, 0.7, 0.45][quality.level] * (Math.min(window.innerWidth, window.innerHeight) < 600 ? 0.7 : 1)
 
 const source = ({ data, width, height }, over = {}) => new BufferImageSource({
   resource: data, width, height, format: 'rgba8unorm', alphaMode: 'no-premultiply-alpha', scaleMode: 'linear', ...over,
@@ -186,6 +184,7 @@ class Engine {
     app.stage.addChild(this.root)
     this.app = app
     this.epoch = performance.now()
+    this.leave = particles.take(this)
     app.ticker.add(this.tick)
     this.paint(atlasSteps(atlas.data))
   }
@@ -225,6 +224,8 @@ class Engine {
   }
 
   detach() {
+    this.leave?.()
+    this.leave = null
     this.app?.ticker?.remove(this.tick)
     this.steps = null
     this.painted = false

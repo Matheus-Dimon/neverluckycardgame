@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { voices } from '../audio/voices.js'
+import { places } from '../choreography/places.js'
 import { heroSpot } from '../utils/combatAnimation.js'
 
 /*
@@ -49,7 +50,7 @@ function Balloon({ line, onGone }) {
     const measure = () => {
       const el = elementOf(line.at), me = ref.current
       if (!el || !me) { setSpot(null); return }
-      const box = el.getBoundingClientRect()
+      const box = places.rect(el)
       setSpot(place(box, me.offsetWidth, me.offsetHeight))
     }
     measure()

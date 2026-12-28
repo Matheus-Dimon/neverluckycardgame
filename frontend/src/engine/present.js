@@ -1,0 +1,174 @@
+/*
+ * The engine shows the fight: it takes the place of the figures and of the effects over the cards
+ * (choreography/presenter.js, vfx/target.js) for as long as it is on the screen, and answers for them in
+ * the page's pixels. The scores, the recipes of the effects, the sounds and the times are the ones of
+ * always; here is only what a figure of the scene does its own way: how it dies, and what no card does.
+ *
+ *   const leave = present(engine)   // and leave(), or engine.dispose(), gives the fight back
+ */
+import { deathOf } from '../choreography/causes.js'
+import { presenter } from '../choreography/presenter.js'
+import { combatSettings } from '../choreography/settings.js'
+import { spellFX } from '../components/SpellFX.js'
+import { reducedMotion } from '../utils/heroMotion.js'
+import { combatFX } from '../vfx/combat.js'
+import { embers, scaleOf, smoke } from '../vfx/kit.js'
+import { vfx } from '../vfx/target.js'
+import { cardById } from '../holograms/figures.js'
+import { ALTAR, BASE, LEAN, LIFT, heroOfSide, rowsCentre, slotOf } from './layout.js'
+
+const SIDE = { player1: 'mine', player2: 'theirs' }
+const ROOM = 1.25 // how much of its slot across what goes round a unit may take: it leaves its neighbours in sight
+const PIECES = { stone: 44, ice: 26, legendary: 40 } // how many a figure breaks into; the other deaths leave none
+/* What the sparks of a dance are drawn with (holograms/dances.js): the colours of the effects */
+const SPARKS = { smoke: 'dust', void: 'shadow', shard: 'crimson', star: 'gold', coin: 'gold', flame: 'fire', leaf: 'leaf', snow: 'ice', spark: 'metal', ember: 'ember', ray: 'holy' }
+
+export function present(engine) {
+  const { fight, fx } = engine
+
+  /* ── Where things are on the page ── */
+
+  /** What stands in a place of the hall, resting: { x, y (its middle), h (what the effects over it are measured by) }. */
+  const standing = ({ x, z }, tall, ground, room = Infinity) => {
+    const { lens } = fx, feet = lens.see({ x, y: ground, z }), head = lens.see({ x, y: ground + tall * Math.cos(LEAN), z: z - tall * Math.sin(LEAN) })
+    const h = (feet.y - head.y) * 1.09
+    return { x: feet.x, y: feet.y - h * 0.46, h: Math.min(h, room / (lens.per * feet.depth)) }
+  }
+  const places = {
+    /** Where a unit rests, or will when it gets there: the match as it was last told, before it is on the screen. */
+    unit(id) {
+      const { arrangement: a } = engine, one = a && fight.seen?.units.find(u => u.id === id)
+      if (!one) return null
+      const tall = (engine.minis.get(id)?.shared.body.height ?? 1.3) * a.unitScale
+      return standing(slotOf(a, one.row, one.index, one.count), tall, LIFT, a.spacing * ROOM)
+    },
+    hero(key) {
+      const { arrangement: a } = engine
+      return a ? standing(heroOfSide(a, SIDE[key]), (engine.minis.get(`hero:${key}`)?.shared.body.height ?? 1.4) * a.heroScale, ALTAR.height) : null
+    },
+    /** What a row takes, or both rows of a side: the whole of it, with who stands there. */
+    lane(key, lane) {
+      const { arrangement: a } = engine
+      if (!a) return null
+      const { lens } = fx, half = (7 * a.spacing) / 2, middle = rowsCentre(a), tall = 1.25 * a.unitScale
+      const rows = (lane ? [lane] : ['melee', 'ranged']).map(name => a.z[`${SIDE[key]}.${name}`])
+      const near = Math.max(...rows), far = Math.min(...rows)
+      const left = lens.see({ x: middle - half, y: 0, z: near }), right = lens.see({ x: middle + half, y: 0, z: near })
+      const top = lens.see({ x: middle, y: LIFT + tall * Math.cos(LEAN), z: far - tall * Math.sin(LEAN) }).y, bottom = lens.see({ x: middle, y: 0, z: near + BASE.radius }).y
+      return { x: (left.x + right.x) / 2, y: (top + bottom) / 2, w: right.x - left.x, h: bottom - top }
+    },
+    middle() {
+      const { arrangement: a } = engine
+      if (!a) return null
+      const { x, y } = fx.lens.see({ x: rowsCentre(a), y: 0, z: a.middle })
+      return { x, y, h: 0 }
+    },
+    /** The place of what an element of the board stands for. */
+    rect(el) {
+      const id = el?.closest?.('[data-card-id]')?.dataset.cardId, key = el?.closest?.('[data-hero]')?.dataset.hero || el?.closest?.('[data-hero-stage]')?.dataset.heroStage
+      const at = id ? places.unit(id) : key ? places.hero(key) : null
+      if (!at) return null
+      const width = at.h * 0.72
+      return { left: at.x - width / 2, top: at.y - at.h / 2, right: at.x + width / 2, bottom: at.y + at.h / 2, width, height: at.h }
+    },
+  }
+
+  /* ── The figures ── */
+
+  const drawn = () => !engine.gone && !engine.lost && !!engine.field
+  const bodyOf = (key) => engine.bodies.find(b => b.key === key) || null
+  const figures = {
+    active: drawn,
+    has: (id) => drawn() && id != null && !!fight.who(id),
+    act: (move) => (drawn() ? fight.act(move) : false),
+    cueOf: (id) => fight.cueOf(id),
+    bodyOf(key) {
+      const body = key && drawn() ? bodyOf(key) : null
+      return body && { x: body.x, y: body.y }
+    },
+    stir() {}, // (who must kneel or rise reads it in the field)
+    cast({ flies, ...spell }) {
+      if (!drawn()) return null
+      // One that no effect of the board draws on its way: a bolt of its school to each row it falls on
+      const throws = flies ? ({ from, to, flight }) => combatFX.projectile(from, to, 'spark', flight, null, { flight, over: 0, school: spell.school, size: Math.min(150, to.h || 110) }) : null
+      return fight.cast({ ...spell, throws })
+    },
+    dance: (key, id) => drawn() && fight.dance(key, id, ({ x, y }, look) => {
+      if (!look || !vfx.ready) return
+      const s = scaleOf(120), ramp = SPARKS[look.sprite] || 'gold'
+      if (look.sprite === 'smoke') smoke(x, y, s, { n: 3, ramp: 'dust', alpha: 0.4, rise: 14 })
+      else embers(x, y, s, { n: 8, ramp, spread: 14, rise: [30, 90], life: [0.4, 0.9] })
+    }),
+    fall: (key) => { if (drawn()) fight.fall(key) },
+    hurt: (key, heal) => { if (drawn()) fight.flinch(`hero:${key}`, heal, 4) },
+    /** The figures of cards that may come soon are made ahead, one at a time, while the page has nothing to do. */
+    prefetch(cardIds) {
+      const cards = cardIds.map(cardById).filter(Boolean)
+      const next = () => {
+        const card = cards.shift()
+        if (!card || engine.gone || !engine.figures) return
+        engine.figures.picture(engine.figures.of(card))
+        idle(next)
+      }
+      idle(next)
+    },
+  }
+
+  /* ── What the figures do their own way ── */
+
+  const dies = (kind) => (entry, scene, run) => { fight.dies(scene.id, kind, { ...entry.params, dur: entry.dur }, { speed: run.speed, angle: scene.angle }) }
+  const nothing = () => {}
+  const ops = {
+    // No card goes anywhere: it is the figure that acts (figures.act and cast)
+    lunge: nothing, rise: nothing, windUp: nothing, castPose: nothing, headbutt: nothing, drawBow: nothing,
+    'die.stone': dies('stone'), 'die.freeze': dies('ice'), 'die.silhouette': dies('lightning'), 'die.melt': dies('melt'), 'die.ascend': dies('holy'),
+    'die.burn': dies('fire'), 'die.thrown': dies('thrown'), 'die.fail': dies('machine'), 'die.legend': dies('legendary'),
+    /** It breaks: its own pieces fall as the figure goes (breaks), and here the dust rises and the floor gives a little. */
+    'die.crumble'(entry, { place }) {
+      combatFX.death(place.x, place.y, { size: place.h * 0.6 })
+      combatFX.play('puff', place.x, place.y + place.h * 0.34, { size: place.h })
+      if (!reducedMotion() && combatSettings.shake) combatFX.shake(5, Math.PI / 2)
+    },
+    /** The hall goes dark round where a great spell lands, and the numbers do not. */
+    'camera.dim'({ params: p = {}, dur }, scene, run) {
+      const at = scene.to || scene.from || places.middle()
+      if (at) fx.gloom(at, p.depth ?? 0.6, dur / (run?.speed || 1))
+    },
+  }
+
+  /** The figure comes apart: pieces of its own colours, or of what it turned into, fall on the floor and roll. */
+  const breaks = (mini, kind) => {
+    const most = PIECES[kind] || (mini.hero ? PIECES.stone : 0)
+    if (!most || reducedMotion()) return
+    const cold = kind === 'ice', gold = kind === 'legendary', body = bodyOf(mini.hero ? mini.key : `card:${mini.key}`)
+    fx.shatter(fight.piecesOf(mini, Math.round(most * fx.budget.chunks / 640) + 8), {
+      size: mini.scale * 0.075, from: body && { x: body.x, y: body.y }, tint: cold ? [0.72, 0.9, 1.1] : gold ? [1.1, 0.86, 0.42] : [0.62, 0.58, 0.52], keeps: cold || gold ? 0.25 : 0.4, glow: gold ? 0.55 : cold ? 0.12 : 0, up: cold || gold ? 1.5 : 1,
+    })
+    if (mini.hero) spellFX.dust(body.x, body.y + body.h * 0.4, body.h * 0.9, { n: 14, delay: 0 })
+  }
+
+  const awayFor = (id) => fight.awayFor(id)
+  fight.scores = {
+    stays: (id) => (id.startsWith('hero:') ? 1400 : deathOf(id, awayFor(id)).stays),
+    lands: ({ id, side, card }, ms) => {
+      const place = places.unit(id)
+      if (place) combatFX.arrive(place, { mana: card?.mana || 0, legendary: card?.rarity === 'Legendary', faction: side === 'mine' || id.startsWith('p1_') ? 'luz' : 'trevas', delay: ms / 1000 })
+    },
+    breaks,
+    answered: (id, value, ms) => {
+      const place = places.unit(id)
+      if (place) combatFX.floatNumber(place.x, place.y, value, 'damage', { key: `card:${id}`, delay: ms / 1000 })
+    },
+  }
+  fight.seen = fight.told // (the last match told, which may still be on its way to the screen)
+  fx.take()
+  const leave = presenter.take({ figures, places, ops, awayFor, answerIn: (id) => fight.answerIn(id), settle: () => { if (!engine.gone) engine.settle() } })
+  return engine.leave = () => {
+    leave()
+    fx.leave?.()
+    fight.scores = null
+    engine.leave = null
+  }
+}
+
+const idle = (what) => (window.requestIdleCallback ? window.requestIdleCallback(what, { timeout: 2000 }) : setTimeout(what, 60))

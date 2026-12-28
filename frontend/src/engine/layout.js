@@ -52,9 +52,20 @@ export const widthOf = (a) => a.heroColumn + SLOTS * a.spacing
 export const rowsCentre = (a) => a.heroColumn / 2
 const heroX = (a) => -widthOf(a) / 2 + a.heroColumn / 2
 
-/** The place of the index-th of n units of a row ('mine.melee'...): centred, as the lanes are today. */
+/** The place of the index-th of n units of a row ('mine.melee'...): centred, as the lanes are today, and closer together while more than fit are seen (who is dying). */
 export function slotOf(a, row, index, n) {
-  return { x: rowsCentre(a) + (index - (n - 1) / 2) * a.spacing, y: 0, z: a.z[row] }
+  return { x: rowsCentre(a) + (index - (n - 1) / 2) * a.spacing * Math.min(1, SLOTS / n), y: 0, z: a.z[row] }
+}
+
+/**
+ * Where who strikes in person stands to do it: beside its target and on its own side of it, so that both
+ * are seen. altar: the target is a hero, on theirs; hero: who strikes is one, who takes more room.
+ */
+export function strikeFrom(a, from, target, { altar = false, hero = false } = {}) {
+  const along = Math.sign(from.z - target.z) || 1
+  if (altar) return { x: target.x + ALTAR.radius + 0.2, z: target.z + along * 0.3 }
+  const aside = from.x - target.x, side = Math.abs(aside) > a.spacing * 0.3 ? Math.sign(aside) : target.x > rowsCentre(a) ? -1 : 1
+  return { x: target.x + side * a.spacing * (hero ? 0.62 : 0.5), z: target.z + along * (hero ? 0.6 : 0.42) }
 }
 
 /** The hero of a side stands at the left of its two rows. */

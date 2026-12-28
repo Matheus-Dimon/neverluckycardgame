@@ -3,7 +3,7 @@
  * spells, healing, wards and the rest. Every effect has its moment of impact and what lingers after.
  * x, y: the centre of what is hit, h: its height in px (a card, a hero).
  */
-import { vfx } from './engine.js'
+import { vfx } from './target.js'
 import {
   TAU, aim, arc, coil, count, debris, embers, extra, flash, glare, inflow, lamp, light, lightning, mark, outline, pick, pillar, point, rand, rich, ring, scaleOf, shafts, slit, smoke, sparks, wake,
 } from './kit.js'

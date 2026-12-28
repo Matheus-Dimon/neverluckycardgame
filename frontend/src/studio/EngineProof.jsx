@@ -4,6 +4,8 @@ import { LanguageProvider } from '../context/LanguageContext.jsx'
 import { GameContext } from '../context/GameContext.jsx'
 import Battlefield from '../engine/Battlefield.jsx'
 import { BOARDS } from '../engine/boards.js'
+import { laneCard } from '../choreography/places.js'
+import { presenter } from '../choreography/presenter.js'
 import { hologramSettings, holograms } from '../holograms/index.js'
 import { heroOf } from '../utils/constants.js'
 import { skinPortrait } from '../utils/cosmeticLook.js'
@@ -13,16 +15,22 @@ import { afterSomeBlows, choosing, withStates } from './engineScenes.js'
 /*
  * The proof scene of the battlefield engine (?studio&engine): the measured board (?perf), full on both
  * sides, drawn by src/engine in the place of today's field, behind the same panels and over the same
- * hand. It works on a copy of the state: units are chosen and aimed with as in a match, but no move is
- * made, and the field of today comes back with one button. The tools that take the pictures talk to
- * window.__nlEngine, and set the scene there (set) or by the address:
- *   &q=0|1|2 the level · &spent some have struck · &states guarded, frozen and just come
- *   &aim=attack|heal|spell somebody is choosing a target · &boards=mine,theirs (board_solar,board_astral)
+ * hand. It is a match against the game itself: today's board is under this one, unseen, and goes on
+ * making the moves; who is picked here is clicked there, and the engine shows what comes of it. The field
+ * of today comes back with one button, in the middle of the match. The tools that take the pictures talk
+ * to window.__nlEngine, and set the scene there (set) or by the address:
+ *   &q=0|1|2 the level · &boards=mine,theirs the halls (board_solar,board_astral)
+ * and these, which show a copy of the match that takes no move:
+ *   &spent some have struck · &states guarded, frozen and just come · &aim=attack|heal|spell somebody is
+ *   choosing a target
  */
 const LEVELS = [[null, 'automático'], [0, 'alto'], [1, 'médio'], [2, 'baixo']]
 const AIMS = [['', 'nada'], ['attack', 'ataque'], ['heal', 'cura'], ['spell', 'magia']]
 const HOLO_KEY = 'neverlucky.holograms'
 const asked = new URLSearchParams(window.location.search)
+
+/** Who is picked here is clicked on the board of the match. */
+const press = ({ card, hero }) => (hero ? document.querySelector(`[data-hero-stage="${hero}"]`) : laneCard(card.id)?.querySelector('[data-card-id]'))?.click()
 
 /** The room the match's own page leaves the proof: the board, once it is there and full. */
 async function boardOfPerf(gone) {
@@ -51,6 +59,9 @@ function Proof() {
   const [boards, setBoards] = useState(() => { const [mine = '', theirs = ''] = (asked.get('boards') || '').split(','); return { mine, theirs } })
   const [note, setNote] = useState('montando o campo…')
   const engine = useRef(null)
+  const copy = blows || states || !!aim.kind // of the match, with some of its units changed
+  const now = useRef({}) // what the callbacks below read as it is now: { copy, read, release }
+  now.current.copy = copy
 
   useEffect(() => {
     let gone = false, timer = 0
@@ -68,10 +79,13 @@ function Proof() {
     boardOfPerf(() => gone).then(found => {
       if (gone) return
       setRoot(found)
-      // The match goes on by itself (a card played from the hand): the proof follows it
-      const read = () => setGame(window.__nlPerf.state())
+      // Who is chosen, who is aimed at: what the board asks nothing about (see follows)
+      const read = now.current.read = () => {
+        setGame(window.__nlPerf.state())
+        if (!found.isConnected) { setNote('a partida saiu da tela: recarregue a página'); setShown(false) }
+      }
       read()
-      timer = setInterval(read, 250)
+      timer = setInterval(read, 60)
     }).catch(error => setNote(`não montou: ${error?.message || error}`))
     return () => { gone = true; clearInterval(timer) }
   }, [])
@@ -84,16 +98,30 @@ function Proof() {
     try { kept === null ? localStorage.removeItem(HOLO_KEY) : localStorage.setItem(HOLO_KEY, kept) } catch { /* private mode */ }
     if (shown) root.dataset.field = 'engine'
     else { delete root.dataset.field; engine.current = null; window.__nlEngine.ready = false }
+    return () => now.current.release?.()
   }, [root, shown])
+
+  /**
+   * The board of the match draws what follows from a move as soon as it is made, before this page is drawn
+   * again: whatever it asks of the engine, the engine is told the match first.
+   */
+  const follows = (follow) => {
+    const { current } = presenter
+    const told = (part) => Object.fromEntries(Object.entries(part).map(([name, answer]) => [name, (...asked) => {
+      if (!now.current.copy) follow(window.__nlPerf.state())
+      return answer(...asked)
+    }]))
+    now.current.release = presenter.take({ ...current, places: told(current.places), figures: told(current.figures) })
+  }
 
   useEffect(() => { quality.forced = level; engine.current?.wake() }, [level])
 
   const state = useMemo(() => {
     if (!game?.player1) return null
-    let now = game
-    if (blows) now = afterSomeBlows(now)
-    if (states) now = withStates(now)
-    return aim.kind ? choosing(now, aim.kind, aim.from) : now
+    let seen = game
+    if (blows) seen = afterSomeBlows(seen)
+    if (states) seen = withStates(seen)
+    return aim.kind ? choosing(seen, aim.kind, aim.from) : seen
   }, [game, blows, states, aim])
   const looks = useMemo(() => {
     const own = holograms.looks() || {}
@@ -104,8 +132,10 @@ function Proof() {
     theirs: skinPortrait(looks.theirs.skin, heroOf(state.player2.hero)?.portrait || 'necromante'),
   }
 
-  // A click chooses who acts; on a target it only lets go, since no move is made here
-  const pick = ({ card, owner }) => {
+  const pick = (who) => {
+    if (!copy) { press(who); setTimeout(() => now.current.read(), 0); return }
+    // On a copy a click chooses who acts; on a target it only lets go, since no move is made
+    const { card, owner } = who
     if (aim.kind || !card || owner !== 'player1' || !card.canAttack) setAim({ kind: '', from: null })
     else setAim({ kind: card.healValue ? 'heal' : 'attack', from: card.id })
   }
@@ -142,13 +172,15 @@ function Proof() {
     <GameContext.Provider value={{ state }}>
       {root && shown && state && createPortal(
         <Battlefield state={state} looks={looks} portraits={portraits} onPick={pick}
-          onReady={(made) => { engine.current = made; window.__nlEngine.ready = true; setNote('') }}
+          onReady={(made, follow) => { engine.current = made; follows(follow); window.__nlEngine.ready = true; setNote('') }}
           onFail={(reason) => { setNote(`a engine desistiu: ${reason}`); setShown(false) }} />, root)}
       <div style={panel} data-nl-shot-hide>
         <strong>prova da engine</strong>
         <button style={button(shown)} onClick={() => { setNote('montando o campo…'); setShown(true) }}>engine</button>
         <button style={button(!shown)} onClick={() => { setNote(''); setShown(false) }}>campo de hoje</button>
         {shown && <>
+          <button style={button(false)} onClick={() => window.__nlPerf.fill({ fresh: true })}>encher o campo</button>
+          <button style={button(false)} onClick={() => window.__nlPerf.deal()}>outras magias na mão</button>
           {LEVELS.map(([id, name]) => <button key={name} style={button(level === id)} onClick={() => setLevel(id)}>{name}</button>)}
           <button style={button(blows)} onClick={() => setBlows(!blows)}>alguns já atacaram</button>
           <button style={button(states)} onClick={() => setStates(!states)}>imune, escudo e gelo</button>

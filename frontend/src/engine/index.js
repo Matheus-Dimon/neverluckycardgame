@@ -7,9 +7,12 @@
  *   const engine = new Engine({ canvas, view, calm, onRest, onFail })
  *   await engine.setField(fieldOf(state, ...))   // when it is on screen
  *   engine.at(x, y)                              // the id of the unit or of the hero there, or null
+ *   present(engine)                              // from then on it shows the fight too (present.js)
  *   engine.dispose()
  *
- * view: { width, height, area } in CSS px: the canvas, and the part of it no panel covers.
+ * view: { width, height, area, page } in CSS px: the canvas, the part of it no panel covers, and where its
+ * corner is on the page, { left, top }: it is told (stay), and never asked of the page, which would have to
+ * work out its whole layout for it, at every frame of a fight.
  * calm: nothing moves about (the player asked for reduced motion).
  * onRest: everybody has got to where they were going (who is under the pointer may be another now).
  * onFail(reason): once, when it can draw no more (contexts lost again and again, an error). It has let go
@@ -22,8 +25,10 @@ import { Arena } from './arena.js'
 import { picturesOf } from './boards.js'
 import { LEVELS, budgetOf, pixelRatio } from './budget.js'
 import { Rig } from './camera.js'
+import { Fight } from './fight.js'
+import { Effects } from './fx/index.js'
 import { ACT, SIGN, groundMarks } from './ground.js'
-import { ALTAR, BASE, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
+import { ALTAR, BASE, LEAN, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
 import { lightUniforms } from './light.js'
 import { Figures, Miniature } from './miniature.js'
 import { Pace } from './pace.js'
@@ -48,8 +53,8 @@ const texture = (url) => new Promise((done) => {
 const webgl = (canvas) => new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' })
 const wait = (ms) => new Promise(done => setTimeout(done, ms))
 
-/* Another figure or another look is another miniature */
-const lookOf = ({ card, skin, frame }) => `${card?.id ?? card}|${skin}|${frame}`
+/* Another figure, another look or another side is another miniature */
+const lookOf = ({ card, side, skin, frame }) => `${card?.id ?? card}|${side}|${skin}|${frame}`
 const actOf = ({ act }) => (act === 'ready' ? ACT.may : act === 'summoned' ? ACT.waits : ACT.none)
 const signOf = (one, victim) => (one.picked ? SIGN.picked : one.aim === 'target' ? (one.side === 'mine' ? SIGN.helped : SIGN.target) : one.selected ? SIGN.acts : one.id === victim ? SIGN.victim : SIGN.none)
 
@@ -63,8 +68,9 @@ export class Engine {
     this.onFail = onFail
     this.minis = new Map() // on the field, by id
     this.made = new Map() // ready for the next one
-    this.field = null // the one on screen
+    this.field = null // the one on screen, with who has just fallen
     this.wanted = null // the one to show
+    this.asked = null // the last one shown, as it was asked for
     this.over = null // who the pointer is on
     this.victim = null // who the last words of the unit being described would hit
     this.frames = 0
@@ -90,6 +96,11 @@ export class Engine {
     this.wards = wards(MOST_UNITS, this.light)
     this.plates = new Plates(MOST_PLATES)
     this.scene.add(this.army, this.marks, this.bases, this.wards, this.plates.mesh)
+    this.fx = new Effects({
+      scene: this.scene, light: this.light, budget: budgetOf(this.level), bodies: () => this.bodies, shake: (px, angle) => this.rig.push(px, angle), wake: () => this.wake(),
+      felt: (key, kind, value) => { if (kind !== 'armor') this.fight.flinch(key.replace('card:', ''), kind === 'heal', value) },
+    })
+    this.fight = new Fight(this)
     this.tick = this.tick.bind(this)
     this.onLost = (event) => {
       event.preventDefault() // or it never comes back
@@ -156,20 +167,39 @@ export class Engine {
     this.pixel.value = pixelAtOne(camera, area.height)
     this.plates.setView(width, height, this.ratio)
     this.wards.userData.ratio.value = this.ratio
+    this.aimFx()
+  }
+
+  /** The effects are asked for in the page's px: they need the camera of now, and where the canvas is. */
+  aimFx() {
+    const { width, height } = this.view
+    this.fx.look(this.camera, { ...this.page, width, height }, this.ratio)
+    this.standing = null
+  }
+
+  /** Where the corner of the canvas is on the page: { left, top }. */
+  get page() { return this.view.page || { left: 0, top: 0 } }
+
+  /** The canvas is somewhere else on the page. */
+  stay(page) {
+    if (page.left === this.page.left && page.top === this.page.top) return
+    this.view = { ...this.view, page }
+    if (this.arena) this.aimFx()
   }
 
   /** The hall, for the arrangement and the boards of now. */
   raise() {
-    const { z } = this.arrangement, budget = budgetOf(this.level)
+    const { z } = this.arrangement, budget = budgetOf(this.level), old = this.arena
     this.rig.rest()
-    this.arena?.dispose()
     this.arena = new Arena(this.renderer, {
       layout: this.arrangement, light: this.light, budget, mist: this.mist, reach: reachOf(this.camera, [z['theirs.ranged'] - 1.2, z['mine.ranged']]), eye: this.camera.position,
       boards: this.boards, pictures: this.pictures,
     })
+    old?.dispose() // (after it: its shaders go on into the new one, and none is compiled again)
     this.arena.setLevel(budget, this.ratio)
-    this.arena.setTurn(this.field?.turn !== 'theirs')
+    this.arena.setTurn(this.field?.turn !== 'theirs', true)
     this.scene.add(this.arena.group)
+    this.fx.before(this.arena.wall)
     this.rig.lean()
   }
 
@@ -182,6 +212,8 @@ export class Engine {
     this.renderer.setPixelRatio(this.ratio)
     this.plates.setView(width, height, this.ratio)
     this.wards.userData.ratio.value = this.ratio
+    this.fx.setBudget(budget)
+    this.aimFx()
     this.arena.setLevel(budget, this.ratio)
     for (const mini of this.minis.values()) mini.setLevel(budget)
     if (!this.field) return
@@ -197,6 +229,7 @@ export class Engine {
    * page; when all of them are there the field changes at once. With the page hidden, only the last is kept.
    */
   setField(field) {
+    if (field !== this.fight.told) this.fight.news(field)
     this.wanted = field
     if (!this.busy) this.bringing = this.bring()
     return this.bringing
@@ -243,18 +276,32 @@ export class Engine {
     this.show(field)
   }
 
-  show(field) {
-    this.field = field
+  show(asked) {
+    this.asked = asked
+    const field = this.field = this.fight.shown(asked)
     const here = new Set([...field.units, ...field.heroes].map(u => u.id))
-    for (const [id, mini] of this.minis) if (!here.has(id) || this.made.has(id)) { mini.dispose(); this.minis.delete(id) }
+    for (const [id, mini] of this.minis) if (!here.has(id)) { mini.dispose(); this.minis.delete(id) }
     for (const [id, mini] of this.made) {
       if (!here.has(id)) { mini.dispose(); continue }
+      const before = this.minis.get(id)
+      if (before) { // somebody else's now, or dressed otherwise: it goes from where it was
+        Object.assign(mini.now, before.now)
+        mini.placed = true
+        before.dispose()
+      } else mini.rises = this.fight.enter(mini)
       this.minis.set(id, mini)
       this.army.add(mini.root)
     }
     this.made.clear()
     this.figures.trim()
     this.place()
+  }
+
+  /** What is seen of the fight goes to its end at once: the field as the match has it. */
+  settle() {
+    this.fight.settle()
+    this.fx.clear()
+    if (this.asked && this.arena) this.attempt(() => this.show(this.asked))
   }
 
   /** Everyone goes to their slot, each showing its own state, and the numbers of all are set out. */
@@ -273,8 +320,9 @@ export class Engine {
     for (const unit of [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])) {
       const mini = this.minis.get(unit.id), slot = slotOf(a, unit.row, unit.index, unit.count)
       this.tell(mini, unit)
-      mini.stand(slot, a.unitScale)
-      this.number(unit, slot, mini, plates)
+      mini.stand(slot, a.unitScale, mini.rises)
+      mini.rises = false // (once: framed again, it is just there)
+      if (!unit.bare) this.number(unit, slot, mini, plates)
     }
     this.plates.set(plates)
     this.rig.lean()
@@ -298,7 +346,7 @@ export class Engine {
     for (const unit of field.units) {
       const mini = this.minis.get(unit.id), { x, z, lift, dim } = mini.now, { theme } = mini, sign = signOf(unit, victim)
       stands.push({ x, y: lift, z, color: theme.ornament || unit.frame ? theme.ring : SIDE_RIM[unit.side], act: actOf(unit) / 2, ornament: theme.ornament, dim })
-      ground.push({ x, z, act: sign === SIGN.acts ? ACT.none : actOf(unit), sign, shade: 1 - lift * 1.8, bright: field.aiming ? 0.4 : 1, color: RING })
+      ground.push({ x, z, act: sign === SIGN.acts ? ACT.none : actOf(unit), sign, shade: unit.bare ? 0 : Math.min(1, 1 - lift * 1.8), bright: field.aiming ? 0.4 : 1, color: RING })
       const feet = { x, y: LIFT + lift, z, tall: mini.tall }
       for (const state of Object.keys(kept)) if (unit[state]) kept[state].push(feet)
     }
@@ -329,8 +377,9 @@ export class Engine {
     add(this.plates.number('life', unit.life, width, height), right.x, right.y, width + 4, height + 4)
   }
 
-  /** The camera or somebody moved: every number goes along with its unit. */
+  /** The camera or somebody moved: every number goes along with its unit, and the effects see it as it is now. */
   follow() {
+    this.aimFx()
     const { camera, view, arrangement: a } = this
     for (const tag of this.tags) {
       const { x, z, lift } = tag.mini.now, now = project(camera, { x, y: lift, z: z + a.front }, view.width, view.height)
@@ -341,6 +390,25 @@ export class Engine {
     this.plates.move(!this.sliding && !this.moving)
   }
 
+  /**
+   * Where the figure of everyone is seen now, on the page (CSS px): { key, x, y: its middle, h: its height },
+   * and where that is in the hall. What the effects of a fight are about (fx/index.js).
+   */
+  get bodies() {
+    return this.standing ||= [...this.minis.values()].map((mini) => {
+      const { lens } = this.fx, { x, y, z } = mini.feet, { tall, hero } = mini
+      const feet = lens.see({ x, y, z }), head = lens.see({ x, y: y + tall * Math.cos(LEAN), z: z - tall * Math.sin(LEAN) }), h = (feet.y - head.y) * 1.09
+      const away = !!mini.actor?.away
+      return {
+        id: mini.key, key: hero ? mini.key : `card:${mini.key}`, x: feet.x, y: feet.y - h * 0.46, h, depth: (feet.depth + head.depth) / 2, z,
+        ground: away ? 0 : mini.ground, radius: away ? 0 : hero ? ALTAR.radius : BASE.radius, aside: away ? mini.actor.aside : 0,
+      }
+    })
+  }
+
+  /** The point of the floor under a point of the page. */
+  floorAt({ x, y }) { const { lens } = this.fx; return lens.lift(x, y, lens.floorDepth(x, y)) }
+
   /* ── The pointer ── */
 
   /** Where the pointer is on the page, from -1 to 1 each way; nothing: there is none (a finger, or it left). */
@@ -349,11 +417,13 @@ export class Engine {
     if (this.sliding) this.start()
   }
 
-  get sliding() { return !this.still && this.rig.moving }
+  get sliding() { return (!this.still && this.rig.moving) || this.rig.pushed }
 
   /** Where each one is seen now, on the canvas. */
   get places() {
-    return this.boxes ||= !this.field || !this.arena ? [] : boxesOf(this.arrangement, this.camera, this.view, this.field, ({ id }) => {
+    // (who has fallen cannot be chosen any more)
+    const there = (list) => list.filter(u => !u.fallen)
+    return this.boxes ||= !this.field || !this.arena ? [] : boxesOf(this.arrangement, this.camera, this.view, { units: there(this.field.units), heroes: there(this.field.heroes) }, ({ id }) => {
       const { now, shared } = this.minis.get(id)
       return { x: now.x, y: now.lift, z: now.z, tall: shared.body.height }
     })
@@ -402,7 +472,7 @@ export class Engine {
     this.pace.pause()
   }
 
-  get idle() { return !this.dirty && !this.moving && !this.sliding }
+  get idle() { return !this.dirty && !this.moving && !this.sliding && !this.fx.busy && !this.fight.busy && !this.arena?.turning }
 
   tick(now) {
     this.frame = 0
@@ -422,22 +492,26 @@ export class Engine {
 
   draw(now) {
     if (!this.arena || !this.field || this.lost) return
-    const seconds = Math.max(0, now - this.shown) / 1000, time = now / 1000, { still, minis } = this
+    const seconds = Math.max(0, now - this.shown) / 1000, time = now / 1000, clock = performance.now(), { still, minis } = this
     this.shown = now
     this.dirty = false
-    let moved = false
+    if (this.fight.step(clock)) this.show(this.asked)
+    let moved = false, acting = false
     this.moving = false
     for (const mini of minis.values()) {
       if (mini.go(seconds, this.calm)) moved = true
       if (mini.moving) this.moving = true
-      mini.update(time, still)
+      if (mini.actor) acting = true
+      mini.update(time, still, clock, seconds)
     }
+    if (acting) this.standing = null // (whoever asks where somebody is wants to know it now)
     const slid = this.rig.update(seconds, still)
     if (moved) this.lay()
     if (moved || slid) this.follow()
     if (moved && !this.moving) this.onRest?.()
-    this.arena.update(time, still)
+    this.arena.update(time, still, seconds)
     this.marks.userData.time.value = this.wards.userData.time.value = still ? 0 : time
+    this.fx.update()
     this.renderer.info.reset()
     this.renderer.render(this.scene, this.camera)
     this.frames++
@@ -472,7 +546,7 @@ export class Engine {
     const unit = this.field?.units.find(u => u.side === side && u.lane === lane && u.index === index)
     if (!unit) return null
     const { arrangement: a, camera, view } = this
-    const slot = slotOf(a, unit.row, unit.index, unit.count), page = this.canvas.getBoundingClientRect()
+    const slot = slotOf(a, unit.row, unit.index, unit.count), { page } = this
     const per = pixelsPerUnit(camera, slot, view.width, view.height)
     const head = project(camera, headOf(a, slot), view.width, view.height), foot = project(camera, { x: slot.x, y: 0, z: slot.z + BASE.radius }, view.width, view.height)
     const wide = per * a.spacing * 1.1, top = head.y - 8, bottom = foot.y + 14
@@ -491,6 +565,7 @@ export class Engine {
 
   dispose() {
     if (this.gone) return
+    this.leave?.() // (whoever shows the fight after it takes it from here: present.js)
     this.gone = true
     this.stop()
     clearTimeout(this.waiting)
@@ -501,6 +576,7 @@ export class Engine {
     this.minis.clear()
     this.made.clear()
     this.figures?.dispose()
+    this.fx.dispose()
     this.arena?.dispose()
     this.plates.dispose()
     this.wards.userData.dispose()

@@ -17,7 +17,10 @@ const ME = 'player1', RIVAL = 'player2'
  */
 export function aimOf(state) {
   if (!state?.player1 || (state.turn !== 1 && state.turn !== ME)) return null
-  const targeting = state.targeting?.playerUsing === ME ? state.targeting : null
+  // The heal or the power on its way was that choice: it is made, though the match forgets it only when it lands
+  const { active, actorId, powerId } = state.animation || {}
+  const made = active && (state.targeting?.healingActive ? actorId === state.targeting.healerId : !!powerId && powerId === state.targeting?.power?.id)
+  const targeting = state.targeting?.playerUsing === ME && !made ? state.targeting : null
   const sides = { [ME]: unitsOf(state[ME]), [RIVAL]: unitsOf(state[RIVAL]) }
   const unitOf = ({ cardId }, key) => sides[key].find(c => c.id === cardId)
   const on = (target, key) => (target.hero ? target.hero === key : !!unitOf(target, key))

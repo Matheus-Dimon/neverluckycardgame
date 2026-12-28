@@ -3,7 +3,7 @@
  * floor and the ribbons (arcs, wakes, lightning, beams). Sizes are given for a card 100 px tall and
  * scaled by `s` (see scaleOf); counts follow the device (load).
  */
-import { load, vfx } from './engine.js'
+import { load, vfx } from './target.js'
 import { quality } from '../utils/quality.js'
 
 export const TAU = Math.PI * 2
@@ -42,7 +42,7 @@ export function flash(x, y, s, ramp = 'white', { delay = 0, size = 1, core = tru
 
 /** A ring that opens (from → to px for s = 1); squash lays it on the floor. */
 export function ring(x, y, s, ramp, { from = 20, to = 170, life = 0.34, alpha = 0.62, sprite = 'wave', squash = 1, delay = 0, add = 1, u = 0.2, rot = 0, layer = 'top' } = {}) {
-  vfx.emit(layer, { x, y, delay, sprite, ramp, size: from * s, end: to * s, life, alpha, aspect: squash, add, u0: u, u1: Math.min(1, u + 0.4), rot, erode: 0.35, fade: 0.04 })
+  vfx.emit(layer, { x, y, delay, sprite, ramp, size: from * s, end: to * s, life, alpha, aspect: squash < 1 && !rot ? -squash : squash, add, u0: u, u1: Math.min(1, u + 0.4), rot, erode: 0.35, fade: 0.04 })
 }
 
 /** Sparks stretched along their speed, falling, bouncing on `floor` when given. */
@@ -74,7 +74,7 @@ export function smoke(x, y, s, {
       x: x + rand(-jitter, jitter) * s, y: y + rand(-jitter, jitter) * s * 0.6 * flat, sprite: pick(SMOKES), ramp,
       vx: Math.cos(a) * v, vy: Math.sin(a) * v * flat, drag, g: -rise * s * drag, turb: turb * s, freq: 0.035,
       size: d, end: d * grow, spin: rand(-0.8, 0.8), delay: delay[0] + rand(0, delay[1] - delay[0]), life: rand(life[0], life[1]),
-      alpha, add, erode, u0: u[0] + rand(0, 0.15), u1: u[1], fade: 0.14,
+      alpha, add, erode, u0: u[0] + rand(0, 0.15), u1: u[1], fade: 0.14, low: flat < 0.6 ? flat : 0,
     })
   }
 }
@@ -174,8 +174,8 @@ export function arc(x, y, s, angle, { ramp = 'metal', radius = 56, sweep = 2.7, 
   }, delay)
 }
 
-/** A straight cut or thrust, from a to b, that draws itself and thins away. */
-export function slit(ax, ay, bx, by, s, { ramp = 'metal', width = 9, drawTime = 0.06, life = 0.3, delay = 0, bend = 0, u = 0, add = 1, hot = true, seed = Math.random() } = {}) {
+/** A straight cut or thrust, from a to b, that draws itself and thins away. flat: it runs along the floor. */
+export function slit(ax, ay, bx, by, s, { ramp = 'metal', width = 9, drawTime = 0.06, life = 0.3, delay = 0, bend = 0, u = 0, add = 1, hot = true, flat = false, seed = Math.random() } = {}) {
   const nx = -(by - ay), ny = bx - ax, len = Math.hypot(nx, ny) || 1
   const line = thread(14), cut = { ramp, add, erode: 0, seed }, edge = { ramp: 'white', seed }
   let head = 0, thin = 1
@@ -195,7 +195,7 @@ export function slit(ax, ay, bx, by, s, { ramp = 'metal', width = 9, drawTime = 
     band(strips, width, fade, u + 0.12 + t * 0.5, cut)
     if (hot) band(strips, width * 0.32, (1 - t) * fade, u, edge)
     return true
-  }, delay)
+  }, delay, false, flat)
 }
 
 /** The way a shot will go: a thread of light from its point that sharpens for `dur` seconds and is gone as it leaves. */
@@ -391,8 +391,8 @@ export function shafts(x, y, s, { ramp = 'holy', n = 9, length = 120, width = 20
   }, delay)
 }
 
-/** A closed or open line that flashes: the rim of a shield, the edge of a ward. */
-export function outline(points, s, { ramp = 'armor', width = 6, life = 0.45, delay = 0, drawTime = 0.12, alpha = 1, add = 1 } = {}) {
+/** A closed or open line that flashes: the rim of a shield, the edge of a ward. flat: it is drawn on the floor. */
+export function outline(points, s, { ramp = 'armor', width = 6, life = 0.45, delay = 0, drawTime = 0.12, alpha = 1, add = 1, flat = false } = {}) {
   const seed = Math.random()
   vfx.ribbon((strips, age) => {
     if (age >= life) return false
@@ -402,5 +402,5 @@ export function outline(points, s, { ramp = 'armor', width = 6, life = 0.45, del
     strips.strip(line, { ramp, add, seed: seed - age * 0.8 })
     strips.strip(line.map(p => ({ ...p, w: p.w * 0.35, u: 0 })), { ramp: 'white', seed })
     return true
-  }, delay)
+  }, delay, false, flat)
 }

@@ -1,9 +1,10 @@
 /*
  * What the pointer means over the field, in the manners of the cards (hooks/useInfo.js). The mouse: who
- * it is on stands out and is described, and a click chooses them. A finger: held on one it describes
- * them, and lifting it does nothing else; a tap chooses, or describes for a while whoever a tap would do
- * nothing to; any other touch takes the description away. It only tells the player's intention: whether
- * it goes through is for the match to say. No page and no three here (tests/engine.test.mjs).
+ * it is on stands out and is described, and a click chooses them; from then on they are there to be seen
+ * and not to be read, until the mouse comes back to them. A finger: held on one it describes them, and
+ * lifting it does nothing else; a tap chooses, or describes for a while whoever a tap would do nothing to;
+ * any other touch takes the description away. It only tells the player's intention: whether it goes
+ * through is for the match to say. No page and no three here (tests/engine.test.mjs).
  *
  * at(x, y): who is there (an id, or null); acts(id): whether choosing them does something now;
  * onHover(id), onDescribe(id): null when it is over; onPick(id).
@@ -36,6 +37,7 @@ export class Pointer {
     Object.assign(this, { at, acts, onHover, onDescribe, onPick })
     this.over = null
     this.told = null
+    this.chosen = null // who the mouse chose, while it is still on them
     this.mouse = null // where the mouse is
     this.press = null // a finger that is down: { id, x, y }
     this.held = false // the click that ends a long press chooses nobody
@@ -53,7 +55,7 @@ export class Pointer {
       this.mouse = { x, y }
       const id = this.at(x, y)
       this.hover(id)
-      this.describe(id)
+      if (id !== this.chosen) { this.chosen = null; this.describe(id) }
     } else if (this.press && Math.hypot(x - this.press.x, y - this.press.y) > SLIP) {
       // It is dragging something else
       this.press = null
@@ -89,8 +91,11 @@ export class Pointer {
     if (this.held) { this.held = false; return }
     const id = this.at(x, y)
     if (id === null) return
-    if (this.acts(id)) this.onPick(id)
-    else if (this.touched) {
+    if (this.acts(id)) {
+      this.chosen = id
+      this.describe(null) // (it would lie over what comes next)
+      this.onPick(id)
+    } else if (this.touched) {
       this.describe(id)
       this.timer = setTimeout(() => this.describe(null), TAP_MS)
     }

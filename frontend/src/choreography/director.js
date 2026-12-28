@@ -2,6 +2,8 @@ import { gsap } from 'gsap'
 import { CUES } from './cues/index.js'
 import { OPS } from './ops/index.js'
 import { combatSettings } from './settings.js'
+import { presenter } from './presenter.js'
+import { vfx } from '../vfx/target.js'
 
 /*
  * The director: takes a score and a scene (who, where, how hard: see scene.js) and plays it as one
@@ -32,12 +34,17 @@ function report(error, where) {
   console.error(`Choreography: ${where}`, error)
 }
 
+/** What an op does: whoever shows the fight may do it its own way (presenter.js), else the common one. */
+const opOf = (track, name) => presenter.current?.ops[name] || OPS[track]?.[name] || OPS.any[name]
+
 /** Runs an op of a track; a failing one is skipped, never the rest of the score. */
 function runOp(track, entry, scene, run) {
-  const op = OPS[track]?.[entry.op] || OPS.any[entry.op]
+  const op = opOf(track, entry.op)
   if (!op) return
   try {
-    const animation = op(entry, scene, run)
+    // A score about one place (a death) is about whoever stands there, whatever it draws round them
+    const { place } = scene, act = () => op(entry, scene, run)
+    const animation = place ? vfx.about(place.x, place.y, act) : act()
     // A tween an op makes plays at the speed of its score
     if (animation?.timeScale) { animation.timeScale(run.speed); run.children.push(animation) }
   } catch (error) {
@@ -110,6 +117,7 @@ function finishAll() {
     run.children.forEach(child => child.progress?.(1))
     run.finish()
   }
+  presenter.current?.settle?.()
 }
 
 let free = 0 // when the queue can start the next one (ms, performance.now)

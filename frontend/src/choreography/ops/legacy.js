@@ -1,4 +1,4 @@
-import { combatFX } from '../../components/CombatFX.jsx'
+import { combatFX } from '../../vfx/combat.js'
 import { spellFX } from '../../components/SpellFX.js'
 import { strikeSounds } from '../../hooks/useMatchSounds.js'
 import { tremble } from '../../utils/heroMotion.js'

@@ -1,0 +1,213 @@
+/*
+ * A figure that is doing something: it goes and strikes, lets something go, strikes back, takes a blow,
+ * comes down on its base, dances, dies. One of these is on a miniature from the moment it has to act until
+ * it stands again as it was; the base, the marks and the numbers stay in its place, only the figure goes.
+ * What each gesture is, moment by moment, is in poses.js; here it is put on the figure, each joint following
+ * what is asked of it so that nothing jumps, with its weight behind it. It reads the clock and never the match.
+ */
+import * as THREE from 'three'
+import { GAIT, follow, restPose, running, strideDrop, writePose } from '../holograms/body.js'
+import { SCHOOLS } from '../holograms/themes.js'
+import { LEAN } from './layout.js'
+import { WOUND, answer, blow, body, dying, ease, landing, look, possess, shot, wound } from './poses.js'
+
+const STEP = 62 // ms: the phase of the steps of who runs
+const TAKE = 0.45 // how far a gesture moves an arm (radians) before it takes the arm over from what it holds
+const QUIET = 330 // ms it takes to stand again as it was, once it has nothing else to do
+/* How soon it is most of the way to what is asked of it (s): while it acts, and once it rests */
+const SOON = { joints: [0.018, 0.096], turn: [0.036, 0.15], arms: [0.024, 0.096] }
+const WALK = 0.047
+const AXIS = new THREE.Vector3(1, 0, 0)
+
+const soft = (seconds, tau) => 1 - Math.exp(-Math.min(0.1, seconds) / tau)
+/** The same angle, the short way round. */
+const near = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
+const lerp = (a, b, k) => a + (b - a) * k
+const unit = (x, z) => { const far = Math.hypot(x, z) || 1; return { x: x / far, z: z / far } }
+
+export class Actor {
+  constructor(mini, now) {
+    this.mini = mini
+    this.body = body()
+    this.look = look()
+    const { left, right, legs, ...rest } = mini.pose
+    this.pose = { ...restPose(), ...rest, left: [...left], right: [...right], legs: [...legs] } // as it is drawn
+    this.stood = new Float64Array(6)
+    this.turned = mini.yaw.rotation.y
+    this.take = [0, 0]
+    this.off = { x: 0, y: 0, z: 0 } // how far from its place it is now
+    this.along = { x: 0, z: 1 } // the way of the last blow it took
+    this.walk = this.sway = this.lag = 0
+    this.act = this.back = this.land = this.dance = this.death = null
+    this.hits = []
+    this.quiet = now
+  }
+
+  /** What it is at needs it on its feet. */
+  get up() { return !!(this.act || this.back || this.land || this.dance) }
+  get busy() { return this.up || this.hits.length > 0 || !!this.death }
+  /** It is not where its base is. */
+  get away() { return this.act?.style === 'melee' && this.body.way > 0.02 }
+  /** The side of whom it goes to strike it stands on: -1 or 1. */
+  get aside() { return this.act?.at.x > this.act?.to.x ? 1 : -1 }
+
+  /* ── What it is told to do ── */
+
+  /** plan: see blowOf and shotOf; at: where it strikes from (none: it stays); to: who or what it is about; start: ms. */
+  begin(plan, { at = null, to, start, onRelease = null, school = null }) {
+    const { now } = this.mini, from = { x: now.x + this.off.x, z: now.z + this.off.z }, stand = at || from
+    this.dance = this.land = null
+    this.act = {
+      ...plan, start, from, at: stand, to, school, onRelease,
+      faces: { stand: this.facing(stand.x - from.x, stand.z - from.z), target: this.facing(to.x - stand.x, to.z - stand.z), home: this.facing(now.x - stand.x, now.z - stand.z) },
+    }
+    return this.act
+  }
+
+  /** It strikes back at who stands at `to`: the weapon touches `ms` after `start`. */
+  strikeBack(to, start, ms) {
+    const { now } = this.mini, way = unit(to.x - now.x, to.z - now.z)
+    this.back = { D: ms, start, at: { x: now.x + way.x * 0.16, z: now.z + way.z * 0.16 }, face: this.facing(way.x, way.z) }
+  }
+
+  /** A blow (or a cure) lands on it at that time, coming along { x, z }. */
+  struck(at, { heal = false, force = 1, along = null } = {}) { this.hits.push({ at, heal, force, along: along ? unit(along.x, along.z) : null }) }
+
+  /** How far it has to turn to face that way. */
+  facing(x, z) { return Math.atan2(x, z) - (this.mini.shared.body.yaw || 0) }
+
+  /* ── Each moment ── */
+
+  /** now: ms; seconds: since the last frame; p: how it would be standing, which this changes. */
+  play(now, seconds, p) {
+    const { mini, body: b, look: l, stood } = this, { shared: { body: made }, uniforms: u } = mini, stride = now / STEP
+    Object.assign(b, body())
+    Object.assign(l, look())
+    stood.set(p.left, 0)
+    stood.set(p.right, 3)
+    this.gesture(now, b, p, made, stride)
+    const own = mini.facing, facing = this.faces(b, own)
+    this.wounds(now, b, p)
+    const { death } = this
+    if (death) {
+      dying(death, (now - death.start) * death.speed, b, p, l)
+      if (l.gone && !death.over) { death.over = true; death.onGone?.() }
+    }
+
+    const acting = this.busy ? 0 : 1
+    this.arms(p, made, soft(seconds, SOON.arms[acting]))
+    // It turns the short way round; a dance may ask for whole turns
+    if (this.dance) this.turned += (facing - this.turned) * soft(seconds, SOON.turn[0])
+    else this.turned = near(this.turned) + near(facing - this.turned) * soft(seconds, SOON.turn[acting])
+    this.walk += (b.step * GAIT[made.gait].stride - this.walk) * soft(seconds, WALK)
+    if (this.walk < 0.002) this.walk = 0
+    this.place(b, stride, made, seconds)
+    follow(this.pose, p, soft(seconds, SOON.joints[acting]))
+    if (!GAIT[made.gait].stride) this.pose.legs[0] = this.pose.legs[1] = 0
+
+    writePose(u, this.pose, made.joints)
+    u.uBend.value += b.bend
+    u.uTwist.value = b.twist
+    u.uSway.value = this.sway
+    u.uWalk.value.set(stride, this.walk)
+    u.uCharge.value = b.charge
+    u.uFlash.value = b.flash
+    u.uTint.value.copy(mini.tint)
+    if (this.glow && b.charge > 0) u.uTint.value.lerp(this.glow, Math.min(1, b.charge * 1.2))
+    u.uDissolve.value = l.dissolve
+    u.uReveal.value = l.reveal
+    if (l.reveal < 1) { u.uBase.value = mini.feet.y; u.uHeight.value = mini.tall * Math.cos(LEAN) }
+    if (death && l.tint) { u.uStone.value = l.stone; u.uStoneTint.value.set(...l.tint) }
+    mini.show(!l.gone && l.dissolve < 0.98, l.dissolve < 0.4)
+    if (this.busy) this.quiet = now
+    return this.busy || now - this.quiet < QUIET
+  }
+
+  /** The one thing it is at. */
+  gesture(now, b, p, made, stride) {
+    const { act, back, land, dance } = this
+    if (act) {
+      const e = Math.max(0, now - act.start)
+      const goes = act.style === 'melee' ? blow(act, e, b, p, made.joints, stride) : shot(act, e, b, p, made.joints)
+      if (act.school) possess(act.school, e, b)
+      if (act.onRelease && e >= act.release) { const letGo = act.onRelease; act.onRelease = null; letGo(e - act.release) }
+      if (!goes) this.act = null
+    } else if (back) {
+      if (!answer(back, Math.max(0, now - back.start), b, p, made.joints)) this.back = null
+    } else if (land) {
+      if (!landing(land, now - land.start, b, p, this.look)) this.land = null
+    } else if (dance) this.step(dance, now, b, p, stride)
+  }
+
+  /** A moment of a dance (holograms/dances.js), eased in from how it stood and back to it. */
+  step(dance, now, b, p, stride) {
+    const { def, start } = dance, e = Math.max(0, now - start)
+    if (e >= def.ms) { this.dance = null; this.turned = near(this.turned); return }
+    def.at(e / 1000, e / def.ms, p, b)
+    b.own = 1 - ease(Math.min(1, e / 250, (def.ms - e) / 250)) // how much of its own way of facing is left
+    if (b.step > 0.5) running(stride, p)
+    for (; dance.fired < def.bursts.length && def.bursts[dance.fired][0] <= e; dance.fired++) dance.burst?.(def.bursts[dance.fired], def.look)
+  }
+
+  /** The way it has to face now. */
+  faces(b, own) {
+    if (this.dance) return own * (b.own ?? 1) + b.yaw
+    const to = this.act ? this.act.faces[b.to] : this.back?.face
+    return to === undefined || !b.to ? own : own + near(to - own) * b.turn
+  }
+
+  wounds(now, b, p) {
+    this.hits = this.hits.filter(hit => now - hit.at < WOUND)
+    for (const hit of this.hits) {
+      const k = (now - hit.at) / WOUND
+      if (k < 0) continue
+      if (!hit.along) hit.along = this.along
+      this.along = hit.along
+      // From the front it is thrown on its back; from behind, on its face
+      const way = this.turned + (this.mini.shared.body.yaw || 0), x = Math.sin(way), z = Math.cos(way), { along } = hit
+      wound({ ...hit, front: -(x * along.x + z * along.z), aside: x * along.z - z * along.x, big: this.mini.hero }, k, b, p)
+    }
+  }
+
+  /** Where it is, how it squashes, and its top late behind it, on a spring. */
+  place(b, stride, made, seconds) {
+    const { mini, act, back, along } = this, { now, lean } = mini, s = mini.scale * now.grow
+    let x = b.x * s, z = 0
+    const goes = act || back
+    if (goes && b.way > 0) {
+      const from = act && b.to !== 'home' ? act.from : now
+      x += lerp(from.x, goes.at.x, b.way) - now.x
+      z += lerp(from.z, goes.at.z, b.way) - now.z
+    } else if (act && b.to !== 'home') { x += act.from.x - now.x; z += act.from.z - now.z }
+    x += along.x * b.push; z += along.z * b.push
+    const before = this.across ?? x
+    this.across = x
+    this.off = {
+      x: x + b.shake * s, z,
+      y: (b.hop - strideDrop(made.hip, stride, this.walk)) * s - (act?.style === 'melee' ? mini.ground * b.way : 0), // it strikes from the floor
+    }
+    lean.position.set(this.off.x, this.off.y, this.off.z)
+    lean.scale.set(s * b.sx, s * b.sy, s * b.sx)
+    if (b.tip) lean.quaternion.setFromAxisAngle(new THREE.Vector3(along.z, 0, -along.x), b.tip).multiply(new THREE.Quaternion().setFromAxisAngle(AXIS, -LEAN))
+    else lean.rotation.set(-LEAN, 0, 0)
+    mini.yaw.rotation.y = this.turned
+    // (its spring is worked out in steps of a sixtieth of a second, whatever the frames)
+    const steps = Math.max(1, Math.min(4, Math.round(seconds * 60))), pull = Math.max(-0.12, Math.min(0.12, (-(x - before) / s / steps) * 2.2))
+    for (let i = 0; i < steps; i++) { this.lag += (pull - this.sway) * 0.18 - this.lag * 0.22; this.sway += this.lag }
+  }
+
+  /** Its arms rest round what they hold: a gesture that moves one far takes it over, as much as it is free to go. */
+  arms(p, made, k) {
+    const { uniforms: u } = this.mini
+    for (const [i, side] of ['left', 'right'].entries()) {
+      const arm = p[side], rest = i ? made.rest.r : made.rest.l
+      const far = Math.max(...arm.map((v, j) => Math.abs(v - this.stood[i * 3 + j])))
+      this.take[i] += (Math.min(1, far / TAKE) - this.take[i]) * k
+      const keep = 1 - this.take[i] * made.joints[side]
+      ;(i ? u.uRestR : u.uRestL).value.set(rest[0] * keep, rest[1] * keep, rest[2] * keep)
+    }
+  }
+
+  /** The light it gathers is of that school. */
+  colour(school) { this.glow = SCHOOLS[school] ? new THREE.Color(SCHOOLS[school].color) : null }
+}

@@ -11,6 +11,7 @@ import { modelGeometry, modelTextures, modelUniforms, sceneMaterial, shadowMater
 import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
+import { Actor } from './actors.js'
 import { LEAN, LIFT, ALTAR } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
 
@@ -26,8 +27,10 @@ const BIGGER = 1.045 // who the pointer is on
 const BACK = 0.62 // how far back steps who cannot be chosen now
 const ICE = { stone: 0.6, tint: [0.78, 1.08, 1.42] }
 const SOON = 0.075 // seconds: how soon it is most of the way to where it goes
-const KNEEL = 0.11 // and to its knee
+const KNEEL = 0.11, RISE = 0.045 // to its knee, and up from it when it has to act
+const SUNK = -0.16 // how far under the floor the base of who comes in, or has left, is
 const NEAR = 0.0015 // too little to be seen
+const HERE = { x: 0, y: 0, z: 0 }
 
 const lineOf = ({ aim, picked, selected, side }, over, victim) => (
   picked ? LINE.picked : aim === 'target' ? (side === 'mine' ? (over ? LINE.chosen : LINE.helped) : over ? LINE.aimed : LINE.target) : selected ? LINE.acts : victim ? LINE.victim : aim === 'barred' ? (over ? LINE.refused : LINE.plain) : over ? LINE.over : LINE.plain
@@ -90,9 +93,13 @@ export class Miniature {
     const { body, spec } = this.shared
     const theme = themeOf(unit)
     this.theme = theme
+    this.facing = this.hero ? FACING.hero : FACING[unit.side]
+    this.ground = this.hero ? ALTAR.height : LIFT // how high it stands
+    this.tint = new THREE.Color(theme.tint)
+    this.actor = null // while it has something to do (actors.js)
     const gait = GAIT[body.gait]
     this.uniforms = modelUniforms({
-      uTint: { value: new THREE.Color(theme.tint) }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: { value: 0 },
+      uTint: { value: this.tint.clone() }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: { value: 0 },
       uScan: { value: 1 }, uReveal: { value: 1 }, uDissolve: { value: 0 }, uBase: { value: 0 }, uHeight: { value: 10 }, uMode: { value: MODE[theme.particles] || 0 },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: 1 }, uTop: { value: body.height },
       uHip: { value: body.hip }, uDrift: { value: this.phase }, uLimp: { value: gait.sway }, uWag: { value: gait.wag },
@@ -114,7 +121,7 @@ export class Miniature {
     this.lean = new THREE.Group()
     this.lean.rotation.x = -LEAN
     this.yaw = new THREE.Group()
-    this.yaw.rotation.y = this.hero ? FACING.hero : FACING[unit.side]
+    this.yaw.rotation.y = this.facing
     const mesh = new THREE.Mesh(this.shared.geometry, sceneMaterial(this.uniforms, LIGHT))
     mesh.rotation.y = body.yaw || 0
     mesh.frustumCulled = false
@@ -134,40 +141,80 @@ export class Miniature {
     this.setLevel(budget)
   }
 
-  setLevel(budget) { this.shadow.visible = budget.shapes }
+  setLevel(budget) { this.shades = budget.shapes; this.show(this.mesh.visible, this.shadow.visible || this.mesh.visible) }
+
+  /** Whether it is seen, and its shadow with it. */
+  show(figure, shadow = figure) { this.mesh.visible = figure; this.shadow.visible = shadow && this.shades }
+
+  /** What it is doing, for who tells it to do something more. now: ms. */
+  acts(now) { return (this.actor ||= new Actor(this, now)) }
+
+  /** It has nothing else to do: it stands in its place as the match says. */
+  settle() {
+    const { uniforms: u, shared: { body } } = this
+    this.actor = null
+    this.lean.position.set(0, 0, 0)
+    this.lean.rotation.set(-LEAN, 0, 0)
+    this.yaw.rotation.y = this.facing
+    for (const name of ['uTwist', 'uSway', 'uCharge', 'uFlash', 'uDissolve']) u[name].value = 0
+    u.uReveal.value = 1
+    u.uWalk.value.set(0, 0)
+    u.uTint.value.copy(this.tint)
+    u.uRestL.value.set(...body.rest.l)
+    u.uRestR.value.set(...body.rest.r)
+    this.show(true)
+    this.ice()
+    this.put()
+  }
 
   /** The state of the match changed, or what the pointer is on: over, it; victim, one whose last words would hit it. */
   set(unit, over = false, victim = false) {
     this.unit = unit
     const { goal, uniforms: u } = this
-    goal.down = unit.kneels && !this.hero ? 1 : 0
-    goal.lift = unit.selected && !this.hero ? RISEN : 0
+    goal.down = this.kneels ? 1 : 0
+    goal.lift = unit.sinks ? SUNK : unit.selected && !this.hero ? RISEN : 0
     goal.dim = unit.aim === 'barred' ? BACK : 0
     goal.grow = over && unit.aim !== 'barred' ? BIGGER : 1
     const [width, color] = lineOf(unit, over, victim)
     u.uOutline.value = width
     if (color) this.colour.set(color)
     u.uInk.value.set(this.colour.r, this.colour.g, this.colour.b, color ? 1 : 0)
-    u.uStone.value = unit.frozen ? ICE.stone : 0
-    u.uStoneTint.value.set(...ICE.tint)
+    if (!this.actor?.death) this.ice()
   }
 
-  /** Its place, { x, z }: the first time it is there at once, and then it goes. */
-  stand(at, scale) {
+  ice() {
+    this.uniforms.uStone.value = this.unit.frozen ? ICE.stone : 0
+    this.uniforms.uStoneTint.value.set(...ICE.tint)
+  }
+
+  /** Its place, { x, z }: the first time it is there at once, its base coming up out of the floor if it `rises`, and then it goes. */
+  stand(at, scale, rises = false) {
     this.scale = scale
     this.goal.x = at.x
     this.goal.z = at.z
-    if (!this.placed) { Object.assign(this.now, this.goal); this.placed = true }
+    if (!this.placed) { Object.assign(this.now, this.goal, rises ? { lift: SUNK } : null); this.placed = true }
     this.put()
   }
 
   put() {
     const { x, z, lift, grow } = this.now
-    this.root.position.set(x, (this.hero ? ALTAR.height : LIFT) + lift, z)
-    this.lean.scale.setScalar(this.scale * grow)
-    this.uniforms.uShadowFloor.value = this.hero ? ALTAR.height + 0.006 : 0.006
+    this.root.position.set(x, this.ground + lift, z)
+    if (!this.actor) this.lean.scale.setScalar(this.scale * grow)
+    this.uniforms.uShadowFloor.value = this.hero && !this.actor?.away ? ALTAR.height + 0.006 : 0.006
     this.uniforms.uDim.value = this.now.dim
   }
+
+  /** Whether it has to be on its knee now: it has struck, and is not doing anything else. */
+  get kneels() { return !!this.unit.kneels && !this.hero && !this.actor?.up }
+
+  /** Where its feet are. */
+  get feet() {
+    const { x, z, lift } = this.now, off = this.actor?.off || HERE
+    return { x: x + off.x, y: this.ground + lift + off.y, z: z + off.z }
+  }
+
+  /** Where a point of its body, as it was made, is in the hall (its matrices are of the last frame). */
+  point(x, y, z) { const at = this.mesh.localToWorld(new THREE.Vector3(x, y, z)); return { x: at.x, y: at.y, z: at.z } }
 
   /** How far up it reaches from its feet, in the world: less when it is on its knee. */
   get tall() { return this.shared.body.height * this.scale * this.now.grow * (1 - 0.24 * this.now.down) }
@@ -176,27 +223,32 @@ export class Miniature {
 
   /** Nearer to where it goes; at once: no moving about (reduced motion). Returns whether it moved. */
   go(seconds, atOnce) {
+    const { now, goal, actor } = this
+    if (!actor?.death) goal.down = this.kneels ? 1 : 0 // (it dies as it was)
     if (!this.moving) return false
-    const { now, goal } = this
     for (const key of Object.keys(goal)) {
       const left = goal[key] - now[key]
-      now[key] = atOnce || Math.abs(left) < NEAR ? goal[key] : now[key] + left * (1 - Math.exp(-Math.min(0.1, seconds) / (key === 'down' ? KNEEL : SOON)))
+      now[key] = atOnce || Math.abs(left) < NEAR ? goal[key] : now[key] + left * (1 - Math.exp(-Math.min(0.1, seconds) / (key === 'down' ? (actor?.up ? RISE : KNEEL) : SOON)))
     }
     this.put()
     return true
   }
 
-  /** The pose of this moment: it breathes and shifts its weight, or rests on its knee. time in seconds. */
-  update(time, still) {
+  /** The pose of this moment: it breathes and shifts its weight, or rests on its knee, or does what it is doing. time and seconds (since the last one) in seconds, now in ms. */
+  update(time, still, now = 0, seconds = 0) {
     if (this.unit.frozen) still = true // the ice holds it
     const t = still ? 0 : time, { uniforms: u, phase: ph } = this
     u.uTime.value = time
     u.uDrift.value = still ? ph : t * 1.7 + ph
     u.uBreath.value = still ? 0 : 0.018 * Math.sin(t * 2.1 + ph)
     u.uBend.value = still ? 0 : Math.sin(t * 1.3 + ph) * 0.02
-    writePose(u, standing(t, ph, this.pose), this.shared.body.joints)
+    standing(t, ph, this.pose)
+    const { actor } = this
+    if (!actor) writePose(u, this.pose, this.shared.body.joints)
+    else if (!actor.play(now, seconds, this.pose)) this.settle()
     if (!this.rest) return
-    writeDown(u, this.rest, this.now.down, still ? {} : { rise: 0.007 * Math.sin(t * 2.1 + ph), lean: 0.02 * Math.sin(t * 0.53 + ph * 2) })
+    const jolt = this.actor?.body.jolt || 0
+    writeDown(u, this.rest, this.now.down, still ? { jolt } : { rise: 0.007 * Math.sin(t * 2.1 + ph), lean: 0.02 * Math.sin(t * 0.53 + ph * 2), jolt })
   }
 
   dispose() {
