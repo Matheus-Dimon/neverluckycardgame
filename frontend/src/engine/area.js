@@ -37,8 +37,8 @@ export function measure(root) {
 /** The panels slide into place when the match opens: resolves when the room they leave has stopped changing. */
 export async function settled(root, gone = () => false) {
   let last = '', same = 0
-  for (let i = 0; i < 60 && same < 4 && !gone(); i++) {
-    await new Promise(done => requestAnimationFrame(() => setTimeout(done, 120)))
+  for (let i = 0; i < 100 && same < 3 && !gone(); i++) {
+    await new Promise(done => requestAnimationFrame(() => setTimeout(done, 60)))
     const now = JSON.stringify(measure(root))
     same = now === last && now !== 'null' ? same + 1 : 0
     last = now

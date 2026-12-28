@@ -39,8 +39,21 @@ class Guard extends React.Component {
 
 const download = () => import('../engine/Battlefield.jsx')
 
-/** Asks for the engine ahead of the match, on the screens that come right before it. If it fails, the match asks again. */
-export const readyEngine = () => { download().catch(() => {}) }
+/*
+ * Ahead of the match. While it is being set up the engine is downloaded; on the screens right before it one is
+ * made (whole: engine/ahead.js), which the board takes as it opens. Whoever goes anywhere else lets go of it.
+ * If any of it fails, the match asks for everything again.
+ */
+let expected = false
+export const readyEngine = (whole = false) => {
+  expected = whole
+  download().then(({ makeAhead }) => { if (expected) makeAhead(window.matchMedia('(prefers-reduced-motion: reduce)').matches) }).catch(() => {})
+}
+export const dismissEngine = () => {
+  if (!expected) return
+  expected = false
+  download().then(({ dropAhead }) => { if (!expected) dropAhead() }).catch(() => {})
+}
 
 /** The props are those of engine/Battlefield.jsx. */
 export default function EngineField(props) {

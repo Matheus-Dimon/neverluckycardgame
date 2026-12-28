@@ -15,10 +15,15 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import CardTooltip from '../components/CardTooltip.jsx'
 import { holograms } from '../holograms/index.js'
+import { takeAhead } from './ahead.js'
 import { measure, settled } from './area.js'
 import { fieldOf } from './field.js'
+import { Engine } from './index.js'
 import { Pointer, actsOn, cursorOf } from './pointer.js'
+import { present } from './present.js'
 import '../styles/engine.css'
+
+export { dropAhead, makeAhead } from './ahead.js'
 
 const PLAYERS = ['player1', 'player2']
 const HERO = 'hero:' // before the player's key, in the id of a hero (field.js)
@@ -51,14 +56,13 @@ export default function Battlefield({ state, looks, portraits, onPick, onReady, 
 
   useEffect(() => {
     const own = link.current, el = host.current, root = el.parentElement
-    const canvas = document.createElement('canvas')
+    let canvas = null
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     let gone = false, framed = ''
     const close = [] // what is undone when it leaves, the last first
     const leave = () => { while (close.length) close.pop()() }
     const fail = (reason) => { if (gone) return; gone = true; leave(); props.current.onFail?.(reason) }
-    el.appendChild(canvas)
-    close.push(() => { canvas.remove(); root.classList.remove('field-tight'); root.style.removeProperty('--field-top') })
+    close.push(() => { canvas?.remove(); el.classList.remove('is-lit'); root.classList.remove('field-tight'); root.style.removeProperty('--field-top') })
 
     /** The place of the canvas on the page, and the view for the engine when it is another. */
     const frame = () => {
@@ -78,12 +82,17 @@ export default function Battlefield({ state, looks, portraits, onPick, onReady, 
     }
 
     const open = async () => {
-      const [{ Engine }, { present }] = await Promise.all([import('./index.js'), import('./present.js'), settled(root, () => gone)])
+      await settled(root, () => gone)
       if (gone) return
       const view = frame()
       if (!view) throw new Error('there is no room for the field')
-      const engine = new Engine({ canvas, view, calm: calm.matches, onRest: () => own.refresh?.(), onFail: fail })
+      // The one that has been getting ready since the dice, or one made now (ahead.js)
+      const ahead = takeAhead(), seen = { view, calm: calm.matches, onRest: () => own.refresh?.(), onFail: fail }
+      canvas = ahead?.canvas || document.createElement('canvas')
+      el.appendChild(canvas)
+      const engine = ahead || new Engine({ canvas, ...seen })
       close.push(() => { own.engine = null; engine.dispose() })
+      ahead?.adopt(seen)
 
       const pointer = new Pointer({
         at: (x, y) => engine.at(x, y),
@@ -135,6 +144,7 @@ export default function Battlefield({ state, looks, portraits, onPick, onReady, 
       own.engine = engine
       await engine.setField(own.field)
       if (gone) return
+      el.classList.add('is-lit') // (the hall comes out of the dark)
       present(engine) // (it leaves with the engine)
       holograms.prefetch(own.state.player1.hand.map(card => card.id)) // (the board asks for the next ones as they come)
       props.current.onReady?.(engine, (now) => props.current.follow(now))

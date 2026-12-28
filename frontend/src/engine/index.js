@@ -5,6 +5,7 @@
  * Battlefield.jsx puts it on the page; the match does it through components/EngineField.jsx, behind a flag (flag.js).
  *
  *   const engine = new Engine({ canvas, view, calm, onRest, onFail })
+ *   engine.rehearse(field); engine.adopt({ ... }) // made ahead of the match, and then given to it (ahead.js)
  *   await engine.setField(fieldOf(state, ...))   // when it is on screen
  *   engine.at(x, y)                              // the id of the unit or of the hero there, or null
  *   present(engine)                              // from then on it shows the fight too (present.js)
@@ -98,6 +99,7 @@ export class Engine {
     this.wards = wards(MOST_UNITS, this.light)
     this.plates = new Plates(MOST_PLATES)
     this.scene.add(this.army, this.marks, this.bases, this.wards, this.plates.mesh)
+    this.past = []
     this.fx = new Effects({
       scene: this.scene, light: this.light, budget: budgetOf(this.level), bodies: () => this.bodies, shake: (px, angle) => this.rig.push(px, angle), wake: () => this.wake(),
       felt: (key, kind, value) => { if (kind !== 'armor') this.fight.flinch(key.replace('card:', ''), kind === 'heal', value) },
@@ -197,13 +199,17 @@ export class Engine {
       layout: this.arrangement, light: this.light, budget, mist: this.mist, reach: reachOf(this.camera, [z['theirs.ranged'] - 1.2, z['mine.ranged']]), eye: this.camera.position,
       boards: this.boards, pictures: this.pictures,
     })
-    old?.dispose() // (after it: its shaders go on into the new one, and none is compiled again)
+    // It leaves the scene now, and lets go of its shaders once the new one has been drawn with them: none is compiled again
+    if (old) { old.group.removeFromParent(); this.past.push(old) }
     this.arena.setLevel(budget, this.ratio)
     this.arena.setTurn(this.field?.turn !== 'theirs', true)
     this.scene.add(this.arena.group)
     this.fx.before(this.arena.wall)
     this.rig.lean()
   }
+
+  /** The halls that the one on screen has taken the place of. */
+  forget() { while (this.past.length) this.past.pop().dispose() }
 
   /** What each frame costs follows the level at once (budget.js); nobody and no number leaves the field. */
   setLevel(level) {
@@ -237,10 +243,51 @@ export class Engine {
     return this.bringing
   }
 
+  /** Ahead of a match (ahead.js): everything a first field waits for, with the figures of a field nobody sees. */
+  rehearse(field) {
+    this.trial = field
+    if (!this.busy) this.bringing = this.bring()
+    return this.bringing
+  }
+
+  /** The match it was made for has come: where it is seen, and who hears of it. */
+  adopt({ view, calm, onRest, onFail }) {
+    Object.assign(this, { view, calm, onRest, onFail })
+    this.reframed = true // (once the first field is made: until then nobody sees it)
+  }
+
+  async rehearsal(field) {
+    this.trial = null
+    const old = () => this.gone || this.lost || document.hidden
+    await this.compiled(() => primed(this.renderer))
+    if (old()) return
+    this.frameUp()
+    this.raise()
+    this.worn = null // (the boards of the match are not known yet)
+    this.cast = [...field.units, ...field.heroes].map(unit => new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: budgetOf(this.level) }))
+    for (const mini of this.cast) { mini.stand({ x: 0, y: 0, z: this.arrangement.middle }, 1); this.army.add(mini.root) }
+    await Promise.race([Promise.all([this.fx.loading, ...this.cast.map(mini => this.figures.picture(mini.shared))]), wait(PICTURES_MS)])
+    if (old()) return
+    await this.compiled(() => this.renderer.compileAsync(this.scene, this.camera))
+    // Two frames: the first draws one of each effect, unseen, and sends the textures to the graphics card (fx/index.js, compile)
+    for (let i = 0; i < 2 && !old(); i++) {
+      this.fx.update()
+      this.renderer.render(this.scene, this.camera)
+      await wait(0)
+    }
+  }
+
+  /** The figures of the rehearsal go only when those of the match are there: the shaders they share are not let go of. */
+  clearCast() {
+    this.cast?.forEach(mini => mini.dispose())
+    this.cast = null
+  }
+
   async bring() {
     this.busy = true
     try {
       if (!this.figures) await this.loading
+      if (this.trial && !this.arena && !this.gone && !document.hidden) await this.rehearsal(this.trial)
       while (this.wanted && !this.gone && !document.hidden) await this.prepare(this.wanted)
     } catch (error) {
       console.error('Battlefield engine:', error)
@@ -251,15 +298,15 @@ export class Engine {
   async prepare(field) {
     const old = () => this.gone || this.wanted !== field || document.hidden
     const worn = `${field.boards?.mine}|${field.boards?.theirs}`
-    if (!this.arena || this.worn !== worn) {
+    if (!this.arena || this.reframed || this.worn !== worn) {
       const pictures = await picturesOf(field.boards || {})
       if (old()) return
       Object.assign(this, { pictures, boards: field.boards || {}, worn })
       if (!this.arena) {
         await this.compiled(() => primed(this.renderer))
         if (old()) return
-        this.frameUp()
       }
+      if (!this.arena || this.reframed) { this.reframed = false; this.frameUp() }
       this.raise()
     }
     const pictures = []
@@ -322,6 +369,7 @@ export class Engine {
       this.made.delete(id)
       this.army.add(mini.root)
     }
+    this.clearCast()
     this.figures.trim()
     this.place()
   }
@@ -543,6 +591,7 @@ export class Engine {
     this.fx.update()
     this.renderer.info.reset()
     this.renderer.render(this.scene, this.camera)
+    this.forget()
     this.frames++
     if (this.broken) throw new Error(this.broken)
   }
@@ -604,9 +653,11 @@ export class Engine {
     for (const mini of [...this.minis.values(), ...this.made.values()]) mini.dispose()
     this.minis.clear()
     this.made.clear()
+    this.clearCast()
     this.figures?.dispose()
     this.fx.dispose()
     this.arena?.dispose()
+    this.forget()
     this.plates.dispose()
     this.wards.userData.dispose()
     for (const mesh of [this.bases, this.marks]) { mesh.geometry.dispose(); mesh.material.dispose() }

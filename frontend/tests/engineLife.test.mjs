@@ -73,6 +73,38 @@ async function playing(state = match([A, B], [C]), more) {
 }
 const shown = (engine) => engine.field.units.map(u => u.id)
 
+/* ── Before the match ── */
+test('made ahead of the match, it rehearses with nobody seen, and takes the match as if it had been made for it', async () => {
+  page.hidden = false
+  queue = []
+  const { engine, renderer, said } = made()
+  await engine.rehearse(fieldOf(match([unit('p1_001_ahead')], [unit('p2_001_ahead')])))
+  assert.ok(engine.arena && renderer.drawn > 0, 'nothing was got ready')
+  assert.equal(engine.minis.size, 0)
+  const view = { width: 800, height: 400, area: { x: 100, y: 10, width: 600, height: 380 } }, failed = []
+  engine.adopt({ view, calm: false, onFail: (why) => failed.push(why) })
+  await engine.setField(fieldOf(match([A, B], [C])))
+  frames(3)
+  assert.deepEqual(shown(engine).sort(), [A.id, B.id, C.id].sort())
+  assert.equal(engine.view.width, 800)
+  assert.equal(engine.cast, null, 'who rehearsed is still about')
+  assert.deepEqual([...said, ...failed], [])
+  engine.dispose()
+})
+
+test('framed again, the old hall goes only once the new one has been drawn: no shader is compiled twice', async () => {
+  const { engine } = await playing(), old = engine.arena
+  let gone = 0
+  const dispose = old.dispose
+  old.dispose = function () { gone++; return dispose.call(this) }
+  engine.setView({ ...VIEW, height: 600 })
+  assert.ok(engine.arena !== old && !old.group.parent)
+  assert.equal(gone, 0)
+  frames(3)
+  assert.equal(gone, 1)
+  engine.dispose()
+})
+
 /* ── The field ── */
 test('the field comes on screen, and with the same figures the next one is there at once', async () => {
   const { engine, renderer } = await playing()

@@ -37,7 +37,7 @@ const CombatFXCanvas = lazy(() => import('../components/CombatFX'))
 // The match, and the screens right before it, on which what draws it gets ready: the battlefield engine or,
 // on the field of the cards, the canvas of the effects. Beyond them only the shop's previews have that canvas
 const MATCH_SCREENS = new Set(['BOARD', 'TURN_CHOICE', 'TURN_RESULT'])
-import { readyEngine, useEngineField } from '../components/EngineField'
+import { dismissEngine, readyEngine, useEngineField } from '../components/EngineField'
 import { useSurrender } from '../components/SurrenderButton'
 import { useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
@@ -203,7 +203,11 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
   })
 
   const engine = useEngineField(), toMatch = MATCH_SCREENS.has(key)
-  useEffect(() => { if (toMatch && engine.on) readyEngine() }, [toMatch, engine.on])
+  const setsUp = SETUP_STEPS.includes(key)
+  useEffect(() => {
+    if (!engine.on || !(toMatch || setsUp)) dismissEngine()
+    else if (key !== 'BOARD') readyEngine(toMatch) // (on the board, the field asks for it by itself)
+  }, [toMatch, setsUp, key, engine.on])
 
   return (
     <MusicProvider inBattle={key === 'BOARD'}>

@@ -156,6 +156,8 @@
   box-shadow: inset 0 5px 12px #000, 0 1px 0 rgba(255, 238, 205, 0.18);
   perspective: 1200px;
 }
+/* A mão vazia ocupa o mesmo que a cheia: se encolhesse, o campo seria enquadrado de novo no meio da jogada */
+.hand::before { content: ''; width: 0; height: clamp(64px, 18vh, 176px); margin-right: calc(var(--gap) * -1); }
 
 /* ── Herói: um nicho na parede ───────────────────────────── */
 .hero {
@@ -297,6 +299,7 @@
   .passive-skills-list { gap: 5px; font-size: 16px; }
   .hand { flex-wrap: wrap; padding: 5px 8px; }
   .hand > * { --n: 5; } /* cinco por linha; as outras descem */
+  .hand::before { height: min(11dvh, (100cqw - 4 * var(--gap)) / 5 * 176 / 122); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .board-root { border-width: 3px; }
