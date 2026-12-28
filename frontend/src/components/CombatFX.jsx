@@ -10,12 +10,12 @@ import { fxGone, fxSettled } from '../utils/gpuTurn.js'
 import { vfx } from '../vfx/engine.js'
 import { combatFX } from '../vfx/combat.js'
 import { painters } from '../vfx/target.js'
-import { useEngineField } from './EngineField.jsx'
 
 export { combatFX }
 
 /**
- * The canvas of the board's animations over the page (PixiJS v8).
+ * The canvas of the effects over the page (PixiJS v8): of the shop's previews, and of the matches on the
+ * field of the cards. A match drawn by the battlefield engine neither opens nor downloads it (AppScreen.jsx).
  *
  * One full-viewport canvas: particles and ribbons (src/vfx/engine.js) for blows, spells and healing,
  * and the pixel art drawn by scripts/pixel-art/fx.mjs for what is an object (arrows, stones, hands,
@@ -273,14 +273,12 @@ export class PixiPainter {
   }
 }
 
-/** inMatch: this is the canvas of a match. While the battlefield engine draws it, the effects are the engine's and no other context is opened. */
-export default function CombatFXCanvas({ inMatch = false }) {
+export default function CombatFXCanvas() {
   const hostRef = React.useRef(null)
-  const engine = useEngineField(), idle = inMatch && engine.on
 
   React.useEffect(() => {
     const host = hostRef.current
-    if (!host || idle) return
+    if (!host) return
     const painter = new PixiPainter()
     painter.host = vfx.host = host
     let app = null
@@ -336,7 +334,7 @@ export default function CombatFXCanvas({ inMatch = false }) {
         app = null
       }
     }
-  }, [idle])
+  }, [])
 
   return (
     <div

@@ -2,7 +2,6 @@ import React, { useContext, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
-import { combatFX } from '../components/CombatFX'
 import Die from '../components/Die'
 import Icon from '../components/icons'
 import { NeverLucky } from '../components/ArtFrame'
@@ -28,7 +27,6 @@ export default function TurnResult() {
 
   useEffect(() => {
     sfx.play(rolling ? 'dice' : lost ? 'diceLost' : dice ? 'diceWon' : 'dicePlain')
-    if (!rolling) combatFX.screenFlash(lost ? 0x5a0d12 : 0xb78f3d, 0.4, 0.9)
     const timer = setTimeout(next, rolling ? ROLL_MS : RESULT_MS)
     return () => clearTimeout(timer)
   }, [rolling])
@@ -50,6 +48,7 @@ export default function TurnResult() {
 
   return (
     <div className="turn-page turn-result" onClick={next}>
+      <span className={`turn-flash ${lost ? 'is-lost' : ''}`} aria-hidden="true" />
       {lost && <NeverLucky />}
       <motion.h1
         className={lost ? 'turn-order' : 'turn-order turn-order-won'}

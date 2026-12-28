@@ -25,8 +25,8 @@ import PresetsPage from './PresetsPage'
 import TurnChoice from './TurnChoice'
 
 /*
- * Loaded when first opened: the board (with PixiJS and the combat effects), the shop, the Story and
- * the turn's result. The menus, the login and the setup screens no longer pay for them.
+ * Loaded when first opened: the board, the shop, the Story, the turn's result, and the canvas of the
+ * effects (PixiJS). The menus, the login and the setup screens no longer pay for them.
  */
 const Board = lazy(() => import('../components/Board'))
 const ShopPage = lazy(() => import('./ShopPage'))
@@ -34,8 +34,10 @@ const StoryPage = lazy(() => import('./StoryPage'))
 const TurnResult = lazy(() => import('./TurnResult'))
 const ImmersiveTutorial = lazy(() => import('../components/ImmersiveTutorial'))
 const CombatFXCanvas = lazy(() => import('../components/CombatFX'))
-// The screens that draw combat effects or the looks' light; elsewhere there is no canvas (nor WebGL context) for them
-const FX_SCREENS = new Set(['BOARD', 'TURN_CHOICE', 'TURN_RESULT', 'SHOP'])
+// The match, and the screens right before it, on which what draws it gets ready: the battlefield engine or,
+// on the field of the cards, the canvas of the effects. Beyond them only the shop's previews have that canvas
+const MATCH_SCREENS = new Set(['BOARD', 'TURN_CHOICE', 'TURN_RESULT'])
+import { readyEngine, useEngineField } from '../components/EngineField'
 import { useSurrender } from '../components/SurrenderButton'
 import { useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
@@ -200,6 +202,9 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
     return true
   })
 
+  const engine = useEngineField(), toMatch = MATCH_SCREENS.has(key)
+  useEffect(() => { if (toMatch && engine.on) readyEngine() }, [toMatch, engine.on])
+
   return (
     <MusicProvider inBattle={key === 'BOARD'}>
       {/* Opacity-only crossfade — avoids leaving a transform that would break
@@ -215,7 +220,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
           <Suspense fallback={null}>{screen}</Suspense>
         </motion.div>
       </AnimatePresence>
-      {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas inMatch={key === 'BOARD'} /></Suspense>}
+      {(key === 'SHOP' || (toMatch && !engine.on)) && <Suspense fallback={null}><CombatFXCanvas /></Suspense>}
       {/* Over the board and, afterwards, over the setup screens */}
       {state.tutorialGuide && <Suspense fallback={null}><ImmersiveTutorial onLeave={() => dispatch({ type: 'GO_TO_START_MENU' })} /></Suspense>}
       {state.tutorialSetup && <LanguageButton className="corner-top" />}

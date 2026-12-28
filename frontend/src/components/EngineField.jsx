@@ -4,7 +4,7 @@ import { hologramSettings } from '../holograms/index.js'
 
 /*
  * The field of a match drawn by the battlefield engine, seen from the board. The engine is a download of
- * its own, asked for only here and only when it is on (engine/flag.js). Whatever goes wrong with it, at
+ * its own, asked for only here and only while it is on (engine/flag.js). Whatever goes wrong with it, at
  * any moment of the match, the board puts the field of the cards back and the match goes on.
  */
 
@@ -13,7 +13,7 @@ import { hologramSettings } from '../holograms/index.js'
  * Who turned the 3D figures off keeps the cards. Once it has failed, the cards stay until the page is opened again.
  */
 let failed = null
-const told = new Set() // everybody who asked: the board, and the canvas of the effects
+const told = new Set() // everybody who asked: the board, and the screen that opens the canvas of the effects
 export function useEngineField() {
   const [, redraw] = useState(0)
   useEffect(() => {
@@ -37,13 +37,18 @@ class Guard extends React.Component {
   render() { return this.state.broken ? null : this.props.children }
 }
 
+const download = () => import('../engine/Battlefield.jsx')
+
+/** Asks for the engine ahead of the match, on the screens that come right before it. If it fails, the match asks again. */
+export const readyEngine = () => { download().catch(() => {}) }
+
 /** The props are those of engine/Battlefield.jsx. */
 export default function EngineField(props) {
   const { onFail } = props
   const [Field, setField] = useState(null)
   useEffect(() => {
     let gone = false
-    import('../engine/Battlefield.jsx').then(
+    download().then(
       (module) => { if (!gone) setField(() => module.default) },
       (error) => { if (!gone) onFail(`not downloaded: ${error?.message || error}`) })
     return () => { gone = true }

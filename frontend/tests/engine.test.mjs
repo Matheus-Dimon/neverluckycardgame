@@ -377,13 +377,14 @@ test('every board on sale has its hall: a floor that exists, four flames, a ligh
 /* ── Who may load it ── */
 const files = (dir) => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.jsx?$/.test(name) ? [path] : [] })
 
-test('the engine is off unless it is asked for, holds until it is told not to, and only the studio and the match load it', () => {
+test('the engine draws the matches unless it is told not to, the answer holds, and only the studio and the match load it', () => {
   assert.equal(ENGINE, false)
   assert.equal(MATCH_ENGINE, false)
-  const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }
-  assert.deepEqual([null, '', null, '0', null].map(word => keptAs(word, store)), [false, true, true, false, false])
-  const shut = { getItem() { throw new Error('private') }, setItem() { throw new Error('private') }, removeItem() { throw new Error('private') } }
-  assert.deepEqual([null, '', '0'].map(word => keptAs(word, shut)), [false, true, false])
+  const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
+  assert.deepEqual([null, '', null, '0', null].map(word => keptAs(word, store)), [true, true, true, false, false])
+  assert.equal(keptAs('', store), true)
+  const shut = { getItem() { throw new Error('private') }, setItem() { throw new Error('private') } }
+  assert.deepEqual([null, '', '0'].map(word => keptAs(word, shut)), [true, true, false])
   const users = []
   for (const file of files(src)) {
     const from = relative(src, file).replaceAll('\\', '/')
@@ -394,7 +395,12 @@ test('the engine is off unless it is asked for, holds until it is told not to, a
     }
   }
   assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
-  // The match downloads it only once it is on: never with the board, and never with the portal
+  // The match downloads it only while it is on: never with the board, and never with the portal
   const edge = readFileSync(join(src, 'components/EngineField.jsx'), 'utf8')
   assert.ok(/import\('\.\.\/engine\/Battlefield\.jsx'\)/.test(edge) && !/from '\.\.\/engine\/(?!flag)/.test(edge))
+  // And while it is on, nothing asks for the canvas of the cards' effects (PixiJS)
+  const screen = readFileSync(join(src, 'screens/AppScreen.jsx'), 'utf8')
+  assert.ok(/key === 'SHOP' \|\| \(toMatch && !engine\.on\)\) && <Suspense fallback=\{null\}><CombatFXCanvas/.test(screen))
+  const pixi = files(src).filter(file => /CombatFX(\.jsx)?['"]/.test(readFileSync(file, 'utf8'))).map(file => relative(src, file).replaceAll('\\', '/'))
+  assert.deepEqual(pixi.sort(), ['components/SkinPeek.jsx', 'screens/AppScreen.jsx'])
 })

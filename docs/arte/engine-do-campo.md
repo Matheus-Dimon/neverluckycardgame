@@ -2,14 +2,24 @@
 
 A engine é a camada que desenha o campo inteiro da partida: masmorra, miniaturas, luz, névoa, números e golpes. Mora em `frontend/src/engine/` e usa o Three.js que o jogo já tinha. Mão, painéis, menus e portal continuam no React.
 
-**Situação: fase 3, no tabuleiro.** A partida de verdade já pode ser jogada na engine, em qualquer modo, atrás de uma flag. Sem a flag, o jogo é o de sempre e não baixa nada da engine.
+**Situação: fase 4, é o campo da partida.** Todas as partidas, em qualquer modo, são desenhadas por ela. O campo das cartas só existe como retorno.
 
-## Ligar e desligar na partida
+## Voltar ao campo das cartas
 
-- **Ligar:** abrir o jogo com `?engine` no endereço. A escolha fica guardada naquele navegador (`localStorage`, chave `neverlucky.engine`) e vale para todas as partidas seguintes.
-- **Voltar:** abrir com `?engine=0`. É o passo único de retorno.
+- **Num navegador:** abrir o jogo com `?engine=0` no endereço. É o passo único de retorno. A escolha fica guardada (`localStorage`, chave `neverlucky.engine`) e vale para as partidas seguintes. `?engine` liga de novo.
+- **Para todo mundo:** trocar `BY_DEFAULT` para `false` em `frontend/src/engine/flag.js` e publicar. Os aplicativos recebem a troca pela atualização normal.
 - **Se falhar no meio da partida:** as cartas voltam sozinhas, na mesma partida e com a mesma unidade escolhida, e ficam até a página ser recarregada.
-- Quem desligou as figuras 3D nas opções continua com as cartas, mesmo com a flag.
+- Quem desligou as figuras 3D nas opções continua com as cartas.
+
+## O que saiu do caminho da partida
+
+Com a engine no campo, a partida não monta nem baixa:
+
+- o canvas do Pixi (`components/CombatFX.jsx`) e o segundo contexto WebGL;
+- as fileiras de cartas com framer-motion (`BattlefieldLane.jsx`) e os golpes por GSAP nas cartas;
+- `AmbientFX` e os enfeites de tabuleiro em CSS (`BoardFX`), com as suas animações infinitas.
+
+O código continua no repositório porque é o retorno, e é ele que assume se a engine falhar. Nenhuma dependência saiu do `package.json`: o Pixi desenha as prévias da loja, o GSAP é o relógio da partitura (`choreography/director.js`) e o framer-motion move a mão, os menus e as telas.
 
 ## Como ver a cena de prova
 
@@ -38,7 +48,7 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 - **Um dono só.** A engine é a única que desenha o campo: um canvas, um contexto WebGL, uma câmera.
 - **Fronteira.** Entra o estado da partida, sai a intenção do jogador. Nenhuma regra mora na engine. O que ela sabe de cada unidade vem de `utils/combatState.js` e `utils/rules.js`, os mesmos que as cartas usam. Quem pode ser alvo vem de `utils/aim.js`, que lê as mesmas regras do clique.
 - **Tempo.** `src/choreography` diz o que acontece e quando. A engine diz como aparece. `onImpact` continua sendo chamado uma vez, no `impactMs`.
-- **Receitas de efeito.** São as mesmas nos dois campos (`src/vfx`, `components/SpellFX.js`, as operações da partitura). Elas pedem partículas e pinceladas a dois postos de `vfx/target.js`: no campo das cartas quem os ocupa é o Pixi; com a engine, é ela, que põe cada efeito na profundidade certa do salão. Na fase 4 sai o canvas do Pixi, não as receitas.
+- **Receitas de efeito.** São as mesmas nos dois campos (`src/vfx`, `components/SpellFX.js`, as operações da partitura). Elas pedem partículas e pinceladas a dois postos de `vfx/target.js`: no campo das cartas quem os ocupa é o Pixi; com a engine, é ela, que põe cada efeito na profundidade certa do salão. Na fase 4 sai o canvas do Pixi, não as receitas (feito).
 - **Quem mostra a luta.** `choreography/presenter.js` guarda um só. Se a engine sai no meio de um golpe, a luta volta às cartas e o resultado chega na hora.
 - **Figuras.** São as de `src/holograms/model`, com outro material (`sceneMaterial`). O gerador de arte não muda.
 - **Qualidade.** Tudo que custa está em `engine/budget.js` e sobe ou desce junto. Nenhum nível perde miniatura, número ou estado.
@@ -68,9 +78,9 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `wards.js` | o cristal da imunidade, a redoma do escudo e o gelo |
 | `plates.js` | ataque, cura, vida e sinais de efeito, desenhados por cima de tudo |
 | `budget.js`, `pace.js` | o que cada qualidade gasta e quem muda de uma para outra |
-| `flag.js` | liga a engine por `?engine` e desliga por `?engine=0`; nunca por padrão |
+| `flag.js` | ligada por padrão; `?engine=0` desliga e `?engine` liga de novo |
 
-Fora da pasta, `components/EngineField.jsx` é quem põe a engine no tabuleiro: carrega só com a flag, segura qualquer falha e devolve as cartas. No lugar das fileiras ficam marcas vazias com o `data-card-id` de cada unidade, para que jogadas, sons e tutorial continuem achando quem procuram.
+Fora da pasta, `components/EngineField.jsx` é quem põe a engine no tabuleiro: carrega só quando a partida pede, segura qualquer falha e devolve as cartas. No lugar das fileiras ficam marcas vazias com o `data-card-id` de cada unidade, para que jogadas, sons e tutorial continuem achando quem procuram.
 
 ## Como o estado aparece
 
@@ -153,7 +163,7 @@ npm run build && node scripts/perf/match.mjs desktop
 node scripts/perf/match.mjs phone
 ```
 
-O script joga uma partida de verdade na build normal, com o mouse ou o dedo sobre o salão: escolher, desistir, clicar três vezes e atacar uma vez só, magia com alvo e cancelada, herói atacado, um desafio, o tutorial, a vez da IA, a engine perdida no meio da partida e a volta por `?engine=0`. As partidas on-line não são cobertas: não há servidor ali.
+O script joga uma partida de verdade na build normal, com o mouse ou o dedo sobre o salão: escolher, desistir, clicar três vezes e atacar uma vez só, magia com alvo e cancelada, herói atacado, um desafio, o tutorial, a vez da IA, a engine perdida no meio da partida e a volta por `?engine=0`. Confere também que há um só contexto WebGL, que nada do Pixi foi baixado e que nenhuma animação infinita da página roda no campo. As partidas on-line não são cobertas: não há servidor ali.
 
 ## Fotos
 
@@ -262,6 +272,26 @@ Medidos em 28/12/2026 na partida de verdade (`?perf` e `?perf&engine`), com a me
 - **Pendente:** no computador, jogar uma unidade da mão ainda custa um quadro longo, que variou de 186 a 440 ms de uma rodada para outra. O tempo é da placa de vídeo, não do código da página. Desenhar os efeitos uma vez antes não resolveu.
 - Depois da medição entrou só uma correção em `index.js`, que não muda o desenho: a unidade jogada enquanto outra terminava de morrer derrubava a engine.
 
+## Números da fase 4
+
+Medidos em 28/12/2026 na partida de verdade: o jogo do commit `7c84d60a` (antes de tudo) contra o jogo desta fase, alternados, duas rodadas de cada. Os outros programas usavam de 14% a 27% do processador antes de cada rodada e nenhuma foi descartada.
+
+| | Antes, 1366×768 | Agora, 1366×768 | Antes, 390×844 | Agora, 390×844 |
+|---|---|---|---|---|
+| Parado, quadros por segundo | 73,8 e 74 | 75 e 75 | 73,2 e 73,5 | 75 e 75 |
+| No ataque, quadros por segundo | 53,6 e 52,7 | 73,9 e 73,9 | 56,9 e 55 | 74 e 74,1 |
+| No ataque, p95 | 40 e 40 ms | 13,6 e 13,6 ms | 40,1 e 40 ms | 13,6 e 13,6 ms |
+| No ataque, pior quadro | 440 e 453 ms | 147 e 147 ms | 227 e 440 ms | 120 e 120 ms |
+| Atraso do impacto, mediana | 14 e 12 ms | 7 e 8 ms | 12 e 15 ms | 8 e 7 ms |
+| Contextos WebGL | 2 | 1 | 2 | 1 |
+| Chamadas de desenho ao fim dos golpes | 92, só nos hologramas | 64, o campo inteiro | 92, só nos hologramas | 64, o campo inteiro |
+| Pior quadro ao jogar uma unidade | 133 e 146 ms | **467 e 214 ms** | 120 e 120 ms | **493 e 467 ms** |
+| JavaScript da partida (gzip) | 814 kB | 713 kB | 814 kB | 713 kB |
+
+- São seis golpes por rodada nos dois, com alvos que não são todos os mesmos: a vida tirada foi 15 antes e 21 agora.
+- O celular é emulado na mesma placa de vídeo. Não é um aparelho de verdade.
+- **Pendente:** jogar uma unidade da mão ainda custa um quadro longo, pior do que nas cartas. O resto da entrada é liso (p95 de 13,5 a 13,7 ms, contra 40 a 54 antes).
+
 ## Fases
 
 | Fase | O que entrega | Situação |
@@ -269,5 +299,5 @@ Medidos em 28/12/2026 na partida de verdade (`?perf` e `?perf&engine`), com a me
 | 0 | "antes" guardado, flag e cena de prova | aprovada pelo dono em 28/12/2026 |
 | 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto no campo | na master (`e8cb6d26`) |
 | 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | na master (`1ab6468d`) |
-| 3 | no tabuleiro, em todos os modos, atrás da flag | pronta, espera o dono jogar |
-| 4 | retirada do que foi substituído e prova em produção | só depois da aprovação da fase 3 |
+| 3 | no tabuleiro, em todos os modos, atrás da flag | aprovada pelo dono em 28/12/2026 (`62206011`) |
+| 4 | retirada do que foi substituído e prova em produção | é o padrão; números abaixo da fase 3 |

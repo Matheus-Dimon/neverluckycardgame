@@ -222,7 +222,7 @@ async function main() {
   // Every request of the page is kept, for the size of the match's code (the default list is short)
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(3000)' })
   const level = /^[012]$/.test(process.env.Q || '') ? `&q=${process.env.Q}` : ''
-  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?${ENGINE ? 'studio&engine' : FIELD ? 'perf&engine' : 'perf'}${level}` })
+  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?${ENGINE ? 'studio&engine' : FIELD ? 'perf&engine' : 'perf&engine=0'}${level}` })
   if (ENGINE) { await engineScene(cdp, machine); return }
   // From the board filling until every figure stands: the long tasks of their arrival
   const standing = FIELD ? 'window.__nlPerf.field() === "engine" && window.__nlPerf.engine().figures >= 30' : 'document.querySelectorAll(".card.card-field").length > 0 && [...document.querySelectorAll(".card.card-field")].every(el => window.__nlPerf.isShown(el.dataset.cardId))'

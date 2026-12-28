@@ -1,10 +1,10 @@
 /*
  * A match played on the field of the engine, in the game as it is published (not in the studio):
  *   npm run build && node scripts/perf/match.mjs [desktop|phone]
- * ?perf&engine in a hidden browser (browser.mjs), driven by the mouse or by a finger over the hall: choosing,
+ * ?perf in a hidden browser (browser.mjs), driven by the mouse or by a finger over the hall: choosing,
  * changing one's mind, striking once however many times it is clicked, a spell with a target, the hero, the
  * rival's turn, the modes that have rules of their own, and the field of the cards coming back in the middle
- * of the match when the engine is lost. Then the game as everybody has it: nothing of the engine is
+ * of the match when the engine is lost. Then the way back (?engine=0): nothing of the engine is
  * downloaded. The matches online send the same moves to the server, which is not here: they are not covered.
  * One line per check; it leaves with 1 if any of them fail.
  */
@@ -51,7 +51,7 @@ try {
   }
   const calm = async () => { await until(async () => !(await see()).busy, 8000, 'the move to end'); await sleep(1500) }
 
-  await go('&engine')
+  await go('') // nobody has to ask for it
   await until(async () => (await see()).field === 'engine', 60000, 'the engine')
   await sleep(1200)
   let now = await see()
@@ -122,6 +122,11 @@ try {
   const contexts = await run(`[...document.querySelectorAll('canvas')].filter(c => c.width * c.height > 4096 && (c.getContext('webgl2') || c.getContext('webgl'))).map(c => c.className || c.parentElement.className)`)
   check('one WebGL context, of the engine', contexts.length === 1 && /battlefield/.test(contexts[0]), contexts.join(', '))
 
+  const asked = () => run(`performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => /(CombatFX|WebGLRenderer|browserAll)-/.test(p))`)
+  check('nothing of the canvas of the cards (PixiJS) was downloaded', !(await asked()).length, (await asked()).join(', '))
+  const moving = await run(`[...new Set(document.getAnimations().filter(a => a.effect.getTiming().iterations === Infinity && document.querySelector('.board-root')?.contains(a.effect.target) && a.effect.target.closest('.ambient-fx, .board-fx, .lane, .field-row')).map(a => a.animationName))]`)
+  check('no endless animation of the page on the field', !moving.length, moving.join(', '))
+
   /* The engine is lost for good, with a unit chosen: the cards are back in the same match */
   const last = await pick('player1', 'melee', 3)
   await press(last); await sleep(300)
@@ -143,6 +148,8 @@ try {
   check('told not to, the game is the one of the cards and downloads nothing of the engine', now.field === 'cards' && now.cards === 28 && !got.length, got.join(', '))
   await go('')
   check('and so it stays', (await see()).field === 'cards')
+  await go('&engine')
+  check('until it is asked for again', await until(async () => (await see()).field === 'engine', 60000, 'the engine').then(() => true, () => false))
   const said = [...new Set(cdp.errors)].filter(e => !/context (was )?lost/i.test(e))
   check('the page had no error', !said.length, said.slice(0, 5).join(' | '))
   await cdp.send('Browser.close').catch(() => {})

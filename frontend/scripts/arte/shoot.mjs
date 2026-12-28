@@ -196,7 +196,7 @@ async function main() {
     for (const profile of PROFILES) {
       const view = viewOf(profile)
       console.log(`${mode} ${profile}`)
-      const cdp = await open(harness, view, mode === 'engine' ? '?studio&engine&q=0' : '?perf&q=0')
+      const cdp = await open(harness, view, mode === 'engine' ? '?studio&engine&q=0' : '?perf&engine=0&q=0')
       await (mode === 'engine' ? engine : antes)(cdp, view, profile)
       if (cdp.errors.length) console.log(`  page errors: ${cdp.errors.length}: ${[...new Set(cdp.errors)].slice(0, 5).join(' | ')}`)
       await cdp.send('Browser.close').catch(() => {})

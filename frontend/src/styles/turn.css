@@ -79,10 +79,14 @@
 
 /* ── Resultado ───────────────────────────────────────────── */
 .turn-order { margin: 0; font-size: clamp(24px, 4vw, 42px); }
+/* O clarão do resultado, em degraus */
+.turn-flash { position: fixed; inset: 0; z-index: 300; pointer-events: none; background: #b78f3d; opacity: 0; animation: turn-flash 0.9s steps(4); }
+.turn-flash.is-lost { background: #5a0d12; }
+@keyframes turn-flash { from { opacity: 0.4; } }
 /* Quem conseguiu o que queria: letras maiores, à luz da tocha */
 .turn-order-won { padding: clamp(20px, 7vh, 60px) clamp(16px, 6vw, 90px); font-size: clamp(32px, 7vw, 84px); letter-spacing: 0.08em; }
 
-@media (prefers-reduced-motion: reduce) { .die-cube { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .die-cube, .turn-flash { animation: none; } }
 @media (max-height: 560px) {
   .turn-page .setup-header h2 { margin-bottom: 4px; font-size: 26px; }
   .turn-order { font-size: 22px; }
