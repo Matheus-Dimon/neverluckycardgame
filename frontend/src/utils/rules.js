@@ -38,6 +38,9 @@ export function attackObstacle(attacker, target, enemy, state, enforced = strict
 // The Challenge, the Story and the online matches follow the server's rules; the solo duel is looser
 export const strictRules = (state) => state.isMultiplayer || !!state.challenge
 
+/** The effects of a hero power that wound who they are aimed at: an immune unit refuses them (and `destroy`) in the strict modes. */
+export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'smite', 'frost', 'pierce']
+
 /** Immunity lasts until its owner's next turn; in the solo duel, only the turn the card was played. */
 export const isImmune = (card, state) => !!card.immuneFirstTurn && (strictRules(state) || card.turnPlayed === state.turnCount)
 

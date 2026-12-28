@@ -25,7 +25,8 @@ function lastWordsTarget(state, owner) {
   return enemies.length ? enemies.reduce((min, c) => c.defense < min.defense ? c : min, enemies[0]) : null
 }
 
-export default function CardTooltip({ card, anchor }) {
+/** onVictim: told who the last words would hit (an id, or null), for a field that has no cards on the page (engine/Battlefield.jsx). */
+export default function CardTooltip({ card, anchor, onVictim }) {
   const { t, tr } = useLanguage()
   const state = useContext(GameContext)?.state
   const spell = isSpell(card)
@@ -41,6 +42,7 @@ export default function CardTooltip({ card, anchor }) {
   const victim = speaks ? lastWordsTarget(state, owner) : strikes ? strongest(state[owner === 'player1' ? 'player2' : 'player1']) : null
   useEffect(() => {
     if (!victim) return
+    if (onVictim) { onVictim(victim.id); return () => onVictim(null) }
     const el = document.querySelector(`.card-field[data-card-id="${victim.id}"]`)
     el?.classList.add('lastwords-target')
     return () => el?.classList.remove('lastwords-target')

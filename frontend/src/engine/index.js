@@ -1,31 +1,43 @@
 /*
  * The engine of the battlefield: one canvas, one WebGL context, one camera. It draws the hall, the two
  * armies and their numbers from what field.js reads of the match, and nothing else: no rule lives here
- * and nothing of the interface. Today it is a still field, seen only in the studio (?studio&engine).
+ * and nothing of the interface. In goes the field and where the pointer is; out comes who is under it.
+ * Battlefield.jsx puts it on the page; so far only the studio does that (?studio&engine).
  *
- *   const engine = new Engine({ canvas, view, level, still })
+ *   const engine = new Engine({ canvas, view, calm, onRest, onFail })
  *   await engine.setField(fieldOf(state, ...))   // when it is on screen
+ *   engine.at(x, y)                              // the id of the unit or of the hero there, or null
  *   engine.dispose()
  *
  * view: { width, height, area } in CSS px: the canvas, and the part of it no panel covers.
+ * calm: nothing moves about (the player asked for reduced motion).
+ * onRest: everybody has got to where they were going (who is under the pointer may be another now).
+ * onFail(reason): once, when it can draw no more (contexts lost again and again, an error). It has let go
+ * of everything by then, and whoever made it shows the field another way. Without WebGL the constructor throws.
  */
 import * as THREE from 'three'
 import mistImage from '../images/stone/nevoa.webp'
+import { Losses } from '../holograms/watchdog.js'
 import { Arena } from './arena.js'
-import { budgetOf, pixelRatio } from './budget.js'
+import { picturesOf } from './boards.js'
+import { LEVELS, budgetOf, pixelRatio } from './budget.js'
 import { Rig } from './camera.js'
-import { groundMarks } from './ground.js'
-import { ALTAR, arrangement, fitCamera, headOf, heroOfSide, pixelAtOne, pixelsPerUnit, plateAt, plateHeight, plateWidth, project, reachOf, slotOf, BASE } from './layout.js'
+import { ACT, SIGN, groundMarks } from './ground.js'
+import { ALTAR, BASE, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
 import { lightUniforms } from './light.js'
 import { Figures, Miniature } from './miniature.js'
+import { Pace } from './pace.js'
 import { Plates } from './plates.js'
 import { bases } from './props.js'
+import { wards } from './wards.js'
 
 // The art's colours go to the screen as they are (as in holograms/stage.js)
 THREE.ColorManagement.enabled = false
 
 const MOST_UNITS = 32, MOST_PLATES = 160
 const REST_FRAME = 1000 / 30 // at rest they only breathe: half the frames are enough
+const PICTURES_MS = 2500 // how long the first field waits for the pictures of its figures
+const BACK_MS = 4000 // how long a lost context has to come back, with the page in sight
 const SIDE_RIM = { mine: '#c99a3e', theirs: '#9c2f25' }
 const RING = '#ffd98a'
 const MIDDLE = new THREE.Vector3(0, 0, 0) // what stays still on the screen when the camera slides
@@ -33,165 +45,276 @@ const MIDDLE = new THREE.Vector3(0, 0, 0) // what stays still on the screen when
 const texture = (url) => new Promise((done) => {
   new THREE.TextureLoader().load(url, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; done(t) }, undefined, () => done(null))
 })
-const task = () => new Promise(done => setTimeout(done, 0))
+const webgl = (canvas) => new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' })
+const wait = (ms) => new Promise(done => setTimeout(done, ms))
+
+/* Another figure or another look is another miniature */
+const lookOf = ({ card, skin, frame }) => `${card?.id ?? card}|${skin}|${frame}`
+const actOf = ({ act }) => (act === 'ready' ? ACT.may : act === 'summoned' ? ACT.waits : ACT.none)
+const signOf = (one, victim) => (one.picked ? SIGN.picked : one.aim === 'target' ? (one.side === 'mine' ? SIGN.helped : SIGN.target) : one.selected ? SIGN.acts : one.id === victim ? SIGN.victim : SIGN.none)
 
 export class Engine {
-  constructor({ canvas, view, level = 'high', still = false, onLost = null, onBack = null }) {
+  /** parts: how the renderer and the texture of the fog are made (tests/engineLife.test.mjs has its own). */
+  constructor({ canvas, view, calm = false, onRest = null, onFail = null, parts = {} }) {
     this.canvas = canvas
-    this.level = level
-    this.asksStill = still
-    this.minis = new Map()
-    this.field = null
+    this.view = view
+    this.calm = calm
+    this.onRest = onRest
+    this.onFail = onFail
+    this.minis = new Map() // on the field, by id
+    this.made = new Map() // ready for the next one
+    this.field = null // the one on screen
+    this.wanted = null // the one to show
+    this.over = null // who the pointer is on
+    this.victim = null // who the last words of the unit being described would hit
     this.frames = 0
     this.shown = 0
+    this.losses = new Losses()
+    this.renderer = (parts.renderer || webgl)(canvas)
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+    this.renderer.setClearColor(0x0b0a0d, 1)
+    this.renderer.info.autoReset = false
+    this.renderer.debug.onShaderError = (gl, program) => { console.error('Battlefield engine:', gl.getProgramInfoLog(program)); this.broken = 'a shader did not compile' }
+    this.pace = new Pace()
+    this.level = this.pace.level
     this.scene = new THREE.Scene()
     this.camera = new THREE.PerspectiveCamera()
     this.rig = new Rig(this.camera)
     this.tags = []
     this.light = lightUniforms()
     this.pixel = { value: 0.001 }
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance' })
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
-    this.renderer.setClearColor(0x0b0a0d, 1)
-    this.renderer.info.autoReset = false
     this.army = new THREE.Group()
     this.bases = bases(MOST_UNITS, this.light)
     this.bases.renderOrder = 4
-    this.marks = groundMarks(MOST_UNITS + 2)
+    this.marks = groundMarks(MOST_UNITS + 4)
+    this.wards = wards(MOST_UNITS, this.light)
     this.plates = new Plates(MOST_PLATES)
-    this.scene.add(this.army, this.marks, this.bases, this.plates.mesh)
-    this.onLost = (event) => { event.preventDefault(); this.lost = true; this.stop(); onLost?.() }
-    this.onBack = () => { this.lost = false; this.build(); this.start(); onBack?.() }
-    this.onHidden = () => { if (document.hidden) this.stop(); else this.start() }
+    this.scene.add(this.army, this.marks, this.bases, this.wards, this.plates.mesh)
+    this.tick = this.tick.bind(this)
+    this.onLost = (event) => {
+      event.preventDefault() // or it never comes back
+      this.lost = true
+      this.stop()
+      if (this.losses.add(performance.now())) this.fail(`its context was lost ${this.losses.times.length} times in 2 min`)
+      else this.waitForIt()
+    }
+    this.onBack = () => {
+      clearTimeout(this.waiting)
+      this.lost = false
+      this.attempt(() => { if (this.arena) { this.raise(); this.wake() } })
+    }
+    this.onHidden = () => {
+      if (document.hidden) { this.stop(); clearTimeout(this.waiting) }
+      else if (this.lost) this.waitForIt()
+      else if (this.wanted) this.setField(this.wanted)
+      else this.wake()
+    }
     canvas.addEventListener('webglcontextlost', this.onLost)
     canvas.addEventListener('webglcontextrestored', this.onBack)
     document.addEventListener('visibilitychange', this.onHidden)
-    this.loaded = Promise.all([import('../holograms/model/build.js'), import('../holograms/model/roster.js'), texture(mistImage), document.fonts?.load('900 20px Cinzel').catch(() => {})])
-      .then(([build, { ROSTER }, mist]) => {
-        if (this.gone) return
-        this.figures = new Figures({ ...build, ROSTER })
-        this.mist = mist
-        this.setView(view)
-      })
+    this.loading = Promise.all([
+      import('../holograms/model/build.js'), import('../holograms/model/roster.js'), (parts.texture || texture)(mistImage), document.fonts?.load('900 20px Cinzel').catch(() => {}),
+    ]).then(([build, { ROSTER }, mist]) => {
+      if (this.gone) { mist?.dispose(); return }
+      this.figures = new Figures({ ...build, ROSTER })
+      this.mist = mist
+    })
   }
 
-  get still() { return this.asksStill || budgetOf(this.level).still }
+  /** Nothing moves while nobody acts: the lightest level, or the player's own choice. */
+  get still() { return this.calm || budgetOf(this.level).still }
+
+  setCalm(calm) {
+    if (calm === this.calm) return
+    this.calm = calm
+    this.wake()
+  }
+
+  /* ── The hall and the camera ── */
 
   /** The canvas or the free area changed: the camera, the hall and everyone's place are worked out again. */
   setView(view) {
     this.view = view
-    const { width, height, area } = view
-    const ratio = pixelRatio(this.level, window.devicePixelRatio || 1)
-    this.renderer.setPixelRatio(ratio)
+    if (!this.arena) return
+    this.attempt(() => {
+      this.frameUp()
+      this.raise()
+      // The page moved, not they
+      for (const mini of this.minis.values()) mini.placed = false
+      this.place()
+    })
+  }
+
+  frameUp() {
+    const { view, camera } = this, { width, height, area } = view
+    this.ratio = pixelRatio(this.level, window.devicePixelRatio || 1)
+    this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(width, height, false)
     this.arrangement = arrangement(area.width, area.height)
-    fitCamera(this.arrangement, view, undefined, this.camera)
+    fitCamera(this.arrangement, view, undefined, camera)
     this.rig.settle(MIDDLE)
-    this.pixel.value = pixelAtOne(this.camera, area.height)
-    this.plates.setView(width, height, ratio)
-    this.build()
+    this.pixel.value = pixelAtOne(camera, area.height)
+    this.plates.setView(width, height, this.ratio)
+    this.wards.userData.ratio.value = this.ratio
   }
 
-  /** high, medium or low: everything it costs goes together (budget.js). */
-  async setLevel(level) {
-    if (level === this.level) return
-    this.level = level
-    this.clear()
-    this.setView(this.view)
-    if (this.field) await this.setField(this.field)
-  }
-
-  build() {
+  /** The hall, for the arrangement and the boards of now. */
+  raise() {
+    const { z } = this.arrangement, budget = budgetOf(this.level)
     this.rig.rest()
     this.arena?.dispose()
-    const { z } = this.arrangement
     this.arena = new Arena(this.renderer, {
-      layout: this.arrangement, light: this.light, budget: budgetOf(this.level), mist: this.mist, reach: reachOf(this.camera, [z['theirs.ranged'] - 1.2, z['mine.ranged']]), eye: this.camera.position,
+      layout: this.arrangement, light: this.light, budget, mist: this.mist, reach: reachOf(this.camera, [z['theirs.ranged'] - 1.2, z['mine.ranged']]), eye: this.camera.position,
+      boards: this.boards, pictures: this.pictures,
     })
+    this.arena.setLevel(budget, this.ratio)
+    this.arena.setTurn(this.field?.turn !== 'theirs')
     this.scene.add(this.arena.group)
     this.rig.lean()
-    if (this.field) this.place()
   }
+
+  /** What each frame costs follows the level at once (budget.js); nobody and no number leaves the field. */
+  setLevel(level) {
+    this.level = level
+    if (!this.arena) return
+    const budget = budgetOf(level), { width, height } = this.view
+    this.ratio = pixelRatio(level, window.devicePixelRatio || 1)
+    this.renderer.setPixelRatio(this.ratio)
+    this.plates.setView(width, height, this.ratio)
+    this.wards.userData.ratio.value = this.ratio
+    this.arena.setLevel(budget, this.ratio)
+    for (const mini of this.minis.values()) mini.setLevel(budget)
+    if (!this.field) return
+    this.place()
+    this.draw(performance.now()) // the canvas has just been emptied
+  }
+
+  /* ── The field ── */
 
   /**
-   * Who is on the field now (field.js). The figures that are not there yet are made one per task, so
-   * that a full board never holds the page; it resolves with everyone on screen.
+   * Who is on the field now (field.js). It resolves when it is on screen, or when a newer one has taken
+   * its place. The figures not seen before are made one per task, so that a full board never holds the
+   * page; when all of them are there the field changes at once. With the page hidden, only the last is kept.
    */
-  async setField(field) {
-    this.field = field
-    await this.loaded
-    if (this.gone) return
-    const wanted = [...field.units, ...field.heroes]
-    const ids = new Set(wanted.map(u => u.id))
-    for (const [id, mini] of this.minis) if (!ids.has(id)) { mini.dispose(); this.minis.delete(id) }
-    const pictures = []
-    for (const unit of wanted) {
-      let mini = this.minis.get(unit.id)
-      if (!mini) {
-        mini = new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: budgetOf(this.level) })
-        this.minis.set(unit.id, mini)
-        this.army.add(mini.root)
-        mini.root.visible = false
-        pictures.push(this.figures.picture(mini.shared))
-        await task()
-        if (this.gone || this.field !== field) return
-      }
-      mini.set(unit)
-    }
-    await Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, 4000))])
-    if (this.gone || this.field !== field) return
-    this.place()
-    this.figures.trim()
-    this.draw(performance.now())
-    this.start()
+  setField(field) {
+    this.wanted = field
+    if (!this.busy) this.bringing = this.bring()
+    return this.bringing
   }
 
-  /** Everyone in their slot, and what goes with them: the base, the dark and the ring under it, the numbers. */
+  async bring() {
+    this.busy = true
+    try {
+      if (!this.figures) await this.loading
+      while (this.wanted && !this.gone && !document.hidden) await this.prepare(this.wanted)
+    } catch (error) {
+      console.error('Battlefield engine:', error)
+      this.fail(`the field was not made: ${error?.message || error}`)
+    } finally { this.busy = false }
+  }
+
+  async prepare(field) {
+    const old = () => this.gone || this.wanted !== field || document.hidden
+    const worn = `${field.boards?.mine}|${field.boards?.theirs}`
+    if (!this.arena || this.worn !== worn) {
+      const pictures = await picturesOf(field.boards || {})
+      if (old()) return
+      Object.assign(this, { pictures, boards: field.boards || {}, worn })
+      if (!this.arena) this.frameUp()
+      this.raise()
+    }
+    const pictures = []
+    for (const unit of [...field.units, ...field.heroes]) {
+      const look = lookOf(unit), ready = this.made.get(unit.id)
+      if (ready?.look === look) continue
+      if (ready) { ready.dispose(); this.made.delete(unit.id) }
+      if (this.minis.get(unit.id)?.look === look) continue
+      const mini = new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: budgetOf(this.level) })
+      mini.look = look
+      this.made.set(unit.id, mini)
+      pictures.push(this.figures.picture(mini.shared))
+      await wait(0)
+      if (old()) return
+    }
+    if (!this.field) await Promise.race([Promise.all(pictures), wait(PICTURES_MS)])
+    else pictures.forEach(picture => picture?.then(() => this.wake()))
+    if (old()) return
+    this.wanted = null
+    this.show(field)
+  }
+
+  show(field) {
+    this.field = field
+    const here = new Set([...field.units, ...field.heroes].map(u => u.id))
+    for (const [id, mini] of this.minis) if (!here.has(id) || this.made.has(id)) { mini.dispose(); this.minis.delete(id) }
+    for (const [id, mini] of this.made) {
+      if (!here.has(id)) { mini.dispose(); continue }
+      this.minis.set(id, mini)
+      this.army.add(mini.root)
+    }
+    this.made.clear()
+    this.figures.trim()
+    this.place()
+  }
+
+  /** Everyone goes to their slot, each showing its own state, and the numbers of all are set out. */
   place() {
     const { field, arrangement: a } = this
-    const stands = [], ground = [], plates = []
+    if (!field) return
+    const plates = []
     this.tags = []
     this.rig.rest()
     for (const hero of field.heroes) {
       const mini = this.minis.get(hero.id)
-      if (!mini) continue
-      const altar = heroOfSide(a, hero.side)
-      mini.stand(altar, a.heroScale)
-      ground.push({ x: altar.x, z: altar.z, raise: ALTAR.height, size: 0.72, state: 0, color: RING })
-      mini.root.visible = true
+      this.tell(mini, hero)
+      mini.stand(heroOfSide(a, hero.side), a.heroScale)
     }
     // From the far row to the near one: a number of a near row is drawn over the ones behind
-    const order = [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])
-    for (const unit of order) {
-      const mini = this.minis.get(unit.id)
-      if (!mini) continue
-      const slot = slotOf(a, unit.row, unit.index, unit.count)
+    for (const unit of [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])) {
+      const mini = this.minis.get(unit.id), slot = slotOf(a, unit.row, unit.index, unit.count)
+      this.tell(mini, unit)
       mini.stand(slot, a.unitScale)
-      mini.root.visible = true
-      const rim = mini.theme.ornament || unit.frame ? mini.theme.ring : SIDE_RIM[unit.side]
-      const act = unit.act === 'ready' ? 1 : unit.act === 'attacked' ? 0 : 0.5
-      stands.push({ ...slot, color: rim, act, ornament: mini.theme.ornament })
-      ground.push({ x: slot.x, z: slot.z, state: unit.act === 'ready' ? 2 : unit.act === 'summoned' ? 1 : 0, color: RING })
-      this.number(unit, slot, plates)
+      this.number(unit, slot, mini, plates)
+    }
+    this.plates.set(plates)
+    this.rig.lean()
+    this.arena.setTurn(field.turn === 'mine')
+    this.lay()
+    this.follow()
+    this.wake()
+  }
+
+  tell(mini, unit) { mini.set(unit, this.over === unit.id, this.victim === unit.id) }
+
+  /** What goes with each one, where it is now: its base, the dark and the signs under it, what guards or holds it. */
+  lay() {
+    const { field, victim } = this
+    const stands = [], ground = [], kept = { immune: [], shielded: [], frozen: [] }
+    for (const hero of field.heroes) {
+      const { x, z } = this.minis.get(hero.id).now, sign = signOf(hero, victim)
+      ground.push({ x, z, raise: ALTAR.height, size: 0.72 })
+      if (sign) ground.push({ x, z, raise: ALTAR.height + 0.004, size: 1.12, shade: 0, sign })
+    }
+    for (const unit of field.units) {
+      const mini = this.minis.get(unit.id), { x, z, lift, dim } = mini.now, { theme } = mini, sign = signOf(unit, victim)
+      stands.push({ x, y: lift, z, color: theme.ornament || unit.frame ? theme.ring : SIDE_RIM[unit.side], act: actOf(unit) / 2, ornament: theme.ornament, dim })
+      ground.push({ x, z, act: sign === SIGN.acts ? ACT.none : actOf(unit), sign, shade: 1 - lift * 1.8, bright: field.aiming ? 0.4 : 1, color: RING })
+      const feet = { x, y: LIFT + lift, z, tall: mini.tall }
+      for (const state of Object.keys(kept)) if (unit[state]) kept[state].push(feet)
     }
     this.bases.userData.set(stands)
     this.marks.userData.set(ground)
-    this.plates.set(plates)
-    this.rig.lean()
-    this.follow()
-    this.arena.setTurn(field.turn === 'mine')
-    this.dirty = true
+    this.wards.userData.set(kept)
   }
 
-  /** The numbers and the signs of a unit, where they are seen with the camera at rest. */
-  number(unit, slot, plates) {
+  /** The numbers and the signs of a unit, where they are seen in its slot with the camera at rest. */
+  number(unit, slot, mini, plates) {
     const { arrangement: a, camera, view } = this
     const at = (point) => project(camera, point, view.width, view.height)
     const per = pixelsPerUnit(camera, slot, view.width, view.height)
     const height = plateHeight(per), width = plateWidth(height)
     const left = at(plateAt(a, slot, 'left')), right = at(plateAt(a, slot, 'right'))
-    const tag = { point: { x: slot.x, y: 0, z: slot.z + a.front }, dx: 0, dy: 0 }
-    tag.home = at(tag.point)
+    const tag = { mini, home: at({ x: slot.x, y: 0, z: slot.z + a.front }), dx: 0, dy: 0 }
     this.tags.push(tag)
     const add = (cell, x, y, w, h) => { if (cell) plates.push({ cell, x, y, width: w, height: h, tag }) }
     // The signs of what it does: the first between the numbers, or over them where there is no room; the others up the side
@@ -206,48 +329,145 @@ export class Engine {
     add(this.plates.number('life', unit.life, width, height), right.x, right.y, width + 4, height + 4)
   }
 
-  /** The camera moved: every number goes along with its unit. */
+  /** The camera or somebody moved: every number goes along with its unit. */
   follow() {
-    const { camera, view } = this
+    const { camera, view, arrangement: a } = this
     for (const tag of this.tags) {
-      const now = project(camera, tag.point, view.width, view.height)
+      const { x, z, lift } = tag.mini.now, now = project(camera, { x, y: lift, z: z + a.front }, view.width, view.height)
       tag.dx = now.x - tag.home.x
       tag.dy = now.y - tag.home.y
     }
-    this.plates.move(!this.rig.moving)
+    this.boxes = null
+    this.plates.move(!this.sliding && !this.moving)
   }
+
+  /* ── The pointer ── */
 
   /** Where the pointer is on the page, from -1 to 1 each way; nothing: there is none (a finger, or it left). */
-  look(x = 0, y = 0) { this.rig.look(x, y) }
-
-  /* ── The loop ── */
-  start() {
-    if (this.frame || this.gone || this.lost || !this.field || document.hidden) return
-    const tick = (now) => {
-      this.frame = requestAnimationFrame(tick)
-      if (this.still && !this.dirty) return
-      if (now - this.shown < REST_FRAME - 3 && !this.rig.moving) return
-      this.draw(now)
-    }
-    this.frame = requestAnimationFrame(tick)
+  look(x = 0, y = 0) {
+    this.rig.look(x, y)
+    if (this.sliding) this.start()
   }
 
-  stop() { cancelAnimationFrame(this.frame); this.frame = 0 }
+  get sliding() { return !this.still && this.rig.moving }
+
+  /** Where each one is seen now, on the canvas. */
+  get places() {
+    return this.boxes ||= !this.field || !this.arena ? [] : boxesOf(this.arrangement, this.camera, this.view, this.field, ({ id }) => {
+      const { now, shared } = this.minis.get(id)
+      return { x: now.x, y: now.lift, z: now.z, tall: shared.body.height }
+    })
+  }
+
+  /** Who is at that point of the canvas (CSS px): the id of a unit or of a hero, or null. */
+  at(x, y) { return pickAt(this.places, x, y) }
+
+  /** What one of them takes of the canvas: { left, right, top, bottom }, or null. */
+  rectOf(id) {
+    const box = this.places.find(b => b.id === id)
+    return box ? { ...box.figure, bottom: Math.max(box.figure.bottom, box.numbers?.bottom ?? 0) } : null
+  }
+
+  /** Who the pointer is on (an id, or null): it stands out, whatever its state. */
+  hover(id) {
+    if (id === this.over) return
+    this.over = id
+    for (const mini of this.minis.values()) this.tell(mini, mini.unit)
+    this.wake()
+  }
+
+  /** Who the last words of the unit being described would hit now (an id, or null). */
+  mark(id) {
+    if (id === this.victim) return
+    this.victim = id
+    if (!this.field) return
+    for (const mini of this.minis.values()) this.tell(mini, mini.unit)
+    this.lay()
+    this.wake()
+  }
+
+  /* ── The loop: every frame while something moves, half of them at rest, none when nothing would change ── */
+
+  wake() { this.dirty = true; this.start() }
+
+  start() {
+    if (this.frame || this.gone || this.lost || !this.field || document.hidden) return
+    this.fresh = true
+    this.frame = requestAnimationFrame(this.tick)
+  }
+
+  stop() {
+    cancelAnimationFrame(this.frame)
+    this.frame = 0
+    this.pace.pause()
+  }
+
+  get idle() { return !this.dirty && !this.moving && !this.sliding }
+
+  tick(now) {
+    this.frame = 0
+    if (this.fresh) { this.shown = now - 1000 / 60; this.fresh = false } // the time asleep is not a step
+    let cost = 0
+    if (!this.idle || (!this.still && now - this.shown >= REST_FRAME - 3)) {
+      const from = performance.now()
+      if (!this.attempt(() => this.draw(now))) return
+      cost = performance.now() - from
+    }
+    const level = this.pace.frame(now, cost)
+    if (this.frames <= 1) this.pace.pause() // the first one makes the programs: it says nothing of the others
+    if (level !== null && !this.attempt(() => this.setLevel(level))) return
+    if (this.still && this.idle && !this.pace.climbing) { this.pace.pause(); return } // until wake()
+    this.frame ||= requestAnimationFrame(this.tick)
+  }
 
   draw(now) {
-    if (!this.arena || this.lost) return
-    const time = now / 1000, still = this.still
-    if (this.rig.update((now - this.shown) / 1000, still)) this.follow()
+    if (!this.arena || !this.field || this.lost) return
+    const seconds = Math.max(0, now - this.shown) / 1000, time = now / 1000, { still, minis } = this
     this.shown = now
+    this.dirty = false
+    let moved = false
+    this.moving = false
+    for (const mini of minis.values()) {
+      if (mini.go(seconds, this.calm)) moved = true
+      if (mini.moving) this.moving = true
+      mini.update(time, still)
+    }
+    const slid = this.rig.update(seconds, still)
+    if (moved) this.lay()
+    if (moved || slid) this.follow()
+    if (moved && !this.moving) this.onRest?.()
     this.arena.update(time, still)
-    for (const mini of this.minis.values()) mini.update(time, still)
+    this.marks.userData.time.value = this.wards.userData.time.value = still ? 0 : time
     this.renderer.info.reset()
     this.renderer.render(this.scene, this.camera)
     this.frames++
-    this.dirty = false
+    if (this.broken) throw new Error(this.broken)
   }
 
-  /** The place of a unit on the page (CSS px): its figure, its base and its numbers. */
+  /* ── When it cannot go on ── */
+
+  /** Does it, or gives up for good. */
+  attempt(what) {
+    try { what(); return !this.gone } catch (error) {
+      console.error('Battlefield engine:', error)
+      this.fail(error?.message || String(error))
+      return false
+    }
+  }
+
+  waitForIt() {
+    clearTimeout(this.waiting)
+    if (!document.hidden) this.waiting = setTimeout(() => this.fail('its context did not come back'), BACK_MS)
+  }
+
+  fail(reason) {
+    if (this.gone) return
+    console.warn('Battlefield engine: it gives up,', reason)
+    this.dispose()
+    this.onFail?.(reason)
+  }
+
+  /** The place of a unit on the page (CSS px): its figure, its base and its numbers. For the tools that take the pictures. */
   boxOf(side, lane, index) {
     const unit = this.field?.units.find(u => u.side === side && u.lane === lane && u.index === index)
     if (!unit) return null
@@ -263,28 +483,27 @@ export class Engine {
   diagnostics() {
     const { info } = this.renderer
     return {
-      level: this.level, still: this.still, ratio: this.renderer.getPixelRatio(), canvas: `${this.canvas.width}x${this.canvas.height}`,
+      level: LEVELS[this.level], still: this.still, ratio: this.renderer.getPixelRatio(), canvas: `${this.canvas.width}x${this.canvas.height}`,
       calls: info.render.calls, triangles: info.render.triangles, programs: info.programs?.length ?? 0, geometries: info.memory.geometries, textures: info.memory.textures,
-      figures: this.minis.size, frames: this.frames, lost: !!this.lost,
+      figures: this.minis.size, frames: this.frames, asleep: !this.frame, lost: !!this.lost, losses: this.losses.times.length, changes: this.pace.reasons,
     }
-  }
-
-  clear() {
-    for (const mini of this.minis.values()) mini.dispose()
-    this.minis.clear()
   }
 
   dispose() {
     if (this.gone) return
     this.gone = true
     this.stop()
+    clearTimeout(this.waiting)
     this.canvas.removeEventListener('webglcontextlost', this.onLost)
     this.canvas.removeEventListener('webglcontextrestored', this.onBack)
     document.removeEventListener('visibilitychange', this.onHidden)
-    this.clear()
+    for (const mini of [...this.minis.values(), ...this.made.values()]) mini.dispose()
+    this.minis.clear()
+    this.made.clear()
     this.figures?.dispose()
     this.arena?.dispose()
     this.plates.dispose()
+    this.wards.userData.dispose()
     for (const mesh of [this.bases, this.marks]) { mesh.geometry.dispose(); mesh.material.dispose() }
     this.mist?.dispose()
     this.renderer.dispose()

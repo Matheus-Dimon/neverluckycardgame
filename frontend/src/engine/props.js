@@ -112,7 +112,7 @@ void main() {
   vec3 c = solid(vStuff.rgb, vStuff.a, n, vWorld);
   c *= mix(NL_COLD, NL_WARM, smoothstep(0.35, 0.7, dot(n, nlKeyDir()) * 0.5 + 0.5));
   c *= mix(0.55, 1.0, smoothstep(0.0, 0.5, vWorld.y));
-  c += vStuff.rgb * NL_FIRE * min(nlTorches(vWorld, n), 1.6) * 1.1;
+  c += vStuff.rgb * nlUpTo(nlTorches(vWorld, n), 1.6) * 1.1;
   gl_FragColor = vec4(nlAir(c, vWorld, 0.45), 1.0);
 }`
 
@@ -138,7 +138,7 @@ export const flameOnBrazier = ({ x, z }) => ({ x, y: 0.8, z, size: 0.72 })
 const BASE_VERT = `
 attribute vec3 iPlace;
 attribute vec4 iRim; // the colour of its rim; a: 1 when it may act, 0.5 when not yet, 0 when it is done
-attribute vec2 iKind; // the pattern of the frame on the rim, how rare the card is
+attribute vec2 iKind; // the pattern of the frame on the rim, how far back its unit steps
 varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vLocal;
@@ -182,14 +182,15 @@ void main() {
   if (kind > 0 && rim) c *= mix(0.72, 1.45, step_);
   if (!rim) c *= mix(0.45, 1.0, smoothstep(0.3, 0.8, r)); // the dark under the figure's feet
   c *= mix(0.6, 1.0, smoothstep(0.0, ${BASE.height.toFixed(3)}, vWorld.y));
-  c += own * NL_FIRE * min(nlTorches(vWorld, n), 1.2) * 0.8;
+  c += own * nlUpTo(nlTorches(vWorld, n), 1.2) * 0.8;
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.42, 0.44, 0.5), vKind.y);
   gl_FragColor = vec4(nlAir(c, vWorld, 0.25), 1.0);
 }`
 
 /** The pattern of each ornament of a frame (holograms/themes.js) on the rim. */
 const RIM = { rivets: 1, sun: 2, crown: 3, shards: 4, wisps: 5, ember: 4, arc: 5, scan: 2 }
 
-/** The bases of every unit, one draw. set(): [{ x, y, z, color, act, ornament, rare }]. */
+/** The bases of every unit, one draw. set(): [{ x, y, z, color, act, ornament, dim }]. */
 export function bases(most, light) {
   const { radius: r, height: h } = BASE
   const profile = [[r * 1.02, 0], [r * 1.02, h * 0.45], [r * 0.97, h * 0.7], [r * 0.97, h * 0.86], [r * 0.93, h], [r * 0.86, h], [r * 0.85, h * 0.9], [0, h * 0.9]]
@@ -213,7 +214,7 @@ export function bases(most, light) {
       place.setXYZ(i, b.x, b.y, b.z)
       color.set(b.color)
       rim.setXYZW(i, color.r, color.g, color.b, b.act)
-      kind.setXY(i, RIM[b.ornament] || 0, b.rare || 0)
+      kind.setXY(i, RIM[b.ornament] || 0, b.dim || 0)
     })
     for (const attribute of [place, rim, kind]) attribute.needsUpdate = true
   }

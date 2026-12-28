@@ -27,6 +27,7 @@ varying float vShade;
 flat varying vec3 vKind; // ramp, material (-1: the ink), bone
 #ifdef NL_SCENE
 uniform float uPxAtOne; // the size of a CSS px one unit away from the camera: the ink keeps its width in perspective
+uniform vec4 uInk;
 varying vec3 vWorld;
 varying vec3 vWorldN;
 #endif
@@ -166,6 +167,13 @@ void main() {
   if (aData.z < -0.5) view.xyz += facing * uOutline * aData.w;
 #endif
   gl_Position = projectionMatrix * view;
+#ifdef NL_SCENE
+  if (aData.z < -0.5 && uInk.a > 0.0) {
+    // An outline that says something is seen round the figure only, and not between its own parts
+    vec4 behind = projectionMatrix * (view - vec4(0.0, 0.0, 0.3 * uInk.a, 0.0));
+    gl_Position.z = behind.z / behind.w * gl_Position.w;
+  }
+#endif
   // In a scene the figure stands on the scene's own base, not on its plinth; and the ink throws no shadow
 #ifdef NL_SCENE
   if (bone == 12) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -198,6 +206,8 @@ flat varying vec3 vKind;
 varying vec3 vWorld;
 varying vec3 vWorldN;
 uniform float uQuiet;
+uniform vec4 uInk; // what the state of the match gives the outline: its colour, and how much of it
+uniform float uDim; // how far it steps back while somebody else is being chosen
 #endif
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -218,7 +228,11 @@ void main() {
     // The ink goes first when a figure fades; around a picture, only where it is painted
     if (uAlpha < 0.999 || uDissolve > 0.0) discard;
     if (mat == -2 && uArtReady > 0.5 && texture(uArt, vUv, -1.0).a < 0.5) discard;
+#ifdef NL_SCENE
+    gl_FragColor = vec4(mix(mix(tone(0.0) * 0.7, uInk.rgb, uInk.a), vec3(1.0), uFlash), uAlpha);
+#else
     gl_FragColor = vec4(mix(tone(0.0) * 0.7, vec3(1.0), uFlash), uAlpha);
+#endif
     return;
   }
   int bone = int(vKind.z + 0.5);
@@ -281,6 +295,10 @@ void main() {
   // A narrow light of the side on the upper edge of the silhouette
   float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
   c += uTint * edge * smoothstep(0.05, 0.6, n.y) * 0.45;
+#ifdef NL_SCENE
+  // And a cold one from behind, all round it: who wears black comes off a dark floor
+  c += vec3(0.150, 0.158, 0.190) * edge * (0.6 + 0.4 * n.y);
+#endif
   c += uTint * uCharge * (0.12 + edge * 0.6);
 
 #ifdef NL_SCENE
@@ -346,6 +364,9 @@ void main() {
   float born = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
   c += uTint * born * step(uReveal, 0.999) * 1.6;
   c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * uStoneTint, uStone); // as it dies: stone, ice, ash... (DEATH_LOOK in stage.js)
+#ifdef NL_SCENE
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(0.36, 0.38, 0.44), uDim);
+#endif
   c = mix(c, vec3(1.0), uFlash);
   gl_FragColor = vec4(c, uAlpha);
 }`

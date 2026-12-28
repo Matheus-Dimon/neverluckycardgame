@@ -6,12 +6,18 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { layout: L, budget: B, Rig, Vector3, fieldOf, numbersOf, ENGINE } = await load(`
+const { layout: L, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE } = await load(`
 export * as layout from './engine/layout.js'
 export * as budget from './engine/budget.js'
 export { Rig } from './engine/camera.js'
 export { Vector3 } from 'three'
-export { fieldOf, numbersOf } from './engine/field.js'
+export { fieldOf, numbersOf, signsOf } from './engine/field.js'
+export { aimOf } from './utils/aim.js'
+export { Pointer, actsOn, cursorOf } from './engine/pointer.js'
+export { BOARDS } from './engine/boards.js'
+export { TILES } from './engine/stone.js'
+export * as scenes from './studio/engineScenes.js'
+export { PALETTES as COSMETICS } from './utils/cosmeticLook.js'
 export { ENGINE } from './engine/flag.js'
 `)
 const src = fileURLToPath(new URL('../src', import.meta.url))
@@ -157,10 +163,198 @@ test('a fallen hero leaves the altar, and an unknown unit still gets a figure', 
 
 test('the levels go down together, and none draws fewer pixels than the screen has', () => {
   const [high, medium, low] = B.LEVELS.map(B.budgetOf)
-  for (const key of ['ratio', 'texels', 'torches', 'fog']) assert.ok(high[key] >= medium[key] && medium[key] >= low[key], key)
+  for (const key of ['ratio', 'texels', 'torches', 'fog', 'motes']) assert.ok(high[key] >= medium[key] && medium[key] >= low[key], key)
   assert.equal(B.budgetOf(0), high)
   assert.equal(B.budgetOf(2), low)
   for (const level of B.LEVELS) for (const device of [1, 1.5, 2, 3]) assert.ok(B.pixelRatio(level, device) >= 1)
+})
+
+/* ── What each one is to whoever is choosing ── */
+const TAUNT = { effects: [{ effect: 'TAUNT' }] }, IMMUNE = { immuneFirstTurn: true, turnPlayed: 5, effects: [{ effect: 'IMMUNE_FIRST_TURN' }] }
+const melee = { type: { name: 'Guerreiro', lane: 'melee' } }, ranged = { type: { name: 'Arqueiro', lane: 'ranged' } }
+/** mine and theirs: { melee, ranged }. */
+const duel = (mine, theirs, more = {}) => {
+  const side = (lanes) => ({ melee: (lanes.melee || []).map(u => ({ ...melee, ...u })), ranged: (lanes.ranged || []).map(u => ({ ...ranged, ...u })) })
+  return { turn: 1, turnCount: 5, player1: { hp: 30, hand: [], field: side(mine) }, player2: { hp: 30, hand: [], field: side(theirs) }, ...more }
+}
+const seen = (state) => { const field = fieldOf(state); return Object.fromEntries([...field.units, ...field.heroes].map(u => [u.id, u.aim])) }
+
+test('an attack: who can be struck is a target, who the rules refuse is barred, my own side is nothing', () => {
+  const mine = { melee: [unit('p1_001_a')], ranged: [unit('p1_003_b')] }, theirs = { melee: [unit('p2_001_c')], ranged: [unit('p2_003_d')] }
+  const none = duel(mine, theirs)
+  assert.equal(aimOf(none), null)
+  assert.ok(Object.values(seen(none)).every(aim => aim === null))
+  assert.deepEqual(seen({ ...none, selectedCardId: 'p1_001_a' }), { p1_001_a: null, p1_003_b: null, p2_001_c: 'target', p2_003_d: 'barred', 'hero:player1': null, 'hero:player2': 'barred' }, 'the melee row stands in the way')
+  assert.deepEqual(seen({ ...none, selectedCardId: 'p1_003_b' }), { p1_001_a: null, p1_003_b: null, p2_001_c: 'target', p2_003_d: 'target', 'hero:player1': null, 'hero:player2': 'target' })
+  const guarded = duel(mine, { melee: [unit('p2_001_c', TAUNT), unit('p2_004_e')], ranged: [unit('p2_003_d', IMMUNE)] }, { isMultiplayer: true, selectedCardId: 'p1_003_b' })
+  assert.deepEqual(seen(guarded), { p1_001_a: null, p1_003_b: null, p2_001_c: 'target', p2_004_e: 'barred', p2_003_d: 'barred', 'hero:player1': null, 'hero:player2': 'barred' })
+  const field = fieldOf(guarded)
+  assert.deepEqual([field.aiming, field.units.filter(u => u.selected).map(u => u.id)], ['attack', ['p1_003_b']])
+  assert.equal(aimOf({ ...guarded, turn: 2 }), null, 'nobody aims in the turn of the other')
+  assert.equal(aimOf({ ...guarded, selectedCardId: 'p2_001_c' }), null, 'nor with a unit that is not theirs')
+})
+
+test('a heal, a power and a spell each aim at who they allow', () => {
+  const mine = { melee: [unit('p1_001_a')], ranged: [unit('p1_003_b', { healValue: 3 })] }, theirs = { melee: [unit('p2_001_c', IMMUNE)], ranged: [unit('p2_003_d')] }
+  const aiming = (targeting, more = {}) => duel(mine, theirs, { isMultiplayer: true, targeting: { playerUsing: 'player1', ...targeting }, ...more })
+  const heal = aiming({ healingActive: true, healerId: 'p1_003_b' })
+  assert.deepEqual(seen(heal), { p1_001_a: 'target', p1_003_b: 'target', p2_001_c: null, p2_003_d: null, 'hero:player1': 'target', 'hero:player2': null })
+  assert.deepEqual(fieldOf(heal).units.filter(u => u.selected).map(u => u.id), ['p1_003_b'])
+  const fire = aiming({ active: true, power: { effect: 'damage' } })
+  assert.deepEqual(seen(fire), { p1_001_a: null, p1_003_b: null, p2_001_c: 'barred', p2_003_d: 'target', 'hero:player1': null, 'hero:player2': 'target' })
+  assert.equal(fieldOf(fire).heroes.find(h => h.side === 'mine').selected, true, 'the hero is the one acting')
+  assert.equal(seen(aiming({ active: true, power: { effect: 'damage', unitsOnly: true } }))['hero:player2'], 'barred')
+  const blessing = { id: 'spell', kind: 'spell', effects: [{ effect: 'SPELL_BUFF', target: 'allyUnit' }] }
+  const spell = aiming({ active: true, power: { spellCardId: 'spell', aim: 'allyUnit' } })
+  spell.player1.hand = [blessing]
+  assert.deepEqual(seen(spell), { p1_001_a: 'target', p1_003_b: 'target', p2_001_c: null, p2_003_d: null, 'hero:player1': 'barred', 'hero:player2': null })
+  const second = aiming({ active: true, power: { effect: 'double_shot' }, firstTarget: { cardId: 'p2_003_d' } })
+  assert.deepEqual(fieldOf(second).units.filter(u => u.picked).map(u => u.id), ['p2_003_d'])
+  assert.deepEqual(fieldOf(aiming({ active: true, power: { effect: 'double_shot' }, firstTarget: { isHero: true, heroKey: 'player2' } })).heroes.map(h => h.picked), [false, true])
+})
+
+test('the signs: first who draws the blows, then what guards or holds; an immunity that is over guards nobody', () => {
+  const effects = ['CHARGE', 'IMMUNE_FIRST_TURN', 'SHIELDED', 'TAUNT', 'FROZEN', 'CHARGE'].map(effect => ({ effect }))
+  assert.deepEqual(signsOf({ effects }, true), ['TAUNT', 'FROZEN', 'SHIELDED', 'IMMUNE_FIRST_TURN', 'CHARGE'])
+  assert.deepEqual(signsOf({ effects }, false), ['TAUNT', 'FROZEN', 'SHIELDED', 'CHARGE'])
+  const field = fieldOf(match([unit('p1_001_a', IMMUNE), unit('p1_004_b', { effects: [{ effect: 'SHIELDED' }] }), unit('p1_006_c', { effects: [{ effect: 'FROZEN' }], canAttack: false })]))
+  assert.deepEqual(field.units.map(u => [u.immune, u.shielded, u.frozen]), [[true, false, false], [false, true, false], [false, false, true]])
+})
+
+test('the scenes of the proof show every state, and change nothing of the match they copy', () => {
+  const freeze = (o) => { Object.values(o).forEach(v => v && typeof v === 'object' && freeze(v)); return Object.freeze(o) }
+  const row = (side, from) => Array.from({ length: 7 }, (_, i) => unit(`${side}_00${1 + (i % 8)}_${from}${i}`))
+  const state = freeze(duel({ melee: row('p1', 'm'), ranged: row('p1', 'r').map((u, i) => (i === 1 ? { ...u, healValue: 3 } : u)) }, { melee: row('p2', 'm'), ranged: row('p2', 'r') }))
+  const field = fieldOf(scenes.choosing(scenes.withStates(scenes.afterSomeBlows(state)), 'attack'))
+  for (const key of ['immune', 'shielded', 'frozen', 'selected', 'kneels']) assert.ok(field.units.some(u => u[key]), key)
+  for (const aim of ['target', 'barred']) assert.ok(field.units.some(u => u.aim === aim), aim)
+  for (const act of ['ready', 'attacked', 'summoned']) assert.ok(field.units.some(u => u.act === act), act)
+  assert.equal(fieldOf(scenes.choosing(state, 'heal')).aiming, 'heal')
+})
+
+/* ── Who is under the pointer ── */
+for (const [name, view] of Object.entries(SCREENS)) {
+  test(`every unit is found by its body and by its numbers, on a full field: ${name}`, () => {
+    const a = L.arrangement(view.area.width, view.area.height), camera = L.fitCamera(a, view)
+    const units = L.ROWS.flatMap(row => Array.from({ length: L.SLOTS }, (_, index) => ({ id: `${row}.${index}`, row, index, count: L.SLOTS })))
+    const heroes = ['theirs', 'mine'].map(side => ({ id: `hero.${side}`, side }))
+    const boxes = L.boxesOf(a, camera, view, { units, heroes })
+    assert.equal(boxes.length, 30)
+    for (const { id, figure, numbers } of boxes) {
+      const x = (figure.left + figure.right) / 2
+      if (numbers) for (const at of [numbers.left + 3, numbers.right - 3]) assert.equal(L.pickAt(boxes, at, (numbers.top + numbers.bottom) / 2), id, `the numbers of ${id}`)
+      assert.equal(L.pickAt(boxes, x, figure.top + ((numbers?.top ?? figure.bottom) - figure.top) * 0.45), id, `the body of ${id}`)
+    }
+    assert.equal(L.pickAt(boxes, 1, 1), null)
+  })
+}
+
+test('one that has moved is found where it is now', () => {
+  const view = SCREENS['1366x768'], a = L.arrangement(view.area.width, view.area.height), camera = L.fitCamera(a, view)
+  const units = [{ id: 'one', row: 'mine.melee', index: 0, count: 1 }], from = L.slotOf(a, 'mine.melee', 0, 1)
+  const at = (boxes) => { const f = boxes[0].figure; return [(f.left + f.right) / 2, f.top + 20] }
+  const still = L.boxesOf(a, camera, view, { units, heroes: [] }), away = L.boxesOf(a, camera, view, { units, heroes: [] }, () => ({ ...from, x: from.x + 2, y: 0.2 }))
+  assert.equal(L.pickAt(still, ...at(still)), 'one')
+  assert.equal(L.pickAt(away, ...at(still)), null)
+  assert.equal(L.pickAt(away, ...at(away)), 'one')
+})
+
+/** A field where everybody's name is their x: 'a' from 0 to 9, 'b' from 10 to 19, nobody after 20. */
+function pointing(t, acts = () => true) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const said = []
+  const pointer = new Pointer({
+    at: (x) => (x < 10 ? 'a' : x < 20 ? 'b' : null), acts,
+    onHover: (id) => said.push(`over ${id}`), onDescribe: (id) => said.push(`tell ${id}`), onPick: (id) => said.push(`pick ${id}`),
+  })
+  return { pointer, heard: () => said.splice(0) }
+}
+const mouse = (x) => ({ x, y: 0, mouse: true }), finger = (x) => ({ x, y: 0, mouse: false })
+
+test('the mouse: who it is on stands out and is described, and a click chooses them', (t) => {
+  const { pointer, heard } = pointing(t)
+  pointer.move(mouse(5)); pointer.move(mouse(6))
+  assert.deepEqual(heard(), ['over a', 'tell a'])
+  pointer.down(mouse(6)); pointer.up(); pointer.click(mouse(6))
+  assert.deepEqual(heard(), ['pick a'], 'and it stays described')
+  pointer.move(mouse(15))
+  assert.deepEqual(heard(), ['over b', 'tell b'])
+  pointer.click(mouse(25))
+  pointer.leave()
+  assert.deepEqual(heard(), ['over null', 'tell null'])
+})
+
+test('a finger: held it describes and chooses nobody; a tap chooses; whoever a tap does nothing to is described for a while', (t) => {
+  const { pointer, heard } = pointing(t, (id) => id === 'a')
+  pointer.down(finger(5)); t.mock.timers.tick(349)
+  assert.deepEqual(heard(), [])
+  t.mock.timers.tick(1)
+  assert.deepEqual(heard(), ['tell a'])
+  pointer.up(); pointer.click(finger(5))
+  assert.deepEqual(heard(), ['tell null'])
+  pointer.down(finger(5)); pointer.up(); pointer.click(finger(5))
+  assert.deepEqual(heard(), ['pick a'])
+  pointer.down(finger(15)); pointer.up(); pointer.click(finger(15))
+  assert.deepEqual(heard(), ['tell b'])
+  t.mock.timers.tick(3000)
+  assert.deepEqual(heard(), ['tell null'])
+  pointer.down(finger(5)); pointer.move(finger(40)); t.mock.timers.tick(1000)
+  assert.deepEqual(heard(), [], 'a finger that drags holds nobody')
+})
+
+test('a tap the page was too busy to see in time is still a tap', (t) => {
+  const { pointer, heard } = pointing(t)
+  pointer.down({ ...finger(5), time: 1000 }); t.mock.timers.tick(500)
+  assert.deepEqual(heard(), ['tell a'], 'the page only knows that time has gone by')
+  pointer.up(1080); pointer.click(finger(5))
+  assert.deepEqual(heard(), ['tell null', 'pick a'])
+  pointer.down({ ...finger(5), time: 2000 }); t.mock.timers.tick(500)
+  pointer.up(2500); pointer.click(finger(5))
+  assert.deepEqual(heard(), ['tell a', 'tell null'], 'and a long press chooses nobody')
+})
+
+test('when somebody moves, who is under a still mouse is another', () => {
+  let from = 0
+  const said = []
+  const pointer = new Pointer({ at: (x) => (x >= from && x < from + 10 ? 'a' : null), acts: () => false, onHover: (id) => said.push(id), onDescribe: () => {}, onPick: () => {} })
+  pointer.move(mouse(5))
+  from = 50
+  pointer.refresh()
+  assert.deepEqual(said, ['a', null])
+})
+
+test('when whoever a tap described leaves the field, the description leaves too', (t) => {
+  const { pointer, heard } = pointing(t, () => false)
+  pointer.down(finger(5)); pointer.up(); pointer.click(finger(5))
+  assert.deepEqual(heard(), ['tell a'])
+  pointer.refresh(() => true)
+  assert.deepEqual(heard(), [])
+  pointer.refresh(() => false)
+  assert.deepEqual(heard(), ['tell null'])
+})
+
+test('a click does something on who may act and on who is being aimed at, as with the cards', () => {
+  const state = duel({ melee: [unit('p1_001_a'), unit('p1_004_b', { canAttack: false, hasAttacked: true })] }, { melee: [unit('p2_001_c')], ranged: [unit('p2_003_d')] })
+  const rest = fieldOf(state), aimed = fieldOf({ ...state, selectedCardId: 'p1_001_a' }), healing = fieldOf({ ...state, targeting: { playerUsing: 'player1', healingActive: true, healerId: 'p1_001_a' } })
+  assert.deepEqual(['p1_001_a', 'p1_004_b', 'p2_001_c', 'hero:player2', null].map(id => actsOn(rest, id)), [true, false, false, false, false])
+  assert.deepEqual(['p1_001_a', 'p1_004_b', 'p2_001_c', 'p2_003_d', 'hero:player2'].map(id => actsOn(aimed, id)), [true, false, true, true, true], 'a refusal says why')
+  assert.deepEqual(['p1_004_b', 'p2_001_c'].map(id => actsOn(healing, id)), [true, true])
+  assert.deepEqual(['p1_001_a', 'p1_004_b', 'p2_001_c', 'p2_003_d', null].map(id => cursorOf(aimed, id)), ['pointer', 'default', 'crosshair', 'not-allowed', 'default'])
+})
+
+/* ── What each one wears ── */
+test('every board on sale has its hall: a floor that exists, four flames, a light no stronger than the plain one', () => {
+  const server = readFileSync(join(src, '../../backend/src/main/java/com/neverlucky/login/cosmetics/CosmeticCatalog.java'), 'utf8')
+  const sold = [...new Set([...server.matchAll(/"(board_[a-z_]+)"/g)].map(m => m[1]))].sort()
+  assert.ok(sold.length >= 9)
+  assert.deepEqual(Object.keys(BOARDS).sort(), sold)
+  for (const [id, board] of Object.entries(BOARDS)) {
+    assert.ok(TILES.includes(board.tile), `${id}: ${board.tile}`)
+    assert.equal(board.flame.length, 4, id)
+    assert.equal(Math.max(...board.light), 1, id)
+    assert.ok(board.tint.every(v => v >= 0.55 && v <= 1.35), `${id}: a stone, not a light`)
+  }
+  assert.deepEqual(fieldOf(match([]), { looks: { mine: { board: 'board_solar' }, theirs: {} } }).boards, { mine: 'board_solar', theirs: null })
 })
 
 /* ── Who may load it ── */

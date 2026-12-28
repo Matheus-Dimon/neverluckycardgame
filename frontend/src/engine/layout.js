@@ -74,8 +74,9 @@ export const LEAN = 0.3
 /* The tallest a figure usually gets, in its own units, and where its feet stand */
 const FIGURE_HEIGHT = 1.38
 export const LIFT = BASE.height
-export const headOf = (a, place) => ({
-  x: place.x, y: LIFT + FIGURE_HEIGHT * a.unitScale * Math.cos(LEAN), z: place.z - FIGURE_HEIGHT * a.unitScale * Math.sin(LEAN),
+/** tall: the figure's own height, when it is known. */
+export const headOf = (a, place, tall = FIGURE_HEIGHT) => ({
+  x: place.x, y: LIFT + tall * a.unitScale * Math.cos(LEAN), z: place.z - tall * a.unitScale * Math.sin(LEAN),
 })
 
 /* The altar of a hero, and the top of their head on it */
@@ -190,6 +191,38 @@ export function pixelsPerUnit(camera, point, width, height) {
 
 /** The size of a CSS px one unit away from the camera: what keeps an outline's width in perspective. */
 export const pixelAtOne = (camera, areaHeight) => (2 * Math.tan((camera.fov * Math.PI) / 360)) / areaHeight
+
+/* ── What lies where on the canvas ── */
+
+const spread = (point, x, up, down) => ({ left: point.x - x, right: point.x + x, top: point.y - up, bottom: point.y + down })
+
+/**
+ * What each one takes of the canvas (CSS px), from the far row to the near one: `figure`, from its head
+ * to its base and as wide as its slot, and `numbers`, the strip of its two plates (none for a hero).
+ * places: where a unit is now, and how tall it is: ({ id }) => { x, y, z, tall }; nothing: in its slot.
+ */
+export function boxesOf(a, camera, { width, height }, { units, heroes }, places = () => null) {
+  const at = (point) => project(camera, point, width, height)
+  const list = heroes.map(hero => {
+    const altar = heroOfSide(a, hero.side), head = at(heroHeadOf(a, altar)), front = at({ ...altar, z: altar.z + ALTAR.radius })
+    return { id: hero.id, z: altar.z, figure: { ...spread(head, (pixelsPerUnit(camera, altar, width, height) * a.heroColumn) / 2, 4, 0), bottom: front.y } }
+  })
+  for (const unit of units) {
+    const slot = places(unit) || slotOf(a, unit.row, unit.index, unit.count), per = pixelsPerUnit(camera, slot, width, height), tall = plateHeight(per)
+    const lift = slot.y || 0, raised = (point) => at({ ...point, y: point.y + lift })
+    const left = raised(plateAt(a, slot, 'left')), right = raised(plateAt(a, slot, 'right')), foot = raised({ x: slot.x, y: 0, z: slot.z + BASE.radius })
+    list.push({
+      id: unit.id, z: slot.z,
+      figure: { ...spread(raised(headOf(a, slot, slot.tall)), (per * a.spacing) / 2, 4, 0), bottom: foot.y },
+      numbers: { left: left.x - plateWidth(tall) / 2, right: right.x + plateWidth(tall) / 2, top: left.y - tall / 2, bottom: left.y + tall / 2 },
+    })
+  }
+  return list.sort((p, q) => p.z - q.z)
+}
+
+const inside = (box, x, y) => !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+/** Who is under a point of the canvas: whose numbers it is on, since they are drawn over everybody; or else the nearest figure. */
+export const pickAt = (boxes, x, y) => (boxes.find(b => inside(b.numbers, x, y)) || boxes.findLast(b => inside(b.figure, x, y)))?.id ?? null
 
 /** A number plate in CSS px: by the room a slot gives, never under what reads at 1×. */
 export const plateHeight = (perUnit) => Math.round(Math.max(18, Math.min(26, perUnit * 0.36)))

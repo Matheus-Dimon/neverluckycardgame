@@ -1,0 +1,18 @@
+/*
+ * The field of a match when the engine draws it (src/engine/Battlefield.jsx): the hall goes from edge to
+ * edge of the table, behind the panels, and the field of the cards leaves its room but is not seen.
+ */
+.battlefield { position: absolute; z-index: 1; left: 0; top: 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.battlefield canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.battlefield::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 14px 2px rgba(6, 5, 5, 0.85); pointer-events: none; }
+
+.board-root[data-field="engine"] .field-row,
+.board-root[data-field="engine"] .board-divider { visibility: hidden !important; }
+.board-root[data-field="engine"] .field-row *,
+.board-root[data-field="engine"] .board-divider * { visibility: hidden !important; pointer-events: none !important; }
+.board-root[data-field="engine"] .board-section { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+.board-root[data-field="engine"] .hero-area { position: relative; z-index: 2; }
+/* With no room beside the rows, the folded tab of the next draws goes up to the wall, in a thin frame, over nobody; dragged, it is where the player left it */
+.board-root.field-tight .next-draws:not(.is-open) { top: calc(var(--field-top, 50%) + 2px); transform: none; border: 2px solid #4a3f33; border-image: none; }
+.board-root[data-field="engine"] .ambient-fx,
+.board-root[data-field="engine"] .board-fx { display: none !important; }

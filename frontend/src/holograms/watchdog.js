@@ -18,8 +18,10 @@ export const GAP_SLOW = 34 // ms between animation frames while something moves 
 export const GAP_IDLE_SLOW = 60 // ms between animation frames while nothing moves (the page itself is struggling)
 
 export class Watchdog {
-  constructor(start = 0) {
+  /** start: the level the device begins at, and never goes under; cpuSlow: the ms of work per frame that are too many. */
+  constructor(start = 0, { cpuSlow = CPU_SLOW } = {}) {
     this.start = Math.min(FLOOR, start)
+    this.cpuSlow = cpuSlow
     this.reasons = [] // the last changes, for whoever reports a problem
     this.reset()
   }
@@ -58,7 +60,7 @@ export class Watchdog {
     const cpuAvg = w.drawn ? w.cpu / w.drawn : 0
     const busyGap = w.busyFrames >= 8 ? w.busyGaps / w.busyFrames : 0
     const idleGap = w.gapFrames >= 8 ? w.gaps / w.gapFrames : 0
-    const why = w.drawn >= 8 && cpuAvg > CPU_SLOW ? `cpu ${cpuAvg.toFixed(1)} ms/frame`
+    const why = w.drawn >= 8 && cpuAvg > this.cpuSlow ? `cpu ${cpuAvg.toFixed(1)} ms/frame`
       : busyGap > GAP_SLOW ? `${Math.round(1000 / busyGap)} fps in action`
       : idleGap > GAP_IDLE_SLOW ? `${Math.round(1000 / idleGap)} fps at rest`
       : null

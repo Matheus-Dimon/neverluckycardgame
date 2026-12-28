@@ -13,8 +13,6 @@ const GEMS = {
   life: { cut: [[0, 10], [50, 0], [100, 10], [100, 60], [50, 100], [0, 60]], fill: ['#b3aca1', '#676059', '#2f2b27'], ink: '#fff3d6', line: '#0b0605' },
 }
 const CHIP = { offense: '#e8806d', defense: '#d8d1c3', holy: '#f3d98a', utility: '#e9b063' }
-/* A number that is not the one printed on its card, as the cards show it */
-const CHANGED = { up: '#b8f5a0', down: '#ff9a86' }
 
 const PER_ROW = 16
 const VERT = `
@@ -97,9 +95,9 @@ export class Plates {
     return cell
   }
 
-  number(kind, value, width, height, change) {
+  number(kind, value, width, height) {
     const line = 2
-    return this.cellOf(`${kind}|${value}|${width}x${height}|${change || ''}`, width + 2 * line, height + 2 * line, (g) => {
+    return this.cellOf(`${kind}|${value}|${width}x${height}`, width + 2 * line, height + 2 * line, (g) => {
       const gem = GEMS[kind], text = String(value)
       const shape = (grow) => {
         g.beginPath()
@@ -131,7 +129,7 @@ export class Plates {
       const m = g.measureText(text), up = m.actualBoundingBoxAscent, down = m.actualBoundingBoxDescent
       const x = line + width / 2, y = line + height * (kind === 'life' ? 0.47 : kind === 'attack' ? 0.57 : 0.5) + (up - down) / 2
       if (kind !== 'heal') { g.lineJoin = 'round'; g.lineWidth = Math.max(2.2, height * 0.13); g.strokeStyle = 'rgba(8, 4, 3, 0.92)'; g.strokeText(text, x, y) }
-      g.fillStyle = (kind !== 'heal' && CHANGED[change]) || gem.ink
+      g.fillStyle = gem.ink
       g.fillText(text, x, y)
     })
   }

@@ -1,10 +1,13 @@
 /*
  * From the state of a match to what the engine draws: who stands where, with which numbers, what each
- * one may still do, and what its owner wears. Only reading: the rules stay in utils/rules.js and the
- * reading of the auras in utils/combatState.js, the same that the cards of the board use.
+ * one may still do, what guards or holds it, what it is to the target being chosen, and what its owner
+ * wears. Only reading: the rules stay in utils/rules.js, the reading of the auras in utils/combatState.js
+ * (the same that the cards of the board use) and that of the targets in utils/aim.js.
  */
 import { cardById, heroCard, standIn } from '../holograms/figures.js'
+import { aimOf } from '../utils/aim.js'
 import { combatState, readLane } from '../utils/combatState.js'
+import { isFrozen, isImmune, isShielded } from '../utils/rules.js'
 
 const SIDES = { mine: 'player1', theirs: 'player2' }
 const LANES = ['melee', 'ranged']
@@ -18,34 +21,60 @@ export function numbersOf(card) {
   }
 }
 
+/*
+ * The signs that matter first to the match, since not all of them fit: who draws the blows to itself, then
+ * what guards or holds a unit (which its own shape in the scene tells as well); then the others, as on the card.
+ */
+const FIRST = ['TAUNT', 'FROZEN', 'SHIELDED', 'IMMUNE_FIRST_TURN']
+
+/** What it does, one sign each. The immunity of the first round leaves when it is over: it guards nobody now. */
+export function signsOf(card, immune) {
+  const own = [...new Set((card.effects || []).map(e => e?.effect).filter(Boolean))].filter(e => e !== 'IMMUNE_FIRST_TURN' || immune)
+  return [...FIRST.filter(e => own.includes(e)), ...own.filter(e => !FIRST.includes(e))]
+}
+
 /**
- * state: the match's; looks: { mine: { skin, frame }, theirs: ... }; portraits: the hero of each side;
- * before: what this returned the last time (it tells who had struck, see readLane).
+ * state: the match's; looks: { mine: { skin, frame, board }, theirs: ... }; portraits: the hero of each
+ * side; before: what this returned the last time (it tells who had struck, see readLane).
  */
 export function fieldOf(state, { looks, portraits, before = null } = {}) {
   const turn = state.turn === 1 || state.turn === 'player1' ? 'mine' : 'theirs'
-  const units = [], heroes = [], lanes = {}
+  const aim = aimOf(state)
+  const units = [], heroes = [], lanes = {}, boards = {}
   for (const [side, player] of Object.entries(SIDES)) {
-    const { skin = null, frame = null } = looks?.[side] || {}
+    const { skin = null, frame = null, board = null } = looks?.[side] || {}
     const who = state[player]
+    boards[side] = board
     for (const lane of LANES) {
       const cards = who.field[lane]
       const read = readLane(cards, before?.lanes?.[`${side}.${lane}`], { turnCount: state.turnCount, mine: side === 'mine' })
       lanes[`${side}.${lane}`] = read
       cards.forEach((card, index) => {
-        const unit = read.get(card.id)
+        const unit = read.get(card.id), immune = isImmune(card, state)
         units.push({
           id: card.id, side, lane, row: `${side}.${lane}`, index, count: cards.length, skin, frame,
           card: cardById(card.id) || standIn(card.id, side),
           ...numbersOf(card),
-          signs: (card.effects || []).map(e => e?.effect).filter(Boolean),
+          signs: signsOf(card, immune),
           act: combatState(unit, turn === side), // 'ready' | 'summoned' | 'attacked' | null
           kneels: unit.kneels,
+          immune, shielded: isShielded(card), frozen: isFrozen(card),
+          selected: aim?.from === card.id,
+          aim: aim?.of({ cardId: card.id }) ?? null, // 'target' | 'barred' | null
+          picked: aim?.picked?.cardId === card.id,
         })
       })
     }
     // At zero life the hero is not on their altar
-    if (who.hp > 0) heroes.push({ id: `hero:${player}`, side, hero: true, skin, frame, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')) })
+    if (who.hp > 0) {
+      heroes.push({
+        id: `hero:${player}`, side, hero: true, skin, frame, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),
+        // The hero is who acts when a power or a spell is being aimed
+        selected: side === 'mine' && (aim?.kind === 'power' || aim?.kind === 'spell'),
+        aim: aim?.of({ hero: player }) ?? null,
+        picked: aim?.picked?.hero === player,
+      })
+    }
   }
-  return { turn, units, heroes, lanes }
+  return { turn, units, heroes, lanes, boards, aiming: aim?.kind ?? null }
 }

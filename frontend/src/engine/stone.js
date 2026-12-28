@@ -48,26 +48,75 @@ float slab(vec2 p, float tall, float wide, float uneven, out vec2 id, out vec2 f
   return min(min(x - left, right - x), min(y, tall - y));
 }`
 
+/** How a half of the floor can be laid (boards.js says which board lays it so); the hall's own is the first. */
+export const TILES = ['slabs', 'flags', 'iron', 'long', 'ash', 'black', 'vault', 'marble', 'sky', 'moss']
+
 /** The floor: slabs, the rows and the middle line cut into them (uMarks), the dark by the wall and the altars. */
 export const FLOOR = `${COMMON}
 uniform sampler2D uMarks; // r: cut into the stone; g: metal set in the cut
+uniform sampler2D uArt; // what the boards of each side paint on their half
 uniform vec4 uAltars; // x, z of theirs, z of mine, radius
-uniform float uWall;
+uniform float uWall, uMiddle;
+uniform vec2 uTile; // how each half is laid (TILES): theirs, mine
+uniform vec3 uTintT, uTintM; // the colour of the stone of each half
+/* Slabs all alike, each under the other */
+float square(vec2 p, vec2 size, out vec2 id, out vec2 from) {
+  id = floor(p / size);
+  from = p - id * size;
+  return min(min(from.x, size.x - from.x), min(from.y, size.y - from.y));
+}
 void main() {
   vec2 cell = floor(vUv * uSize);
   vec2 p = uRegion.xy + (cell + 0.5) / uSize * uRegion.zw;
+  bool own = p.y > uMiddle;
+  int tile = int((own ? uTile.y : uTile.x) + 0.5);
   vec2 id, from;
-  float edge = slab(p + vec2(0.0, 40.0), 0.74, 1.12, 0.45, id, from);
-  edge += (noise(p * 7.0) - 0.5) * 0.035; // worn edges
-  float t = 3.0 + (hash(id + 11.0) - 0.5) * 1.5 + (clouds(p * 1.7) - 0.5) * 2.2;
+  // base: the tone of the stone; vary: from one slab to another; cloud: inside each; cracks: how many slabs have one
+  float edge, base = 3.0, vary = 1.5, cloud = 2.2, cracks = 0.38, joint = 0.02;
+  if (tile == 1) { edge = square(p, vec2(0.9), id, from); base = 2.9; vary = 1.1; cracks = 0.2; }
+  else if (tile == 2) { edge = square(p + vec2(0.3, 0.0), vec2(1.64, 1.1), id, from); base = 2.3; vary = 0.7; cloud = 1.3; cracks = 0.0; joint = 0.03; }
+  else if (tile == 3) { edge = slab(p.yx + vec2(40.0, 40.0), 0.62, 2.2, 0.4, id, from); base = 3.1; vary = 1.2; }
+  else if (tile == 4) { edge = slab(p + vec2(0.0, 40.0), 0.74, 1.12, 0.45, id, from); base = 2.6; cracks = 0.75; }
+  else if (tile == 5) { edge = square(p, vec2(1.3, 0.92), id, from); base = 1.5; vary = 0.5; cloud = 1.2; cracks = 0.12; }
+  else if (tile == 6) { edge = square(p, vec2(0.56), id, from); base = 2.7; vary = 1.0; cloud = 1.5; cracks = 0.1; joint = 0.018; }
+  else if (tile == 7) { edge = square(p, vec2(0.62), id, from); base = mod(id.x + id.y, 2.0) < 0.5 ? 4.6 : 3.2; vary = 0.5; cloud = 1.1; cracks = 0.0; joint = 0.012; }
+  else if (tile == 8) { edge = 1.0; id = vec2(0.0); from = vec2(1.0); base = 1.0; cloud = 2.4; cracks = 0.0; }
+  else if (tile == 9) { edge = slab(p + vec2(0.0, 40.0), 0.8, 1.05, 0.7, id, from); base = 2.3; cloud = 3.0; cracks = 0.2; joint = 0.05; }
+  else edge = slab(p + vec2(0.0, 40.0), 0.74, 1.12, 0.45, id, from);
+  if (tile != 2 && tile != 7) edge += (noise(p * 7.0) - 0.5) * 0.035; // worn edges
+  float t = base + (hash(id + 11.0) - 0.5) * vary + (clouds(p * 1.7) - 0.5) * cloud;
   float grain = hash(cell + 0.5);
   t += grain > 0.955 ? 0.9 : grain < 0.07 ? -0.9 : 0.0;
   // A crack here and there, along the noise
   float crack = abs(noise(p * 3.1 + id * 5.0) - 0.5);
-  if (hash(id + 4.0) > 0.62 && crack < 0.018) t -= 1.8;
+  if (hash(id + 4.0) > 1.0 - cracks && crack < 0.018) t -= 1.8;
   // The joint, and the light on the edges it reaches first
-  if (edge < 0.02) t = 0.4;
-  else if (edge < 0.055) t += (min(from.x, from.y) < 0.075) ? 1.1 : -1.0;
+  if (edge < joint) t = 0.4;
+  else if (edge < joint + 0.035) t += (min(from.x, from.y) < joint + 0.055) ? 1.1 : -1.0;
+  vec3 set = vec3(-1.0); // a colour of its own: studs, veins, gold in the joints, stars, moss
+  if (tile == 2) {
+    // A stud in each corner of the plate
+    vec2 corner = min(from, vec2(1.64, 1.1) - from);
+    float stud = length(corner - 0.13);
+    if (stud < 0.05) t = corner.y < 0.13 ? 4.6 : 3.2;
+    else if (stud < 0.07) t = 0.8;
+  } else if (tile == 4) {
+    // Ash blown against the joints
+    float drift = clouds(p * 1.3 + 3.0) + smoothstep(0.2, 0.02, edge) * 0.22;
+    if (drift > 0.62 + 0.05 * step(0.5, fract((cell.x + cell.y) * 0.5))) t = 4.2 + (grain - 0.5);
+  } else if (tile == 6) {
+    if (edge < joint) set = vec3(0.36, 0.255, 0.1) * (0.6 + 0.7 * hash(id + 2.0));
+  } else if (tile == 7) {
+    t -= smoothstep(0.03, 0.0, abs(noise(p * 2.3 + id * 3.0) - 0.5)) * 0.9; // veins
+  } else if (tile == 8) {
+    if (grain > 0.9925) set = mix(vec3(0.5, 0.68, 1.0), vec3(1.0, 0.92, 1.0), hash(cell + 3.0)) * (0.55 + 0.6 * hash(cell + 8.0));
+  } else if (tile == 9) {
+    float moss = clouds(p * 1.5 + 5.0) + smoothstep(0.16, 0.0, edge) * 0.2;
+    if (moss > 0.52) {
+      float tuft = checker(clamp((noise(p * 9.0) * 0.6 + noise(p * 21.0) * 0.4 + (moss - 0.52) * 0.8) * 3.0, 0.0, 2.9), cell);
+      set = tuft < 0.5 ? vec3(0.060, 0.082, 0.050) : tuft < 1.5 ? vec3(0.088, 0.120, 0.064) : vec3(0.128, 0.165, 0.082);
+    }
+  }
   // What is cut into it: dark in the cut, lit on its far lip
   vec2 one = 1.0 / uSize;
   vec4 mark = texture2D(uMarks, vUv);
@@ -79,13 +128,21 @@ void main() {
   float altar = min(length(p - uAltars.xy), length(p - uAltars.xz));
   t -= (1.0 - wall) * 2.2 + (1.0 - smoothstep(uAltars.w, uAltars.w + 0.55, altar)) * 1.8;
   vec3 c = ramp(checker(clamp(t, 0.0, 7.0), cell));
-  // Damp in the low places, a little green
-  c = mix(c, c * vec3(0.82, 0.98, 0.84), smoothstep(0.55, 0.75, clouds(p * 0.6 + 9.0)));
+  // Damp in the low places, a little green; polished marble keeps none
+  if (tile != 7) c = mix(c, c * vec3(0.82, 0.98, 0.84), smoothstep(0.55, 0.75, clouds(p * 0.6 + 9.0)));
+  c *= own ? uTintM : uTintT;
+  float low = 0.35 + 0.65 * wall * smoothstep(uAltars.w, uAltars.w + 0.4, altar); // the same dark, for what has a colour of its own
+  if (set.r >= 0.0) c = mix(set * low, c, mark.r);
+  // What a board paints: worn by the feet and by the joints, and under what is cut
+  vec4 art = texture2D(uArt, vUv);
+  float worn = (edge < joint ? 0.35 : 1.0) * (grain < 0.12 ? 0.55 : 1.0) * (1.0 - 0.8 * mark.r);
+  c = mix(c, art.rgb * (0.5 + 0.09 * t) * low, art.a * 0.8 * worn);
   gl_FragColor = vec4(c, mark.g);
 }`
 
 /** The wall at the far end: blocks in courses, a niche behind the rival's hero, damp coming down. */
 export const WALL = `${COMMON}
+uniform vec3 uTint;
 uniform vec4 uNiche; // x, half its width, where its arch springs, 0
 void main() {
   vec2 cell = floor(vUv * uSize);
@@ -109,7 +166,7 @@ void main() {
     float stones = n.y > 0.0 ? atan(n.y, n.x) * 6.5 : p.y * 3.2;
     t = fract(stones) < 0.09 ? 0.5 : 4.3 + (hash(vec2(floor(stones), 5.0)) - 0.5) * 1.6 + (arch < uNiche.y + 0.04 ? 1.2 : 0.0);
   }
-  gl_FragColor = vec4(ramp(checker(clamp(t, 0.0, 7.0), cell)), 0.0);
+  gl_FragColor = vec4(ramp(checker(clamp(t, 0.0, 7.0), cell)) * uTint, 0.0);
 }`
 
 const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'

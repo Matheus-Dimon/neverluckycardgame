@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { unitsOf } from './rules.js'
+import { POWERS_WITH_DAMAGE, unitsOf } from './rules.js'
 import { reducedMotion, targetKey } from './heroMotion.js'
 import { cueOf, paramOf } from '../choreography/cues/index.js'
 import { resolveMove } from '../choreography/resolver.js'
@@ -106,8 +106,6 @@ const POWER_PROJECTILE = {
   damage: 'fireball', heal_target: 'healglow', double_shot: 'arrow', strike: null, pierce: 'arrow', frost: 'spark',
   empower: 'healglow', spell_bless: 'healglow', spell_curse: 'spark',
 }
-// A blow at one unit without its answer: the warrior throws the axe, the others loose an arrow
-export const POWERS_WITH_DAMAGE = ['damage', 'double_shot', 'strike', 'smite', 'frost', 'pierce']
 
 /** secondEl: the other target, for a power that has two. */
 export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {

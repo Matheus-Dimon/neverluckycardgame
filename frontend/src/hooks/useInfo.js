@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const HOLD_MS = 350
-const TAP_MS = 3000
+export const HOLD_MS = 350
+export const TAP_MS = 3000
 
 /**
  * When to describe a card, a power or a passive: while the mouse is over it or, on a touch

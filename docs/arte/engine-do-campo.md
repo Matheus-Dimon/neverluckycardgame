@@ -2,7 +2,7 @@
 
 A engine é a camada que vai desenhar o campo inteiro da partida: masmorra, miniaturas, luz, névoa, números e, mais adiante, os golpes. Mora em `frontend/src/engine/` e usa o Three.js que o jogo já tinha. Mão, painéis, menus e portal continuam no React.
 
-**Situação: fase 0, prova da cena.** O campo está parado: não aceita clique e não ataca. Só abre no estúdio. A partida de verdade ainda usa o campo de hoje.
+**Situação: fase 1, o núcleo.** A engine já mostra todos os estados de uma unidade, diz quem está sob o mouse ou o dedo, muda de qualidade sozinha e se recupera quando perde o contexto WebGL. Ainda não anima golpes. Só abre no estúdio: a partida de verdade usa o campo de hoje.
 
 ## Como ver a prova
 
@@ -12,55 +12,110 @@ npm run studio
 npx vite preview --outDir dist-studio
 ```
 
-O segundo comando abre o navegador. O endereço é `http://localhost:4173/?studio&engine`. A barra de baixo troca entre a engine e o campo de hoje, muda a qualidade e mostra unidades que já atacaram.
+O terceiro comando abre o navegador. O endereço é `http://localhost:4173/?studio&engine`. A barra de baixo:
 
-Parâmetros: `&q=0`, `1` ou `2` escolhe a qualidade (alta, média, baixa) e `&spent` abre com algumas unidades já gastas.
+- troca entre a engine e o campo de hoje;
+- escolhe a qualidade: automática, alta, média ou baixa;
+- põe em cena unidades que já atacaram, imunes, com escudo e congeladas;
+- mira um ataque, uma cura ou uma magia;
+- escolhe o tabuleiro de cada lado;
+- derruba o contexto WebGL, para ver o campo voltar sozinho.
+
+Passar o mouse ou segurar o dedo descreve a unidade. Clicar numa sua escolhe quem age e mostra os alvos. Clicar no alvo só desfaz a escolha, porque a prova não joga.
+
+O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&spent` (já atacaram), `&states` (imune, escudo e gelo), `&aim=attack`, `heal` ou `spell`, e `&boards=board_solar,board_astral` (o meu e o do rival).
 
 ## O que vale daqui para a frente
 
 - **Um dono só.** A engine é a única que desenha o campo: um canvas, um contexto WebGL, uma câmera.
-- **Fronteira.** Entra o estado da partida, sai a intenção do jogador. Nenhuma regra mora na engine. O que ela sabe de cada unidade vem de `utils/combatState.js`, o mesmo que as cartas usam.
+- **Fronteira.** Entra o estado da partida, sai a intenção do jogador. Nenhuma regra mora na engine. O que ela sabe de cada unidade vem de `utils/combatState.js` e `utils/rules.js`, os mesmos que as cartas usam. Quem pode ser alvo vem de `utils/aim.js`, que lê as mesmas regras do clique.
 - **Tempo.** `src/choreography` diz o que acontece e quando. A engine diz como aparece. `onImpact` continua sendo chamado uma vez, no `impactMs`.
 - **Figuras.** São as de `src/holograms/model`, com outro material (`sceneMaterial`). O gerador de arte não muda.
 - **Qualidade.** Tudo que custa está em `engine/budget.js` e sobe ou desce junto. Nenhum nível perde miniatura, número ou estado.
+- **Se falhar.** A engine nunca prende a partida: quando não consegue continuar, solta tudo e avisa uma vez (`onFail`). Quem a montou volta ao campo das cartas.
 - **Portal.** Não carrega a engine. O teste `tests/engine.test.mjs` falha se alguém fora do estúdio a importar (na fase 3, o tabuleiro entra nessa lista).
 
 ## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
-| `flag.js` | liga a engine por `?engine`; nunca por padrão |
-| `layout.js` | contas de lugar e câmera, sem Three.js: onde fica cada fileira, herói e número em cada formato de tela |
-| `field.js` | lê o estado da partida e diz quem está onde, com que números e o que ainda pode fazer |
+| `Battlefield.jsx` | a fronteira com o React: põe o canvas atrás dos painéis, passa o estado da partida e devolve quem o jogador escolheu |
+| `index.js` | a classe `Engine`: tamanho, laço de desenho, ciclo de vida, perda de contexto |
+| `field.js` | lê o estado da partida e diz quem está onde, com que números, o que ainda pode fazer e o que é para quem está mirando |
+| `layout.js` | contas de lugar e câmera: fileiras, heróis e números em cada formato de tela, e quem está sob um ponto |
+| `area.js` | mede na página o espaço que os painéis deixam livre |
+| `pointer.js` | o que mouse e dedo querem dizer: destacar, descrever, escolher |
 | `camera.js` | o deslize da câmera com o mouse, que dá a profundidade; parado sem mouse, com movimento reduzido ou na qualidade baixa |
 | `light.js` | as tochas e a sombra fria, as mesmas para pedra e figuras |
 | `stone.js`, `marks.js`, `props.js`, `arena.js` | chão, parede, marcas entalhadas, altares, tochas e névoa; a pedra é pintada na placa de vídeo ao abrir, sem baixar textura |
+| `boards.js`, `motes.js` | os nove tabuleiros à venda e o que flutua no ar de cada um |
 | `miniature.js` | a figura em pé: pose, contorno, sombra projetada, skin |
-| `ground.js` | sombra de contato e anel de estado |
+| `ground.js` | sombra de contato e o que se lê no chão em volta da base |
+| `wards.js` | o cristal da imunidade, a redoma do escudo e o gelo |
 | `plates.js` | ataque, cura, vida e sinais de efeito, desenhados por cima de tudo |
-| `budget.js` | alta, média e baixa |
-| `index.js` | a classe `Engine`: tamanho, ciclo de vida, laço de desenho |
+| `budget.js`, `pace.js` | o que cada qualidade gasta e quem muda de uma para outra |
+| `flag.js` | liga a engine por `?engine`; nunca por padrão |
 
 ## Como o estado aparece
 
-Pela forma, não só pela cor. A regra é a de `utils/combatState.js`, a mesma das cartas de hoje:
+Pela forma, não só pela cor. A regra é a de `utils/combatState.js`, a mesma das cartas de hoje.
 
 | Estado | No chão | Figura |
 |---|---|---|
 | pode atacar | anel inteiro | em pé |
 | espera a próxima rodada | anel partido | ajoelhada se acabou de chegar, em pé se foi só o gelo |
 | já atacou | sem anel | ajoelhada |
+| escolhida para agir | dois anéis | erguida, contorno claro |
+| alvo de um golpe | mira vermelha, quatro pontas para dentro | contorno vermelho |
+| alvo de uma cura ou bênção | a mesma mira, em ouro | contorno dourado |
+| primeiro de dois alvos | mira fechada | contorno vermelho |
+| do lado mirado, mas a regra não deixa | nada | apagada |
+| quem o último suspiro acertaria | anel pontilhado | contorno vermelho |
+| imune | – | dentro de um cristal lapidado |
+| com escudo | – | sob uma redoma de latão |
+| congelada | – | gelo nos pés, tom frio, sem respirar |
+| sob o mouse | – | um pouco maior, contorno claro |
 
-Fora da vez do dono, ninguém tem anel.
+Fora da vez do dono, ninguém tem anel. Quem cura mostra o número numa cruz dourada, no lugar do pentágono vermelho de ataque. As fileiras têm uma espada ou um arco gravado no chão, no lugar dos nomes escritos. Os números ficam por cima de tudo, inclusive do cristal, da redoma e do gelo.
 
-Quem cura mostra o número numa cruz dourada, no lugar do pentágono vermelho de ataque. As fileiras têm uma espada ou um arco gravado no chão, no lugar dos nomes escritos.
+O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel.
+
+## Cosméticos no campo
+
+- **Skin:** é a figura.
+- **Moldura:** é o ornamento da base.
+- **Tabuleiro:** é a metade do salão de quem o usa: piso, pintura, cor das chamas e o que flutua no ar. As fileiras, os anéis e o metal de cada lado são iguais em todos, porque dizem o estado da partida.
+
+## Qualidade
+
+A qualidade vem do aparelho e dos quadros que ele faz de verdade. Duas janelas seguidas de 1,5 s abaixo de 30 quadros por segundo, ou com mais de 12 ms de trabalho por quadro, descem um nível. Doze segundos bons sobem de volta. Se cair duas vezes para o mesmo nível, fica nele.
+
+| | Alta | Média | Baixa |
+|---|---|---|---|
+| Pontos desenhados por ponto da tela | 2 | os do aparelho, até 2 | os do aparelho, até 1,5 |
+| Sombra projetada de cada figura | sim | sim | só a mancha sob a base |
+| Tochas que iluminam | 4 | 4 | 2 |
+| Camadas de névoa | 3 | 1 | nenhuma |
+| Partículas no ar | todas | metade | nenhuma |
+| Parada | respira, 30 quadros por segundo | respira, 30 quadros por segundo | não se move e não gasta nada |
+| Chamadas de desenho, campo cheio | 72 | 70 | 38 |
+| Triângulos, campo cheio | 186 mil | 186 mil | 100 mil |
+
+## Prova do ciclo de vida
+
+```
+npm run studio && node scripts/perf/lifecycle.mjs desktop
+node scripts/perf/lifecycle.mjs phone
+```
+
+O script abre a cena num navegador escondido e confere, um por um: as 28 unidades sob o mouse ou o dedo, a descrição inteira na tela, escolher e mirar, as três qualidades, o movimento reduzido, a página fora de vista, o contexto perdido que volta, abrir e fechar seis vezes sem sobrar contexto, ouvinte, nó ou memória, e o contexto perdido de vez, quando o campo das cartas tem de reaparecer. Sai com erro se algum falhar.
 
 ## Fotos
 
 Estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidades, os dois heróis, skins e molduras lendárias. A qualidade é a máxima e o instante é sempre o mesmo.
 
 - `antes-*`: o jogo no commit `7c84d60a`, parado, no golpe e no recorte de uma carta em 1×.
-- `engine-*`: a cena de prova, parada (`repouso`), com unidades gastas (`estados`) e no mesmo recorte.
+- `engine-*`: a cena de prova: parada (`repouso`), com todos os estados (`estados`), mirando um ataque (`mira`), no mesmo recorte (`carta`) e, no computador, os nove tabuleiros (`tabuleiros`).
 - `comparacao-*`: as duas lado a lado.
 
 Para refazer, dentro de `frontend`:
@@ -104,12 +159,22 @@ Para repetir, dentro de `frontend`: `node scripts/perf/measure.mjs desktop` mede
 
 **Ligar e desligar a engine.** Em oito trocas seguidas com o campo de hoje, geometrias, texturas, contextos e ouvintes voltaram sempre ao mesmo valor. Criada e descartada 24 vezes, a memória parou de crescer em 16 MB. Com o contexto WebGL tirado e devolvido, o campo voltou inteiro.
 
+## Números da fase 1
+
+Contados em 28/12/2026 na cena de prova, com o campo cheio e tudo o que a fase acrescentou (estados, mira, tabuleiros, partículas do ar):
+
+- **Desenho:** 72 chamadas e 186 mil triângulos em repouso (eram 71 e 186 mil na fase 0). Mirando, com imunes, escudos e gelo em cena, 75 chamadas.
+- **Contextos WebGL:** um, o da engine.
+- **Pacote:** 22 kB (gzip) da engine, mais o componente que a põe na página. O jogo e o portal continuam sem baixar nada disso.
+- **Vazamento:** em seis vezes abrindo e fechando, contextos, ouvintes e nós ficaram iguais; a memória cresceu 0,09 MB por vez no computador e 0,13 MB no celular.
+- **Quadros por segundo:** ainda não medidos nesta fase. Outros programas usavam de 31% a 57% do processador, e uma medida assim não vale. Vale a da fase 0 até a próxima.
+
 ## Fases
 
 | Fase | O que entrega | Situação |
 |---|---|---|
-| 0 | "antes" guardado, flag e cena de prova | pronta, esperando o "aprovado" do dono |
-| 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto de magia no campo | não começou |
+| 0 | "antes" guardado, flag e cena de prova | aprovada pelo dono em 28/12/2026 |
+| 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto no campo | pronta |
 | 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | não começou |
 | 3 | no tabuleiro, em todos os modos, atrás da flag | não começou |
 | 4 | retirada do que foi substituído e prova em produção | não começou |

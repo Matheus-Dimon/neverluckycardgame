@@ -10,6 +10,8 @@
  * --dist=<dir> for another build than the last one (the one from before a change, kept aside).
  * Both are asked for their best quality (q=0), so that a busy machine does not lower one of them.
  * Full screens are JPEG; the crops of a card or a figure are PNG, both at 1× of what the player sees.
+ * Of the engine there are the field at rest, the states a unit can be in, somebody choosing a target and,
+ * on the desktop, a sheet of every board.
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -91,9 +93,38 @@ async function antes(cdp, view, profile) {
 }
 
 /* ── The engine's proof scene, in the studio ── */
-async function engine(cdp, view, profile, spent) {
+const HOUR = 600000 // where clock.mjs stops
+let hour = HOUR
+
+/** Changes the scene, waits until it is on screen (shown: a condition on the engine, e) and goes on to the next fixed hour. */
+async function scene(cdp, what, shown) {
+  await cdp.evaluate(`window.__nlEngine.set(${JSON.stringify(what)})`)
+  await until(async () => {
+    await cdp.evaluate('window.__clock.step(100, 50)')
+    return cdp.evaluate(`(() => { const e = window.__nlEngine.engine(); return !e.busy && !e.wanted && !!(${shown}) })()`)
+  }, 40000, `the scene ${JSON.stringify(what)}`)
+  hour += 20000
+  await cdp.evaluate(`window.__clock.step(${hour} - window.__clock.now, 250)`)
+  await cdp.evaluate('window.__clock.step(100)')
+}
+
+/** Several captures (JPEG, base64) on one sheet, two a line, at half size, each with its name. */
+async function sheet(cdp, view, name, shots) {
+  const { frameTree } = await cdp.send('Page.getFrameTree')
+  const html = `<!doctype html><body style="margin:0;background:#0b0908;color:#e8dcc4;font:600 14px/2 sans-serif">
+    <div style="display:grid;grid-template-columns:repeat(2,${view.width / 2}px);gap:10px;padding:8px;width:max-content">${shots.map(({ title, data }) => `
+      <figure style="margin:0"><figcaption>${title}</figcaption><img width="${view.width / 2}" src="data:image/jpeg;base64,${data}"></figure>`).join('')}
+    </div></body>`
+  await cdp.send('Page.setDocumentContent', { frameId: frameTree.frame.id, html })
+  await cdp.evaluate('Promise.all([...document.images].map(i => i.decode())).then(() => true)')
+  const size = await cdp.evaluate('(({ width, height }) => ({ width: Math.ceil(width), height: Math.ceil(height) }))(document.body.firstElementChild.getBoundingClientRect())')
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, captureBeyondViewport: true, clip: { x: 0, y: 0, ...size, scale: 1 } })
+  save(name, data)
+}
+
+async function engine(cdp, view, profile) {
   await until(() => cdp.evaluate('window.__nlEngine?.ready === true'), 240000, 'the engine proof scene').catch(async (error) => {
-    const doing = await cdp.evaluate(`JSON.stringify({ board: !!document.querySelector('.board-root .field-row'), cards: document.querySelectorAll('.card.card-field').length, canvas: !!document.querySelector('.nl-engine canvas'), engine: window.__nlEngine?.diagnostics(), said: document.querySelector('[data-nl-shot-hide]')?.innerText })`).catch(e => e.message)
+    const doing = await cdp.evaluate(`JSON.stringify({ board: !!document.querySelector('.board-root .field-row'), cards: document.querySelectorAll('.card.card-field').length, canvas: !!document.querySelector('.battlefield canvas'), engine: window.__nlEngine?.diagnostics(), said: document.querySelector('[data-nl-shot-hide]')?.innerText })`).catch(e => e.message)
     console.log(`  the page: ${doing}; its errors: ${cdp.errors.slice(0, 5).join(' | ') || 'none'}`)
     throw error
   })
@@ -103,13 +134,27 @@ async function engine(cdp, view, profile, spent) {
   await cdp.evaluate('window.__clock.step(600)')
   await cdp.evaluate(`document.querySelectorAll('[data-nl-shot-hide]').forEach(el => { el.style.display = 'none' })`)
   await cdp.evaluate('window.__clock.step(100)')
-  // spent: the same field with some units that have struck and one that has just come
-  await picture(cdp, view, `engine-${profile}-${spent ? 'estados' : 'repouso'}.jpg`)
-  if (spent) return
+  hour = HOUR
+  await picture(cdp, view, `engine-${profile}-repouso.jpg`)
   const box = await cdp.evaluate(`window.__nlEngine.boxOf('mine', 'melee', 3)`)
   if (box) await picture(cdp, view, `engine-${profile}-carta.png`, box)
   const info = await cdp.evaluate('window.__nlEngine.diagnostics()')
   console.log(`  ${JSON.stringify(info)}`)
+  // The same field with some units that have struck, one that has just come, others guarded or frozen
+  await scene(cdp, { spent: true, states: true }, 'e.field.units.some(u => u.frozen)')
+  await picture(cdp, view, `engine-${profile}-estados.jpg`)
+  await scene(cdp, { aim: 'attack' }, "e.field.aiming === 'attack'")
+  await picture(cdp, view, `engine-${profile}-mira.jpg`)
+  if (view.mobile || profile !== 'desktop') return
+  const boards = await cdp.evaluate('window.__nlEngine.boards'), named = (id) => id.replace('board_', '').replace(/_/g, ' '), shots = []
+  await scene(cdp, { spent: false, states: false, aim: '' }, '!e.field.aiming && !e.field.units.some(u => u.frozen)')
+  for (let i = 0; i < boards.length; i += 2) {
+    const mine = boards[i], theirs = boards[i + 1] || boards[0]
+    await scene(cdp, { boards: { mine, theirs } }, `e.worn === '${mine}|${theirs}'`)
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 92 })
+    shots.push({ title: `${named(theirs)} (rival, em cima) · ${named(mine)} (meu, embaixo)`, data })
+  }
+  await sheet(cdp, view, `engine-${profile}-tabuleiros.jpg`, shots)
 }
 
 /* ── Both side by side, for the owner to judge at 1× ── */
@@ -148,11 +193,11 @@ async function main() {
     }
     if (mode !== 'antes' && mode !== 'engine') throw new Error('Mode: antes, engine or compare')
     await harness.preview(root, DIST)
-    for (const profile of PROFILES) for (const spent of mode === 'engine' ? [false, true] : [false]) {
+    for (const profile of PROFILES) {
       const view = viewOf(profile)
-      console.log(`${mode} ${profile}${spent ? ' (states)' : ''}`)
-      const cdp = await open(harness, view, mode === 'engine' ? `?studio&engine&q=0${spent ? '&spent' : ''}` : '?perf&q=0')
-      await (mode === 'engine' ? engine : antes)(cdp, view, profile, spent)
+      console.log(`${mode} ${profile}`)
+      const cdp = await open(harness, view, mode === 'engine' ? '?studio&engine&q=0' : '?perf&q=0')
+      await (mode === 'engine' ? engine : antes)(cdp, view, profile)
       if (cdp.errors.length) console.log(`  page errors: ${cdp.errors.length}: ${[...new Set(cdp.errors)].slice(0, 5).join(' | ')}`)
       await cdp.send('Browser.close').catch(() => {})
       cdp.close()
