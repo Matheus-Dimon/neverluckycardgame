@@ -950,9 +950,17 @@ function paintSolid(fig, spec, v, headSolid, list, owner) {
     : (col, row) => ((col * 3 + Math.floor(row / 6)) % 7 === 0 ? -0.08 : 0)
   const shaded = (col, row, level) => toned(col, row, rampOf, level + grain(col, row)).map(q => clamp(Math.round(q), 0, 255)).concat(0)
   const headWidth = (yy) => Math.max(0, ...(headSolid?.stations || []).filter(s2 => Math.abs(s2.y - yy) <= 6).map(s2 => s2.rl))
+  // The middle of a hood's row (or of long hair's) is open for the face in front of it: from behind it is closed,
+  // as long as it is drawn on both sides of the face and there is a top over it (horns and earrings have none)
+  const lid = Math.min(...[...rows_].filter(([yy]) => { const q = st.reduce((m, o) => (Math.abs(o.y - yy) < Math.abs(m.y - yy) ? o : m)); return near(Math.round(q.x), yy, 1) !== undefined }).map(([yy]) => yy), Infinity)
+  const framed = (x, yy) => {
+    const mid = Math.round(x), row = Math.round(yy), list_ = rows_.get(row)
+    return v.kind === 'headgear' && !!list_ && row > lid && veiled(mid, row) && list_.some(q => q < mid) && list_.some(q => q > mid)
+  }
   // Whether a hat's row goes round: drawn in the middle, or wide and mostly drawn
   const around = (x, yy, rl, rr) => near(Math.round(x), Math.round(yy), 2) !== undefined
     || (rl + rr > headWidth(yy) * 1.5 && (rows_.get(Math.floor(yy))?.length || 0) > (rl + rr) * 0.45)
+    || framed(x, yy)
   // A hat's ragged edge (a bent tip) is mended from the pixels right next to it; a crown's gaps stay
   const whole = v.kind === 'headgear' && !v.layers.some(x => x.l.tag === 'crown')
   const mend = (x, yy) => (whole ? near(x, yy, 3) : undefined)
