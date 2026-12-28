@@ -2,6 +2,7 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { hologramSettings, holograms } from '../holograms/index.js'
 import { DANCES } from '../holograms/dances.js'
+import { presenter } from '../choreography/presenter.js'
 import { emotes } from '../utils/emotes.js'
 import { sfx } from '../utils/sfx.js'
 import EmoteEmblem from './EmoteEmblem.jsx'
@@ -13,7 +14,7 @@ import '../styles/hero-stage.css'
  * it (holograms/stage.js finds .hero-holo) and casts the spells and the powers from there. Without
  * holograms the same figure stands there, flat: the colour half of its picture. A click here is a click on the hero.
  */
-const NOBODY = { player1: 'guerreiro', player2: 'necromante' } // a match with no hero chosen
+export const NOBODY = { player1: 'guerreiro', player2: 'necromante' } // a match with no hero chosen
 
 /** The emote of a side: the drawing over the hero, and the hologram's dance with its sound. */
 function Emote({ playerKey, anchor }) {
@@ -21,7 +22,9 @@ function Emote({ playerKey, anchor }) {
   const [place, setPlace] = React.useState(null)
   React.useEffect(() => {
     if (!now || !anchor.current) { setPlace(null); return }
-    const r = anchor.current.getBoundingClientRect()
+    // Over the hero, wherever they are seen standing (the engine of the battlefield has its own altars)
+    const seen = presenter.current?.places.hero(playerKey)
+    const r = seen ? { left: seen.x - seen.h * 0.36, width: seen.h * 0.72, top: seen.y - seen.h / 2 } : anchor.current.getBoundingClientRect()
     setPlace({ left: r.left + r.width / 2, top: Math.max(36, r.top + 6) })
     sfx.play(now.id.replace('_', '.'), { pan: (r.left + r.width / 2) / window.innerWidth * 2 - 1 })
     holograms.dance(playerKey, now.id)

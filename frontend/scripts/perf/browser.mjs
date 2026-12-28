@@ -142,6 +142,6 @@ export async function fillBoard(cdp, before = '') {
   await until(() => cdp.evaluate('window.__nlPerf.state().turn === 1'), 60000, "the player's turn")
   await sleep(600)
   await cdp.evaluate(`${before}; window.__nlPerf.fill()`)
-  await until(() => cdp.evaluate('document.querySelectorAll(".card.card-field").length >= 28'), 30000, 'the full board')
+  await until(() => cdp.evaluate('document.querySelectorAll(".lane-cards > [data-card-id]").length >= 28'), 30000, 'the full board')
   await until(() => cdp.evaluate(`document.querySelector('.board-bottom')?.dataset.frame === 'frame_solar'`), 5000, 'the looks of the scenario')
 }

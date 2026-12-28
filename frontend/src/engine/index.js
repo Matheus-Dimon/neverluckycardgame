@@ -2,7 +2,7 @@
  * The engine of the battlefield: one canvas, one WebGL context, one camera. It draws the hall, the two
  * armies and their numbers from what field.js reads of the match, and nothing else: no rule lives here
  * and nothing of the interface. In goes the field and where the pointer is; out comes who is under it.
- * Battlefield.jsx puts it on the page; so far only the studio does that (?studio&engine).
+ * Battlefield.jsx puts it on the page; the match does it through components/EngineField.jsx, behind a flag (flag.js).
  *
  *   const engine = new Engine({ canvas, view, calm, onRest, onFail })
  *   await engine.setField(fieldOf(state, ...))   // when it is on screen
@@ -34,6 +34,7 @@ import { Figures, Miniature } from './miniature.js'
 import { Pace } from './pace.js'
 import { Plates } from './plates.js'
 import { bases } from './props.js'
+import { primed } from './stone.js'
 import { wards } from './wards.js'
 
 // The art's colours go to the screen as they are (as in holograms/stage.js)
@@ -42,6 +43,7 @@ THREE.ColorManagement.enabled = false
 const MOST_UNITS = 32, MOST_PLATES = 160
 const REST_FRAME = 1000 / 30 // at rest they only breathe: half the frames are enough
 const PICTURES_MS = 2500 // how long the first field waits for the pictures of its figures
+const COMPILE_MS = 6000 // how long the shaders have to compile aside; after that they are waited for as they are used
 const BACK_MS = 4000 // how long a lost context has to come back, with the page in sight
 const SIDE_RIM = { mine: '#c99a3e', theirs: '#9c2f25' }
 const RING = '#ffd98a'
@@ -253,7 +255,11 @@ export class Engine {
       const pictures = await picturesOf(field.boards || {})
       if (old()) return
       Object.assign(this, { pictures, boards: field.boards || {}, worn })
-      if (!this.arena) this.frameUp()
+      if (!this.arena) {
+        await this.compiled(() => primed(this.renderer))
+        if (old()) return
+        this.frameUp()
+      }
       this.raise()
     }
     const pictures = []
@@ -269,11 +275,31 @@ export class Engine {
       await wait(0)
       if (old()) return
     }
-    if (!this.field) await Promise.race([Promise.all(pictures), wait(PICTURES_MS)])
+    if (!this.field) {
+      const all = new THREE.Group()
+      for (const mini of this.made.values()) all.add(mini.root)
+      await Promise.race([Promise.all(pictures), wait(PICTURES_MS)])
+      if (old()) return
+      await this.compiled(() => Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.renderer.compileAsync(all, this.camera, this.scene)]))
+    }
     else pictures.forEach(picture => picture?.then(() => this.wake()))
     if (old()) return
+    // (the field before was shown again meanwhile, and let go of someone this one has: once more, for them)
+    if ([...field.units, ...field.heroes].some(u => !this.made.has(u.id) && !this.minis.has(u.id))) return
     this.wanted = null
     this.show(field)
+  }
+
+  /**
+   * The shaders of a first field compile aside, while the page goes on: compiled at their first use, they would
+   * hold it for seconds. Then all are asked what they take, before any is drawn with: asked one by one between
+   * the first draws, each answer waits for the graphics card to finish the draw before it.
+   */
+  async compiled(start) {
+    if (!this.renderer.compileAsync) return
+    await Promise.race([start(), wait(COMPILE_MS)])
+    if (this.gone || this.lost) return
+    for (const program of this.renderer.info.programs) { program.getUniforms(); program.getAttributes() }
   }
 
   show(asked) {
@@ -282,7 +308,10 @@ export class Engine {
     const here = new Set([...field.units, ...field.heroes].map(u => u.id))
     for (const [id, mini] of this.minis) if (!here.has(id)) { mini.dispose(); this.minis.delete(id) }
     for (const [id, mini] of this.made) {
-      if (!here.has(id)) { mini.dispose(); continue }
+      if (!here.has(id)) { // made for the field that is still being prepared: who finishes dying meanwhile shows this one again
+        if (!this.wanted) { mini.dispose(); this.made.delete(id) }
+        continue
+      }
       const before = this.minis.get(id)
       if (before) { // somebody else's now, or dressed otherwise: it goes from where it was
         Object.assign(mini.now, before.now)
@@ -290,9 +319,9 @@ export class Engine {
         before.dispose()
       } else mini.rises = this.fight.enter(mini)
       this.minis.set(id, mini)
+      this.made.delete(id)
       this.army.add(mini.root)
     }
-    this.made.clear()
     this.figures.trim()
     this.place()
   }

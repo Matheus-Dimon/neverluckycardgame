@@ -100,6 +100,7 @@ export function present(engine) {
       else embers(x, y, s, { n: 8, ramp, spread: 14, rise: [30, 90], life: [0.4, 0.9] })
     }),
     fall: (key) => { if (drawn()) fight.fall(key) },
+    diagnostics: () => engine.diagnostics(),
     hurt: (key, heal) => { if (drawn()) fight.flinch(`hero:${key}`, heal, 4) },
     /** The figures of cards that may come soon are made ahead, one at a time, while the page has nothing to do. */
     prefetch(cardIds) {
@@ -162,7 +163,7 @@ export function present(engine) {
   }
   fight.seen = fight.told // (the last match told, which may still be on its way to the screen)
   fx.take()
-  const leave = presenter.take({ figures, places, ops, awayFor, answerIn: (id) => fight.answerIn(id), settle: () => { if (!engine.gone) engine.settle() } })
+  const leave = presenter.take({ figures, places, ops, awayFor, answerIn: (id) => fight.answerIn(id), mark: (id) => { if (!engine.gone) engine.mark(id) }, settle: () => { if (!engine.gone) engine.settle() } })
   return engine.leave = () => {
     leave()
     fx.leave?.()

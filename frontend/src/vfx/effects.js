@@ -88,6 +88,17 @@ export function leap(from, to, h, leaves, lands) {
   ring(to.x, to.y, s, 'dust', { from: 26, to: 96, life: 0.3, squash: 0.36, add: 0.6, alpha: 0.42, delay: lands })
 }
 
+/** A figure runs at its target: dust behind its feet at each step, and more where it brakes. steps: [{ x, y, at (ms from now) }]. */
+export function dash(steps, h) {
+  if (!rich()) return
+  const s = scaleOf(h)
+  steps.forEach(({ x, y, at }, i) => {
+    const next = steps[i + 1], last = steps[i - 1], a = next ? { x, y } : last, b = next || { x, y }
+    const dir = Math.atan2(b.y - a.y, b.x - a.x) + (next ? Math.PI : 0) // (as it brakes, the dust goes on)
+    roll(x, y, s * (next ? 0.7 : 1), { n: extra(next ? 3 : 6), dir, delay: at / 1000, alpha: 0.42 })
+  })
+}
+
 /** A card drives forward: the dust it kicks back from its foot (x, y), `delay` s from now. */
 export function spring(x, y, h, angle, delay) {
   roll(x, y, scaleOf(h), { n: extra(7), dir: angle + Math.PI, delay, alpha: 0.5 })

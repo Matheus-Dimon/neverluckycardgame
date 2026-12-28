@@ -6,6 +6,7 @@
  * DIST=<folder> measures another build (the one from before a change, kept aside). ENGINE=1 measures the
  * proof scene of the battlefield engine (npm run studio, ?studio&engine): the same match and the same blows,
  * made on the board of today, which goes on under it, unseen, and costs what it costs.
+ * FIELD=1 measures the match itself with the engine drawing its field (?perf&engine), clicked through the hall.
  * How busy the machine was before the run goes in the result: a busy one makes the numbers worthless.
  * Serves dist/ with `vite preview`, opens it in a headless Edge (or Chrome) driven by the DevTools
  * protocol (browser.mjs), fills the board and records: fps and frame times (requestAnimationFrame) at rest and
@@ -25,7 +26,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const profile = process.argv[2] || 'desktop'
 const label = process.argv[3] || ''
 const PORT = 4178, DEBUG = 9333
-const ENGINE = !!process.env.ENGINE
+const ENGINE = !!process.env.ENGINE, FIELD = !!process.env.FIELD
 const DIST = resolve(root, process.env.DIST || (ENGINE ? 'dist-studio' : 'dist'))
 const VIEW = viewOf(profile)
 const harness = session({ port: PORT, debug: DEBUG })
@@ -77,7 +78,7 @@ const SAMPLE = (ms, during = '') => `(async () => {
     worst: sorted.length ? +sorted.at(-1).toFixed(1) : null,
     over50: frames.filter(f => f > 50).length,
     longTasks: long.length, longestTask: long.length ? Math.max(...long) : 0,
-    holo: window.__nlPerf.holograms().stage, pixi: window.__nlPerf.pixiCount(), engine: window.__nlEngine?.diagnostics() ?? undefined, did,
+    holo: window.__nlPerf.holograms().stage, pixi: window.__nlPerf.pixiCount(), engine: window.__nlEngine?.diagnostics() ?? window.__nlPerf.engine?.() ?? undefined, did,
   }
 })()`
 
@@ -96,6 +97,22 @@ const ATTACKS = `
     await new Promise(r => setTimeout(r, 1340))
   }
   return { attacks: i, lifeLost: before - life(), seen, attackable: document.querySelectorAll('.board-bottom .card.card-field').length }`
+
+// The same blows with no cards on the field: the figures are clicked where they are seen in the hall
+const FIELD_ATTACKS = `
+  const units = (p) => [...p.field.melee, ...p.field.ranged], state = () => window.__nlPerf.state()
+  const life = () => units(state().player2).reduce((a, c) => a + c.defense, 0)
+  const press = (id) => { const { x, y } = window.__nlPerf.spot('card:' + id), canvas = document.querySelector('.battlefield canvas'); for (const type of ['pointermove', 'pointerdown', 'pointerup', 'click']) canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerType: 'mouse', bubbles: true })) }
+  const before = life(), seen = []
+  let i = 0
+  for (; i < 6; i++) {
+    const mine = units(state().player1).filter(c => c.canAttack), theirs = state().player2.field.melee
+    if (!mine.length || !theirs.length) break
+    press(mine[0].id); await new Promise(r => setTimeout(r, 120)); press(theirs[i % theirs.length].id)
+    await new Promise(r => setTimeout(r, 60)); seen.push(state().animation?.active ? state().animation.cue || 'active-no-cue' : 'none')
+    await new Promise(r => setTimeout(r, 1340))
+  }
+  return { attacks: i, lifeLost: before - life(), seen, attackable: units(state().player1).length }`
 
 // A unit from the hand: the long tasks around its arrival (relief built, figure made)
 const SUMMON = `
@@ -205,10 +222,10 @@ async function main() {
   // Every request of the page is kept, for the size of the match's code (the default list is short)
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(3000)' })
   const level = /^[012]$/.test(process.env.Q || '') ? `&q=${process.env.Q}` : ''
-  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?${ENGINE ? 'studio&engine' : 'perf'}${level}` })
+  await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?${ENGINE ? 'studio&engine' : FIELD ? 'perf&engine' : 'perf'}${level}` })
   if (ENGINE) { await engineScene(cdp, machine); return }
   // From the board filling until every figure stands: the long tasks of their arrival
-  const standing = 'document.querySelectorAll(".card.card-field").length > 0 && [...document.querySelectorAll(".card.card-field")].every(el => window.__nlPerf.isShown(el.dataset.cardId))'
+  const standing = FIELD ? 'window.__nlPerf.field() === "engine" && window.__nlPerf.engine().figures >= 30' : 'document.querySelectorAll(".card.card-field").length > 0 && [...document.querySelectorAll(".card.card-field")].every(el => window.__nlPerf.isShown(el.dataset.cardId))'
   await profiled(cdp, 'appear', async () => {
     await fillBoard(cdp, `window.__nlLong = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__nlLong.push(Math.round(e.duration)))).observe({ type: 'longtask' }); window.__nlFill = performance.now()`)
     await until(() => cdp.evaluate(standing), 60000, 'the holograms').catch(() => null)
@@ -218,7 +235,7 @@ async function main() {
 
   const { gpu, canvases } = await drawnOn(cdp)
   const idle = await profiled(cdp, 'idle', () => cdp.evaluate(SAMPLE(8000)))
-  const attack = await profiled(cdp, 'attack', () => cdp.evaluate(SAMPLE(9000, ATTACKS)))
+  const attack = await profiled(cdp, 'attack', () => cdp.evaluate(SAMPLE(9000, FIELD ? FIELD_ATTACKS : ATTACKS)))
   const summon = await profiled(cdp, 'summon', () => cdp.evaluate(SAMPLE(2500, SUMMON)))
   // 50 moves in a row, the board filled again whenever nobody can strike: the heap must not keep growing
   let stress = null

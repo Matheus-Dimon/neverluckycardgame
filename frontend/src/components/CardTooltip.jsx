@@ -4,6 +4,7 @@ import { GameContext } from '../context/GameContext.jsx'
 import { isSpell, spellTarget } from '../utils/cards.js'
 import { spellPower } from '../utils/helpers.js'
 import { unitsOf, strongest } from '../utils/rules.js'
+import { presenter } from '../choreography/presenter.js'
 import FloatingInfo from './FloatingInfo'
 import Icon, { EffectIcon } from './icons'
 
@@ -42,7 +43,8 @@ export default function CardTooltip({ card, anchor, onVictim }) {
   const victim = speaks ? lastWordsTarget(state, owner) : strikes ? strongest(state[owner === 'player1' ? 'player2' : 'player1']) : null
   useEffect(() => {
     if (!victim) return
-    if (onVictim) { onVictim(victim.id); return () => onVictim(null) }
+    const mark = onVictim || presenter.current?.mark
+    if (mark) { mark(victim.id); return () => mark(null) }
     const el = document.querySelector(`.card-field[data-card-id="${victim.id}"]`)
     el?.classList.add('lastwords-target')
     return () => el?.classList.remove('lastwords-target')

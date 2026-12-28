@@ -11,7 +11,7 @@ import { SCHOOLS } from '../holograms/themes.js'
 import { LEAN } from './layout.js'
 import { WOUND, answer, blow, body, dying, ease, landing, look, possess, shot, wound } from './poses.js'
 
-const STEP = 62 // ms: the phase of the steps of who runs
+const STEP = 50 // ms: the phase of the steps of who runs
 const TAKE = 0.45 // how far a gesture moves an arm (radians) before it takes the arm over from what it holds
 const QUIET = 330 // ms it takes to stand again as it was, once it has nothing else to do
 /* How soon it is most of the way to what is asked of it (s): while it acts, and once it rests */
@@ -53,13 +53,13 @@ export class Actor {
 
   /* ── What it is told to do ── */
 
-  /** plan: see blowOf and shotOf; at: where it strikes from (none: it stays); to: who or what it is about; start: ms. */
-  begin(plan, { at = null, to, start, onRelease = null, school = null }) {
+  /** plan: see blowOf and shotOf; at: where it strikes from (none: it stays); path(from, at): the way it runs there (layout.js, runBetween); to: who or what it is about; start: ms. */
+  begin(plan, { at = null, path = null, to, start, onRelease = null, school = null }) {
     const { now } = this.mini, from = { x: now.x + this.off.x, z: now.z + this.off.z }, stand = at || from
     this.dance = this.land = null
     this.act = {
-      ...plan, start, from, at: stand, to, school, onRelease,
-      faces: { stand: this.facing(stand.x - from.x, stand.z - from.z), target: this.facing(to.x - stand.x, to.z - stand.z), home: this.facing(now.x - stand.x, now.z - stand.z) },
+      ...plan, start, from, at: stand, path, runs: path?.(from, stand), to, school, onRelease,
+      faces: { target: this.facing(to.x - stand.x, to.z - stand.z) },
     }
     return this.act
   }
@@ -152,8 +152,25 @@ export class Actor {
   /** The way it has to face now. */
   faces(b, own) {
     if (this.dance) return own * (b.own ?? 1) + b.yaw
-    const to = this.act ? this.act.faces[b.to] : this.back?.face
+    const to = this.act ? this.heading(b) : this.back?.face
     return to === undefined || !b.to ? own : own + near(to - own) * b.turn
+  }
+
+  /** Who runs looks where it is going. */
+  heading(b) {
+    const { act } = this
+    if (!act.runs || b.to === 'target') return act.faces[b.to]
+    if (b.to === 'home') this.leads(act)
+    const { dx, dz } = act.runs(b.way), back = b.to === 'home' ? -1 : 1
+    return this.facing(dx * back, dz * back)
+  }
+
+  /** On its way home it goes to where its base is now: its row may have closed or opened meanwhile. */
+  leads(act) {
+    const { x, z } = this.mini.now
+    if (act.from.x === x && act.from.z === z) return
+    act.from = { x, z }
+    act.runs = act.path(act.from, act.at)
   }
 
   wounds(now, b, p) {
@@ -175,16 +192,16 @@ export class Actor {
     let x = b.x * s, z = 0
     const goes = act || back
     if (goes && b.way > 0) {
-      const from = act && b.to !== 'home' ? act.from : now
-      x += lerp(from.x, goes.at.x, b.way) - now.x
-      z += lerp(from.z, goes.at.z, b.way) - now.z
+      const at = act?.runs ? act.runs(b.way) : { x: lerp(now.x, goes.at.x, b.way), z: lerp(now.z, goes.at.z, b.way) }
+      x += at.x - now.x
+      z += at.z - now.z
     } else if (act && b.to !== 'home') { x += act.from.x - now.x; z += act.from.z - now.z }
     x += along.x * b.push; z += along.z * b.push
     const before = this.across ?? x
     this.across = x
     this.off = {
       x: x + b.shake * s, z,
-      y: (b.hop - strideDrop(made.hip, stride, this.walk)) * s - (act?.style === 'melee' ? mini.ground * b.way : 0), // it strikes from the floor
+      y: (b.hop - strideDrop(made.hip, stride, this.walk)) * s - (act?.style === 'melee' ? mini.ground * ease(b.way * 6) : 0), // it runs, and strikes, on the floor
     }
     lean.position.set(this.off.x, this.off.y, this.off.z)
     lean.scale.set(s * b.sx, s * b.sy, s * b.sx)

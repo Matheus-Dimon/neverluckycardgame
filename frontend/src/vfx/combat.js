@@ -5,7 +5,7 @@ import { spellFX } from '../components/SpellFX.js'
 import { painters, vfx } from './target.js'
 import { arc, scaleOf, wake } from './kit.js'
 import {
-  bolt, buff, calm, curse, drain, element, gather, glint, heal, jaws, leap, legendary, loose, nock, puff, revive, rush, rushLines, seal, shaft, shield, soul, spring, strike, ward, zap,
+  bolt, buff, calm, curse, dash, drain, element, gather, glint, heal, jaws, leap, legendary, loose, nock, puff, revive, rush, rushLines, seal, shaft, shield, soul, spring, strike, ward, zap,
 } from './effects.js'
 
 /*
@@ -178,12 +178,15 @@ class CombatFX {
   /**
    * What shows before a melee blow lands at (x, y), `delay` s from now: the dust of whoever drives
    * forward from `foot` and the rush, or the leap of a figure (`jump`: see HologramStage.act) whose
-   * weapon catches the light; and the jaws of a bite.
+   * weapon catches the light, or its run (`run`: see engine/fight.js); and the jaws of a bite.
    */
-  anticipate(blow, x, y, size, angle, delay, { foot = null, jump = null } = {}) {
+  anticipate(blow, x, y, size, angle, delay, { foot = null, jump = null, run = null } = {}) {
     if (!this.ready || !vfx.ready || reducedMotion()) return
     const h = size || 110
-    if (jump) {
+    if (run) {
+      dash(run.steps, h)
+      vfx.about(x, y, () => glint(run.blade.x, run.blade.y, h, Math.max(0, delay - 0.13)))
+    } else if (jump) {
       leap(jump.from, jump.stand, h, jump.leaves / 1000, jump.lands / 1000)
       vfx.about(x, y, () => glint(jump.blade.x, jump.blade.y, h, Math.max(0, delay - 0.13)))
     } else {

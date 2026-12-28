@@ -102,6 +102,26 @@ test('of many fields in a row only the last one is shown, and nobody of the othe
   engine.dispose()
 })
 
+test('the field before shown again while someone new is being made takes nobody from the next one', async () => {
+  // (who finishes dying does that: it was how a unit played right after a blow took the engine down)
+  const { engine, said } = await playing(match([A, B], [C]))
+  const next = fieldOf(match([B, D], [C])), coming = engine.setField(next)
+  assert.ok(engine.made.has('p2_010_d'), 'it is being made')
+  engine.show(engine.asked)
+  await coming
+  same(engine.field, next)
+  assert.deepEqual([...engine.minis.keys()].sort(), ['hero:player1', 'hero:player2', 'p1_004_b', 'p2_001_c', 'p2_010_d'])
+  assert.equal(engine.made.size, 0)
+  // And one who comes back after the field that had lost them was shown again
+  const lost = fieldOf(match([B], [C])), back = fieldOf(match([B, D, unit('p1_006_x')], [C])), again = engine.setField(back)
+  engine.show(lost)
+  await again
+  same(engine.field, back)
+  assert.ok(engine.minis.has('p2_010_d') && engine.minis.has('p1_006_x'))
+  assert.equal(said.length, 0)
+  engine.dispose()
+})
+
 test('a look that arrives late dresses who is already there', async () => {
   const { engine } = await playing()
   const before = engine.minis.get('p1_001_a')

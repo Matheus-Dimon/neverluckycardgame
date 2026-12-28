@@ -184,6 +184,16 @@ function brushOf(renderer, fragment, uniforms) {
   return material
 }
 
+/** Has the graphics card compile both ahead, without holding the page: resolves when the hall can be painted at once. */
+export function primed(renderer) {
+  const scene = new THREE.Scene(), target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), before = renderer.getRenderTarget()
+  for (const fragment of [FLOOR, WALL]) scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), brushOf(renderer, fragment, {})))
+  renderer.setRenderTarget(target) // (what it is painted into is part of what is compiled)
+  const ready = renderer.compileAsync(scene, new THREE.Camera())
+  renderer.setRenderTarget(before)
+  return ready.then(() => { target.dispose(); scene.traverse(o => o.geometry?.dispose()) })
+}
+
 /** Paints one of them into a texture of its own. region: { x, y, width, height }, in units of the world. */
 export function paint(renderer, fragment, region, texels, uniforms = {}) {
   const width = Math.round(region.width * texels), height = Math.round(region.height * texels)

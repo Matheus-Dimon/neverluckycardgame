@@ -10,6 +10,7 @@
  *             common ones. Never a sound or a line
  *   awayFor   (id) → ms until the unit that went to strike is back in its place
  *   answerIn  (id) → ms until whoever it struck strikes it back; null: nobody is seen doing it
+ *   mark      (id) → that unit is shown as the one a blow would fall on; null: nobody
  *   settle    () → what it is showing goes to its end at once
  */
 let current = null

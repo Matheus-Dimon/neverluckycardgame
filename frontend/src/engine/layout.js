@@ -68,6 +68,19 @@ export function strikeFrom(a, from, target, { altar = false, hero = false } = {}
   return { x: target.x + side * a.spacing * (hero ? 0.62 : 0.5), z: target.z + along * (hero ? 0.6 : 0.42) }
 }
 
+/**
+ * The way somebody runs from one place to another: out of its row, along the floor between the two
+ * armies and up to where it strikes from, so that it goes past the others and never through them.
+ * Returns what tells, `k` (0 to 1) of the way there, where it is and which way it is heading: { x, z, dx, dz }.
+ */
+export function runBetween(a, from, to, altar = false) {
+  const middle = (a.z['mine.melee'] + a.z['theirs.melee']) / 2, dx = to.x - from.x
+  const x = [from.x, from.x + dx * 0.12, altar ? to.x : to.x - dx * 0.2, to.x], z = [from.z, middle, middle, to.z]
+  const at = (p, k) => { const j = 1 - k; return j * j * j * p[0] + 3 * j * j * k * p[1] + 3 * j * k * k * p[2] + k * k * k * p[3] }
+  const way = (p, k) => { const j = 1 - k; return j * j * (p[1] - p[0]) + 2 * j * k * (p[2] - p[1]) + k * k * (p[3] - p[2]) }
+  return (k) => ({ x: at(x, k), z: at(z, k), dx: way(x, k), dz: way(z, k) })
+}
+
 /** The hero of a side stands at the left of its two rows. */
 export function heroOfSide(a, side) {
   return { x: heroX(a), y: 0, z: (a.z[`${side}.melee`] + a.z[`${side}.ranged`]) / 2 }

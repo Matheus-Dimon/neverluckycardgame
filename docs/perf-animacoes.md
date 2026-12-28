@@ -211,6 +211,6 @@ Q=2 STRESS=1 node scripts/perf/measure.mjs desktop
 
 - O medidor espera o tabuleiro e a vez do jogador, enche o campo e para com erro se a moldura do cenário não estiver lá (`fillBoard`, em `scripts/perf/browser.mjs`).
 - O resultado traz `machine.busyBefore`: quanto os outros programas usavam do processador antes da rodada.
-- `DIST=<pasta>` mede um build guardado. `ENGINE=1` mede a cena de prova da engine do campo.
+- `DIST=<pasta>` mede um build guardado. `ENGINE=1` mede a cena de prova da engine do campo e `FIELD=1`, a partida jogada nela.
 
 Os números do jogo no commit `7c84d60a`, medidos assim, estão em `docs/arte/engine-do-campo.md`, ao lado dos da engine.

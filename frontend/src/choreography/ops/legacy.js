@@ -60,7 +60,7 @@ export function launch(entry, scene, run) {
   if (projectile === 'arrow' && !thrown) {
     if (launchAt > 100) combatFX.tense(hand.x, hand.y, s.height, wayOf(mark, 1), launchAt / 1000)
   } else if (projectile && projectile !== 'stone' && launchAt > 100) combatFX.gather(thrown || school, hand.x, hand.y, s.height, launchAt / 1000)
-  if (!projectile && !isHeal && !scene.ownAnticipation) combatFX.anticipate(blow, mark.x, mark.y, e.height, angle, duration / 1000, { foot: { x: sx, y: sy + s.height * 0.42 }, jump: cue?.jump })
+  if (!projectile && !isHeal && !scene.ownAnticipation) combatFX.anticipate(blow, mark.x, mark.y, e.height, angle, duration / 1000, { foot: { x: sx, y: sy + s.height * 0.42 }, jump: cue?.jump, run: cue?.run })
 
   Object.assign(scene, { shown, thrown, caster, hand, wayOf, launched })
 }

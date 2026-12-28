@@ -10,6 +10,7 @@ import { fxGone, fxSettled } from '../utils/gpuTurn.js'
 import { vfx } from '../vfx/engine.js'
 import { combatFX } from '../vfx/combat.js'
 import { painters } from '../vfx/target.js'
+import { useEngineField } from './EngineField.jsx'
 
 export { combatFX }
 
@@ -272,12 +273,14 @@ export class PixiPainter {
   }
 }
 
-export default function CombatFXCanvas() {
+/** inMatch: this is the canvas of a match. While the battlefield engine draws it, the effects are the engine's and no other context is opened. */
+export default function CombatFXCanvas({ inMatch = false }) {
   const hostRef = React.useRef(null)
+  const engine = useEngineField(), idle = inMatch && engine.on
 
   React.useEffect(() => {
     const host = hostRef.current
-    if (!host) return
+    if (!host || idle) return
     const painter = new PixiPainter()
     painter.host = vfx.host = host
     let app = null
@@ -333,7 +336,7 @@ export default function CombatFXCanvas() {
         app = null
       }
     }
-  }, [])
+  }, [idle])
 
   return (
     <div

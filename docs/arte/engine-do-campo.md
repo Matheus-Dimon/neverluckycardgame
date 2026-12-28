@@ -1,10 +1,17 @@
 # Engine do campo de batalha
 
-A engine é a camada que vai desenhar o campo inteiro da partida: masmorra, miniaturas, luz, névoa, números e, mais adiante, os golpes. Mora em `frontend/src/engine/` e usa o Three.js que o jogo já tinha. Mão, painéis, menus e portal continuam no React.
+A engine é a camada que desenha o campo inteiro da partida: masmorra, miniaturas, luz, névoa, números e golpes. Mora em `frontend/src/engine/` e usa o Three.js que o jogo já tinha. Mão, painéis, menus e portal continuam no React.
 
-**Situação: fase 2, as ações.** Além dos estados da fase 1, a engine mostra golpes, flechas, curas, magias, poderes, mortes, entradas, a troca de vez e o golpe final. Só abre no estúdio: a partida de verdade usa o campo de hoje.
+**Situação: fase 3, no tabuleiro.** A partida de verdade já pode ser jogada na engine, em qualquer modo, atrás de uma flag. Sem a flag, o jogo é o de sempre e não baixa nada da engine.
 
-## Como ver a prova
+## Ligar e desligar na partida
+
+- **Ligar:** abrir o jogo com `?engine` no endereço. A escolha fica guardada naquele navegador (`localStorage`, chave `neverlucky.engine`) e vale para todas as partidas seguintes.
+- **Voltar:** abrir com `?engine=0`. É o passo único de retorno.
+- **Se falhar no meio da partida:** as cartas voltam sozinhas, na mesma partida e com a mesma unidade escolhida, e ficam até a página ser recarregada.
+- Quem desligou as figuras 3D nas opções continua com as cartas, mesmo com a flag.
+
+## Como ver a cena de prova
 
 ```
 cd frontend
@@ -36,7 +43,7 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 - **Figuras.** São as de `src/holograms/model`, com outro material (`sceneMaterial`). O gerador de arte não muda.
 - **Qualidade.** Tudo que custa está em `engine/budget.js` e sobe ou desce junto. Nenhum nível perde miniatura, número ou estado.
 - **Se falhar.** A engine nunca prende a partida: quando não consegue continuar, solta tudo e avisa uma vez (`onFail`). Quem a montou volta ao campo das cartas.
-- **Portal.** Não carrega a engine. O teste `tests/engine.test.mjs` falha se alguém fora do estúdio a importar (na fase 3, o tabuleiro entra nessa lista).
+- **Portal.** Não carrega a engine. O teste `tests/engine.test.mjs` falha se alguém além do estúdio e de `components/EngineField.jsx` a importar, ou se este deixar de carregá-la só quando a partida pede.
 
 ## Arquivos
 
@@ -61,7 +68,9 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `wards.js` | o cristal da imunidade, a redoma do escudo e o gelo |
 | `plates.js` | ataque, cura, vida e sinais de efeito, desenhados por cima de tudo |
 | `budget.js`, `pace.js` | o que cada qualidade gasta e quem muda de uma para outra |
-| `flag.js` | liga a engine por `?engine`; nunca por padrão |
+| `flag.js` | liga a engine por `?engine` e desliga por `?engine=0`; nunca por padrão |
+
+Fora da pasta, `components/EngineField.jsx` é quem põe a engine no tabuleiro: carrega só com a flag, segura qualquer falha e devolve as cartas. No lugar das fileiras ficam marcas vazias com o `data-card-id` de cada unidade, para que jogadas, sons e tutorial continuem achando quem procuram.
 
 ## Como o estado aparece
 
@@ -87,13 +96,15 @@ Fora da vez do dono, ninguém tem anel. Quem cura mostra o número numa cruz dou
 
 O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel.
 
+As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê de costas. As do inimigo encaram o jogador. Os dois heróis ficam de frente para a câmera.
+
 ## Como as ações aparecem
 
 Os tempos são os da partitura de sempre. A engine só decide como cada coisa é vista.
 
 | Ação | O que se vê |
 |---|---|
-| corpo a corpo | recua, salta, encosta na base do alvo no instante do impacto e volta; se o alvo também é corpo a corpo, revida |
+| corpo a corpo | toma impulso, corre pelo corredor entre as fileiras, encosta na base do alvo no instante do impacto e volta correndo; nunca salta; se o alvo também é corpo a corpo, revida |
 | distância | arma o tiro e solta a tempo de a flecha chegar no impacto; não leva revide |
 | cura | um gesto e um número só |
 | magia em área | cai em cada unidade onde ela está agora, mesmo que o campo tenha mudado de tamanho desde a última jogada |
@@ -135,6 +146,15 @@ node scripts/perf/lifecycle.mjs phone
 
 O script abre a cena num navegador escondido e confere, um por um: as 28 unidades sob o mouse ou o dedo, a descrição inteira na tela, escolher e mirar, as três qualidades, o movimento reduzido, a página fora de vista, o contexto perdido que volta, abrir e fechar seis vezes sem sobrar contexto, ouvinte, nó ou memória, e o contexto perdido de vez, quando o campo das cartas tem de reaparecer. Sai com erro se algum falhar.
 
+## Prova da partida
+
+```
+npm run build && node scripts/perf/match.mjs desktop
+node scripts/perf/match.mjs phone
+```
+
+O script joga uma partida de verdade na build normal, com o mouse ou o dedo sobre o salão: escolher, desistir, clicar três vezes e atacar uma vez só, magia com alvo e cancelada, herói atacado, um desafio, o tutorial, a vez da IA, a engine perdida no meio da partida e a volta por `?engine=0`. As partidas on-line não são cobertas: não há servidor ali.
+
 ## Fotos
 
 Estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidades, os dois heróis, skins e molduras lendárias. A qualidade é a máxima e o instante é sempre o mesmo.
@@ -142,6 +162,7 @@ Estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidad
 - `antes-*`: o jogo no commit `7c84d60a`, parado, no golpe e no recorte de uma carta em 1×.
 - `engine-*`: a cena de prova: parada (`repouso`), com todos os estados (`estados`), mirando um ataque (`mira`), no mesmo recorte (`carta`) e, no computador, os nove tabuleiros (`tabuleiros`).
 - `comparacao-*`: as duas lado a lado.
+- `partida-*`: a partida de verdade com a engine, com uma unidade escolhida e no meio de um ataque.
 - `acoes-*`: quadros em sequência de um ataque, um tiro, uma magia em área e o golpe final na cena de prova, com o tempo de cada um. Filmadas à parte: o comando abaixo não as refaz.
 
 Para refazer, dentro de `frontend`:
@@ -218,12 +239,35 @@ Medidos em 28/12/2026, com os mesmos seis golpes em cada rodada. "Antes" é o jo
 - A engine foi medida com o campo de hoje montado por baixo, escondido, fazendo as jogadas. O custo dele está nesses números e sai na fase 3.
 - O estúdio medido é anterior a uma última correção de uma linha em `present.js`, que não mexe no desenho.
 
+## Números da fase 3
+
+Medidos em 28/12/2026 na partida de verdade (`?perf` e `?perf&engine`), com a mesma build e os dois campos alternados, duas rodadas de cada. Os outros programas usavam de 5% a 19% do processador antes de cada rodada.
+
+| | Cartas, 1366×768 | Engine, 1366×768 | Cartas, 390×844 | Engine, 390×844 |
+|---|---|---|---|---|
+| Parado, quadros por segundo | 74,5 e 74,3 | 75 e 75 | 75 e 75 | 75 e 75 |
+| No ataque, quadros por segundo | 52,8 e 53,1 | 73,8 e 74,2 | 61,6 e 60,6 | 74,2 e 74 |
+| No ataque, p95 | 40 e 27,1 ms | 13,7 e 13,6 ms | 26,7 e 39,7 ms | 13,7 e 13,7 ms |
+| No ataque, pior quadro | 614 e 440 ms | 147 e 107 ms | 187 e 227 ms | 107 e 120 ms |
+| Maior travada ao montar o campo | 1658 e 2388 ms | 107 e 110 ms | 605 e 1273 ms | 113 e 108 ms |
+| Pior quadro ao jogar uma unidade | 120 e 133 ms | 427 e 440 ms | 107 e 93 ms | 93 e 80 ms |
+| Contextos WebGL | 2 | 1 | 2 | 1 |
+| Chamadas de desenho ao fim dos golpes | 92, só nos hologramas | 64, o campo inteiro | 92, só nos hologramas | 64, o campo inteiro |
+| JavaScript da partida (gzip) | 824 kB | 812 kB | 824 kB | 812 kB |
+
+- O jogo do commit `7c84d60a`, medido no mesmo dia, fez 60,7 e 54,2 quadros por segundo no ataque no computador e 48,8 no celular emulado (uma rodada).
+- São seis golpes por rodada nos dois campos, mas os alvos não são todos os mesmos: a vida tirada foi 15 nas cartas e 21 na engine.
+- **Montagem:** os shaders compilam à parte, antes do primeiro quadro. Sem isso a página travava 2,3 s.
+- **Pixi:** com a engine ligada, a partida não abre o canvas dele. Se a engine cai, ele abre e as cartas seguem com os seus efeitos.
+- **Pendente:** no computador, jogar uma unidade da mão ainda custa um quadro longo, que variou de 186 a 440 ms de uma rodada para outra. O tempo é da placa de vídeo, não do código da página. Desenhar os efeitos uma vez antes não resolveu.
+- Depois da medição entrou só uma correção em `index.js`, que não muda o desenho: a unidade jogada enquanto outra terminava de morrer derrubava a engine.
+
 ## Fases
 
 | Fase | O que entrega | Situação |
 |---|---|---|
 | 0 | "antes" guardado, flag e cena de prova | aprovada pelo dono em 28/12/2026 |
 | 1 | núcleo: ciclo de vida completo, qualidade automática, todos os estados, texto no campo | na master (`e8cb6d26`) |
-| 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | pronta |
-| 3 | no tabuleiro, em todos os modos, atrás da flag | não começou |
-| 4 | retirada do que foi substituído e prova em produção | não começou |
+| 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | na master (`1ab6468d`) |
+| 3 | no tabuleiro, em todos os modos, atrás da flag | pronta, espera o dono jogar |
+| 4 | retirada do que foi substituído e prova em produção | só depois da aprovação da fase 3 |

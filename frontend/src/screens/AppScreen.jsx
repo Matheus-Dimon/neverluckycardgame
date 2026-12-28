@@ -215,7 +215,7 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
           <Suspense fallback={null}>{screen}</Suspense>
         </motion.div>
       </AnimatePresence>
-      {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas /></Suspense>}
+      {FX_SCREENS.has(key) && <Suspense fallback={null}><CombatFXCanvas inMatch={key === 'BOARD'} /></Suspense>}
       {/* Over the board and, afterwards, over the setup screens */}
       {state.tutorialGuide && <Suspense fallback={null}><ImmersiveTutorial onLeave={() => dispatch({ type: 'GO_TO_START_MENU' })} /></Suspense>}
       {state.tutorialSetup && <LanguageButton className="corner-top" />}

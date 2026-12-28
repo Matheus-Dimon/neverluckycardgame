@@ -36,27 +36,32 @@ export const look = () => ({ stone: 0, tint: null, reveal: 1, dissolve: 0, gone:
 
 /** How long the pose holds as the blow lands: the harder, the longer. */
 const holdOf = (damage) => clamp(52 + damage * 9, 70, 130)
-/** A blow that lands D ms from now, on who is `far` from it (in slots): over those between them, if any (a hero is tall enough to need less). */
-export const blowOf = (D, damage, far, hero = false) => ({ style: 'melee', D, leaves: min(170, D * 0.24), lands: D - 150, hold: holdOf(damage), stay: 0, high: 0.45 + (hero ? 0.2 : 0.65) * clamp((far - 3) / 2.5, 0, 1) })
+/** A blow struck in person that lands D ms from now: it sets off, runs up to its target and brakes with the weapon already up. */
+export const blowOf = (D, damage) => ({ style: 'melee', D, leaves: min(90, D * 0.14), lands: D - 150, hold: holdOf(damage), stay: 0 })
 /** When it starts for home, and when it is there. */
 const leavesFor = (a) => a.D + a.hold + THROUGH + a.stay
 export const homeAt = (a) => leavesFor(a) + HOME
 
+/** How far a run has got, `k` (0 to 1) of its time gone: it gathers speed, keeps it and brakes at the end. */
+const START = 0.24, BRAKE = 0.16, PACE = 1 / (1 - (START + BRAKE) / 2)
+export const ran = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k < START ? (PACE * k * k) / (2 * START) : k < 1 - BRAKE ? PACE * (k - START / 2) : 1 - (PACE * (1 - k) ** 2) / (2 * BRAKE))
+
 /** a: see blowOf. stride: the phase of its steps. Returns whether it is still at it. */
 export function blow(a, e, b, p, joints, stride) {
-  const { D, leaves, lands, high } = a, home = leavesFor(a)
+  const { D, leaves, lands } = a, home = leavesFor(a)
   b.turn = 1
-  if (e < leaves) { // it crouches
+  if (e < leaves) { // it leans into its run
     const k = ease(e / leaves)
     b.to = 'stand'; b.turn = k
-    b.sy = 1 - 0.14 * k; b.sx = 1 + 0.1 * k; b.bend = -0.22 * k; b.twist = -0.35 * k
-    p.dip += 0.05 * k
-  } else if (e < lands) { // it leaps, the weapon already going up
-    const k = (e - leaves) / (lands - leaves), kk = ease(k), up = sin(k * PI), low = 1 - ease((e - leaves) / SPRING)
-    b.to = 'stand'; b.way = kk; b.hop = up * high; b.step = 1
-    b.sy = 1 + 0.14 * (up - low); b.sx = 1 - 0.09 * up + 0.1 * low; b.bend = lerp(-0.22, 0.2, kk); b.twist = lerp(-0.35, -0.6, kk)
+    b.sy = 1 - 0.07 * k; b.sx = 1 + 0.05 * k; b.bend = 0.16 * k; b.twist = -0.2 * k
+    p.dip += 0.04 * k
+  } else if (e < lands) { // it runs, and its weapon goes up as it gets there
+    const k = (e - leaves) / (lands - leaves), low = 1 - ease((e - leaves) / SPRING), late = ease(k * 2 - 1), full = min(1, k * 6)
+    b.to = 'stand'; b.way = ran(k); b.step = 1
+    b.sy = 1 - 0.07 * low; b.sx = 1 + 0.05 * low
+    b.bend = lerp(lerp(0.16, 0.34, full), 0.2, late); b.twist = lerp(-0.2 + 0.12 * full * sin(stride), -0.6, late)
     running(stride, p)
-    striking('melee', { drawn: ease(k * 2 - 1) }, p, joints)
+    striking('melee', { drawn: late }, p, joints)
   } else if (e < home) { // it coils, the weapon comes down and touches at D; it holds, goes through and stands there
     b.to = 'target'; b.way = 1
     const k = ease((e - lands) / max(1, D - SWING - lands)), after = e - D - a.hold
@@ -65,10 +70,9 @@ export function blow(a, e, b, p, joints, stride) {
     const stretch = thrown * (1 - ease(after / THROUGH)), give = ease((e - lands) / SPRING) * (1 - k)
     b.sy = 1 - 0.1 * give + 0.08 * stretch; b.sx = 1 + 0.07 * give - 0.05 * stretch
     striking('melee', { drawn: 1, thrown, gone }, p, joints)
-  } else if (e < home + HOME) { // two hops home, or one leap over those between
-    const k = (e - home) / HOME, left = 1 - ease(k)
-    b.to = 'home'; b.way = left; b.step = 1; b.bend = 0.2 * left; b.twist = 0.3 * left
-    b.hop = high > 0.6 ? sin(k * PI) * high * 0.85 : Math.abs(sin(k * PI * 2)) * 0.16
+  } else if (e < home + HOME) { // it runs back
+    const k = (e - home) / HOME, off = min(1, k * 6), left = 1 - ease(k * 3 - 2)
+    b.to = 'home'; b.way = 1 - ran(k); b.step = 1; b.bend = lerp(0.2, 0.28, off) * left; b.twist = lerp(0.3, 0.12 * sin(stride), off) * left
     running(stride, p)
   } else {
     const k = (e - home - HOME) / SETTLE

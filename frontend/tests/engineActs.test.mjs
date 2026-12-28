@@ -566,8 +566,8 @@ const smooth = (name, all, hurry = 1) => all.forEach((now, i) => {
 
 test('a blow goes, touches at its instant, holds there and comes back, with nothing that jumps', () => {
   // A unit's blow lands in 720 ms, or 480 with the fights asked to be fast; a hero's headbutt in as little as 300
-  for (const [D, hero] of [[720, false], [480, false], [720, true], [300, true]]) for (const damage of [1, 5, 12]) for (const far of [1, 4, 8]) {
-    const plan = P.blowOf(D, damage, far, hero), name = `${D} ms, ${damage}, ${far}${hero ? ', hero' : ''}`
+  for (const [D, hero] of [[720, false], [480, false], [720, true], [300, true]]) for (const damage of [1, 5, 12]) {
+    const plan = P.blowOf(D, damage), name = `${D} ms, ${damage}${hero ? ', hero' : ''}`
     const all = moments((e, b, p) => P.blow(plan, e, b, p, JOINTS, e / 62), P.homeAt(plan) + 200)
     smooth(name, all, Math.max(1, 480 / D))
     const at = (e) => all.find(m => m.e >= e)
@@ -575,8 +575,26 @@ test('a blow goes, touches at its instant, holds there and comes back, with noth
     assert.ok(at(D).to === 'target' && at(D + plan.hold - 8).way === 1)
     assert.ok(all.filter(m => m.e > D && m.e < D + plan.hold - 4).every(m => Math.abs(m.bend - at(D + 8).bend) < 0.02), `${name}: it does not hold as it lands`)
     assert.ok(all.at(-1).way < 0.001 && all.at(-1).hop < 0.001, `${name}: it is not home`)
-    assert.ok(P.blowOf(D, 12, far).hold >= P.blowOf(D, 1, far).hold)
+    assert.ok(P.blowOf(D, 12).hold >= P.blowOf(D, 1).hold)
+    assert.ok(all.every(m => m.hop === 0), `${name}: it leaps`)
+    assert.ok(all.filter(m => m.way > 0.02 && m.way < 0.98).every(m => m.step === 1), `${name}: it goes without running`)
   }
+})
+
+test('mine look at the enemy, on their feet and on their knee, and go and come back running, past the others', async () => {
+  const { engine, follow } = await fighting(), looks = (id) => { const mini = engine.minis.get(id); return Math.cos(mini.yaw.rotation.y + (mini.shared.body.yaw || 0)) }
+  const all = () => { for (const { id } of [A, B2]) assert.ok(looks(id) < -0.8, `${id} turns its back on the enemy: ${looks(id)}`); for (const { id } of [C, D, E2]) assert.ok(looks(id) > 0.8, `${id} does not look at mine`) }
+  all()
+  const floor = [], ahead = []
+  const { cue } = play(blow(A, D))
+  await pass(cue.impactMs - 40, () => { const { actor, now, ground } = engine.minis.get(A.id); if (actor?.body.way > 0.3 && actor.body.way < 0.9) { floor.push(ground + now.lift + actor.off.y); ahead.push(looks(A.id)) } })
+  assert.ok(floor.length > 5 && Math.max(...floor) < 0.03, `it leaves the floor: ${Math.max(...floor)}`)
+  assert.ok(ahead.every(v => v < 0.3), 'it runs backwards')
+  follow(with_(START, { [A.id]: { hasAttacked: true, canAttack: false }, [D.id]: { defense: 1 } }))
+  await pass(2400)
+  assert.ok(engine.minis.get(A.id).now.down > 0.9)
+  all()
+  engine.dispose()
 })
 
 test('what is let go leaves the hand in time to land at its instant', () => {

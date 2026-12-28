@@ -8,8 +8,8 @@
 import { danceOf } from '../holograms/dances.js'
 import { plan } from '../holograms/figures.js'
 import { withFallen } from './field.js'
-import { LEAN, strikeFrom } from './layout.js'
-import { FALL_MS, KINDS, blowOf, clamp, homeAt, shotOf } from './poses.js'
+import { LEAN, runBetween, strikeFrom } from './layout.js'
+import { FALL_MS, KINDS, blowOf, clamp, homeAt, ran, shotOf } from './poses.js'
 
 const ANSWER = 230 // ms from a blow to the one that answers it
 const SOONEST = 110 // the least it takes to raise a weapon
@@ -121,19 +121,21 @@ export class Fight {
   /** Where a figure holds what it is about to let go, at the top of its gesture. */
   handOf(mini, style) {
     const { now, scale, ground, shared: { body } } = mini, tall = body.height * scale * 0.72, lift = (style === 'bow' ? 0 : style === 'slam' ? 0.2 : 0.14) * scale
-    return this.page(now.x, ground + tall * Math.cos(LEAN) + lift, now.z - tall * Math.sin(LEAN) + 0.1 * scale)
+    return this.page(now.x, ground + tall * Math.cos(LEAN) + lift, now.z - tall * Math.sin(LEAN) + (mini.unit.side === 'mine' ? -0.1 : 0.1) * scale)
   }
 
   /** It goes and strikes in person; the blow lands D ms from now. */
   goes(mini, target, D, damage) {
     const { engine } = this, now = performance.now(), actor = mini.acts(now), at = strikeFrom(engine.arrangement, mini.now, target.now, { altar: target.hero, hero: mini.hero })
-    const far = Math.hypot(at.x - mini.now.x, at.z - mini.now.z)
-    const act = actor.begin(blowOf(D, damage, far, mini.hero), { at, to: target.now, start: now })
+    const path = (from, to) => runBetween(engine.arrangement, from, to, target.hero)
+    const act = actor.begin(blowOf(D, damage), { at, path, to: target.now, start: now })
     act.foe = target.key
-    const { from } = act, tall = mini.shared.body.height * mini.scale * 0.95
-    act.cue = { jump: {
-      from: this.page(from.x, mini.ground, from.z), stand: this.page(at.x, 0, at.z),
-      blade: this.page(at.x, tall * Math.cos(LEAN), at.z - tall * Math.sin(LEAN)), leaves: act.leaves, lands: act.lands,
+    const tall = mini.shared.body.height * mini.scale * 0.95, time = act.lands - act.leaves
+    // Where its feet strike the floor on the way, and when: the dust of its run
+    const steps = [0, 0.2, 0.4, 0.6, 0.8, 1].map(k => { const { x, z } = act.runs(ran(k)), { x: px, y } = this.page(x, 0, z); return { x: px, y, at: act.leaves + k * time } })
+    act.cue = { run: {
+      steps,
+      blade: this.page(at.x, tall * Math.cos(LEAN), at.z - tall * Math.sin(LEAN)),
     } }
     engine.wake()
     return act

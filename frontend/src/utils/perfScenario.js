@@ -9,6 +9,7 @@ import { CARD_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
 import { holograms } from '../holograms/index.js'
 import { painters } from '../vfx/target.js'
+import { presenter } from '../choreography/presenter.js'
 import { director } from '../choreography/director.js'
 import { STUDIO } from '../studio/flag.js'
 
@@ -63,8 +64,8 @@ export function installPerfScenario(dispatch, getState) {
       const sorted = [...lateness].sort((a, b) => a - b)
       return { runs: director.last ? played : 0, last: director.last?.cue?.id || null, impacts: sorted.length, medianLateMs: sorted[Math.floor(sorted.length / 2)] ?? null, worstLateMs: sorted.at(-1) ?? null }
     },
-    /** The board full, the looks on, a hand of units and spells. fresh: as another match, so that nobody is seen to die or to come in. */
-    fill({ fresh = false } = {}) {
+    /** The board full, the looks on, a hand of units and spells. fresh: as another match, so that nobody is seen to die or to come in. more: what else that match is (its mode, whose turn). */
+    fill({ fresh = false, more = null } = {}) {
       const state = getState()
       const hand = [...CARD_OPTIONS.P1.filter(c => !isSpell(c)).slice(14, 17), ...CARD_OPTIONS.P1.filter(isSpell).slice(0, 3)]
         .map(c => ({ ...c, id: `${c.id}_perfhand${++serial}` }))
@@ -76,6 +77,7 @@ export function installPerfScenario(dispatch, getState) {
           isMultiplayer: false, challenge: null, gameOver: false, winner: null, selectedCardId: null,
           player1: { ...state.player1, hp: 30, mana: 10, maxMana: 10, armor: 0, hand, deck: state.player1.deck.slice(-DECK), field: side(CARD_OPTIONS.P1), usedHeroPowers: [] },
           player2: { ...state.player2, hp: 30, mana: 10, maxMana: 10, armor: 0, hand: [], field: side(CARD_OPTIONS.P2), usedHeroPowers: [] },
+          ...more,
         },
       })
       holograms.setLooks(LOOKS)
@@ -93,6 +95,10 @@ export function installPerfScenario(dispatch, getState) {
     },
     state: getState,
     pixiCount,
+    /** Who draws the field, and where the middle of a figure ('card:<id>', 'hero:player2') is seen on the page. */
+    field: () => (presenter.current ? 'engine' : 'cards'),
+    spot: (key) => holograms.bodyOf(key),
+    engine: () => presenter.current?.figures.diagnostics(),
     holograms: () => holograms.diagnostics(),
     isShown: (id) => holograms.has(id),
   }

@@ -183,8 +183,15 @@ async function main() {
 
       /* ── Closed and opened again and again ── */
       const spent = async () => {
-        for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await sleep(150) }
-        const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]))
+        // Collected until nothing more goes: on a busy machine what was closed takes its time to be let go
+        let m = null
+        for (let i = 0, calm = 0; i < 14 && calm < 4; i++) {
+          await cdp.send('HeapProfiler.collectGarbage')
+          await sleep(200)
+          const now = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]))
+          calm = m && now.Nodes >= m.Nodes ? calm + 1 : 0
+          if (!calm) m = now
+        }
         return { heap: m.JSHeapUsedSize / 1048576, listeners: m.JSEventListeners, nodes: m.Nodes, contexts: await run('window.__nlContexts.filter(r => r.deref() && !r.deref().isContextLost()).length') }
       }
       const rounds = []
@@ -200,9 +207,11 @@ async function main() {
       }
       const text = (key) => rounds.map(r => (key === 'heap' ? r[key].toFixed(1) : r[key])).join(', ')
       const same = (key, slack = 0) => { const late = rounds.slice(2).map(r => r[key]); return Math.max(...late) - Math.min(...late) <= slack }
+      // The page under it comes and goes by a few nodes: what would tell a leak is the least there is going up (the first time is apart)
+      const least = (some) => Math.min(...some.map(r => r.nodes))
       check('closed again and again, no WebGL context is left', same('contexts'), text('contexts'))
       check('nor a listener', same('listeners', 2), text('listeners'))
-      check('nor a node', same('nodes', 12), text('nodes'))
+      check('nor a node', least(rounds.slice(3)) - least(rounds.slice(1, 3)) <= 4, text('nodes'))
       const grew = (rounds.at(-1).heap - rounds[2].heap) / (rounds.length - 3)
       check('nor memory', grew <= HEAP_PER_ROUND, `${text('heap')} MB: ${grew.toFixed(2)} a round`)
 

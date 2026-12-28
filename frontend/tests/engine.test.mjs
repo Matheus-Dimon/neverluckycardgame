@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { layout: L, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE } = await load(`
+const { layout: L, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE, MATCH_ENGINE, keptAs } = await load(`
 export * as layout from './engine/layout.js'
 export * as budget from './engine/budget.js'
 export { Rig } from './engine/camera.js'
@@ -18,7 +18,7 @@ export { BOARDS } from './engine/boards.js'
 export { TILES } from './engine/stone.js'
 export * as scenes from './studio/engineScenes.js'
 export { PALETTES as COSMETICS } from './utils/cosmeticLook.js'
-export { ENGINE } from './engine/flag.js'
+export { ENGINE, MATCH_ENGINE, keptAs } from './engine/flag.js'
 `)
 const src = fileURLToPath(new URL('../src', import.meta.url))
 
@@ -377,8 +377,13 @@ test('every board on sale has its hall: a floor that exists, four flames, a ligh
 /* ── Who may load it ── */
 const files = (dir) => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.jsx?$/.test(name) ? [path] : [] })
 
-test('the engine is off unless the address asks for it, and only the studio loads it', () => {
+test('the engine is off unless it is asked for, holds until it is told not to, and only the studio and the match load it', () => {
   assert.equal(ENGINE, false)
+  assert.equal(MATCH_ENGINE, false)
+  const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }
+  assert.deepEqual([null, '', null, '0', null].map(word => keptAs(word, store)), [false, true, true, false, false])
+  const shut = { getItem() { throw new Error('private') }, setItem() { throw new Error('private') }, removeItem() { throw new Error('private') } }
+  assert.deepEqual([null, '', '0'].map(word => keptAs(word, shut)), [false, true, false])
   const users = []
   for (const file of files(src)) {
     const from = relative(src, file).replaceAll('\\', '/')
@@ -388,5 +393,8 @@ test('the engine is off unless the address asks for it, and only the studio load
       if (to.startsWith('engine/')) users.push(from)
     }
   }
-  assert.deepEqual([...new Set(users)].sort(), ['studio/EngineProof.jsx', 'studio/mount.jsx'])
+  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  // The match downloads it only once it is on: never with the board, and never with the portal
+  const edge = readFileSync(join(src, 'components/EngineField.jsx'), 'utf8')
+  assert.ok(/import\('\.\.\/engine\/Battlefield\.jsx'\)/.test(edge) && !/from '\.\.\/engine\/(?!flag)/.test(edge))
 })

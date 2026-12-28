@@ -11,6 +11,8 @@
 .board-root[data-field="engine"] .field-row *,
 .board-root[data-field="engine"] .board-divider * { visibility: hidden !important; pointer-events: none !important; }
 .board-root[data-field="engine"] .board-section { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+/* What the tutorial points at in the field is seen as an outline over the hall */
+.board-root[data-field="engine"] .field-row .tutorial-highlight { visibility: visible !important; background: none !important; }
 .board-root[data-field="engine"] .hero-area { position: relative; z-index: 2; }
 /* With no room beside the rows, the folded tab of the next draws goes up to the wall, in a thin frame, over nobody; dragged, it is where the player left it */
 .board-root.field-tight .next-draws:not(.is-open) { top: calc(var(--field-top, 50%) + 2px); transform: none; border: 2px solid #4a3f33; border-image: none; }

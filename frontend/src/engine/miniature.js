@@ -15,8 +15,8 @@ import { Actor } from './actors.js'
 import { LEAN, LIFT, ALTAR } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
 
-/* Which way each one faces: the armies turned toward each other, their faces still to the player */
-const FACING = { mine: 0.5, theirs: -0.38, hero: 0.28 }
+/* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read */
+const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: 0.28 }
 /* The looks that live in the figure itself (the same numbers as the shader's uMode) */
 const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
 const SHADE = [0.02, 0.016, 0.03, 0.5]
@@ -93,7 +93,7 @@ export class Miniature {
     const { body, spec } = this.shared
     const theme = themeOf(unit)
     this.theme = theme
-    this.facing = this.hero ? FACING.hero : FACING[unit.side]
+    this.facing = this.hero ? FACING.hero : FACING[unit.side] - (unit.side === 'mine' ? body.yaw || 0 : 0) // (one made turned aside too)
     this.ground = this.hero ? ALTAR.height : LIFT // how high it stands
     this.tint = new THREE.Color(theme.tint)
     this.actor = null // while it has something to do (actors.js)

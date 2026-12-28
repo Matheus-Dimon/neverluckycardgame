@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import Hero from './Hero'
 import { BoardFX } from './CosmeticFX'
 import BattlefieldLane from './BattlefieldLane'
+import EngineField, { StandInLane, useEngineField } from './EngineField.jsx'
 import Hand from './Hand'
 import { GameContext } from '../context/GameContext.jsx'
 import { useLanguage } from '../context/LanguageContext'
@@ -34,7 +35,7 @@ import useMatchVoices from '../hooks/useMatchVoices.js'
 import SpeechLayer from './SpeechLayer.jsx'
 import useMatchLooks from '../hooks/useMatchLooks.js'
 import { holograms, useHolograms } from '../holograms/index.js'
-import HeroStage from './HeroStage.jsx'
+import HeroStage, { NOBODY } from './HeroStage.jsx'
 import EmotePanel from './EmotePanel.jsx'
 import { emotes } from '../utils/emotes.js'
 import TurnTimer from './TurnTimer.jsx'
@@ -72,7 +73,9 @@ export default function Board({ onLogout }) {
     return () => { spellFX.setLook('player1', null); spellFX.setLook('player2', null) }
   }, [mySkin, looks.myRarity, looks.theirs.skin, looks.theirRarity])
   // The 3D holograms over the units: what each side wears gives them their light and their effects
-  const holoOn = useHolograms(true)
+  // (none of them while the engine draws the field: its figures are its own)
+  const engine = useEngineField()
+  const holoOn = useHolograms(!engine.on)
   React.useEffect(() => {
     holograms.setLooks({
       mine: { skin: mySkin, frame: looks.mine.frame || null },
@@ -507,6 +510,20 @@ export default function Board({ onLogout }) {
     return false
   }
 
+  // The field drawn by the engine: who is picked there is clicked as on a card, and the rules are here
+  const pickOnField = ({ card, owner, hero }) => {
+    if (hero) onTargetClick(null, true, hero)
+    else if (owner === 'player1') onPlayerFieldCardClick(card)
+    else onTargetClick(card, false, 'player2')
+  }
+  const engineLooks = {
+    mine: { skin: mySkin, frame: looks.mine.frame || null, board: looks.mine.board || null },
+    theirs: { skin: looks.theirs.skin || null, frame: looks.theirs.frame || null, board: looks.theirs.board || null },
+  }
+  const myFigure = challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)
+  const theirFigure = skinPortrait(looks.theirs.skin, theirPortrait)
+  const Lane = engine.on ? StandInLane : BattlefieldLane
+
   // Tutorial progression based on real user actions
   React.useEffect(() => {
     if (!tutorialMode) return
@@ -555,12 +572,14 @@ export default function Board({ onLogout }) {
       {/* Language Switcher - Only show during tutorial mode */}
       {tutorialMode && <LanguageButton className="corner-top" />}
 
-      <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'} data-holo={holoOn ? 'on' : undefined}>
-      <AmbientFX />
+      <div className="board-root" data-turn={turn === 1 ? 'mine' : 'theirs'} data-holo={holoOn ? 'on' : undefined} data-field={engine.on ? 'engine' : undefined}>
+      {engine.on
+        ? <EngineField state={state} looks={engineLooks} portraits={{ mine: myFigure || NOBODY.player1, theirs: theirFigure || NOBODY.player2 }} onPick={pickOnField} onFail={engine.fail} />
+        : <AmbientFX />}
       {!tutorialMode && !gameOver && <NextDraws player={player1} />}
       <div className={`board-section board-top ${getTutorialHighlightClass('battlefield')}`}
         data-board={looks.theirs.board || undefined} data-frame={looks.theirs.frame || undefined}>
-        <BoardFX board={looks.theirs.board} />
+        {!engine.on && <BoardFX board={looks.theirs.board} />}
         <div className="hero-area">
           <Hero
             heroKey="player2"
@@ -590,9 +609,9 @@ export default function Board({ onLogout }) {
 
         <div className="field-row">
           <HeroStage playerKey="player2" hp={player2.hp} onClick={() => onTargetClick(null, true, 'player2')} isTargetable={isPlayer2HeroTargetable()}
-            portrait={skinPortrait(looks.theirs.skin, theirPortrait)} />
+            portrait={theirFigure} />
         <div className="lanes-vertical">
-          <BattlefieldLane
+          <Lane
             cards={player2.field.ranged}
             laneType="ranged"
             playerKey="player2"
@@ -603,7 +622,7 @@ export default function Board({ onLogout }) {
             selectedOwner={selectedOwner}
             choosingTarget={choosingTarget}
           />
-          <BattlefieldLane
+          <Lane
             cards={player2.field.melee}
             laneType="melee"
             playerKey="player2"
@@ -623,12 +642,12 @@ export default function Board({ onLogout }) {
       </div>
 
       <div className="board-section board-bottom" data-board={looks.mine.board || undefined} data-frame={looks.mine.frame || undefined}>
-        <BoardFX board={looks.mine.board} />
+        {!engine.on && <BoardFX board={looks.mine.board} />}
         <div className="field-row">
           <HeroStage playerKey="player1" hp={player1.hp} onClick={() => onTargetClick(null, true, 'player1')}
-            portrait={challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)} />
+            portrait={myFigure} />
         <div className="lanes-vertical">
-          <BattlefieldLane
+          <Lane
             cards={player1.field.melee}
             laneType="melee"
             playerKey="player1"
@@ -639,7 +658,7 @@ export default function Board({ onLogout }) {
             selectedOwner={selectedOwner}
             choosingTarget={choosingTarget}
           />
-          <BattlefieldLane
+          <Lane
             cards={player1.field.ranged}
             laneType="ranged"
             playerKey="player1"
