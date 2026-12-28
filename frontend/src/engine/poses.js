@@ -165,6 +165,72 @@ export function wound({ heal = false, force = 1, front = 1, aside = 0, big = fal
   p.dip += 0.05 * left; p.nod -= 0.25 * left
 }
 
+/* ── A hero beaten down ── */
+
+/*
+ * A hero takes each blow worse than the last: the first throws them off balance, the second down on a knee,
+ * the third off their feet. They lie there until their own turn begins, and then get up little by little.
+ */
+export const REELS = { 1: 720, 2: 1350 } // ms each one lasts
+export const DROP = 460 // ms in the air, before their back strikes the floor
+export const RISE = 2600 // ms to stand again
+const BOUNCE = 260, LAID = 1.5 // radians: how far over they lie
+
+/** level 1 or 2, e ms after the blow; what it adds to the wound itself (wound). Returns whether it is still at it. */
+export function reel(level, e, b, p) {
+  const k = clamp(e / REELS[level], 0, 1)
+  if (e < 0 || k >= 1) return e < 0
+  if (level === 1) { // two steps back, the arms thrown out, and it finds its feet again
+    const off = sin(min(1, k * 1.5) * PI) * (1 - k * 0.4)
+    b.push += 0.2 * off; b.bend -= 0.34 * off; b.twist += 0.4 * sin(k * PI * 3) * (1 - k); b.shake += sin(e / 26) * 0.02 * (1 - k)
+    for (const [arm, side] of [[p.left, 1], [p.right, -1]]) { arm[0] -= 0.8 * off; arm[2] += 0.5 * off * side }
+    p.nod -= 0.3 * off
+    return true
+  }
+  const thrown = clamp(e / 260, 0, 1), knee = ease((e - 200) / 180) * (1 - ease((e - 820) / (REELS[2] - 820)))
+  b.push += 0.42 * out(thrown) * (1 - ease((e - 760) / (REELS[2] - 760)))
+  b.hop += 0.2 * sin(thrown * PI)
+  b.bend += -0.6 * sin(thrown * PI) + 0.52 * knee; b.sy *= 1 - 0.1 * knee
+  b.shake += sin(e / 19) * 0.014 * knee // and it breathes hard there
+  p.dip += 0.24 * knee; p.nod += 0.5 * knee
+  for (const arm of [p.left, p.right]) arm[0] += -1.2 * sin(thrown * PI) + 0.5 * knee
+  return true
+}
+
+/**
+ * The third blow: e ms since it, up ms since they began to rise (null: not yet). b.tip: over on their back.
+ * Returns how much of them is down (1 to 0); 0 once they stand.
+ */
+export function floored(e, up, b, p) {
+  if (e < 0) return 0
+  let down = 1
+  if (e < DROP) {
+    const k = e / DROP
+    down = ease(k * 1.08)
+    b.hop += 0.55 * sin(k * PI); b.twist += 0.5 * sin(k * PI); b.bend -= 0.4 * sin(k * PI)
+  } else if (e < DROP + BOUNCE) {
+    const k = (e - DROP) / BOUNCE
+    b.hop += 0.09 * sin(k * PI); b.sy *= 1 - 0.08 * (1 - k)
+  }
+  if (up !== null) {
+    const k = clamp(up / RISE, 0, 1)
+    // The shoulders come up and give; then a knee; then, slowly, all of it
+    const tries = 0.24 * sin(clamp(k / 0.3, 0, 1) * PI), kneels = ease((k - 0.3) / 0.32), stands = ease((k - 0.68) / 0.32)
+    down = 1 - max(tries, kneels)
+    const knee = kneels * (1 - stands)
+    b.shake += sin(up / 23) * 0.016 * (1 - stands) * min(1, k * 8)
+    b.bend += 0.62 * knee; p.dip += 0.26 * knee; p.nod += 0.55 * knee
+    b.sy *= 1 + 0.05 * sin(clamp((k - 0.8) / 0.2, 0, 1) * PI) // and the chest out
+    b.charge = max(b.charge, 0.5 * sin(clamp((k - 0.62) / 0.38, 0, 1) * PI))
+    for (const arm of [p.left, p.right]) arm[0] += 0.45 * knee
+    if (k >= 1) return 0
+  }
+  b.tip = LAID * down
+  for (const [arm, side] of [[p.left, 1], [p.right, -1]]) { arm[0] -= 0.5 * down; arm[2] += 0.7 * down * side }
+  p.nod -= 0.2 * down
+  return max(0.001, down)
+}
+
 /** It comes down on its base and gives under its own weight (0 to 1). Before its turn it is not seen. Returns whether it is still at it. */
 export function landing({ weight = 0.6 }, e, b, p, l) {
   if (e < 0) { l.gone = true; return true }

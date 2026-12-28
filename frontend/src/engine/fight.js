@@ -9,7 +9,7 @@ import { danceOf } from '../holograms/dances.js'
 import { plan } from '../holograms/figures.js'
 import { withFallen } from './field.js'
 import { LEAN, runBetween, strikeFrom } from './layout.js'
-import { FALL_MS, KINDS, blowOf, clamp, homeAt, ran, shotOf } from './poses.js'
+import { FALL_MS, KINDS, RISE, blowOf, clamp, homeAt, ran, shotOf } from './poses.js'
 
 const ANSWER = 230 // ms from a blow to the one that answers it
 const SOONEST = 110 // the least it takes to raise a weapon
@@ -29,6 +29,7 @@ export class Fight {
     this.engine = engine
     this.told = null // the match as it was last told (field.js)
     this.seen = null // the same, with who has fallen
+    this.beaten = new Map() // how many blows each hero has taken since they last stood up: 'hero:<key>' → 1 to 3
     this.fallen = new Map() // who left it and is still seen, by id: { unit, until }
     this.coming = new Map() // who has just come in, by id: { start, weight }
     /*
@@ -42,7 +43,7 @@ export class Fight {
   }
 
   /** Something is going on: it needs its frames. */
-  get busy() { return this.fallen.size > 0 || [...this.engine.minis.values()].some(mini => mini.actor) }
+  get busy() { return this.fallen.size > 0 || [...this.engine.minis.values()].some(mini => mini.actor && !mini.actor.lies) }
 
   /** Who stands there and can act: a unit's id, or 'hero:<player1|player2>'. */
   who(id) {
@@ -59,9 +60,11 @@ export class Fight {
     if (!scores || !was || was.game !== field.game || document.hidden) {
       fallen.clear()
       coming.clear()
+      if (was?.game !== field.game) this.beaten.clear()
       this.seen = field
       return
     }
+    if (was.turn !== field.turn) for (const hero of field.heroes) if (hero.side === field.turn) this.getsUp(hero.id, now)
     const here = new Map([...field.units, ...field.heroes].map(u => [u.id, u]))
     // (first: a blow that is answered takes longer to come home, and nobody dies before that)
     for (const unit of was.units) if (!(here.get(unit.id)?.life >= unit.life)) this.answered(unit.id, here, now)
@@ -107,7 +110,12 @@ export class Fight {
     this.fallen.clear()
     this.coming.clear()
     this.seen = this.told
-    for (const mini of this.engine.minis.values()) if (mini.actor) mini.settle()
+    for (const mini of this.engine.minis.values()) {
+      if (!mini.actor) continue
+      const lies = mini.actor.fall?.up === null
+      mini.settle()
+      if (lies) mini.acts(performance.now()).reels(3, -1e6) // (who is on the floor stays there)
+    }
   }
 
   /* ── Who acts ── */
@@ -126,6 +134,7 @@ export class Fight {
 
   /** It goes and strikes in person; the blow lands D ms from now. */
   goes(mini, target, D, damage) {
+    this.acting(mini)
     const { engine } = this, now = performance.now(), actor = mini.acts(now), at = strikeFrom(engine.arrangement, mini.now, target.now, { altar: target.hero, hero: mini.hero })
     const path = (from, to) => runBetween(engine.arrangement, from, to, target.hero)
     const act = actor.begin(blowOf(D, damage), { at, path, to: target.now, start: now })
@@ -143,6 +152,7 @@ export class Fight {
 
   /** It lets something go at `to` (a place of the hall); it lands D ms from now. style: see holograms/figures.js. */
   shoots(mini, to, D, flight, { style, shot, over, onRelease, school = null }) {
+    this.acting(mini)
     const now = performance.now(), actor = mini.acts(now), hand = this.handOf(mini, style)
     const act = actor.begin(shotOf(style, D, flight, { hero: mini.hero, floats: mini.shared.body.float > 0 }), { to, start: now, school, onRelease: onRelease && ((late) => onRelease(hand, Math.max(60, flight - late))) })
     actor.colour(school)
@@ -172,7 +182,10 @@ export class Fight {
       act = this.shoots(mini, target?.now || engine.floorAt(to), D, flight, { style, shot: own.shot, over, onRelease: (hand, left) => shoot?.({ from: hand, to: at, flight: left, over }) })
     }
     // What it touches answers the blow as it lands
-    if (target && target !== mini) target.acts(performance.now()).struck(performance.now() + D, { heal, along, force: clamp(0.8 + damage * 0.06, 0.85, 1.4) })
+    if (target && target !== mini) {
+      target.acts(performance.now()).struck(performance.now() + D, { heal, along, force: clamp(0.8 + damage * 0.06, 0.85, 1.4) })
+      if (target.hero && !heal) this.beats(target, performance.now() + D)
+    }
     return act.cue
   }
 
@@ -202,7 +215,7 @@ export class Fight {
   /** A hero dances (holograms/dances.js). burst([ms, x, y], look): draws its sparks. */
   dance(key, id, burst) {
     const def = danceOf(id), mini = this.who(`hero:${key}`)
-    if (!def || !mini || this.engine.calm || mini.actor?.up) return false
+    if (!def || !mini || this.engine.calm || mini.actor?.up || mini.actor?.fall) return false
     const now = performance.now(), { x, z } = mini.now, { scale, ground } = mini
     mini.acts(now).dance = { def, start: now, fired: 0, burst: ([, bx, by], look) => burst?.(this.page(x + bx * scale, ground + by * mini.shared.body.height * scale * Math.cos(LEAN), z), look) }
     mini.actor.colour(def.sigil)
@@ -248,6 +261,29 @@ export class Fight {
     const mini = this.who(id), now = performance.now()
     if (!mini || this.engine.calm || mini.actor?.hits.some(hit => hit.heal === heal && Math.abs(now - hit.at) < FLINCHED)) return
     mini.acts(now).struck(now, { heal, force: clamp(0.7 + value * 0.06, 0.75, 1.3) })
+    if (mini.hero && !heal) this.beats(mini, now)
+    this.engine.wake()
+  }
+
+  /** One more blow on a hero, landing at that time: each is worse than the last, and the third throws them to the floor. */
+  beats(mini, at) {
+    const level = Math.min(3, (this.beaten.get(mini.key) || 0) + 1)
+    this.beaten.set(mini.key, level)
+    if (mini.actor.fall && mini.actor.fall.up === null) return // (down already)
+    mini.actor.reels(level, at)
+    this.scores?.reels?.(mini.unit, level, Math.max(0, at - performance.now()))
+  }
+
+  /** Whoever has to act is on their feet, whatever they had taken. */
+  acting(mini) { if (mini.actor?.fall) this.beaten.delete(mini.key) }
+
+  /** Their turn begins: who was on the floor gets up, and the count starts over. */
+  getsUp(id, now) {
+    const mini = this.who(id)
+    if (!mini?.actor?.fall) return
+    this.beaten.delete(id)
+    mini.actor.rises(now)
+    this.scores?.rises?.(mini.unit, RISE, Math.max(0, mini.actor.fall.up - now))
     this.engine.wake()
   }
 
@@ -258,7 +294,7 @@ export class Fight {
     const mini = this.engine.minis.get(id)
     if (!mini || mini.actor?.death) return
     const now = performance.now(), actor = mini.acts(now)
-    actor.act = actor.back = actor.land = actor.dance = null
+    actor.act = actor.back = actor.land = actor.dance = actor.reel = null
     actor.along = { x: Math.cos(angle), z: Math.sin(angle) }
     actor.colour(kind === 'holy' || kind === 'legendary' ? 'holy' : null)
     actor.death = { kind: KINDS.includes(kind) ? kind : 'stone', q, speed, start: now, calm: this.engine.calm, onGone: () => this.scores?.breaks(mini, kind) }

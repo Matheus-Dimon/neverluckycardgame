@@ -12,9 +12,10 @@ import { combatSettings } from '../choreography/settings.js'
 import { spellFX } from '../components/SpellFX.js'
 import { reducedMotion } from '../utils/heroMotion.js'
 import { combatFX } from '../vfx/combat.js'
-import { embers, scaleOf, smoke } from '../vfx/kit.js'
+import { debris, embers, flash, mark, ring, scaleOf, smoke, sparks } from '../vfx/kit.js'
 import { vfx } from '../vfx/target.js'
 import { cardById } from '../holograms/figures.js'
+import { DROP } from './poses.js'
 import { ALTAR, BASE, LEAN, LIFT, heroOfSide, rowsCentre, slotOf } from './layout.js'
 
 const SIDE = { player1: 'mine', player2: 'theirs' }
@@ -149,7 +150,63 @@ export function present(engine) {
   }
 
   const awayFor = (id) => fight.awayFor(id)
+  const soon = (ms, what) => setTimeout(() => { if (drawn() && !document.hidden) what() }, ms)
+
+  /**
+   * A hero takes a blow, `ms` from now: the first draws sparks off their armour, the second drives them to
+   * the ground, and the third throws them on it: the hall goes dark round them and the stone gives.
+   */
+  const reels = ({ id, side }, level, ms) => {
+    const key = id.slice(5), own = side === 'mine', hall = () => places.hero(key)
+    soon(ms, () => {
+      const at = hall()
+      if (!at) return
+      const s = scaleOf(at.h) * (0.8 + level * 0.2), foot = at.y + at.h * 0.44
+      vfx.about(at.x, at.y, () => {
+        flash(at.x, at.y, s, 'metal', { size: 0.6 + level * 0.25 })
+        sparks(at.x, at.y, s, { n: 8 + level * 9, ramp: 'metal', speed: [200, 380 + level * 160], floor: foot })
+        ring(at.x, at.y, s, 'crimson', { from: 24, to: 90 + level * 55, life: 0.3 + level * 0.06, alpha: 0.4 + level * 0.1 })
+        if (level > 1) smoke(at.x, foot, s, { n: 5 + level * 2, ramp: 'dust', flat: 0.4, speed: [50, 150], alpha: 0.4 })
+      })
+      combatFX.shake(level * 4.5, side === 'mine' ? Math.PI / 2 : -Math.PI / 2)
+      // The red at the edge of one's sight, more of it each time: only for the player's own hero
+      if (own) combatFX.screenFlash(0x6a0a10, 0.08 + level * 0.07, 0.35 + level * 0.15)
+      if (level === 3) fx.gloom(at, 0.62, 1500)
+    })
+    if (level < 2) return
+    soon(ms + (level === 3 ? DROP : 330), () => { // where the knee, or all of them, strikes the stone
+      const at = hall()
+      if (!at) return
+      const s = scaleOf(at.h) * (level === 3 ? 1.35 : 0.85), foot = at.y + at.h * 0.44
+      vfx.about(at.x, at.y, () => {
+        mark(at.x, foot, s, { sprite: 'crack', ramp: 'soot', size: level === 3 ? 150 : 84, squash: 0.42, alpha: 0.8, life: level === 3 ? 2.6 : 1.3 })
+        debris(at.x, foot - at.h * 0.08, s, { n: level === 3 ? 20 : 8, ramp: 'stone', floor: foot, up: [110, level === 3 ? 380 : 220], speed: 220 })
+        smoke(at.x, foot, s, { n: level === 3 ? 14 : 6, ramp: 'dust', flat: 0.35, speed: [70, 220], rise: 12, alpha: 0.5, life: [0.6, 1.3] })
+        if (level === 3) ring(at.x, foot, s, 'dust', { from: 30, to: 230, squash: 0.36, life: 0.45, alpha: 0.6 })
+      })
+      if (level === 3) combatFX.shake(14, Math.PI / 2)
+    })
+  }
+  /** And gets up, in `long` ms: the dust runs off them, and their own fire comes back. */
+  const rises = ({ id, side }, long, ms) => {
+    const ramp = side === 'mine' ? 'gold' : 'crimson'
+    for (const [k, much] of [[0.04, 6], [0.32, 8], [0.62, 12], [0.82, 18]]) {
+      soon(ms + long * k, () => {
+        const at = places.hero(id.slice(5))
+        if (!at) return
+        const s = scaleOf(at.h), foot = at.y + at.h * 0.44
+        vfx.about(at.x, at.y, () => {
+          smoke(at.x, foot, s, { n: 3, ramp: 'dust', flat: 0.4, speed: [20, 80], alpha: 0.32 })
+          embers(at.x, foot - at.h * 0.1, s, { n: much, ramp, spread: 30, rise: [40, 130], life: [0.7, 1.3] })
+          if (k > 0.8) ring(at.x, foot, s, ramp, { from: 30, to: 170, squash: 0.36, life: 0.5, alpha: 0.6 })
+        })
+      })
+    }
+  }
+
   fight.scores = {
+    reels,
+    rises,
     stays: (id) => (id.startsWith('hero:') ? 1400 : deathOf(id, awayFor(id)).stays),
     lands: ({ id, side, card }, ms) => {
       const place = places.unit(id)
