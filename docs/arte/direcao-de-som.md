@@ -20,6 +20,8 @@ Só em cinco momentos: a partida começa, o turno começa, o turno é passado, a
 ## Cadeia (`utils/sfxMix.js`)
 barramento → passa-altas → graves → agudos → limitador (−4 dB, joelho 0, 12:1) → desfaz o ganho automático → volume → proteção suave (teto −1 dBFS). Ajustes por evento em `TRIM` (`sfxRecipes.js`). Vozes: 40 gravações ao mesmo tempo (24 em aparelho fraco, que também usa só a sala curta).
 
+As falas dos heróis começam em 32% (eram 85%). Quem nunca mexeu no controle de vozes é levado ao novo volume uma vez; quem escolheu outro valor fica com ele.
+
 ## Critérios de aceite e orçamento
 - Nenhuma amostra em 0 dBFS; pico real ≤ −1 dBFS, também com tudo junto.
 - Todo momento da partida ≥ +3 dB sobre a música (LUFS, 400 ms mais altos).

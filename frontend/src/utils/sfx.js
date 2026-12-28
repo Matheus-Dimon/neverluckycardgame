@@ -25,7 +25,12 @@ const settings = { volume: 0.7, muted: false, ...read(SETTINGS_KEY) }
 // The channels besides the effects (settings.volume/muted): the interface's and the voices', each with
 // its own volume and mute, kept on the device. The interface starts as the effects were set.
 settings.ui ||= { volume: settings.volume, muted: settings.muted }
-settings.voice ||= { volume: 0.85, muted: false }
+// The voices are far under the blows and the music. Until 28 December 2026 they began at 0.85: who never
+// touched them comes down too, once (quieter: it has been done, so a player may go back up to any volume)
+const VOICE = 0.32, LOUD_VOICE = 0.85
+settings.voice ||= { volume: VOICE, muted: false }
+if (!settings.voice.quieter && settings.voice.volume === LOUD_VOICE) settings.voice.volume = VOICE
+settings.voice.quieter = true
 const listeners = new Set()
 const lastPlayed = {}
 
