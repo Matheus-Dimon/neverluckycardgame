@@ -35,6 +35,11 @@ export const MOVES = table(
   cue('attack.shot-holo', 800, 1100, { vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }),
   cue('heal.unit', 1000, 1300, { card: [windUp(340, false)], vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')] }, { releaseMs: 340 }),
   cue('heal.holo', 1000, 1300, { vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')] }),
+  // A cure is not thrown: it comes down as light on whom it is for; the dead's comes up from under them
+  ...['cure', 'gravecure'].flatMap(of => [false, true].map(holo => cue(`heal.${of}${holo ? '-holo' : ''}`, 1000, 1300, {
+    ...(holo ? null : { card: [windUp(340, false)] }),
+    vfx: [E(0, 'legacy.launch', { ownFlight: true }), E(480, 'wonder.comes', { of }, 520), E(1000, 'legacy.impact'), E(1000, 'wonder.lands', { of })],
+  }, holo ? undefined : { releaseMs: 340 }))),
   // The hero leans into what flies and lets it go at the end of the lean (castMs)
   cue('power.cast', 800, 1100, {
     card: [E(0, 'castPose', { castMs: 280, home: 250 }, 530)],

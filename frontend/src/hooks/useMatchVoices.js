@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { voices } from '../audio/voices.js'
 import { noteArea } from '../choreography/causes.js'
+import { unitsOf } from '../utils/rules.js'
+import { reducedMotion } from '../utils/heroMotion.js'
+import { AREA_LANDS, ENTRY_LANDS, POWER_LANDS, THEMES, harms, playedOf, themeOf } from './boardMagic.js'
 import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
 
 /*
@@ -13,16 +16,17 @@ const SIDES = ['player1', 'player2']
 const FRESH = 6000 // ms a line of a turn may wait for its place; after that the turn is another matter
 const OPENS = 700 // ms after the board is there: the cards are being dealt
 const FALLS = 500 // ms after the end: the hero falls first
-const AREA = ['SPELL_DAMAGE_ALL', 'SPELL_DAMAGE_EVERYONE', 'SPELL_DAMAGE_MELEE', 'SPELL_DAMAGE_RANGED', 'SPELL_DESTROY_ALL']
 const AREA_POWERS = ['damage_all_enemies']
 
-/** Before the lanes render: the school of what struck many, so their deaths are of it. */
+/** Before the lanes render: the school of what struck many, so their deaths are of it, and when it lands, so they do not fall before. */
 function useCauseHints(state) {
-  const seen = useRef({ spell: 0, used: '' })
+  const seen = useRef({ spell: 0, used: '', field: null })
+  const after = (seconds) => (reducedMotion() ? 0 : seconds * 1000)
   const spell = state.lastSpell
   if (spell && spell.n !== seen.current.spell) {
     seen.current.spell = spell.n
-    if (spell.effects?.some(effect => AREA.includes(effect))) noteArea(schoolOfSpell(spell.cardId))
+    const area = spell.effects?.find(effect => AREA_LANDS[effect])
+    if (area) noteArea(schoolOfSpell(spell.cardId), after(AREA_LANDS[area]))
   }
   const used = SIDES.map(key => (state[key].usedHeroPowers || []).join()).join('|')
   if (used !== seen.current.used) {
@@ -32,8 +36,19 @@ function useCauseHints(state) {
       const was = (before[i] || '').split(',')
       const fresh = (state[key].usedHeroPowers || []).filter(id => !was.includes(id))
       const power = fresh.map(id => state[key].heroPowers?.find(p => p.id === id)).find(p => AREA_POWERS.includes(p?.effect))
-      if (power) noteArea(schoolOfPower(power.effect, power.id))
+      if (power) noteArea(schoolOfPower(power.effect, power.id), after(power.id === 'hero_mage' ? 0 : POWER_LANDS))
     })
+  }
+  // A unit that strikes as it comes in
+  const { player1, player2, gameId } = state, was = seen.current.field
+  if (was?.player1 === player1 && was?.player2 === player2) return
+  seen.current.field = { player1, player2, gameId }
+  if (!was || was.gameId !== gameId) return
+  const stood = new Set(SIDES.flatMap(key => unitsOf(was[key])).map(unit => unit.id))
+  for (const key of SIDES) {
+    const entered = unitsOf(state[key]).filter(unit => !stood.has(unit.id))
+    const unit = entered.length > 0 && playedOf(entered, new Set((was[key].hand || []).map(card => card.id)), state.isMultiplayer && key === 'player2')
+    if (harms(unit)) noteArea(THEMES[themeOf(unit)].school, after(ENTRY_LANDS))
   }
 }
 

@@ -1,5 +1,7 @@
 import { arc, debris, embers, flash, glare, inflow, light, lightning, mark, pillar, rand, ring, scaleOf, shafts, slit, smoke, sparks, TAU, rich } from '../../vfx/kit.js'
 import { vfx } from '../../vfx/target.js'
+import { WONDERS } from '../../vfx/wonders.js'
+import { combatFX } from '../../vfx/combat.js'
 import { reducedMotion } from '../../utils/heroMotion.js'
 
 /*
@@ -264,6 +266,19 @@ const SCHOOL_OPS = {
   },
 }
 
+/* ── each magic as what it is (vfx/wonders.js) ── */
+
+/** It is on its way: from the sky, the floor or whoever loses it. */
+function wonderComes({ params: p, dur }, scene, run) {
+  for (const [i, end] of ends(scene).entries()) combatFX.wonder(WONDERS[p.of], end, () => WONDERS[p.of].comes(end, sec(dur) / (run?.speed || 1), { power: 1, from: caster(scene), ...p, i }), true)
+}
+/** And it lands. */
+function wonderLands({ params: p }, scene) {
+  for (const end of ends(scene)) combatFX.wonder(WONDERS[p.of], end, () => WONDERS[p.of].lands(end, { power: 1, from: caster(scene), ...p }))
+}
+const ends = (scene) => targets(scene).map(({ x, y, h }) => ({ x, y, h }))
+const caster = (scene) => ({ x: scene.from.x, y: scene.from.y, h: scene.from.h || 100 })
+
 const schoolOps = Object.fromEntries(Object.entries(SCHOOL_OPS).flatMap(([school, acts]) => Object.entries(acts).map(([act, op]) => [`spell.${school}.${act}`, op])))
 
 export const FX_OPS = {
@@ -286,5 +301,7 @@ export const FX_OPS = {
   'shadow.bite': shadowBite,
   'lethal.burst': lethalBurst,
   'spell.circle': spellCircle,
+  'wonder.comes': wonderComes,
+  'wonder.lands': wonderLands,
   ...schoolOps,
 }

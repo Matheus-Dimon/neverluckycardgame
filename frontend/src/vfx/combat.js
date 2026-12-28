@@ -206,6 +206,20 @@ class CombatFX {
     if (this.ready && vfx.ready && !reducedMotion()) vfx.about(x, y, () => gather(school, x, y, size || 110, dur))
   }
 
+  /** Runs `draw`: what it asks for hangs over (x, y), however high up, and is as far away as what stands there. */
+  over(x, y, draw) {
+    const way = this.painter?.way?.({ x, y: y - 400 }, { x, y }, { plain: true })
+    return way ? way.on(draw) : draw()
+  }
+
+  /** One half of a wonder (wonders.js) over somebody: `draw`, or, with less motion asked for, a still glow as it lands. */
+  wonder({ ramp }, { x, y, h }, draw, coming = false) {
+    if (!this.ready || !vfx.ready) return
+    if (!coming) this.struck = performance.now()
+    if (!reducedMotion()) vfx.about(x, y, draw)
+    else if (!coming) calm(x, y, h || 110, ramp)
+  }
+
   /* ── what flies, with its trail ────────────────────────────── */
   /**
    * Arrows and stones are drawn and leave a wake; spells are bolts of their school (particles).

@@ -17,6 +17,9 @@ import { noteBlow } from '../causes.js'
 export function launch(entry, scene, run) {
   // An archetype that draws its own anticipation (the crush rises first) says so in its entry
   if (entry.params?.ownAnticipation) scene.ownAnticipation = true
+  // A magic that no hand throws (vfx/wonders.js): the gesture is the same, and it comes from where it comes
+  const own = !!entry.params?.ownFlight
+  if (own) scene.ownImpact = true
   // In real time: the player may have asked for faster fights
   const duration = scene.duration / run.speed
   const { animation, ends, projectile, isHeal, school, blow, damage, angle, start: s, end: e } = scene
@@ -33,7 +36,7 @@ export function launch(entry, scene, run) {
     targetId: animation.holo.targetId || (ends[0].key?.startsWith('hero:') ? ends[0].key : null),
     to: { x: ex, y: ey }, duration, damage,
     // What it lets go is drawn here, with the rest: its arrow, or the element it is made of
-    shoot: ({ from, to, flight, over }) => combatFX.projectile(from, to, thrown ? 'spark' : projectile, duration, null, { flight, over, school: thrown || school, size: ends[0].h }),
+    shoot: ({ from, to, flight, over }) => !own && combatFX.projectile(from, to, thrown ? 'spark' : projectile, duration, null, { flight, over, school: thrown || school, size: ends[0].h }),
   })
   const cue = shown || (leaves !== null ? holograms.cueOf(`hero:${animation.caster}`) : null) // when it lets go and from where, or its leap
   thrown = shown && !isHeal ? schoolOfShot(shown.shot) : null // a creature's breath or web, not an arrow
@@ -47,7 +50,7 @@ export function launch(entry, scene, run) {
   if (caster) spellFX.cast(caster, sx, sy)
 
   // The projectile leaves at once (or once the bow is drawn) and is in the air until the very instant the blow lands
-  const proj = shown ? null : projectile
+  const proj = shown || own ? null : projectile
   const launchAt = Math.max(0, Math.min((animation.launchDelay || 0) / run.speed, duration - 150))
   const hand = cue?.hand || { x: sx, y: sy }
   const fly = () => { for (const end of ends) combatFX.projectile(hand, end.at, proj, duration, caster, { flight: duration - launchAt, school, size: end.h }) }
@@ -76,6 +79,7 @@ export function impact(entry, scene) {
   const share = ends.length > 1 ? (projectile === 'arrow' ? 0.5 : 0.8) : projectile === 'arrow' ? 0.75 : 1 // two arrows share the light of one blow
   for (const { at, h, key } of ends) {
     // An archetype that draws its own contact leaves only the sparks of the material here
+    if (scene.ownImpact) combatFX.struck = performance.now()
     if (!scene.ownImpact) {
       combatFX.impact(at.x, at.y, impactKind, h, {
         school: thrown || school, blow, angle: projectile === 'arrow' ? wayOf(at, -1) : angle, damage, material: materialOf(key),

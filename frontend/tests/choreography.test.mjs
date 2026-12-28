@@ -53,7 +53,7 @@ test('the cards of cost 1 strike in their own way, and the magic by its school',
   assert.equal(resolveMove({ attackerId: 'p2_001_a', lethal: true }), 'attack.slash-lethal')
   assert.equal(resolveMove({ attackerId: 'p2_034_a', holo: { kind: 'melee', attackerId: 'p2_034_a' } }), 'attack.claw-holo')
   // Spells: short up to 3 mana, normal above
-  assert.equal(resolveMove({ heroPowerEffect: 'damage', spellCardId: 'p1_045_x' }), 'spell.lightning.short')
+  assert.equal(resolveMove({ heroPowerEffect: 'damage', spellCardId: 'p1_045_x' }), 'spell.card-p1-045') // (a spell with a target has a score of its own)
   assert.equal(resolveMove({ heroPowerEffect: 'damage', spellCardId: 'p2_046_x' }), 'spell.ice.normal')
   // The powers by school; the headbutt and the bow keep their own
   assert.equal(resolveMove({ heroPowerEffect: 'damage', powerId: 'hero_mage_frost' }), 'power.ice')

@@ -1,4 +1,5 @@
 import { E, cue, table } from './util.js'
+import { AIMED, wonderCue } from './wonders.js'
 
 /*
  * The magic, in four acts: the casting (a circle at the caster), the crescendo (the element gathers),
@@ -64,6 +65,28 @@ const powerUnaimed = (school) => cue(`power.${school}-cast`, 520, 1150, {
   vfx: acts(school, 520, 0.85, 1150),
 })
 
+/** The spells of 1 to 3 mana, that keep the time of the short ones. */
+const SHORT = /^p\d_(041|042|043|044|045|058|059|060)$/
+
+/**
+ * One that is what it says (cues/wonders.js): the gesture and the times of its kind, but nothing leaves the
+ * hand. The magic is on its way for the last `lead` ms, and lands with the blow.
+ */
+const wonder = (id, { of, school, dim = 0 }) => {
+  const spell = wonderCue(id).startsWith('spell'), short = SHORT.test(id)
+  const { impact, total } = spell ? LENGTHS[short ? 'short' : 'normal'] : { impact: 800, total: 1250 }, lead = 430
+  return cue(wonderCue(id), impact, total, {
+    card: [E(0, 'castPose', { castMs: 280, home: 250 }, 530)],
+    vfx: [
+      E(0, 'legacy.launch', { ownFlight: true }), E(impact, 'legacy.impact'),
+      E(0, 'spell.circle', { school, size: 0.9 }, 600),
+      E(impact - lead, 'wonder.comes', { of }, lead), E(impact, 'wonder.lands', { of }),
+    ],
+    camera: dim ? [E(impact - lead - 80, 'camera.dim', { depth: dim }, lead + 380)] : [],
+  }, { releaseMs: 280 })
+}
+
 export const SPELLS = table(
+  ...Object.entries(AIMED).map(([id, look]) => wonder(id, look)),
   ...SCHOOLS.flatMap(school => [aimed(school, 'short'), aimed(school, 'normal'), aimed(school, 'long'), unaimed(school), power(school), powerUnaimed(school)]),
 )

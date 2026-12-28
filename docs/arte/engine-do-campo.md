@@ -63,6 +63,7 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `index.js` | a classe `Engine`: tamanho, laço de desenho, ciclo de vida, perda de contexto |
 | `field.js` | lê o estado da partida e diz quem está onde, com que números, o que ainda pode fazer e o que é para quem está mirando |
 | `layout.js` | contas de lugar e câmera: fileiras, heróis e números em cada formato de tela, e quem está sob um ponto |
+| `ahead.js` | a engine feita antes da partida, na tela dos dados; o tabuleiro a recebe pronta |
 | `area.js` | mede na página o espaço que os painéis deixam livre |
 | `pointer.js` | o que mouse e dedo querem dizer: destacar, descrever, escolher |
 | `camera.js` | o deslize da câmera com o mouse, que dá a profundidade; parado sem mouse, com movimento reduzido ou na qualidade baixa |
@@ -120,11 +121,28 @@ Os tempos são os da partitura de sempre. A engine só decide como cada coisa é
 | magia em área | cai em cada unidade onde ela está agora, mesmo que o campo tenha mudado de tamanho desde a última jogada |
 | morte | cada causa tem a sua; a figura fica no lugar até acabar, não pode ser escolhida, e só então a fileira fecha |
 | entrada | cai na base com o peso do custo, e já pode ser escolhida |
+| herói atingido | cada golpe abala mais: o primeiro o sacode, o segundo o põe de joelhos, o terceiro o joga no chão; ele se levanta aos poucos quando a vez dele começa, e a conta recomeça |
 | golpe final | é visto no herói antes da tela de vitória |
 
 Um estado que chega aparece na hora, mesmo no meio de um golpe. Com movimento reduzido ninguém sai do lugar: aparecem o ferimento e o número.
 
 `tests/engineActs.test.mjs` prende esse contrato com um relógio próprio: impacto uma vez só com a aba oculta, os quadros parados, a engine saindo, o contexto perdido ou as figuras falhando; fila longa que acelera sem pular ninguém; e a mesma partida com sorte e qualidade diferentes. Nele, compare objetos da engine com `same`, nunca com `assert.equal`: ao falhar, o Node escreve a cena inteira e gasta mais de 8 GB.
+
+## Magias, curas e entradas
+
+Cada uma é o que diz ser. Trovão, meteoro, luz e flecha caem do céu; mãos e mortos saem do chão; vida roubada sai da vítima e vai para quem roubou. Só voa da mão de alguém o que alguém de fato atiraria (o espirro, a flecha do arqueiro, a cabeçada).
+
+| Arquivo (`frontend/src`) | O que tem |
+|---|---|
+| `vfx/wonders.js` | os desenhos: `comes` é de onde vem, `lands` é a chegada |
+| `choreography/cues/wonders.js` | qual desenho é de cada magia e poder: com alvo em `AIMED`, em área em `AREA` |
+| `hooks/boardMagic.js` | magias e poderes sem alvo, e a entrada das unidades |
+
+A entrada junta o que a carta faz (`ARRIVALS`, um desenho por efeito) com o que ela é (`THEMES`: aço, flechas, trovão, fogo, sagrado, morte, osso, sangue, veneno, teia, arcano, fera, rocha). De 8 de mana para cima o salão escurece, o chão cede e a carta tem um sinal só dela (`SIGN_OF`). Os ferimentos, os números e as mortes esperam a magia chegar.
+
+Efeito novo de unidade precisa de um desenho em `ARRIVALS`; magia nova, de uma linha nas tabelas; unidade nova de 8 ou mais, de um sinal. `tests/magic.test.mjs` cobra os três.
+
+No campo das cartas (`?engine=0`) as magias e as entradas são as mesmas, mas o herói não cai.
 
 ## Cosméticos no campo
 
@@ -291,6 +309,11 @@ Medidos em 28/12/2026 na partida de verdade: o jogo do commit `7c84d60a` (antes 
 - São seis golpes por rodada nos dois, com alvos que não são todos os mesmos: a vida tirada foi 15 antes e 21 agora.
 - O celular é emulado na mesma placa de vídeo. Não é um aparelho de verdade.
 - **Pendente:** jogar uma unidade da mão ainda custa um quadro longo, pior do que nas cartas. O resto da entrada é liso (p95 de 13,5 a 13,7 ms, contra 40 a 54 antes).
+
+## Ajustes depois da fase 4
+
+- **Abertura:** a engine é feita na tela dos dados e o tabuleiro já a recebe pronta. Do tabuleiro aparecer ao campo pronto: de 6,8 e 6,5 s para 1,6 e 1,7 s (1366×768, duas rodadas de cada). O processador estava entre 98% e 100%, ocupado por outros programas: vale a comparação, não o número sozinho.
+- **Quadro longo ao jogar uma unidade:** vinha de duas coisas. Quando a mão esvaziava, a faixa dela encolhia e o campo inteiro era refeito; e o salão antigo soltava os programas de vídeo antes de o novo usá-los, então todos eram compilados de novo. A mão vazia agora ocupa o mesmo espaço, e o salão antigo só sai depois do primeiro desenho do novo. Pior quadro ao jogar unidades caras: de 203 a 609 ms antes (quatro jogadas), no máximo 76 ms depois (três jogadas).
 
 ## Fases
 

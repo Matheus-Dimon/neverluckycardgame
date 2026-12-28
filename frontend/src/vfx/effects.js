@@ -440,6 +440,8 @@ const TRAIT = {
   poison: { ramp: 'poison', sprite: 'glow', mote: 'drop', light: 'poison', width: 11 },
   arcane: { ramp: 'arcane', sprite: 'core', mote: 'star', light: 'arcane', width: 13 },
   heal: { ramp: 'heal', sprite: 'core', mote: 'glow', light: 'heal', width: 12 },
+  meteor: { ramp: 'fire', sprite: 'core', mote: 'glow', light: 'fire', width: 40 },
+  blood: { ramp: 'crimson', sprite: 'drop', mote: 'wisp', light: 'blood', width: 13 },
   web: { ramp: 'bone', sprite: 'glow', mote: 'wisp', light: 'steel', width: 10 },
 }
 
@@ -522,8 +524,8 @@ export function shaft(h, heading, { plain = false, half = h * 0.4 } = {}) {
  * A bolt in flight: step(x, y) at each frame draws its head and feeds its wake; end() when it lands.
  */
 export function bolt(school, h) {
-  const t = TRAIT[school] || TRAIT.arcane, s = scaleOf(h)
-  const tail = wake(s, { ramp: t.ramp, width: t.width, last: school === 'fire' ? 0.19 : 0.14, add: school === 'shadow' ? 0.45 : 1, erode: school === 'fire' || school === 'shadow' ? 0.4 : 0.2 })
+  const t = TRAIT[school] || TRAIT.arcane, s = scaleOf(h), rock = school === 'meteor', burns = rock || school === 'fire'
+  const tail = wake(s, { ramp: t.ramp, width: t.width, last: rock ? 0.3 : burns ? 0.19 : 0.14, add: school === 'shadow' ? 0.45 : 1, erode: burns || school === 'shadow' ? 0.4 : 0.2 })
   // light that heals winds two threads round its way, and a web unwinds behind it
   const threads = ['heal', 'holy', 'web'].includes(school) && rich()
     ? [0, Math.PI].map(at => ({ at, wake: wake(s, { ramp: t.ramp, width: school === 'web' ? 5 : 8, last: 0.24, u: 0.06, erode: 0.12, fine: true }) })) : []
@@ -549,7 +551,10 @@ export function bolt(school, h) {
       // the head
       vfx.emit('top', { x, y, sprite: 'glow', ramp: t.ramp, size: 46 * s, end: 30 * s, life: 0.07, alpha: 0.65, u0: 0.3, u1: 0.55, fade: 0 })
       vfx.emit('top', { x, y, sprite: t.sprite, ramp: t.ramp, size: 27 * s, end: 18 * s, life: 0.06, u0: school === 'heal' ? 0.18 : 0, u1: school === 'heal' ? 0.3 : 0.15, fade: 0 })
-      if (school === 'fire') {
+      if (school === 'blood') {
+        vfx.emit('mid', { x: x + jx, y: y + jy, sprite: 'drop', ramp: 'blood', vx: rand(-20, 20) * s, vy: rand(10, 60) * s, g: 340 * s, size: rand(7, 12) * s, life: rand(0.25, 0.45), u0: 0, u1: 0.6 })
+      } else if (burns) {
+        if (rock) vfx.emit('mid', { x, y, sprite: 'shard', ramp: 'soot', size: 40 * s, end: 38 * s, life: 0.05, rot: turn * 0.6, add: 0.1, u0: 0.1, u1: 0.4, fade: 0 })
         const steps = count(Math.max(2, Math.min(6, Math.round(Math.hypot(dx, dy) / (11 * s)))))
         for (let i = 0; i < steps; i++) {
           const back = (i + rand(0, 0.8)) / steps
@@ -649,7 +654,7 @@ export function heal(x, y, h, { power = 1 } = {}) {
 }
 
 /** The outline of a heater shield round (x, y). */
-function heater(x, y, s) {
+export function heater(x, y, s) {
   const w = 30 * s, top = -36 * s, mid = -2 * s, tip = 42 * s
   const points = []
   for (let i = 0; i <= 8; i++) points.push([x - w + (i / 8) * w * 2, y + top + Math.sin((i / 8) * Math.PI) * -4 * s])

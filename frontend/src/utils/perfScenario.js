@@ -5,7 +5,7 @@
  * browser and reads the numbers. Nothing here touches the rules: it sets a state the reducer then
  * plays as usual.
  */
-import { CARD_OPTIONS } from './constants.js'
+import { CARD_OPTIONS, HEROES, HERO_POWER_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
 import { holograms } from '../holograms/index.js'
 import { painters } from '../vfx/target.js'
@@ -32,6 +32,14 @@ function side(cards, lanes = 7) {
   const melee = units.filter(c => c.type.lane === 'melee').slice(0, lanes).map(unitOf)
   const ranged = units.filter(c => c.type.lane === 'ranged').slice(0, lanes).map(unitOf)
   return { melee, ranged }
+}
+
+/** A power of any hero, by its id, wherever the tables keep it. */
+function powerOf(id, among = [HERO_POWER_OPTIONS, HEROES]) {
+  if (!among || typeof among !== 'object') return null
+  if (among.id === id && among.effect) return among
+  for (const inside of Object.values(among)) { const found = powerOf(id, inside); if (found) return found }
+  return null
 }
 
 /** Pixi objects alive on the effects canvas (CombatFX + SpellFX share it). */
@@ -87,6 +95,20 @@ export function installPerfScenario(dispatch, getState) {
         document.querySelector('.board-top, .board-section:not(.board-bottom)')?.setAttribute('data-frame', LOOKS.theirs.frame)
       }, 50)
     },
+    /** One card in the hand, with the mana for it: any of the game, by its id. Returns the id it has there. */
+    give(cardId) {
+      const { player1 } = getState(), card = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2].find(c => c.id === cardId)
+      const one = { ...card, id: `${card.id}_perfhand${++serial}` }
+      dispatch({ type: 'PERF_SCENARIO', payload: { turn: 1, player1: { ...player1, mana: 10, maxMana: 10, hand: [one], usedHeroPowers: [] } } })
+      return one.id
+    },
+    /** One power of any hero for the player, by its id, ready to be used. */
+    empower(powerId) {
+      const { player1 } = getState()
+      dispatch({ type: 'PERF_SCENARIO', payload: { turn: 1, player1: { ...player1, mana: 10, maxMana: 10, heroPowers: [powerOf(powerId)], usedHeroPowers: [] } } })
+    },
+    /** What the page would send for it. */
+    act: (action) => dispatch(action),
     /** The next five spells in the hand, with the mana and the powers to use them. */
     deal() {
       const { player1 } = getState(), spells = CARD_OPTIONS.P1.filter(isSpell)

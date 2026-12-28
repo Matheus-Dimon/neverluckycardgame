@@ -14,7 +14,7 @@ import { CARD_LOOKS } from './cues/cards.js'
  */
 const FRESH = 2000 // ms a cause is still the cause
 const blows = new Map() // 'card:<id>' → { school, blow, damage, at }
-let area = null // { school, at }
+let area = null // { school, at, lands: when it reaches them }
 const decided = new Map() // card id → { cue, wait, at }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
@@ -24,8 +24,8 @@ export function noteBlow(key, { school, blow, damage, heal, angle } = {}) {
   if (!key || heal) return
   blows.set(key, { school, blow, damage, angle, at: now() })
 }
-/** A spell or power that strikes many has just been cast, of that school. */
-export function noteArea(school) { area = { school, at: now() } }
+/** A spell, a power or a unit coming in strikes many, of that school, and reaches them `wait` ms from now: nobody falls before. */
+export function noteArea(school, wait = 0) { area = { school, at: now(), lands: now() + wait } }
 
 const SCHOOL_DEATH = { fire: 'fire', ice: 'ice', lightning: 'lightning', shadow: 'melt', poison: 'melt', holy: 'holy', nature: 'melt' }
 
@@ -53,12 +53,13 @@ export function causeOf(id) {
 
 /**
  * The death of a unit that starts to leave the field: its score and how long its card must stay
- * (wait: ms until it is back from the blow it struck). Decided once; asked again, the same answer.
+ * (wait: ms until it is back from the blow it struck, or until what kills it lands). Decided once; asked again, the same answer.
  */
 export function deathOf(id, wait = 0) {
   const known = decided.get(id)
   if (known && now() - known.at < 5000) return known
   const cause = causeOf(id)
+  if (area) wait = Math.max(wait, area.lands - now())
   const cue = deathCueOf(cardOf(id), cause)
   const death = { cue, wait, at: now(), angle: cause.angle ?? -Math.PI / 2, stays: wait + (CUES[cue]?.totalMs || 1100) }
   decided.set(id, death)

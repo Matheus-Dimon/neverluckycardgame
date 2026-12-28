@@ -240,41 +240,6 @@ class SpellFXEngine {
   }
 
   /* ── the area spells, whoever casts them ───────────────────── */
-  /** The wake of the arrows falling over a lane (the arrows themselves: useBoardFX). */
-  rain(box) {
-    if (reducedMotion() || !vfx.ready) return
-    const s = scaleOf(box.h * 0.8)
-    for (let i = 0, n = count(30); i < n; i++) {
-      const fall = rand(0.16, 0.24), x = box.x + rand(-0.5, 0.5) * box.w, y = box.y + rand(-0.3, 0.45) * box.h, delay = rand(0, 0.4)
-      const vx = 320, vy = rand(1150, 1450), speed = Math.hypot(vx, vy), ux = vx / speed, uy = vy / speed
-      const thick = rand(10, 13) * s, half = (thick * (1 + speed * 0.0032)) / 2 // the shaft's half length on screen
-      const flight = { vx, vy, delay, life: fall, fade: 0 }
-      vfx.emit('mid', { x: x - vx * fall, y: y - vy * fall, sprite: 'splinter', ramp: 'wood', size: thick, stretch: 3.2, add: 0.25, u0: 0, u1: 0.15, ...flight })
-      vfx.emit('mid', { x: x - vx * fall + ux * half * 0.85, y: y - vy * fall + uy * half * 0.85, sprite: 'crystal', ramp: 'steel', size: thick * 1.15, stretch: 0.3, add: 0.35, u0: 0, u1: 0.1, ...flight })
-      vfx.emit('mid', { x: x - vx * fall - ux * half * 0.8, y: y - vy * fall - uy * half * 0.8, sprite: 'feather', ramp: 'crimson', size: thick * 1.2, stretch: 0.3, aspect: 0.8, add: 0.2, u0: 0.1, u1: 0.3, ...flight })
-      vfx.emit('top', { x: x - vx * fall - ux * half * 1.6, y: y - vy * fall - uy * half * 1.6, sprite: 'streak', ramp: 'steel', vx, vy, size: rand(7, 10) * s, stretch: 5, alpha: 0.4, delay, life: fall, u0: 0.1, u1: 0.5, fade: 0.2 })
-      // the shaft that stays in the ground
-      vfx.emit('mid', { x: x - ux * half * 0.6, y: y - uy * half * 0.6, sprite: 'splinter', ramp: 'wood', size: half * 2, aspect: 0.36, rot: Math.atan2(vy, vx), add: 0.15, delay: delay + fall, life: 0.45, u0: 0.1, u1: 0.3, fade: 0 })
-      // where it hits the ground
-      if (i % 2) smoke(x, y, 0.7, { n: 1, ramp: 'dust', size: [18, 28], alpha: 0.4, delay: [delay + fall, delay + fall + 0.02], life: [0.35, 0.6], speed: [10, 50], rise: 10 })
-      debris(x, y, s, { n: 1, ramp: 'wood', sprites: ['splinter'], delay: delay + fall, up: [60, 220], floor: y + 8, size: [7, 11] })
-      if (i % 3 === 0) sparks(x, y, s, { n: 3, speed: [80, 240], delay: delay + fall, floor: y + 8, size: [5, 8] })
-    }
-  }
-
-  /** A sun that bursts over the field it judges. */
-  sun(box) {
-    if (reducedMotion() || !vfx.ready) return
-    const { x, y, w } = box, big = Math.max(1, w / 420)
-    flash(x, y, 1.15, 'solar', { size: big })
-    vfx.emit('top', { x, y, sprite: 'glow', ramp: 'solar', size: 170 * big, end: 300 * big, life: 0.75, alpha: 0.45, u0: 0.15, u1: 0.7, fade: 0.2 })
-    shafts(x, y, 1, { ramp: 'solar', n: 15, length: Math.max(170, w * 0.48), width: 30, life: 0.85, turn: 0.35, alpha: 0.34 })
-    ring(x, y, 1, 'solar', { from: 60, to: Math.max(360, w * 1.15), life: 0.6, delay: 0.1, squash: 0.45 })
-    sparks(x, y, 1, { n: 34, ramp: 'solar', speed: [200, 620], g: 500, u: 0.7, life: [0.4, 0.95] })
-    embers(x, y, 1, { n: 30, ramp: 'solar', spread: w * 0.45, rise: [-30, 45], life: [0.9, 1.7], size: [4, 9], delay: [0.1, 0.4], u: [0, 0.7] })
-    light(x, y, Math.max(230, w * 0.65), 'holy', { life: 0.8 })
-  }
-
   /** Acid mist that rolls over a field, with bubbles in it. */
   mist(box) {
     if (reducedMotion() || !vfx.ready) return

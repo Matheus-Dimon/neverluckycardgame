@@ -446,16 +446,72 @@ test('an area spell falls on each one where they stand now, though the field was
   await pass(200)
   for (const { id } of [C, D, E2]) spots[id] = places.unit(id)
   const said = []
-  const drawn = await noting(combatFX, 'play', async () => {
+  const drawn = await noting(combatFX, 'wonder', async () => {
     said.push(...await listening(async () => {
       tell({ ...with_(START, { [C.id]: null, [D.id]: { defense: 1 }, [E2.id]: { defense: 1 } }), lastSpell: { n: 1, player: 'player1', cardId: 'p1_046', effects: ['SPELL_DAMAGE_ALL'] } })
       await pass(1600)
     }))
   })
-  // (one that waits its turn is asked for again when it comes)
-  const holy = drawn.filter(([kind, , , { delay }]) => kind === 'holy' && !delay).map(([, x, y]) => [Math.round(x), Math.round(y)])
+  // (coming: from where it falls; the same ones land after)
+  const holy = drawn.filter(([, , , coming]) => coming).map(([, { x, y }]) => [Math.round(x), Math.round(y)])
   assert.deepEqual(holy, Object.values(spots).map(({ x, y }) => [Math.round(x), Math.round(y)]))
   assert.deepEqual(said, [])
+  engine.dispose()
+})
+
+test('who a unit strikes as it comes in is hurt, and falls, when what it brings lands', async () => {
+  await pass(5000) // (how the ones of the last test died is forgotten)
+  const N = unit('p1_020_n', 'ranged', { voice: 'thunder', effects: [{ type: 'BATTLECRY', effect: 'DAMAGE_ALL_ENEMIES', value: 4 }] })
+  const start = { ...START, player1: { ...START.player1, hand: [N] } }
+  const { engine, follow } = await fighting(start), tell = boardOver(follow)
+  tell(start)
+  noteArea('lightning', 380) // (as useMatchVoices notes it, before the board is drawn)
+  const next = with_(start, { [C.id]: null, [D.id]: { defense: 1 } })
+  next.player1 = { ...next.player1, hand: [], field: rows([A, B2, N]) }
+  let numbers, begun = null
+  const died = [], { dies } = engine.fight
+  engine.fight.dies = function (...all) { died.push(all); return dies.apply(this, all) }
+  {
+    numbers = await noting(combatFX, 'floatNumber', async () => {
+      tell(next)
+      await pass(300)
+      begun = died.length
+      await pass(1500)
+    })
+  }
+  assert.equal(begun, 0, 'it fell before it was struck')
+  assert.deepEqual(died.map(([id]) => id), [C.id])
+  const wound = numbers.find(([, , , , { key }]) => key === `card:${D.id}`)
+  assert.ok(wound?.[4].delay > 0.3 && wound[4].delay < 0.5, 'its number does not wait')
+  await pass(2500) // (the area is forgotten)
+  engine.dispose()
+})
+
+test('each blow shakes a hero more; the third throws them to the floor until their turn, and then they get up', async () => {
+  const { engine, follow } = await fighting(), hero = () => engine.minis.get('hero:player1')
+  const height = () => { const r = engine.rectOf('hero:player1'); return r.bottom - r.top }
+  let state = { ...START, turn: 2 }
+  follow(state)
+  await pass(300)
+  const tall = height(), low = [] // how badly each blow took them
+  for (const hp of [26, 22, 18]) {
+    state = { ...state, player1: { ...state.player1, hp } }
+    follow(state)
+    holograms.hurt('player1')
+    low.push(engine.fight.beaten.get('hero:player1'))
+    await pass(2200)
+  }
+  assert.deepEqual(low, [1, 2, 3])
+  assert.ok(hero().actor?.lies, 'they are still on their feet')
+  assert.ok(!engine.fight.busy, 'lying down keeps the field awake')
+  await pass(4000)
+  assert.ok(hero().actor?.lies, 'they got up before their turn')
+  follow({ ...state, turn: 1, turnCount: 6 })
+  await pass(600)
+  assert.ok(hero().actor?.fall, 'they got up at once')
+  await pass(3200)
+  assert.ok(!hero().actor?.fall && !engine.fight.beaten.get('hero:player1'), 'they are still down')
+  assert.ok(Math.abs(height() - tall) < 2)
   engine.dispose()
 })
 

@@ -1,5 +1,6 @@
 import { CUES } from './cues/index.js'
 import { CARD_LOOKS } from './cues/cards.js'
+import { aimedOf, wonderCue } from './cues/wonders.js'
 import { blowOfCard, cardOf, schoolOf } from '../vfx/traits.js'
 import { schoolOfSpell } from '../utils/soundContext.js'
 
@@ -42,18 +43,18 @@ export function resolveMove(move) {
   if (move.spellCardId) {
     const card = cardOf(move.spellCardId)
     const school = schoolOfSpell(move.spellCardId)
-    return firstOf(`spell.card-${card?.id}`, `spell.${school}.${lengthOfSpell(card, move.spellCardId)}`, 'power.cast')
+    return firstOf(wonderCue(aimedOf(move)), `spell.${school}.${lengthOfSpell(card, move.spellCardId)}`, 'power.cast')
   }
   if (effect) {
     if (effect === 'strike') return move.heroCast ? 'power.holo-strike' : 'power.headbutt'
     if (effect === 'double_shot') return move.heroCast ? 'power.holo' : 'power.bow'
     // By school: the hologram or the hero casts it, and the acts of the school are drawn over
-    return firstOf(move.powerId && `power.${schoolOf(move)}`) || (move.heroCast ? 'power.holo' : 'power.cast')
+    return firstOf(wonderCue(aimedOf(move)), move.powerId && `power.${schoolOf(move)}`) || (move.heroCast ? 'power.holo' : 'power.cast')
   }
   const card = cardOf(holo?.attackerId || move.attackerId || move.actorId)
   const id = card?.id
   const look = CARD_LOOKS[id] || {}
-  if (projectile === 'healglow') return holo ? 'heal.holo' : 'heal.unit'
+  if (projectile === 'healglow') return firstOf(card && `heal.${card.id.startsWith('p2_') ? 'gravecure' : 'cure'}${holo ? '-holo' : ''}`) || (holo ? 'heal.holo' : 'heal.unit')
   const archetype = archetypeOf(card, move.damage || 0)
   if (holo) {
     if (holo.kind === 'melee') return firstOf(archetype && `attack.${archetype}-holo`, 'attack.melee-holo')

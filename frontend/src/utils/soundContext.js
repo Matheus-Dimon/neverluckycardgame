@@ -44,6 +44,7 @@ const POWER_SCHOOL = { damage: 'fire', heal_target: 'holy', heal: 'holy', frost:
  * his sun ray is light (December 2026: they sounded and looked like lightning and fire). By id first.
  */
 const POWER_ID_SCHOOL = {
+  hero_warrior_avalanche: 'arcane', // (falling steel, not lightning)
   hero_mage: 'lightning', hero_mage_frost: 'ice', hero_mage_meteor: 'fire', hero_mage_sunray: 'holy', hero_mage_firerain: 'fire',
   hero_mage_servants: 'arcane', hero_mage_blessing: 'holy', hero_mage_aegis: 'arcane', hero_mage_prism: 'arcane', hero_mage_winter: 'ice', hero_mage_flux: 'arcane',
 }
