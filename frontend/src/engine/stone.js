@@ -1,0 +1,139 @@
+/*
+ * The stone of the hall, painted once on the GPU when the scene opens: no picture to download, and
+ * each frame only reads it. In the cards' own way: hard tones of one ramp, a checker where two meet,
+ * grain, chips and cracks at the size of the figures' pixels. All of it from fixed numbers: the hall is
+ * the same in every match.
+ */
+import * as THREE from 'three'
+
+const COMMON = `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uSize; // in texels
+uniform vec4 uRegion; // the corner and the size it covers, in units of the world
+float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float clouds(vec2 p) { return noise(p) * 0.5 + noise(p * 2.1 + 7.3) * 0.3 + noise(p * 4.3 + 1.7) * 0.2; }
+/* The ramp of the stone: cold and never black at the bottom, warm at the top */
+vec3 ramp(float t) {
+  int i = int(clamp(t, 0.0, 7.0));
+  if (i == 0) return vec3(0.066, 0.060, 0.074);
+  if (i == 1) return vec3(0.104, 0.094, 0.104);
+  if (i == 2) return vec3(0.150, 0.134, 0.134);
+  if (i == 3) return vec3(0.202, 0.180, 0.168);
+  if (i == 4) return vec3(0.258, 0.229, 0.205);
+  if (i == 5) return vec3(0.325, 0.288, 0.248);
+  if (i == 6) return vec3(0.408, 0.360, 0.300);
+  return vec3(0.510, 0.450, 0.366);
+}
+/* A tone between two of the ramp is a checker of both */
+float checker(float t, vec2 cell) { return floor(t) + step(mod(cell.x + cell.y, 2.0) < 0.5 ? 0.34 : 0.66, fract(t)); }
+/* Slabs in courses: x, y the course's own; returns how far from the joint, and which one (id) */
+float slab(vec2 p, float tall, float wide, float uneven, out vec2 id, out vec2 from) {
+  float course = floor(p.y / tall);
+  float shift = hash(vec2(course, 3.7)) * wide;
+  float i = floor((p.x + shift) / wide);
+  float left = i * wide + (hash(vec2(i, course)) - 0.5) * uneven * wide;
+  float right = (i + 1.0) * wide + (hash(vec2(i + 1.0, course)) - 0.5) * uneven * wide;
+  float x = p.x + shift;
+  if (x < left) { i -= 1.0; right = left; left = i * wide + (hash(vec2(i, course)) - 0.5) * uneven * wide; }
+  else if (x > right) { i += 1.0; left = right; right = (i + 1.0) * wide + (hash(vec2(i + 1.0, course)) - 0.5) * uneven * wide; }
+  id = vec2(i, course);
+  float y = p.y - course * tall;
+  from = vec2(x - left, y); // from the corner the light comes from
+  return min(min(x - left, right - x), min(y, tall - y));
+}`
+
+/** The floor: slabs, the rows and the middle line cut into them (uMarks), the dark by the wall and the altars. */
+export const FLOOR = `${COMMON}
+uniform sampler2D uMarks; // r: cut into the stone; g: metal set in the cut
+uniform vec4 uAltars; // x, z of theirs, z of mine, radius
+uniform float uWall;
+void main() {
+  vec2 cell = floor(vUv * uSize);
+  vec2 p = uRegion.xy + (cell + 0.5) / uSize * uRegion.zw;
+  vec2 id, from;
+  float edge = slab(p + vec2(0.0, 40.0), 0.74, 1.12, 0.45, id, from);
+  edge += (noise(p * 7.0) - 0.5) * 0.035; // worn edges
+  float t = 3.0 + (hash(id + 11.0) - 0.5) * 1.5 + (clouds(p * 1.7) - 0.5) * 2.2;
+  float grain = hash(cell + 0.5);
+  t += grain > 0.955 ? 0.9 : grain < 0.07 ? -0.9 : 0.0;
+  // A crack here and there, along the noise
+  float crack = abs(noise(p * 3.1 + id * 5.0) - 0.5);
+  if (hash(id + 4.0) > 0.62 && crack < 0.018) t -= 1.8;
+  // The joint, and the light on the edges it reaches first
+  if (edge < 0.02) t = 0.4;
+  else if (edge < 0.055) t += (min(from.x, from.y) < 0.075) ? 1.1 : -1.0;
+  // What is cut into it: dark in the cut, lit on its far lip
+  vec2 one = 1.0 / uSize;
+  vec4 mark = texture2D(uMarks, vUv);
+  float lip = texture2D(uMarks, vUv - one * vec2(1.0, -1.0)).r - texture2D(uMarks, vUv + one * vec2(1.0, -1.0)).r;
+  t += lip * 1.6;
+  t = mix(t, min(t, 1.2), mark.r);
+  // Darker by the wall and round the altars
+  float wall = smoothstep(0.0, 1.5, p.y - uWall);
+  float altar = min(length(p - uAltars.xy), length(p - uAltars.xz));
+  t -= (1.0 - wall) * 2.2 + (1.0 - smoothstep(uAltars.w, uAltars.w + 0.55, altar)) * 1.8;
+  vec3 c = ramp(checker(clamp(t, 0.0, 7.0), cell));
+  // Damp in the low places, a little green
+  c = mix(c, c * vec3(0.82, 0.98, 0.84), smoothstep(0.55, 0.75, clouds(p * 0.6 + 9.0)));
+  gl_FragColor = vec4(c, mark.g);
+}`
+
+/** The wall at the far end: blocks in courses, a niche behind the rival's hero, damp coming down. */
+export const WALL = `${COMMON}
+uniform vec4 uNiche; // x, half its width, where its arch springs, 0
+void main() {
+  vec2 cell = floor(vUv * uSize);
+  vec2 p = uRegion.xy + (cell + 0.5) / uSize * uRegion.zw;
+  vec2 q = vec2(p.x, 60.0 - p.y); // the light comes from above
+  vec2 id, from;
+  float edge = slab(q, 0.52, 1.0, 0.4, id, from);
+  edge += (noise(p * 8.0) - 0.5) * 0.04;
+  float t = 3.1 + (hash(id + 2.0) - 0.5) * 1.9 + (clouds(p * 2.0) - 0.5) * 2.0;
+  float grain = hash(cell + 9.5);
+  t += grain > 0.95 ? 0.9 : grain < 0.08 ? -0.9 : 0.0;
+  if (edge < 0.024) t = 0.3;
+  else if (edge < 0.07) t += (from.y < 0.09 || from.x < 0.07) ? 1.3 : -1.2;
+  t -= smoothstep(0.5, 0.8, noise(vec2(p.x * 2.4, p.y * 0.35))) * 0.9; // damp, in streaks
+  t -= (1.0 - smoothstep(0.0, 0.7, p.y)) * 1.6; // dark where it meets the floor
+  // The niche: an arch cut deep, with its own stones around
+  vec2 n = vec2(p.x - uNiche.x, p.y - uNiche.z);
+  float arch = n.y > 0.0 ? length(n) : abs(n.x);
+  if (arch < uNiche.y) t = 0.6 + (clouds(p * 3.0) - 0.5) * 1.4 + smoothstep(uNiche.y - 0.1, uNiche.y, arch) * -0.6;
+  else if (arch < uNiche.y + 0.2) {
+    float stones = n.y > 0.0 ? atan(n.y, n.x) * 6.5 : p.y * 3.2;
+    t = fract(stones) < 0.09 ? 0.5 : 4.3 + (hash(vec2(floor(stones), 5.0)) - 0.5) * 1.6 + (arch < uNiche.y + 0.04 ? 1.2 : 0.0);
+  }
+  gl_FragColor = vec4(ramp(checker(clamp(t, 0.0, 7.0), cell)), 0.0);
+}`
+
+const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
+
+/** Paints one of them into a texture of its own. region: { x, y, width, height }, in units of the world. */
+export function paint(renderer, fragment, region, texels, uniforms = {}) {
+  const width = Math.round(region.width * texels), height = Math.round(region.height * texels)
+  const target = new THREE.WebGLRenderTarget(width, height, {
+    depthBuffer: false, stencilBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.NearestFilter,
+    anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+  })
+  const material = new THREE.ShaderMaterial({
+    vertexShader: QUAD, fragmentShader: fragment, depthTest: false, depthWrite: false,
+    uniforms: { uSize: { value: new THREE.Vector2(width, height) }, uRegion: { value: new THREE.Vector4(region.x, region.y, region.width, region.height) }, ...uniforms },
+  })
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+  quad.frustumCulled = false
+  const scene = new THREE.Scene()
+  scene.add(quad)
+  const before = renderer.getRenderTarget()
+  renderer.setRenderTarget(target)
+  renderer.render(scene, new THREE.Camera())
+  renderer.setRenderTarget(before)
+  quad.geometry.dispose()
+  material.dispose()
+  return target
+}

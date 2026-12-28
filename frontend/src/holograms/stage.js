@@ -5,7 +5,7 @@ import { SCHOOLS, themeOf } from './themes.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
-import { follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
+import { GAIT, follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
 import { modelGeometry, modelMaterial, modelTextures, modelUniforms, skinTexture } from './model/material.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { dropAt, downUniforms, restFor, writeDown } from './model/pose.js'
@@ -68,14 +68,6 @@ const PLINTH_DROP = 0.258 * Math.sin(TILT) + 0.062 * Math.cos(TILT)
 const HERO = { width: 1.5, height: 0.87, max: 300, feet: 0.91 }
 // The same hero in a preview: the base (0.82 of their size) stays inside the place given to it
 const SPOT_HERO = { width: 1.15, height: 0.84, feet: 0.89 }
-/*
- * From the hip down, by gait (gaits.js): how much of the stride the figure takes, how far its cloth or its
- * tail sways, and how far a tail beside the legs wags (in the units of a figure).
- */
-const GAIT = {
-  legs: { stride: 1, sway: 0, wag: 0 }, tailed: { stride: 0.8, sway: 0, wag: 0.035 }, robe: { stride: 0.35, sway: 0.01, wag: 0 },
-  tail: { stride: 0, sway: 0.03, wag: 0 }, float: { stride: 0, sway: 0.045, wag: 0 }, whole: { stride: 0, sway: 0, wag: 0 }, crawl: { stride: 0.35, sway: 0, wag: 0 },
-}
 const COLUMN = 0.4 // how bright the solar frame's column of light is at its foot
 const FADE_IN = 700, DEATH = 900, HIT = 380, HIT_STOP = 70
 /** How long the pose holds when a blow lands (ms): the harder it is, the longer. */

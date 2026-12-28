@@ -202,3 +202,15 @@ Q=2 STRESS=1 node scripts/perf/measure.mjs desktop
 - O que vai para a GPU é gerado em código: o atlas de partículas (1024×512, 2 MB) e as texturas pequenas dos hologramas.
 - O KTX2 economizaria no máximo cerca de 1,5 MB de memória de vídeo e nada de download.
 - Em troca, exigiria um transcodificador de cerca de 500 KB e borraria as bordas do pixel art.
+
+## O medidor passou a conferir os cosméticos (2026-12-28)
+
+**O defeito.** O `measure.mjs` enchia o campo antes de o tabuleiro terminar de carregar. Quando o tabuleiro chegava depois, ele apagava as skins e as molduras do cenário. O mesmo build deu 31 chamadas de desenho numa rodada sem cosméticos e 103 com eles. Não dá para saber quais das medidas acima saíram sem.
+
+**Agora:**
+
+- O medidor espera o tabuleiro e a vez do jogador, enche o campo e para com erro se a moldura do cenário não estiver lá (`fillBoard`, em `scripts/perf/browser.mjs`).
+- O resultado traz `machine.busyBefore`: quanto os outros programas usavam do processador antes da rodada.
+- `DIST=<pasta>` mede um build guardado. `ENGINE=1` mede a cena de prova da engine do campo.
+
+Os números do jogo no commit `7c84d60a`, medidos assim, estão em `docs/arte/engine-do-campo.md`, ao lado dos da engine.

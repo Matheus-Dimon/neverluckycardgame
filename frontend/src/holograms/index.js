@@ -166,6 +166,8 @@ export const holograms = {
   prefetch: (cardIds) => { if (holograms.active()) stage.prefetch(cardIds) },
   /** What each side wears: { mine: { skin, frame }, theirs: { skin, frame } }. */
   setLooks: (looks) => { pendingLooks = looks; stage?.setLooks(looks) },
+  /** The same, as it was last told (what the engine of the battlefield reads). */
+  looks: () => pendingLooks,
 }
 let pendingLooks = null
 export const looksForStage = () => pendingLooks

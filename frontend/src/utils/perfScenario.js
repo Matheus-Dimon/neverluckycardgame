@@ -16,6 +16,8 @@ const LOOKS = {
   theirs: { skin: 'skin_arqueiro_cinzas', frame: 'frame_coroa_cinzas' },
 }
 
+const DECK = 13 // cards still to draw: what the tutorial leaves when the player's first turn comes, filled before that or after
+
 let serial = 0
 const unitOf = (card) => ({
   ...card, id: `${card.id}_perf${++serial}`, canAttack: true, hasAttacked: false,
@@ -69,7 +71,7 @@ export function installPerfScenario(dispatch, getState) {
         payload: {
           gamePhase: 'PLAYING', turn: 1, turnCount: 6, tutorialMode: false, tutorialStep: 0, tutorialHighlights: [], tutorialMessage: null,
           isMultiplayer: false, challenge: null, gameOver: false, winner: null, selectedCardId: null,
-          player1: { ...state.player1, hp: 30, mana: 10, maxMana: 10, armor: 0, hand, field: side(CARD_OPTIONS.P1), usedHeroPowers: [] },
+          player1: { ...state.player1, hp: 30, mana: 10, maxMana: 10, armor: 0, hand, deck: state.player1.deck.slice(-DECK), field: side(CARD_OPTIONS.P1), usedHeroPowers: [] },
           player2: { ...state.player2, hp: 30, mana: 10, maxMana: 10, armor: 0, hand: [], field: side(CARD_OPTIONS.P2), usedHeroPowers: [] },
         },
       })

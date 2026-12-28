@@ -1,0 +1,219 @@
+/*
+ * The hall the match is fought in: the floor and the wall (stone.js), what stands in it (props.js), the
+ * fire of the torches and the low fog. It knows nothing of the match but whose turn it is.
+ */
+import * as THREE from 'three'
+import { ALTAR, SLOTS, heroHeadOf, heroOfSide, rowsCentre, widthOf } from './layout.js'
+import { LIGHT, TORCHES } from './light.js'
+import { drawMarks } from './marks.js'
+import { FLOOR, WALL, paint } from './stone.js'
+import { flameOnBrazier, flameOnPillar, hall } from './props.js'
+
+const PLAIN = `
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() { vUv = uv; vec4 world = modelMatrix * vec4(position, 1.0); vWorld = world.xyz; gl_Position = projectionMatrix * viewMatrix * world; }`
+
+const FLOOR_FRAG = `${LIGHT}
+uniform sampler2D uStone;
+uniform vec4 uField; // the middle of the rows, half their reach across and along, the middle line
+uniform vec3 uGold, uBlood;
+uniform vec2 uTurn; // how lit the metal of each half is: theirs, mine
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vec4 stone = texture2D(uStone, vUv);
+  // The light falls on the rows; past them the hall goes dark, but never black
+  vec2 off = (vWorld.xz - vec2(uField.x, uField.w)) / uField.yz;
+  float pool = 1.0 - smoothstep(0.35, 1.7, length(off));
+  vec3 c = stone.rgb * mix(NL_COLD * 0.55, NL_WARM * 1.12, pool);
+  float fire = nlTorches(vWorld, vec3(0.0, 1.0, 0.0));
+  c += stone.rgb * NL_FIRE * floor(fire * 9.0 + 0.5) / 9.0 * 2.1;
+  float mine = step(uField.w, vWorld.z);
+  c = mix(c, mix(uBlood, uGold, mine) * (0.34 + 0.5 * mix(uTurn.x, uTurn.y, mine)) * (0.55 + 0.55 * pool), stone.a * 0.9);
+  gl_FragColor = vec4(nlAir(c, vWorld, 0.5), 1.0);
+}`
+
+const WALL_FRAG = `${LIGHT}
+uniform sampler2D uStone;
+varying vec2 vUv;
+varying vec3 vWorld;
+void main() {
+  vec3 stone = texture2D(uStone, vUv).rgb;
+  float fire = nlTorches(vWorld, vec3(0.0, 0.0, 1.0));
+  vec3 c = stone * mix(NL_COLD * 0.75, NL_COLD * 0.4, smoothstep(0.8, 4.0, vWorld.y));
+  c += stone * NL_FIRE * floor(fire * 9.0 + 0.5) / 9.0 * 2.4;
+  gl_FragColor = vec4(nlAir(c, vWorld, 0.3), 1.0);
+}`
+
+/* The flames: tongues of fire in four flat colours, redrawn twelve times a second like the sprites */
+const FLAME_VERT = `
+attribute vec4 iFlame; // place, size
+attribute float iSeed;
+uniform vec3 uRight;
+varying vec2 vAt;
+varying float vSeed;
+void main() {
+  vAt = position.xy;
+  vSeed = iSeed;
+  vec3 world = iFlame.xyz + (uRight * position.x + vec3(0.0, position.y, 0.0)) * iFlame.w;
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}`
+const FLAME_FRAG = `
+uniform float uTime;
+varying vec2 vAt;
+varying float vSeed;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = floor(vAt * vec2(26.0, 26.0) + 0.5) / 26.0; // the size of the figures' pixels
+  float t = floor(uTime * 12.0) / 12.0 + vSeed * 9.0;
+  float y = clamp(p.y, 0.0, 1.0);
+  float sway = (noise(vec2(vSeed * 20.0, t * 1.6)) - 0.5) * 0.35 * y;
+  float wide = 0.36 * pow(1.0 - y, 0.75) * smoothstep(-0.02, 0.2, y);
+  float edge = noise(vec2(p.x * 7.0 + vSeed * 5.0, p.y * 5.0 - t * 4.0));
+  float body = wide * (0.72 + 0.55 * edge) - abs(p.x - sway);
+  if (body < 0.0) discard;
+  float heat = body / max(wide, 0.02) + (0.35 - y * 0.6);
+  vec3 c = heat > 0.95 ? vec3(1.0, 0.95, 0.72) : heat > 0.6 ? vec3(1.0, 0.76, 0.30) : heat > 0.28 ? vec3(0.95, 0.47, 0.13) : vec3(0.66, 0.19, 0.09);
+  gl_FragColor = vec4(c, 1.0);
+}`
+const GLOW_FRAG = `
+uniform float uTime;
+varying vec2 vAt;
+varying float vSeed;
+void main() {
+  float r = length((vAt - vec2(0.0, 0.35)) / vec2(1.0, 1.0));
+  float k = pow(max(0.0, 1.0 - r / 1.6), 2.4);
+  gl_FragColor = vec4(vec3(1.0, 0.47, 0.16) * k * 0.4, 1.0);
+}`
+
+const FOG_FRAG = `
+uniform sampler2D uMist;
+uniform float uTime, uMuch;
+uniform vec2 uTiles;
+uniform vec3 uColor;
+varying vec2 vUv;
+void main() {
+  float a = texture2D(uMist, vUv * uTiles + vec2(uTime * 0.008, 0.0)).a * texture2D(uMist, vUv * uTiles * 0.6 - vec2(uTime * 0.005, 0.3)).a;
+  float in_ = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x) * smoothstep(0.0, 0.18, vUv.y) * pow(1.0 - vUv.y, 1.4);
+  gl_FragColor = vec4(uColor, a * in_ * uMuch);
+}`
+
+const flames = (list, fragment, uniforms, quad, blending) => {
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(quad), 3))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  geometry.setAttribute('iFlame', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(f => [f.x, f.y, f.z, f.size])), 4))
+  geometry.setAttribute('iSeed', new THREE.InstancedBufferAttribute(new Float32Array(list.map((f, i) => (i * 0.37) % 1)), 1))
+  geometry.instanceCount = list.length
+  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+    vertexShader: FLAME_VERT, fragmentShader: fragment, uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending,
+  }))
+  mesh.frustumCulled = false
+  return mesh
+}
+
+/** The hall for an arrangement of the field. mist: the texture of the fog. */
+export class Arena {
+  /** reach: { left, right }, how far across the floor is seen (layout.js, reachOf); eye: where the camera is. */
+  constructor(renderer, { layout: a, light, budget, mist, reach, eye }) {
+    this.light = light
+    this.group = new THREE.Group()
+    const width = widthOf(a), middle = rowsCentre(a), half = (SLOTS * a.spacing) / 2
+    const far = a.z['theirs.ranged'] - 1.15, near = a.z['mine.ranged'] + 2.2
+    const altars = ['theirs', 'mine'].map(side => ({ side, ...heroOfSide(a, side) }))
+    const left = -width / 2, right = width / 2
+    const pillars = [left - 0.72, right + 0.62]
+    const braziers = [{ x: left - 0.62, z: a.middle }, { x: right + 0.52, z: a.middle }]
+    this.time = { value: 0 }
+    this.right = { value: new THREE.Vector3(1, 0, 0) }
+    this.turn = new THREE.Vector2(0, 1)
+
+    // The floor
+    const region = { x: reach.left, y: far, width: reach.right - reach.left, height: near - far }
+    this.marks = new THREE.CanvasTexture(drawMarks(a, region, budget.texels))
+    this.marks.flipY = false
+    this.marks.generateMipmaps = false
+    this.marks.minFilter = THREE.LinearFilter
+    this.floorStone = paint(renderer, FLOOR, region, budget.texels, {
+      uMarks: { value: this.marks }, uWall: { value: far }, uAltars: { value: new THREE.Vector4(altars[0].x, altars[0].z, altars[1].z, ALTAR.radius * 1.08) },
+    })
+    const ground = new THREE.PlaneGeometry(region.width, region.height)
+    ground.rotateX(-Math.PI / 2)
+    // The texture's rows go from the far end to the near one
+    const uv = ground.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
+    ground.translate(region.x + region.width / 2, 0, region.y + region.height / 2)
+    const floor = new THREE.Mesh(ground, new THREE.ShaderMaterial({
+      vertexShader: PLAIN, fragmentShader: FLOOR_FRAG,
+      uniforms: {
+        ...light, uStone: { value: this.floorStone.texture }, uField: { value: new THREE.Vector4(middle, half + 1, (near - far) / 2, a.middle) },
+        uGold: { value: new THREE.Color('#e0b45a') }, uBlood: { value: new THREE.Color('#c4483a') }, uTurn: { value: this.turn },
+      },
+    }))
+    floor.renderOrder = 0
+
+    // The wall
+    const face = { x: region.x, y: 0, width: region.width, height: 5 }
+    const head = heroHeadOf(a, altars[0]), behind = (far - eye.z) / (head.z - eye.z) // the niche, right behind their head as it is seen
+    this.wallStone = paint(renderer, WALL, face, budget.texels * 0.75, { uNiche: { value: new THREE.Vector4(eye.x + (head.x - eye.x) * behind, 0.98, 1.5, 0) } })
+    const plane = new THREE.PlaneGeometry(face.width, face.height)
+    plane.translate(face.x + face.width / 2, face.height / 2, far)
+    const wall = new THREE.Mesh(plane, new THREE.ShaderMaterial({ vertexShader: PLAIN, fragmentShader: WALL_FRAG, uniforms: { ...light, uStone: { value: this.wallStone.texture } } }))
+    wall.renderOrder = 0
+    this.group.add(floor, wall, hall({ altars, pillars, braziers, wall: far }, light))
+
+    // The fire, and the light it gives
+    this.fires = [...braziers.map(flameOnBrazier), ...pillars.map(x => flameOnPillar(x, far))].slice(0, TORCHES)
+    this.lit = budget.torches
+    const fire = { uTime: this.time, uRight: this.right }
+    const glow = flames(this.fires, GLOW_FRAG, fire, [-1.6, -1.25, 0, 1.6, -1.25, 0, 1.6, 1.95, 0, -1.6, 1.95, 0], THREE.AdditiveBlending)
+    const flame = flames(this.fires, FLAME_FRAG, fire, [-0.5, -0.04, 0, 0.5, -0.04, 0, 0.5, 1, 0, -0.5, 1, 0], THREE.NormalBlending)
+    glow.renderOrder = 7
+    flame.renderOrder = 8
+    this.group.add(glow, flame)
+
+    // The fog, low, by the wall and round the edges: never over the rows
+    light.nlHaze.value.w = a.z['theirs.melee']
+    light.nlHazeDepth.value = a.z['theirs.melee'] - far
+    this.mists = []
+    const sheets = [{ z: far + 0.5, tall: 1.2, much: 0.8 }, { z: far + 0.95, tall: 0.8, much: 0.65 }, { z: far + 0.25, tall: 1.9, much: 0.5 }].slice(0, mist ? budget.fog : 0)
+    for (const sheet of sheets) {
+      const g = new THREE.PlaneGeometry(region.width, sheet.tall)
+      g.translate(region.x + region.width / 2, sheet.tall / 2, sheet.z)
+      const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        vertexShader: PLAIN, fragmentShader: FOG_FRAG, transparent: true, depthWrite: false,
+        uniforms: { uMist: { value: mist }, uTime: this.time, uMuch: { value: sheet.much }, uTiles: { value: new THREE.Vector2(3, 0.6) }, uColor: { value: new THREE.Color(0.36, 0.35, 0.42) } },
+      }))
+      mesh.renderOrder = 1
+      this.mists.push(mesh)
+      this.group.add(mesh)
+    }
+    this.update(0, true)
+  }
+
+  /** Whose turn it is lights the metal of their half (0 to 1 each). */
+  setTurn(mine) { this.turn.set(mine ? 0 : 1, mine ? 1 : 0) }
+
+  /** time: in seconds; still: nothing moves (reduced motion, or the low level). */
+  update(time, still = false) {
+    this.time.value = still ? 2.4 : time
+    this.fires.forEach((f, i) => {
+      const flicker = still ? 1 : 0.94 + 0.05 * Math.sin(time * 7.3 + i * 2.1) + 0.04 * Math.sin(time * 12.7 + i * 4.7)
+      this.light.nlTorch.value[i].set(f.x, f.y + 0.35, f.z + 0.12, i < this.lit ? 0.92 * flicker : 0)
+    })
+  }
+
+  dispose() {
+    this.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose() })
+    this.marks.dispose()
+    this.floorStone.dispose()
+    this.wallStone.dispose()
+    this.group.removeFromParent()
+  }
+}

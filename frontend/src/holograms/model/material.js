@@ -25,6 +25,15 @@ varying vec3 vBind;
 varying float vY;
 varying float vShade;
 flat varying vec3 vKind; // ramp, material (-1: the ink), bone
+#ifdef NL_SCENE
+uniform float uPxAtOne; // the size of a CSS px one unit away from the camera: the ink keeps its width in perspective
+varying vec3 vWorld;
+varying vec3 vWorldN;
+#endif
+#ifdef NL_SHADOW
+uniform vec3 uShadowDir; // where the light goes
+uniform float uShadowFloor;
+#endif
 
 /* Turns about x, y or z through o, the same as rig.js */
 void rx(inout vec3 p, inout vec3 n, float a, vec3 o) {
@@ -141,14 +150,37 @@ void main() {
   vKind = vec3(aData.y, aData.z, aData.x);
   vec4 world = modelMatrix * vec4(p, 1.0);
   vY = world.y;
+#ifdef NL_SHADOW
+  // The shadow the figure throws: laid flat on the floor along the light, the ink left out
+  world.xyz += uShadowDir * ((world.y - uShadowFloor) / max(-uShadowDir.y, 0.05));
+  world.y = uShadowFloor;
+#endif
   vec3 facing = normalize(normalMatrix * n);
   vN = facing;
   vec4 view = viewMatrix * world;
+#ifdef NL_SCENE
+  vWorld = world.xyz;
+  vWorldN = normalize(mat3(modelMatrix) * n);
+  if (aData.z < -0.5) view.xyz += facing * uOutline * aData.w * uPxAtOne * -view.z;
+#else
   if (aData.z < -0.5) view.xyz += facing * uOutline * aData.w;
+#endif
   gl_Position = projectionMatrix * view;
+  // In a scene the figure stands on the scene's own base, not on its plinth; and the ink throws no shadow
+#ifdef NL_SCENE
+  if (bone == 12) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
+#ifdef NL_SHADOW
+  if (bone == 12 || aData.z < -0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
 }`
 
 const FRAG = `
+#ifdef NL_SCENE
+#define ART_BIAS -0.5
+#else
+#define ART_BIAS -1.0
+#endif
 uniform highp sampler2D uRamps;
 uniform highp sampler2D uSkin; // the figure's own pixel art (paint.js)
 uniform sampler2D uArt; // a sculpted figure's pictures (sculpt.js), once they arrive
@@ -162,6 +194,11 @@ varying vec3 vBind;
 varying float vY;
 varying float vShade;
 flat varying vec3 vKind;
+#ifdef NL_SCENE
+varying vec3 vWorld;
+varying vec3 vWorldN;
+uniform float uQuiet;
+#endif
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
@@ -186,8 +223,15 @@ void main() {
   }
   int bone = int(vKind.z + 0.5);
   vec3 n = normalize(vN);
+#ifdef NL_SCENE
+  // The light of the scene, the same that lights the floor (engine/light.js)
+  vec3 nWorld = normalize(vWorldN);
+  vec3 L = normalize(mat3(viewMatrix) * nlKeyDir());
+  float light = clamp((dot(n, L) * 0.5 + 0.5) * vShade, 0.0, 1.0);
+#else
   vec3 L = normalize(vec3(-0.5, 0.6, 0.62));
   float light = clamp((dot(n, L) * 0.5 + 0.5) * vShade, 0.0, 1.0);
+#endif
   vec2 size = vec2(textureSize(uSkin, 0));
   ivec2 cell = ivec2(clamp(vUv * size, vec2(0.0), size - 1.0));
   // Hard bands, as the cards are drawn: a checker of the art's own pixels where two tones meet
@@ -209,7 +253,7 @@ void main() {
   } else if (mat == 15) {
     // A sculpted figure: the pixels as drawn, lit in three bands checkered where they meet
     if (uArtReady > 0.5) {
-      vec4 art = texture(uArt, vUv, -1.0);
+      vec4 art = texture(uArt, vUv, ART_BIAS);
       if (art.a < 0.5) discard;
       vec2 at = floor(vUv * vec2(textureSize(uArt, 0)));
       float turned = dot(n, L) * 0.5 + 0.5 + (mod(at.x + at.y, 2.0) - 0.5) * 0.06;
@@ -230,17 +274,27 @@ void main() {
   if (mat != 13 && mat != 10 && mat != 15 && n.x > 0.8 && n.y > -0.5) t += 1.5;
   t = floor(clamp(t, 0.0, 6.0) + 0.5);
   vec3 c = own.x >= 0.0 ? own : texelFetch(uRamps, ivec2(int(t), int(ramp + 0.5)), 0).rgb;
+#ifdef NL_SCENE
+  if (mat != 13) c = nlFigure(c, nWorld, vWorld, light);
+#endif
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
   // A narrow light of the side on the upper edge of the silhouette
   float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
   c += uTint * edge * smoothstep(0.05, 0.6, n.y) * 0.45;
   c += uTint * uCharge * (0.12 + edge * 0.6);
 
+#ifdef NL_SCENE
+  vec2 sp = vBind.xy * 96.0; // the glints and the stars are the figure's own, and go where it goes
+#else
   vec2 sp = gl_FragCoord.xy;
+#endif
   vec2 q = vBind.xy;
   float rim = pow(1.0 - abs(n.z), 2.5);
   bool figure = bone != 12;
   int mode = figure ? int(uMode + 0.5) : 0;
+#ifdef NL_SCENE
+  vec3 plain = c;
+#endif
   if (mode == 1) {
     // Frost: the colours go cold, ice glints come and go
     c = mix(c, c * vec3(0.72, 0.95, 1.3) + 0.07, 0.55);
@@ -284,6 +338,9 @@ void main() {
     float b = sin(q.x * 30.0 + q.y * 24.0 - uTime * 2.0) * 0.5 + 0.5;
     c = mix(c, c * vec3(0.85, 1.22, 0.85), 0.35) + vec3(0.5, 1.0, 0.6) * (b * rim * 0.6 + b * 0.06);
   }
+#ifdef NL_SCENE
+  c = mix(plain, c, uQuiet); // a look never speaks louder than the state of the match
+#endif
   // The scan of the hologram's own frame only
   if (uScan > 1.5) c *= 0.975 + 0.025 * sin(vY * 0.8 * uScan - uTime * 5.0);
   float born = 1.0 - smoothstep(0.0, 0.05, abs(h - cut));
@@ -377,4 +434,18 @@ export function modelUniforms(shared, textures, body, skin, ring) {
 
 export const modelMaterial = (uniforms) => new THREE.ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: true, side: THREE.FrontSide,
+})
+
+/**
+ * The same figure as a miniature of the engine's scene (src/engine): solid, in perspective, lit by the
+ * scene. `light`: GLSL with nlKeyDir() and nlFigure(colour, normal, place, light) (engine/light.js).
+ */
+export const sceneMaterial = (uniforms, light) => new THREE.ShaderMaterial({
+  vertexShader: VERT, fragmentShader: light + FRAG, uniforms, defines: { NL_SCENE: '' }, transparent: false, depthWrite: true, side: THREE.FrontSide,
+})
+
+/** The shadow a miniature throws on the floor: its own shape laid flat. `parameters`: how it is blended (the stencil...). */
+export const shadowMaterial = (uniforms, parameters = {}) => new THREE.ShaderMaterial({
+  vertexShader: VERT, fragmentShader: 'uniform vec4 uShade; void main() { gl_FragColor = uShade; }', uniforms, defines: { NL_SHADOW: '' },
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...parameters,
 })

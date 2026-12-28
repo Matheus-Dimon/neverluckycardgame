@@ -6,6 +6,15 @@
  */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
+/*
+ * From the hip down, by gait (gaits.js): how much of the stride the figure takes, how far its cloth or its
+ * tail sways, and how far a tail beside the legs wags (in the units of a figure).
+ */
+export const GAIT = {
+  legs: { stride: 1, sway: 0, wag: 0 }, tailed: { stride: 0.8, sway: 0, wag: 0.035 }, robe: { stride: 0.35, sway: 0.01, wag: 0 },
+  tail: { stride: 0, sway: 0.03, wag: 0 }, float: { stride: 0, sway: 0.045, wag: 0 }, whole: { stride: 0, sway: 0, wag: 0 }, crawl: { stride: 0.35, sway: 0, wag: 0 },
+}
+
 export const restPose = () => ({ left: [0, 0, 0], right: [0, 0, 0], legs: [0, 0], shift: 0, dip: 0, tilt: 0, nod: 0 })
 
 /** Standing: the weight goes slowly from one foot to the other and the rest of the body answers, late. */

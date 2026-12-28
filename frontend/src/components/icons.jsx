@@ -4,7 +4,7 @@ import React from 'react'
  * Every icon of the interface, as if scratched into the stone: strokes only, all with the same
  * weight, in the colour of the text around them. Nothing here is filled.
  */
-const GLYPHS = {
+export const GLYPHS = {
   /* Weapons, classes and combat */
   sword: 'M12 2.5 14 5v10h-4V5zM12 6.5V15M7.5 15h9M12 15v5M10.5 21.5h3',
   swords: 'M4 3.5 15.5 15M3.5 4 15 15.5M20 3.5 8.5 15M20.5 4 9 15.5M13.5 18l4.5-4.5M10.5 18 6 13.5M16 16l4 4.5M8 16l-4 4.5',
@@ -90,7 +90,7 @@ const CLASS_ICON = { Arqueiro: 'bow', 'Clérigo': 'chalice', Magia: 'rune' }
 export const UnitSigil = ({ type }) => <Icon name={CLASS_ICON[type?.name || type] || 'sword'} />
 
 // icon and kind of each card effect: offensive, defensive, holy or utility, which is its colour
-const EFFECTS = {
+export const EFFECTS = {
   TAUNT: ['shield', 'defense'],
   CHARGE: ['lance', 'offense'],
   LIFESTEAL: ['drop', 'offense'],

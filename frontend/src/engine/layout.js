@@ -1,0 +1,196 @@
+/*
+ * Where everything of the battlefield stands, and the camera that frames it. Plain math (three only
+ * for the camera), so that it can be checked in Node: tests/engine.test.mjs.
+ *
+ * The world: x to the right, y up, z toward the player. A slot is about one unit wide. Two rows a
+ * side, melee in front (near the middle line), ranged behind: z < 0 is the rival's half, z > 0 mine.
+ * Each hero stands at the left of their two rows, beside their panel of the interface.
+ */
+import { PerspectiveCamera, Vector3 } from 'three'
+
+export const SLOTS = 7
+export const ROWS = ['theirs.ranged', 'theirs.melee', 'mine.melee', 'mine.ranged'] // from far to near
+
+/*
+ * The arrangement at some shapes of the free area (width / height), and between them in proportion: a
+ * phone standing up, a small one, a tall monitor, a wide one and a phone lying down. The rows are as far apart as it
+ * takes for no row to cover the numbers of the one behind it (the far ones need more floor for the same
+ * room on the screen), and the wider it is the more room each unit gets, its numbers going from before
+ * its base to its sides (plates, front). Found by trying: the biggest figures that keep that true.
+ */
+const STANDING = { aspect: 0.78, spacing: 1, theirRanged: 5.75, theirMelee: 2.1, myMelee: 1.3, myRanged: 4.5, heroColumn: 1.02, unit: 1.6, hero: 1.95, plates: 0.225, front: 0.34, pitch: 46, fov: 15 }
+const SHORT = { aspect: 1.16, spacing: 1, theirRanged: 4.35, theirMelee: 1.6, myMelee: 1.06, myRanged: 3.75, heroColumn: 0.96, unit: 1.2, hero: 1.5, plates: 0.24, front: 0.34, pitch: 46, fov: 10 }
+const TALL = { aspect: 1.11, spacing: 1.06, theirRanged: 5.4, theirMelee: 2, myMelee: 0.95, myRanged: 3.5, heroColumn: 1.6, unit: 1.42, hero: 2.2, plates: 0.3, front: 0.34, pitch: 46, fov: 24 }
+const WIDE = { aspect: 1.5, spacing: 1.22, theirRanged: 4.9, theirMelee: 1.6, myMelee: 1.24, myRanged: 3.82, heroColumn: 1.95, unit: 1.38, hero: 1.8, plates: 0.34, front: 0.34, pitch: 46, fov: 24 }
+const LYING = { aspect: 2.1, spacing: 1.72, theirRanged: 4.5, theirMelee: 1.5, myMelee: 1.2, myRanged: 3.75, heroColumn: 2.1, unit: 1.36, hero: 1.7, plates: 0.52, front: 0.12, pitch: 46, fov: 24 }
+const SMALL = 480 // px across: under it, it is a small phone and not a tall monitor
+
+/** The arrangement for a free area of this size (CSS px). */
+export function arrangement(width, height) {
+  const shapes = [STANDING, width < SMALL ? SHORT : TALL, WIDE, LYING]
+  const at = Math.max(shapes[0].aspect, Math.min(shapes.at(-1).aspect, width / height || 1))
+  const i = Math.max(0, shapes.findIndex((s, n) => n > 0 && at <= s.aspect) - 1)
+  const a = shapes[i], b = shapes[i + 1], k = (at - a.aspect) / (b.aspect - a.aspect)
+  const s = {}
+  for (const key of Object.keys(a)) s[key] = a[key] + (b[key] - a[key]) * k
+  return {
+    spacing: s.spacing,
+    z: { 'theirs.ranged': -s.theirRanged, 'theirs.melee': -s.theirMelee, 'mine.melee': s.myMelee, 'mine.ranged': s.myRanged },
+    middle: (s.myMelee - s.theirMelee) / 2, // the line between the armies
+    heroColumn: s.heroColumn,
+    unitScale: s.unit,
+    heroScale: s.hero,
+    plates: s.plates, // how far from the middle of the base each number sits, to its side
+    front: s.front, // and to the front
+    pitch: s.pitch, // degrees down from the horizon
+    fov: s.fov,
+  }
+}
+
+/** The whole width: the heroes' column and the seven slots of a row, centred. */
+export const widthOf = (a) => a.heroColumn + SLOTS * a.spacing
+export const rowsCentre = (a) => a.heroColumn / 2
+const heroX = (a) => -widthOf(a) / 2 + a.heroColumn / 2
+
+/** The place of the index-th of n units of a row ('mine.melee'...): centred, as the lanes are today. */
+export function slotOf(a, row, index, n) {
+  return { x: rowsCentre(a) + (index - (n - 1) / 2) * a.spacing, y: 0, z: a.z[row] }
+}
+
+/** The hero of a side stands at the left of its two rows. */
+export function heroOfSide(a, side) {
+  return { x: heroX(a), y: 0, z: (a.z[`${side}.melee`] + a.z[`${side}.ranged`]) / 2 }
+}
+
+/* The base of a unit, and the two numbers at its front: attack (or healing) and life */
+export const BASE = { radius: 0.42, height: 0.1 }
+export const plateAt = (a, place, which) => ({ x: place.x + (which === 'left' ? -1 : 1) * a.plates, y: 0.04, z: place.z + a.front })
+
+/*
+ * The figures lean back a little from their flat bases: seen from this high they would be squashed, and
+ * their faces hidden by their own hats. Nobody sees the lean, the camera being always in front.
+ */
+export const LEAN = 0.3
+/* The tallest a figure usually gets, in its own units, and where its feet stand */
+const FIGURE_HEIGHT = 1.38
+export const LIFT = BASE.height
+export const headOf = (a, place) => ({
+  x: place.x, y: LIFT + FIGURE_HEIGHT * a.unitScale * Math.cos(LEAN), z: place.z - FIGURE_HEIGHT * a.unitScale * Math.sin(LEAN),
+})
+
+/* The altar of a hero, and the top of their head on it */
+export const ALTAR = { radius: 0.78, height: 0.3 }
+const HERO_HEIGHT = 1.52
+export const heroHeadOf = (a, place) => ({
+  x: place.x, y: ALTAR.height + HERO_HEIGHT * a.heroScale * Math.cos(LEAN), z: place.z - HERO_HEIGHT * a.heroScale * Math.sin(LEAN),
+})
+
+/** The points the camera must keep inside the free area. */
+export function frame(a) {
+  const points = []
+  const half = (SLOTS * a.spacing) / 2
+  for (const row of ROWS) {
+    const z = a.z[row]
+    for (const x of [rowsCentre(a) - half, rowsCentre(a) + half]) {
+      const head = headOf(a, { x, z })
+      points.push(new Vector3(head.x, head.y, head.z), new Vector3(x, 0, z + Math.max(a.front + 0.16, BASE.radius)))
+    }
+  }
+  for (const side of ['theirs', 'mine']) {
+    const hero = heroOfSide(a, side), head = heroHeadOf(a, hero), x = hero.x - a.heroColumn / 2
+    points.push(new Vector3(x, head.y, head.z), new Vector3(x, 0, hero.z + ALTAR.radius))
+  }
+  return points
+}
+
+const TARGET = new Vector3(0, 0.2, 0)
+
+function place(camera, a, distance) {
+  const p = (a.pitch * Math.PI) / 180
+  camera.position.set(0, TARGET.y + Math.sin(p) * distance, TARGET.z + Math.cos(p) * distance)
+  camera.lookAt(TARGET)
+  camera.updateMatrixWorld()
+}
+
+function extent(camera, points) {
+  const v = new Vector3()
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const point of points) {
+    v.copy(point).project(camera)
+    minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y)
+  }
+  return { minX, maxX, minY, maxY }
+}
+
+/**
+ * The camera that shows the whole battlefield inside the free area of a canvas (CSS px): as near as
+ * the area allows. The rows rest on its bottom, the room left over goes above, to the wall and its
+ * torches, and the scene goes on under the panels around the area.
+ * area: { x, y, width, height } inside the canvas; margin: in px.
+ */
+export function fitCamera(a, { width, height, area = { x: 0, y: 0, width, height } }, margin = { x: 4, top: 8, bottom: 6 }, camera = new PerspectiveCamera()) {
+  camera.fov = a.fov
+  camera.aspect = area.width / area.height
+  camera.near = 0.5
+  camera.far = 200
+  camera.clearViewOffset()
+  camera.updateProjectionMatrix()
+  const points = frame(a)
+  const room = { x: 2 - (4 * margin.x) / area.width, y: 2 - (2 * (margin.top + margin.bottom)) / area.height }
+  let near = 4, far = 160
+  for (let i = 0; i < 40; i++) {
+    const distance = (near + far) / 2
+    place(camera, a, distance)
+    const e = extent(camera, points)
+    if (e.maxX - e.minX <= room.x && e.maxY - e.minY <= room.y) far = distance
+    else near = distance
+  }
+  place(camera, a, far)
+  const e = extent(camera, points)
+  // From the middle of the frustum to where the content has to be, in px of the free area
+  const right = ((e.minX + e.maxX) / 2) * (area.width / 2)
+  const down = area.height / 2 - margin.bottom - (-e.minY * area.height) / 2
+  camera.setViewOffset(area.width, area.height, right - area.x, -down - area.y, width, height)
+  camera.userData.distance = far
+  return camera
+}
+
+/** How far across the floor is seen from the canvas's own corners, at the wall and at the near edge. */
+export function reachOf(camera, zs) {
+  let left = 0, right = 0
+  const v = new Vector3()
+  for (const z of zs) for (const x of [-1, 1]) {
+    // The ray through that edge of the canvas, where it crosses the floor at this z: tried by halves in the canvas's height
+    let up = 1, down = -1
+    for (let i = 0; i < 30; i++) {
+      const y = (up + down) / 2
+      v.set(x, y, 0.5).unproject(camera).sub(camera.position)
+      const t = v.y < 0 ? -camera.position.y / v.y : Infinity
+      if (camera.position.z + v.z * t < z) up = y
+      else down = y
+    }
+    v.set(x, (up + down) / 2, 0.5).unproject(camera).sub(camera.position)
+    const at = camera.position.x + v.x * (-camera.position.y / Math.min(v.y, -1e-4))
+    left = Math.min(left, at); right = Math.max(right, at)
+  }
+  return { left: Math.floor(left - 0.5), right: Math.ceil(right + 0.5) }
+}
+
+/** A point of the world on the canvas, in CSS px from its top left corner. */
+export function project(camera, point, width, height, into = new Vector3()) {
+  into.set(point.x, point.y, point.z).project(camera)
+  return { x: ((into.x + 1) / 2) * width, y: ((1 - into.y) / 2) * height }
+}
+
+/** How many CSS px one unit of the world takes across, at that point. */
+export function pixelsPerUnit(camera, point, width, height) {
+  const a = project(camera, point, width, height), b = project(camera, { x: point.x + 1, y: point.y, z: point.z }, width, height)
+  return Math.hypot(b.x - a.x, b.y - a.y)
+}
+
+/** The size of a CSS px one unit away from the camera: what keeps an outline's width in perspective. */
+export const pixelAtOne = (camera, areaHeight) => (2 * Math.tan((camera.fov * Math.PI) / 360)) / areaHeight
+
+/** A number plate in CSS px: by the room a slot gives, never under what reads at 1×. */
+export const plateHeight = (perUnit) => Math.round(Math.max(18, Math.min(26, perUnit * 0.36)))
+export const plateWidth = (height) => Math.round(height * 0.86)
