@@ -44,9 +44,10 @@ const WOMEN = new Set(['p1_013', 'p1_020', 'p1_028', 'p2_005', 'p2_008', 'p2_011
 const MEN = new Set(['p1_017', 'p1_029', 'p2_009', 'p2_012', 'p2_018', 'p2_022', 'p1_039', 'p1_055'])
 
 export const HEROES = {
-  MAGE: V('old', -1, 0.9, { echo: 0.12 }),
-  WARRIOR: V('m', -3, 0.95, { en: 'deep' }),
-  ARCHER: V('m', 0, 1),
+  // (slow and with a room round them: each line is heard alone, and must weigh)
+  MAGE: V('old', -2, 0.76, { echo: 0.22 }),
+  WARRIOR: V('m', -4, 0.78, { echo: 0.18, drive: 0.08, en: 'deep' }),
+  ARCHER: V('m', -1, 0.8, { echo: 0.16 }),
 }
 
 /** How a speaker sounds: { pt, en, pitch, speed, echo, drive } (pt and en: the model's voices). */

@@ -45,27 +45,23 @@ const aimed = (school, length) => {
     card: [E(0, 'castPose', { castMs: 280, home: 250 }, 530)],
     vfx,
     camera,
-    voice: [E(0, 'say', { trigger: `school.${school}`, hero: true })],
   }, { releaseMs: 280 })
 }
 
 /** A spell without a target, cast where the hero stands: at the hero, or over the side it falls on. */
 const unaimed = (school) => cue(`spell.${school}.cast`, 520, 1150, {
   vfx: acts(school, 520, 0.85, 1150),
-  voice: [E(0, 'say', { trigger: `school.${school}`, hero: true })],
 })
 
-/** A hero's power with a target: power.cast and the acts of its school; the hero says the power's line. */
+/** A hero's power with a target: power.cast and the acts of its school. */
 const power = (school) => cue(`power.${school}`, 800, 1250, {
   card: [E(0, 'castPose', { castMs: 280, home: 250 }, 530)],
   vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact'), ...acts(school, 800, 0.9, 1250)],
-  voice: [E(0, 'say', { trigger: 'power', hero: true })],
 }, { releaseMs: 280 })
 
-/** A hero's power without a target: the acts at the hero (or over the enemy side), and the line. */
+/** A hero's power without a target: the acts at the hero (or over the enemy side). */
 const powerUnaimed = (school) => cue(`power.${school}-cast`, 520, 1150, {
   vfx: acts(school, 520, 0.85, 1150),
-  voice: [E(0, 'say', { trigger: 'power', hero: true })],
 })
 
 export const SPELLS = table(

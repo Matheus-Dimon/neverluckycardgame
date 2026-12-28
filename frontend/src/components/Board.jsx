@@ -778,7 +778,7 @@ export default function Board({ onLogout }) {
       <ClaimVictory waiting={turn !== 1} />
       {state.luck && <LuckOverlay {...state.luck} rival={opponentName(state, tr)} />}
 
-      <SpeechLayer />
+      <SpeechLayer names={{ player1: challenge?.story ? 'John' : tr(myHero?.name), player2: opponentName(state, tr) }} />
       <AnimationLayer animation={animation} onComplete={(cb, anim) => {
         try {
           dispatch({ type: 'END_ANIMATION' })

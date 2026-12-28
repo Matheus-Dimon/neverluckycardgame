@@ -18,8 +18,6 @@ const LUNGE = {
 
 /** A unit readies its shot: draws back brightening and lets go at releaseMs. */
 // A cleric says its line as it heals; a hero, the line of its power as it uses it
-const SAYS_ACTION = E(0, 'say', { trigger: 'action', gate: true })
-const SAYS_POWER = E(0, 'say', { trigger: 'power', hero: true })
 
 const windUp = (releaseMs, kick = true) => E(0, 'windUp', { releaseMs, pull: 0.13, scale: 1.08, bright: 1.3, kick, home: 240 }, releaseMs + 240)
 
@@ -35,18 +33,18 @@ export const MOVES = table(
   cue('attack.shot-stone', 800, 1100, { card: [windUp(300)], vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }, { releaseMs: 300 }),
   cue('attack.shot-spark', 800, 1100, { card: [windUp(340)], vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }, { releaseMs: 340 }),
   cue('attack.shot-holo', 800, 1100, { vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }),
-  cue('heal.unit', 1000, 1300, { card: [windUp(340, false)], vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')], voice: [SAYS_ACTION] }, { releaseMs: 340 }),
-  cue('heal.holo', 1000, 1300, { vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')], voice: [SAYS_ACTION] }),
+  cue('heal.unit', 1000, 1300, { card: [windUp(340, false)], vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')] }, { releaseMs: 340 }),
+  cue('heal.holo', 1000, 1300, { vfx: [E(0, 'legacy.launch'), E(1000, 'legacy.impact')] }),
   // The hero leans into what flies and lets it go at the end of the lean (castMs)
-  cue('power.cast', 800, 1100, { voice: [SAYS_POWER],
+  cue('power.cast', 800, 1100, {
     card: [E(0, 'castPose', { castMs: 280, home: 250 }, 530)],
     vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')],
   }, { releaseMs: 280 }),
   // Godofredo goes in person, head first
-  cue('power.headbutt', 400, 700, { voice: [SAYS_POWER], card: [E(0, 'headbutt', null, 400)], vfx: [E(0, 'legacy.launch'), E(400, 'legacy.impact')] }),
+  cue('power.headbutt', 400, 700, { card: [E(0, 'headbutt', null, 400)], vfx: [E(0, 'legacy.launch'), E(400, 'legacy.impact')] }),
   // Robinaldo draws the bow first
-  cue('power.bow', 800, 1100, { voice: [SAYS_POWER], card: [E(0, 'drawBow', { drawMs: 260 }, 260)], vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }, { releaseMs: 260 }),
+  cue('power.bow', 800, 1100, { card: [E(0, 'drawBow', { drawMs: 260 }, 260)], vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }, { releaseMs: 260 }),
   // With a hologram on the altar, the hologram casts (its gesture sets when the spell leaves)
-  cue('power.holo', 800, 1100, { voice: [SAYS_POWER], vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }),
-  cue('power.holo-strike', 400, 700, { voice: [SAYS_POWER], vfx: [E(0, 'legacy.launch'), E(400, 'legacy.impact')] }),
+  cue('power.holo', 800, 1100, { vfx: [E(0, 'legacy.launch'), E(800, 'legacy.impact')] }),
+  cue('power.holo-strike', 400, 700, { vfx: [E(0, 'legacy.launch'), E(400, 'legacy.impact')] }),
 )

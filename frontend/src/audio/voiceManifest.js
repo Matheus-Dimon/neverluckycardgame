@@ -13,24 +13,20 @@ import { HERO_LINES } from './lines/heroes.js'
  */
 export const LANGUAGES = ['pt', 'en']
 
-/** The longest a line may last at each moment (ms): what the scores leave for it. */
-export const LONGEST = { attack: 800, action: 1200, entry: 2000, death: 1500, power: 2000, hurt: 1500, low: 2000, victory: 2000, 'hero.death': 2000, school: 2000 }
-export const longestFor = (speaker, trigger) => (HEROES.some(h => h.id === speaker) && trigger === 'death' ? LONGEST['hero.death'] : LONGEST[trigger.split('.')[0]] || 2000)
+/** The longest a recording may last at each moment (ms). They are slow on purpose: nothing of the match waits for them. */
+export const LONGEST = { start: 5000, turn: 4200, pass: 4200, death: 5000, victory: 5000 }
+export const longestFor = (speaker, trigger) => LONGEST[trigger] || 4200
 
-const EMOTION = {
-  entry: ['ameaça', 'ironia'], attack: ['esforço seco'], action: ['cuidado seco'], death: ['resignação'],
-  school: ['concentração fria'], power: ['confiança seca'], hurt: ['irritação contida'], low: ['calma fatalista'], victory: ['incredulidade seca'],
-}
-const DIRECTION = 'Voz grave e contida, séria; quem fala não percebe que foi engraçado. Sem gritar, sem rir, sem sotaque imitado.'
+const EMOTION = { start: ['ameaça solene'], turn: ['decisão fria'], pass: ['desafio calmo'], death: ['resignação'], victory: ['incredulidade seca'] }
+const DIRECTION = 'Voz grave, lenta e pesada, com pausa em cada ponto, séria; quem fala não percebe que foi engraçado. Sem gritar, sem rir, sem sotaque imitado.'
 
 const ORIGIN = (voice) => `Kokoro-82M (hexgrad), voz ${voice}, gerada localmente por scripts/voices`
 /** The licences a recording of a voice may have. */
 export const LICENSES = ['Apache-2.0', 'CC0-1.0']
 
-function entriesOf(speaker, name, moments, cast, legendary) {
+function entriesOf(speaker, name, moments, cast) {
   return Object.entries(moments).flatMap(([trigger, takes]) => takes.flatMap((texts, n) => LANGUAGES.map((lang, l) => {
-    const kind = trigger.split('.')[0]
-    const emotion = legendary && kind !== 'death' ? 'ameaça sombria' : (EMOTION[kind] || ['seca'])[n % (EMOTION[kind] || ['seca']).length]
+    const emotion = EMOTION[trigger][n % EMOTION[trigger].length]
     const voice = cast[lang]
     return {
       id: `${speaker}.${trigger}.${n + 1}`,
@@ -47,7 +43,7 @@ function entriesOf(speaker, name, moments, cast, legendary) {
 }
 
 export const VOICE_MANIFEST = [
-  ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => entriesOf(hero.id, hero.name, HERO_LINES[hero.id], castOf(hero.id), false)),
+  ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => entriesOf(hero.id, hero.name, HERO_LINES[hero.id], castOf(hero.id))),
 ]
 
 /** The takes of a moment of a speaker, in the language asked: [{ id, text, file }...]. */

@@ -14,6 +14,9 @@ Só gravações CC0 já em `frontend/public/sfx`; refino por camada, mixagem e v
 - **Humor raro e seco:** elmo amassado quicando, guincho, ossos chocalhando; no máximo um a cada 9 s. Na derrota, um elmo que assenta. Silêncio e tempo fazem a piada, não efeitos de desenho.
 - **No tempo da imagem:** a corda solta quando a flecha sai; o golpe no contato; morte = vira pedra e desmorona (0,55 s); o herói cai e só então a fanfarra (0,75 s); carta cara bate no chão.
 
+## Falas dos heróis
+Só em cinco momentos: a partida começa, o turno começa, o turno é passado, a derrota e a vitória. Nenhuma jogada tem fala. Lentas, com pausa em cada ponto, e **uma por vez**: a seguinte espera a anterior acabar e mais 350 ms (`src/audio/voices.js`). Fala de turno que esperou mais de 6 s, ou cujo turno já passou, não é dita; o fim da partida interrompe quem estiver falando. A partida nunca espera por uma fala. Textos em `src/audio/lines/heroes.js`; gravar: `node scripts/voices/csv.mjs` e `scripts/voices/generate.py`.
+
 ## Cadeia (`utils/sfxMix.js`)
 barramento → passa-altas → graves → agudos → limitador (−4 dB, joelho 0, 12:1) → desfaz o ganho automático → volume → proteção suave (teto −1 dBFS). Ajustes por evento em `TRIM` (`sfxRecipes.js`). Vozes: 40 gravações ao mesmo tempo (24 em aparelho fraco, que também usa só a sala curta).
 

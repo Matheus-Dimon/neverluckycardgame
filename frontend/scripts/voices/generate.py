@@ -5,7 +5,7 @@ The voices of the game, made on this machine with Kokoro-82M (Apache-2.0), one l
   scripts/voices/.venv/Scripts/python scripts/voices/generate.py [--only MAGE.] [--lang pt] [--force]
 
 For each line: Kokoro speaks it with the voice of the casting (src/audio/casting.js); it is then made
-into its character (pitch in semitones, echo, drive), its silences are trimmed, its level is evened
+into its character (a longer pause at each stop, pitch in semitones, echo, drive), its silences are trimmed, its level is evened
 out, and it must fit the time its moment leaves (longestMs): when it does not, it is spoken again a
 little faster, three times at most. Written to public/voices/<lang>/<id>.<hash>.mp3, with index.json
 saying which file each line has; a line already made with the same words and settings is skipped.
@@ -15,6 +15,7 @@ One line at a time and one model loaded: the machine has 8 GB.
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -51,6 +52,18 @@ def character(audio, pitch, echo, drive):
     return audio
 
 
+def breathe(audio, text, extra=0.32, floor_db=-38, least=0.06):
+    """A longer silence at each stop inside the line: the longest silences there are, as many as the text has stops."""
+    stops = len(re.findall(r'[.?!]\s+\S', text))
+    quiet = np.abs(audio) <= 10 ** (floor_db / 20) * max(np.abs(audio).max(), 1e-9)
+    edges = np.flatnonzero(np.diff(np.concatenate(([0], quiet.astype(int), [0]))))
+    runs = [(a, b) for a, b in zip(edges[::2], edges[1::2]) if b - a >= RATE * least and a > 0 and b < len(audio)]
+    gap = np.zeros(int(RATE * extra))
+    for a, b in sorted(sorted(runs, key=lambda r: r[0] - r[1])[:stops], reverse=True):
+        audio = np.concatenate((audio[:(a + b) // 2], gap, audio[(a + b) // 2:]))
+    return audio
+
+
 def trim(audio, floor_db=-36, pad_ms=20):
     level = np.abs(audio)
     loud = np.where(level > 10 ** (floor_db / 20) * max(level.max(), 1e-9))[0]
@@ -75,7 +88,7 @@ def even(audio, rms_db=-17, peak_db=-1):
 
 
 def signature(line):
-    return '|'.join(str(line[k]) for k in ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs'))
+    return 'pauses|' + '|'.join(str(line[k]) for k in ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs'))
 
 
 def main():
@@ -120,7 +133,7 @@ def main():
         for attempt in range(7):
             # Kokoro speaks at speed / ratio so that, moved in pitch, it lasts as the casting asks
             base = speak(line['text'], line['voice'], min(2.0, max(0.5, speed / ratio)))
-            audio = even(trim(character(base, line['pitch'] or 0, line['echo'] or 0, line['drive'] or 0)))
+            audio = even(trim(character(breathe(trim(base), line['text']), line['pitch'] or 0, line['echo'] or 0, line['drive'] or 0)))
             seconds = len(audio) / RATE
             if seconds <= longest:
                 break

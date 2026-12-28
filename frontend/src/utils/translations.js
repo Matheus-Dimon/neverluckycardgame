@@ -317,7 +317,6 @@ const translations = {
       combat: {
         title: "Combate",
         speed: "Velocidade", speed_normal: "Normal", speed_fast: "Rápida",
-        talk: "Falas das cartas", talk_always: "Sempre", talk_normal: "Às vezes", talk_rare: "Raramente", talk_never: "Nunca",
         voiceLanguage: "Idioma das vozes", voiceLanguage_game: "O do jogo", voiceLanguage_pt: "Português", voiceLanguage_en: "Inglês",
         subtitles: "Balões de fala",
         shake: "Tremor da tela"
@@ -951,7 +950,6 @@ const translations = {
       combat: {
         title: "Combat",
         speed: "Speed", speed_normal: "Normal", speed_fast: "Fast",
-        talk: "Card lines", talk_always: "Always", talk_normal: "Sometimes", talk_rare: "Rarely", talk_never: "Never",
         voiceLanguage: "Voice language", voiceLanguage_game: "The game's", voiceLanguage_pt: "Portuguese", voiceLanguage_en: "English",
         subtitles: "Speech balloons",
         shake: "Screen shake"

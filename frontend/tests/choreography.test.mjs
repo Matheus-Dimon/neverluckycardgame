@@ -99,7 +99,12 @@ test('every line has its Portuguese and its English, of 2 to 7 words, and a lice
     }
   }
   assert.ok(VOICE_MANIFEST.every(line => /^[A-Z]+$/.test(line.speaker)), 'only the heroes speak')
-  for (const [speaker, lines] of Object.entries(HERO_LINES)) for (const takes of Object.values(lines)) assert.equal(takes.length, 3, speaker)
+  // The heroes speak at five moments and at no other; the turns, heard the most, have more to say
+  for (const [speaker, lines] of Object.entries(HERO_LINES)) {
+    assert.deepEqual(Object.keys(lines).sort(), ['death', 'pass', 'start', 'turn', 'victory'], speaker)
+    for (const [moment, takes] of Object.entries(lines)) assert.equal(takes.length, moment === 'turn' || moment === 'pass' ? 5 : 3, `${speaker} ${moment}`)
+  }
+  assert.ok(Object.values(CUES).every(cue => !cue.tracks.voice), 'nobody speaks in a move')
   assert.deepEqual(LANGUAGES, ['pt', 'en'])
   const ids = new Set(VOICE_MANIFEST.map(line => `${line.lang}:${line.id}`))
   for (const line of VOICE_MANIFEST) {
@@ -128,7 +133,8 @@ test('a match with and without its animations ends in the same state', () => {
     const going = reducer(state, { type: 'INITIATE_ANIMATION', payload: { cue: resolveMove({ attackerId: move.payload.attackerId }), duration: 300, callbackAction: move } })
     return reducer(reducer(going, { type: 'END_ANIMATION' }), move)
   }, begin)
-  const rules = (state) => ({ ...state, animation: null })
+  // (when each entry of the log was written is of the clock, not of the match)
+  const rules = (state) => ({ ...state, animation: null, gameLog: (state.gameLog || []).map(({ id, timestamp, time, ...entry }) => entry) })
   assert.deepEqual(rules(shown), rules(plain))
   assert.notDeepEqual(rules(plain).player2, begin.player2) // the moves did something
 })

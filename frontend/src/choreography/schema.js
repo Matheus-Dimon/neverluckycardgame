@@ -7,7 +7,7 @@
  *   tracks    for each of the tracks, the entries: { at, dur, ease, op, params } in ms
  *   params    numbers the code reads that are not an entry (when a shot leaves, the hold of a hit...)
  */
-export const TRACKS = ['card', 'vfx', 'hologram', 'camera', 'sfx', 'voice', 'subtitle']
+export const TRACKS = ['card', 'vfx', 'hologram', 'camera', 'sfx', 'subtitle']
 export const KINDS = ['attack', 'heal', 'power', 'spell', 'death', 'entry', 'hero', 'pace']
 
 const isMs = (n) => Number.isFinite(n) && n >= 0

@@ -1,22 +1,26 @@
 import { sfx } from '../utils/sfx.js'
 import { combatSettings } from '../choreography/settings.js'
-import { longestFor, takesOf } from './voiceManifest.js'
+import { takesOf } from './voiceManifest.js'
 
 /*
- * Who speaks, which take and over whom. The line chosen depends only on what happened (the match,
- * who, at which moment, on which turn), never on chance: online both players hear the same take, each
- * in their own language. A take never comes twice in a row for the same character and moment.
+ * What the heroes say, one line at a time: a line that comes while another is heard waits for it to end,
+ * and for a breath after it; two are never heard, or shown, together. The match waits for none of them.
+ * A line of a turn that could not be said while it still made sense is not said at all, so that they
+ * never pile up behind a fast match; the end of the match lets go of whatever was being said.
  *
- * At most two voices at once, by priority: a hero's death, a spell, an entry, a card's death, a blow.
- * A line without its recording (not generated yet, no network) plays the character's CC0 cry and
- * shows its balloon, in the player's language: languages are never mixed.
+ * The line chosen depends only on what happened (who, at which moment, on which turn), never on chance:
+ * online both players hear the same take, each in their own language. A take never comes twice in a row
+ * for the same hero and moment. A line without its recording (no network, the voices muted) still shows
+ * its balloon, in the player's language: languages are never mixed. Only the heroes speak.
  *
  * The recordings are in public/voices/<lang>/, with a hash in the name (scripts/voices); index.json
- * says which file each line has. Only the language in use is fetched, and only the lines of the
- * heroes and cards of the match ahead of time (prepare); any other when first needed.
+ * says which file each line has. Only the language in use is fetched, and the lines of the heroes of
+ * the match ahead of time (prepare).
  */
-export const PRIORITY = { 'hero.death': 5, spell: 4, entry: 3, death: 2, attack: 1, action: 1, other: 2 }
-const MAX_AT_ONCE = 2
+export const BREATH = 350 // ms between the end of a line and the next one
+const HOLD = 800 // ms the balloon stays after the voice has ended
+const READ = { least: 1800, letter: 65 } // ms a balloon without a voice is shown for
+const LATE = 2000 // ms a recording has to arrive: after that the line is only read
 const BASE = `${import.meta.env?.BASE_URL || '/'}voices/`
 
 /** 32-bit FNV-1a: the same number for the same words, on any machine. */
@@ -25,12 +29,6 @@ export function hash(text) {
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
   return h >>> 0
 }
-
-/** The catalog id of a unit on the board ('p1_012_xy' → 'p1_012'); a hero's id stays as it is. */
-export const speakerOf = (id) => String(id || '').match(/^p[12]_(?:\d{3}|t\d{2})/)?.[0] || id
-
-/** A hero's id is in capitals (MAGE); a card's is not (p1_012). */
-const isHero = (speaker) => /^[A-Z]+$/.test(String(speaker || ''))
 
 const gameLanguage = () => (typeof document !== 'undefined' && document.documentElement.lang?.startsWith('en') ? 'en' : 'pt')
 
@@ -41,12 +39,14 @@ function indexOf(lang) {
 }
 
 const last = new Map() // speaker|trigger → the take heard last
-const speaking = [] // { priority, stop, until }
 const listeners = new Set()
+const tell = (line) => listeners.forEach(listener => listener(line))
+let waiting = [] // the lines still to be said
+let current = null // the one being said: { over: a promise, cut() }
 
 /**
  * The take of a moment: { take, n } or null. seed: the words that make the choice (the same on both
- * screens). The take heard last for this character and moment is skipped.
+ * screens). The take heard last for this hero and moment is skipped.
  */
 export function chooseTake(speaker, trigger, lang, seed) {
   const takes = takesOf(speaker, trigger, lang)
@@ -58,65 +58,71 @@ export function chooseTake(speaker, trigger, lang, seed) {
   return { take: takes[n], n }
 }
 
-/** Whether a blow is told this time (about 40% by default): the same answer on both screens. */
-export const talksNow = (seed) => (hash(`${seed}|talk`) % 1000) / 1000 < combatSettings.talk
+const wait = (ms) => new Promise(done => setTimeout(done, ms))
 
-function roomFor(priority) {
-  const now = performance.now()
-  for (let i = speaking.length - 1; i >= 0; i--) if (speaking[i].until < now) speaking.splice(i, 1)
-  if (speaking.length < MAX_AT_ONCE) return true
-  const least = speaking.reduce((a, b) => (b.priority < a.priority ? b : a))
-  if (least.priority >= priority) return false
-  least.stop()
-  speaking.splice(speaking.indexOf(least), 1)
-  return true
+/** Says one line, from its first word to the breath after it. */
+async function speak({ speaker, trigger, at, seed }, mine) {
+  const voiceLang = combatSettings.voiceLanguage(gameLanguage())
+  const chosen = chooseTake(speaker, trigger, voiceLang, seed)
+  if (!chosen) return
+  // The balloon is in the player's language, the voice in the one chosen for the voices
+  const shown = takesOf(speaker, trigger, gameLanguage())[chosen.n] || chosen.take
+  const file = (await indexOf(voiceLang))[chosen.take.id]
+  const line = file && !mine.done ? await sfx.line(`${BASE}${voiceLang}/${file}`, { timeout: LATE }) : null
+  if (mine.done) { line?.stop(); return }
+  const ms = line ? line.duration * 1000 + HOLD : Math.max(READ.least, 900 + shown.text.length * READ.letter)
+  if (combatSettings.subtitles) tell({ at, trigger, text: shown.text, ms })
+  await Promise.race([wait(ms), mine.over])
+  if (mine.done) { line?.stop(); tell(null) }
+}
+
+async function next() {
+  if (current) return
+  let line = null
+  while (!line && waiting.length) {
+    const one = waiting.shift()
+    if (performance.now() - one.asked <= one.fresh) line = one
+  }
+  if (!line) return
+  const mine = current = { done: false }
+  mine.over = new Promise(done => { mine.cut = () => { mine.done = true; done() } })
+  try { await speak(line, mine) } catch (error) { console.error('Voice not played:', error) }
+  await wait(BREATH)
+  current = null
+  next()
 }
 
 /**
- * A character says its line. speaker: a catalog id (p1_001) or a hero (MAGE); trigger: entry,
- * attack, action, death, power, school.<school>, hurt, low, victory. at: who speaks on the board
- * ('card:<id>' or 'hero:<player1|player2>'), for the balloon. seed: what happened, in words.
- * cry: what plays when the line has no recording (a name of sfxRecipes.js). Never throws.
+ * A hero (MAGE) says a line of a moment (audio/lines/heroes.js) as soon as nobody else is speaking.
+ * at: who speaks on the board ('hero:<player1|player2>'), for the balloon. seed: what happened, in words.
+ * fresh: ms after which, still waiting, it is no longer worth saying. Never throws.
  */
-export async function say({ speaker, trigger, at, seed = '', cry = null, kind = trigger, always = false }) {
-  try {
-    if (!isHero(speaker)) return // only the heroes speak: a card says nothing, cry and balloon included
-    if (combatSettings.talk === 0 && !always) return
-    const priority = PRIORITY[trigger === 'death' ? 'hero.death' : kind] ?? PRIORITY.other
-    if (!roomFor(priority)) return
-    const voiceLang = combatSettings.voiceLanguage(gameLanguage())
-    const chosen = chooseTake(speaker, trigger, voiceLang, seed)
-    if (!chosen) { if (cry) sfx.play(cry); return }
-    // The balloon is in the player's language, the voice in the one chosen for the voices
-    const shown = takesOf(speaker, trigger, gameLanguage())[chosen.n] || chosen.take
-    const limit = longestFor(speaker, trigger)
-    const slot = { priority, stop: () => {}, until: performance.now() + limit }
-    speaking.push(slot)
-    const index = await indexOf(voiceLang)
-    const file = index[chosen.take.id]
-    const line = file ? await sfx.line(`${BASE}${voiceLang}/${file}`) : null
-    if (line) slot.stop = line.stop
-    else if (cry) sfx.play(cry)
-    const ms = Math.min(limit, line ? line.duration * 1000 + 400 : 600 + shown.text.length * 45)
-    slot.until = performance.now() + ms
-    if (combatSettings.subtitles) listeners.forEach(listener => listener({ at, text: shown.text, ms, priority }))
-  } catch (error) {
-    console.error('Voice not played:', error)
-  }
+export function say({ speaker, trigger, at, seed = '', fresh = Infinity }) {
+  if (!speaker || !takesOf(speaker, trigger, 'pt').length) return
+  waiting.push({ speaker, trigger, at, seed, fresh, asked: performance.now() })
+  next()
 }
 
-/** Fetches ahead the lines of the heroes and cards of a match, in the language of the voices. */
+/** Whatever of a turn is still waiting is not said any more: another turn has come. */
+export const forgetTurns = () => { waiting = waiting.filter(line => line.fresh === Infinity) }
+
+/** Nobody waits to speak any more, and who is speaking stops. */
+export function hush() {
+  waiting = []
+  current?.cut()
+}
+
+/** Fetches ahead the lines of the heroes of a match, in the language of the voices. */
 export async function prepare(speakers) {
   try {
     const lang = combatSettings.voiceLanguage(gameLanguage())
     const index = await indexOf(lang)
-    const urls = [...new Set(speakers.map(speakerOf))].filter(isHero).flatMap(speaker => Object.keys(index).filter(id => id.startsWith(`${speaker}.`)).map(id => `${BASE}${lang}/${index[id]}`))
-    sfx.preload(urls)
+    sfx.preload([...new Set(speakers)].flatMap(speaker => Object.keys(index).filter(id => id.startsWith(`${speaker}.`)).map(id => `${BASE}${lang}/${index[id]}`)))
   } catch { /* they come when first needed */ }
 }
 
 export const voices = {
-  say, prepare, chooseTake, talksNow,
-  /** Each balloon to show: { at, text, ms, priority }. */
+  say, forgetTurns, hush, prepare, chooseTake,
+  /** The balloon to show, { at, trigger, text, ms }, or null when the one shown must go. */
   onLine(listener) { listeners.add(listener); return () => listeners.delete(listener) },
 }

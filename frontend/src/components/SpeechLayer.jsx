@@ -1,22 +1,24 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { voices } from '../audio/voices.js'
 import { places } from '../choreography/places.js'
 import { heroSpot } from '../utils/combatAnimation.js'
 
 /*
- * The speech balloons: what a character says, beside it, for as long as it says it. A balloon goes
+ * The speech balloon: what a hero says, beside it, for as long as it says it. It goes
  * above whoever speaks, else below, else to a side: wherever it covers neither the mana, the life
  * nor the end-turn button (on a phone those are close to everything), and inside the safe area.
- * Placed again when the screen turns or changes size. Two at most, as the voices.
+ * Placed again when the screen turns or changes size. One at a time, as the voices.
+ * The words of the end come when the end screen already covers the board: they are read at its top,
+ * with the name of who says them.
  */
 const HUD = '.end-turn, .stat-hp, .hero-mana, .hero-power-badge, .hand'
 const GAP = 6
+const ENDS = ['death', 'victory']
 
 const elementOf = (at) => {
   if (!at) return null
-  const [kind, id] = at.split(':')
-  if (kind === 'hero') return heroSpot(id)
-  return document.querySelector(`.lane-cards [data-card-id="${CSS.escape(id)}"]`)
+  return heroSpot(at.replace('hero:', ''))
 }
 const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 
@@ -39,6 +41,21 @@ function place(box, width, height) {
     return { ...spot, left, top, rect: { left, top, right: left + width, bottom: top + height } }
   })
   return spots.find(spot => !hud.some(r => overlaps(spot.rect, r))) || spots[0]
+}
+
+/** The last words, over the end screen. */
+function LastWords({ line, name, onGone }) {
+  const gone = React.useRef(onGone)
+  gone.current = onGone
+  useEffect(() => {
+    const timer = setTimeout(() => gone.current(), line.ms)
+    return () => clearTimeout(timer)
+  }, [line])
+  return (
+    <div className="speech-balloon is-last" role="status" style={{ '--speech-ms': `${line.ms}ms` }}>
+      {name && <b>{name}</b>}{line.text}
+    </div>
+  )
 }
 
 function Balloon({ line, onGone }) {
@@ -67,15 +84,26 @@ function Balloon({ line, onGone }) {
   )
 }
 
-export default function SpeechLayer() {
-  const [lines, setLines] = useState([])
-  useEffect(() => voices.onLine((line) => {
-    const id = `${performance.now()}-${Math.random()}`
-    setLines(all => [...all.filter(l => l.at !== line.at), { ...line, id }].slice(-2))
-  }), [])
+/** names: { player1, player2 }, as the board shows them. */
+export default function SpeechLayer({ names = {} }) {
+  const [line, setLine] = useState(null)
+  useEffect(() => {
+    let n = 0
+    return voices.onLine(next => setLine(next && { ...next, id: ++n }))
+  }, [])
+  const last = ENDS.includes(line?.trigger)
+  const gone = () => setLine(now => (now?.id === line.id ? null : now))
   return (
-    <div className="speech-layer" aria-live="polite">
-      {lines.map(line => <Balloon key={line.id} line={line} onGone={() => setLines(all => all.filter(l => l.id !== line.id))} />)}
-    </div>
+    <>
+      <div className="speech-layer" aria-live="polite">
+        {line && !last && <Balloon key={line.id} line={line} onGone={gone} />}
+      </div>
+      {last && createPortal( // out of the board, as the end screen is
+        <div className="speech-layer over-end">
+          <LastWords key={line.id} line={line} name={names[line.at?.replace('hero:', '')]} onGone={gone} />
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }

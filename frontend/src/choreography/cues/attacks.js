@@ -40,16 +40,13 @@ const melee = (archetype, card, layers, total = 980) => [
   cue(`attack.${archetype}`, card.impact, total, {
     card: [card.entry],
     vfx: [E(0, 'legacy.launch', card.ownAnticipation ? { ownAnticipation: true } : undefined), E(card.impact, 'legacy.impact'), ...layers(card.impact)],
-    voice: [E(0, 'say', { trigger: 'attack', gate: true })],
   }),
   cue(`attack.${archetype}-lethal`, card.impact, total + 120, {
     card: [{ ...card.entry, params: { ...card.entry.params, hold: LETHAL_HOLD }, dur: card.entry.dur + 50 }],
     vfx: [E(0, 'legacy.launch', card.ownAnticipation ? { ownAnticipation: true } : undefined), E(card.impact, 'legacy.impact'), ...layers(card.impact), ...lethal(card.impact)],
-    voice: [E(0, 'say', { trigger: 'attack', gate: true })],
   }),
   cue(`attack.${archetype}-holo`, 720, total + 360, {
     vfx: [E(0, 'legacy.launch'), E(720, 'legacy.impact'), ...layers(720)],
-    voice: [E(0, 'say', { trigger: 'attack', gate: true })],
   }),
 ]
 
@@ -95,7 +92,6 @@ const windUp = (releaseMs, kick = true) => E(0, 'windUp', { releaseMs, pull: 0.1
 const shot = (id, releaseMs, layers, holo = false) => cue(id, 800, 1150, {
   ...(holo ? {} : { card: [windUp(releaseMs)] }),
   vfx: [E(0, 'legacy.launch'), E(Math.max(0, releaseMs - 260), 'shot.charge', { dur: Math.min(260, releaseMs) }, Math.min(260, releaseMs)), E(releaseMs, 'shot.recoil', null, 120), E(800, 'legacy.impact'), ...layers],
-  voice: [E(0, 'say', { trigger: 'attack', gate: true })],
 }, { releaseMs })
 
 export const SHOTS = table(

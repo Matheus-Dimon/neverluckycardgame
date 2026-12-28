@@ -7,7 +7,7 @@ import Icon from './icons'
 import { hologramSettings } from '../holograms/index.js'
 import menu from '../SoundEffects/background.mp3'
 import battle from '../SoundEffects/battle.mp3'
-import { SPEEDS, TALK, VOICE_LANGUAGES, combatSettings } from '../choreography/settings.js'
+import { SPEEDS, VOICE_LANGUAGES, combatSettings } from '../choreography/settings.js'
 
 const MusicContext = createContext(null)
 const LOUDEST = 0.3 // at the slider's maximum; the track is much louder than the effects
@@ -165,7 +165,7 @@ function Channel({ icon, name, on, toggle, volume, onVolume, onRelease }) {
   )
 }
 
-/** How the fights are shown: their speed, the shake, the balloons, how often units talk, the voices' language. */
+/** How the fights are shown: their speed, the shake, the balloons, the voices' language. */
 function CombatOptions({ t }) {
   const [, redraw] = useState(0)
   useEffect(() => combatSettings.subscribe(() => redraw(n => n + 1)), [])
@@ -188,7 +188,6 @@ function CombatOptions({ t }) {
     <div className="combat-options">
       <strong>{t('gameUI.combat.title')}</strong>
       {choice('speed', Object.keys(SPEEDS))}
-      {choice('talk', Object.keys(TALK))}
       {choice('voiceLanguage', VOICE_LANGUAGES)}
       {toggle('subtitles')}
       {toggle('shake')}

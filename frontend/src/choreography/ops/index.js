@@ -2,7 +2,7 @@ import { CARD_OPS } from './card.js'
 import { impact, launch } from './legacy.js'
 import { FX_OPS } from './fx.js'
 import { CAMERA_OPS } from './camera.js'
-import { SFX_OPS, VOICE_OPS } from './sound.js'
+import { SFX_OPS } from './sound.js'
 import { DEATH_CARD_OPS, DEATH_FX_OPS } from './death.js'
 import { quality } from '../../utils/quality.js'
 
@@ -24,7 +24,6 @@ export const OPS = {
   hologram: {},
   camera: CAMERA_OPS,
   sfx: SFX_OPS,
-  voice: VOICE_OPS,
   subtitle: {},
 }
 OPS.any = Object.assign({}, ...Object.values(OPS))

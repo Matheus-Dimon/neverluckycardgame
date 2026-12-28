@@ -1,23 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { voices } from '../audio/voices.js'
-import { match } from '../choreography/match.js'
 import { noteArea } from '../choreography/causes.js'
-import { paramOf } from '../choreography/cues/index.js'
 import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
-import { unitsOf } from '../utils/rules.js'
 
 /*
- * What is said that no score of a move says: a unit's line as it comes in from the hand, a hero's
- * when badly hurt, when low, when falling and when winning. It also tells the voices who the heroes
- * are and fetches their lines and those of the decks ahead of time, and, before the lanes render,
- * what killed the units an area spell or power takes away (causes.js). It only reads the state.
+ * When the heroes speak, and at no other moment: as the match begins, as a turn is handed over (who ends
+ * it, then who begins the next), when they lose and when they win. One at a time (audio/voices.js). It
+ * also notes, before the lanes render, what killed the units an area spell or power takes away (causes.js).
+ * It only reads the state.
  */
 const SIDES = ['player1', 'player2']
-const HURT = 5 // a blow this hard makes the hero speak
-const LOW = 10 // life at which the hero says it is in trouble, once a match
+const FRESH = 6000 // ms a line of a turn may wait for its place; after that the turn is another matter
+const OPENS = 700 // ms after the board is there: the cards are being dealt
+const FALLS = 500 // ms after the end: the hero falls first
 const AREA = ['SPELL_DAMAGE_ALL', 'SPELL_DAMAGE_EVERYONE', 'SPELL_DAMAGE_MELEE', 'SPELL_DAMAGE_RANGED', 'SPELL_DESTROY_ALL']
 const AREA_POWERS = ['damage_all_enemies']
-const ENTRY_SPEAKS = paramOf('entry.land', 'speaks', 300)
 
 /** Before the lanes render: the school of what struck many, so their deaths are of it. */
 function useCauseHints(state) {
@@ -43,52 +40,37 @@ function useCauseHints(state) {
 export default function useMatchVoices(state) {
   useCauseHints(state)
   const before = useRef(null)
-  const low = useRef({})
-  const heroes = `${state.player1.hero}|${state.player2.hero}`
+  const timer = useRef(0)
+  const { turn, turnCount, gameId, gameOver, winner } = state
+  const one = state.player1.hero || null, two = state.player2.hero || null
 
-  // Who speaks for each side, and their lines fetched ahead
-  useEffect(() => {
-    match.set({ heroes: { player1: state.player1.hero || null, player2: state.player2.hero || null } })
-    low.current = {}
-    const cards = SIDES.flatMap(key => [...(state[key].deck || []), ...(state[key].hand || [])].map(card => card.id))
-    voices.prepare([state.player1.hero, state.player2.hero, ...cards].filter(Boolean))
-  }, [heroes]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { voices.prepare([one, two].filter(Boolean)) }, [one, two])
+  useEffect(() => () => { clearTimeout(timer.current); before.current = null; voices.hush() }, []) // the match is left
 
   useEffect(() => {
-    match.set({ turn: state.turnCount || 0 })
-    const now = snapshot(state)
     const was = before.current
-    before.current = now
-    if (!was) return
-    for (const key of SIDES) {
-      const a = was[key], b = now[key]
-      const hero = state[key].hero
-      // A unit comes in from the hand: its line as it lands
-      for (const id of b.units) {
-        if (a.units.has(id) || !a.hand.has(id)) continue
-        const seed = `${state.turnCount}|${id}|entry`
-        setTimeout(() => voices.say({ speaker: id, trigger: 'entry', at: `card:${id}`, seed, kind: 'entry' }), ENTRY_SPEAKS)
-      }
-      if (!hero) continue
-      const at = `hero:${key}`
-      const seed = `${state.turnCount}|${key}`
-      if (b.hp <= 0 && a.hp > 0) { voices.say({ speaker: hero, trigger: 'death', at, seed, always: true }); continue }
-      if (a.hp - b.hp >= HURT) voices.say({ speaker: hero, trigger: 'hurt', at, seed, kind: 'death', always: true })
-      else if (b.hp <= LOW && a.hp > LOW && !low.current[key]) { low.current[key] = true; voices.say({ speaker: hero, trigger: 'low', at, seed, kind: 'entry', always: true }) }
-    }
-    if (state.gameOver && state.winner && !was.over) {
-      const key = SIDES.includes(state.winner) ? state.winner : null
-      const hero = key && state[key].hero
-      if (hero) voices.say({ speaker: hero, trigger: 'victory', at: `hero:${key}`, seed: `${state.turnCount}|win`, kind: 'spell', always: true })
-    }
-  })
-}
+    before.current = { turn, turnCount, gameId, over: !!gameOver }
+    const hero = { player1: one, player2: two }
+    const say = (key, trigger, more) => voices.say({ speaker: hero[key], trigger, at: `hero:${key}`, seed: `${turnCount}|${trigger}`, ...more })
+    const now = turn === 1 ? 'player1' : 'player2', other = turn === 1 ? 'player2' : 'player1'
+    const later = (ms, what) => { clearTimeout(timer.current); timer.current = setTimeout(what, ms) }
 
-function snapshot(state) {
-  const out = { over: !!state.gameOver }
-  for (const key of SIDES) {
-    const player = state[key]
-    out[key] = { hp: player.hp, units: new Set(unitsOf(player).map(unit => unit.id)), hand: new Set((player.hand || []).map(card => card.id)) }
-  }
-  return out
+    if (!was || was.gameId !== gameId) { // (one gone back to in the middle has begun already)
+      if (was) voices.hush()
+      if (!gameOver && turnCount === 1) later(OPENS, () => { say(now, 'start'); say(other, 'start') })
+      return
+    }
+    if (gameOver) {
+      if (was.over) return
+      voices.hush()
+      const lost = SIDES.filter(key => key !== winner)
+      later(FALLS, () => { lost.forEach(key => say(key, 'death')); if (SIDES.includes(winner)) say(winner, 'victory') })
+      return
+    }
+    if (turnCount !== was.turnCount && turn !== was.turn) {
+      voices.forgetTurns()
+      say(other, 'pass', { fresh: FRESH })
+      say(now, 'turn', { fresh: FRESH })
+    }
+  }, [turn, turnCount, gameId, gameOver, winner]) // eslint-disable-line react-hooks/exhaustive-deps
 }
