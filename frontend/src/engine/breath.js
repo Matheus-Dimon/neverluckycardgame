@@ -70,6 +70,29 @@ export function lungs(at, takes, rests) {
 /** From 0 to 1, by who it is: two names that hardly differ are far apart. */
 const seedOf = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 9973; return (h * 0.618034) % 1 }
 
+/*
+ * The units breathe too, each less than any hero and at their own moment, so that a row is never a choir. Nothing
+ * tires them: it all comes from the hour, with nothing kept from one frame to the next. [breaths a second, how much of
+ * a unit's breath], by the voice of the card; what is made of stone or iron hardly stirs.
+ */
+const UNIT = 0.32 // of a hero's whole breath
+const BREATHS = {
+  rock: [0.11, 0.3], iron: [0.12, 0.3], undead: [0.17, 0.55], bones: [0.2, 0.4], bug: [0.48, 0.45], slime: [0.2, 0.7],
+  beast: [0.34, 0.9], dragon: [0.18, 1], orc: [0.23, 1], troll: [0.22, 1], goblin: [0.42, 0.8], kid: [0.36, 0.7],
+}
+const OTHERS = [0.27, 0.8]
+/** What a unit is doing with its breath at that time: { at (breaths), much }. seed: its own number. */
+export function unitBreath(card, seed, t) {
+  const [rate, much] = BREATHS[card?.voice] || OTHERS
+  return { at: t * rate * (0.88 + 0.24 * ((seed * 3.7) % 1)) + ((seed * 0.618034) % 1), much: much * UNIT }
+}
+/** That breath on its body: `chest` as in rise(); returns how far the arms and the head follow it, each one later. */
+export function unitRise({ at, much }, chest) {
+  const full = (late) => lungs(at - late, 0.42, 0.12)
+  chest.set(FAR.chest * much * full(LATE.chest), FAR.shoulders * much * full(LATE.shoulders), FAR.head * much * full(LATE.head), FAR.fills * much * full(LATE.chest))
+  return { arms: full(LATE.arms) * 2 - 1, nod: -FAR.nod * much * (full(LATE.head) - 0.4), bend: -FAR.bend * much * (full(LATE.chest) - 0.4) }
+}
+
 export class Breath {
   constructor(card, id) {
     this.way = wayOf(card)

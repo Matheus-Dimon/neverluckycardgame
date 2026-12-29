@@ -17,10 +17,9 @@ export const GAIT = {
 
 export const restPose = () => ({ left: [0, 0, 0], right: [0, 0, 0], legs: [0, 0], shift: 0, dip: 0, tilt: 0, nod: 0 })
 
-/** Standing: the weight goes slowly from one foot to the other and the rest of the body answers, late. */
-export function standing(t, ph, p = restPose()) {
+/** Standing: the weight goes slowly from one foot to the other and the rest of the body answers, late. breath: how full they are, -1 to 1, for who breathes in a way of their own. */
+export function standing(t, ph, p = restPose(), breath = Math.sin(t * 2.1 + ph)) {
   const slow = Math.sin(t * 0.62 + ph), weight = slow * (1.5 - 0.5 * slow * slow) // it rests on each side
-  const breath = Math.sin(t * 2.1 + ph)
   p.shift = 0.024 * weight
   p.dip = 0.006 + 0.006 * (1 - weight * weight) // both knees give as it crosses
   p.legs[0] = 0.07 * Math.max(0, weight); p.legs[1] = 0.07 * Math.max(0, -weight) // the free knee is loose

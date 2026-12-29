@@ -374,3 +374,12 @@ Medidos em 29/12/2026 na partida de verdade (`FIELD=1`), a 1366×768: o jogo do 
 | JavaScript da partida (gzip) | 755,7 KB | 759,7 KB |
 
 Na qualidade baixa há um custo novo: parado, o campo antes não desenhava nada; agora desenha cerca de 11 quadros por segundo, só para os heróis respirarem. Com movimento reduzido continua sem desenhar. O gasto de bateria disso num celular de verdade não foi medido.
+
+## Vento, tecido e respiração das unidades
+
+- **Um vento só** (`engine/wind.js`): sopra sempre para a direita e um pouco para o jogador, com rajadas que atravessam o campo. Sai da hora e do lugar, sem sorteio, e a mesma conta existe em JavaScript e no shader (um teste compara as duas).
+- **Tecido** (`blown`, em `holograms/model/material.js`): capa presa no ombro, manto e saia presos na cintura, soltos na ponta. A capa nunca é empurrada para dentro do corpo; de joelhos, o pano mexe menos. As figuras esculpidas não têm pano de bandeira desenhado, então não há estandarte para mover.
+- **Unidades** (`unitBreath`, em `engine/breath.js`): peito, ombros, cabeça e braços, um depois do outro, com menos amplitude que qualquer herói, ritmo pela voz da carta e fase própria. Pedra e ferro quase não se mexem.
+- **Parado** (movimento reduzido, qualidade baixa, unidade congelada): o pano fica caído, sem se mexer.
+
+Medição de 29/12/2026 (1366×768, fase 1 contra fase 2, duas rodadas alternadas): **inválida**, porque outros programas usavam de 11% a 45% do processador. Sem valor de prova, os números foram 75 quadros por segundo parado nos dois e, no ataque, 71,4 e 74,1 antes contra 68,4 e 73,9 depois. O que não depende da máquina: 73 chamadas de desenho nos dois e 1 KB a mais de JavaScript (776,9 para 777,9 KB, gzip, na build de teste).

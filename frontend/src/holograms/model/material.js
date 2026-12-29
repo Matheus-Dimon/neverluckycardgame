@@ -18,6 +18,7 @@ uniform vec3 uArmL, uArmR, uRestL, uRestR;
 uniform vec2 uLegs, uWalk, uSquash, uPivot; // uPivot: the z the arms (x) and the legs (y) turn at
 uniform float uFloat;
 uniform vec4 uPose, uShoulder, uThigh;
+uniform vec4 uWind; // the wind of the scene (engine/wind.js): which way it goes, in the figure's own x and z, how strong, and the hour of its waves
 uniform vec4 uChest; // a breath: how far up the chest, the shoulders and the head are, and how much the chest has filled (engine/breath.js)
 varying vec2 vUv;
 varying vec3 vN;
@@ -60,6 +61,17 @@ void rz(inout vec3 p, inout vec3 n, float a, vec3 o) {
   n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
 }
 ${DOWN_GLSL}
+/*
+ * How far the wind takes a point of a cloth: nothing where it is held (loose: 0) and the most at its free edge (1). The
+ * waves run from the one to the other. back: it hangs behind a body, which it cannot go through, and fills away from it.
+ */
+vec3 blown(float loose, float along, float across, bool back) {
+  float wave = 0.62 * sin(uWind.w * 4.3 - along * 8.0 + across * 4.0) + 0.38 * sin(uWind.w * 7.1 - along * 13.0 - across * 6.0);
+  float much = uWind.z * loose * loose;
+  vec2 go = uWind.xy * much * (0.75 + 0.42 * wave);
+  if (back) go.y = min(go.y, 0.0) - much * (0.5 + 0.35 * wave);
+  return vec3(go.x, 0.3 * much * loose * (0.8 + 0.2 * wave), go.y);
+}
 void main() {
   vec3 p = position;
   vec3 n = normal;
@@ -110,11 +122,13 @@ void main() {
     p.z += cos(uDrift * 0.8 + below * 5.0) * uLimp * below * 3.0;
     p.y -= uPose.y * smoothstep(0.0, uHip, position.y);
     if (uDownTwist.w > 0.0 && uDown > 0.0) downCloth(p, n);
+    p += blown(smoothstep(0.08, 1.0, below / max(uHip, 0.1)), below, position.x, false) * vec3(0.17, 0.05, 0.1) * (1.0 - 0.7 * uDown);
   } else if (bone == 10) {
     // A cape billows out behind, more when running
     float below = max(uShoulder.y - position.y, 0.0);
     float billow = uWalk.y * 0.7 + 0.04 * sin(uDrift * 1.3 + below * 7.0) + uLimp * 4.0 * sin(uDrift + below * 5.0);
     rx(p, n, (billow + uDownMore.x) * smoothstep(0.0, 0.5, below), vec3(0.0, uShoulder.y, -0.06));
+    p += blown(smoothstep(0.06, 0.95, below / max(uShoulder.y, 0.1)), below, position.x, true) * 0.34 * (1.0 - 0.6 * uDown);
   } else if (bone == 1) {
     rx(p, n, uPose.w * (1.0 - uDown) + uDownBody.w, vec3(0.0, uNeck, 0.0));
     rz(p, n, -uPose.z * 1.2, vec3(0.0, uNeck, 0.0));
@@ -453,7 +467,7 @@ export function modelUniforms(shared, textures, body, skin, ring) {
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
-    uOutline: { value: 1.2 }, uDrawn: { value: 1 }, uChest: { value: new THREE.Vector4() },
+    uOutline: { value: 1.2 }, uDrawn: { value: 1 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() },
     ...downUniforms(),
     ...shared,
     uRamps: { value: textures.ramps },

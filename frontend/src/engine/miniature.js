@@ -12,10 +12,11 @@ import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
 import { Actor } from './actors.js'
-import { Breath } from './breath.js'
+import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
 import { STAFF_MADE, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, tire, wait, waiting } from './stances.js'
+import { CALM, feel, windAt } from './wind.js'
 
 /* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; my hero, at the left of my rows, toward the rival's, who faces whoever is playing */
 const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: -0.42 } }
@@ -125,7 +126,7 @@ export class Miniature {
     this.uniforms = modelUniforms({
       uTint: { value: this.tint.clone() }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: { value: 0 },
       uScan: { value: 1 }, uReveal: { value: 1 }, uDissolve: { value: 0 }, uBase: { value: 0 }, uHeight: { value: 10 }, uMode: { value: MODE[theme.particles] || 0 },
-      uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uChest: { value: new THREE.Vector4() }, uExtrude: { value: 1 }, uTop: { value: body.height },
+      uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() }, uExtrude: { value: 1 }, uTop: { value: body.height },
       uHip: { value: body.hip }, uDrift: { value: this.phase }, uLimp: { value: gait.sway }, uWag: { value: gait.wag },
       uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() }, uLegs: { value: new THREE.Vector2() },
       uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() }, uOutline: { value: LINE.plain[0] }, uInk: { value: new THREE.Vector4() }, uDim: { value: 0 },
@@ -270,10 +271,14 @@ export class Miniature {
     u.uDrift.value = still ? ph : t * 1.7 + ph
     if (this.hero) this.guard(seconds, still, breath)
     else {
-      u.uBreath.value = still ? 0 : 0.018 * Math.sin(t * 2.1 + ph)
-      u.uBend.value = still ? 0 : Math.sin(t * 1.3 + ph) * 0.02
-      standing(t, ph, this.pose)
+      const late = still ? null : unitRise(unitBreath(this.unit.card, ph, t), u.uChest.value)
+      if (still) u.uChest.value.set(0, 0, 0, 0)
+      u.uBend.value = still ? 0 : Math.sin(t * 0.57 + ph) * 0.012 + late.bend
+      standing(t, ph, this.pose, late?.arms)
+      if (late) this.pose.nod += late.nod
     }
+    // The one wind of the hall, as it reaches it here and now
+    feel(u.uWind.value, this.yaw.rotation.y + this.mesh.rotation.y, still ? CALM : windAt(time, this.now.x, this.now.z), still ? ph : time)
     const { actor } = this
     if (!actor || !actor.play(now, seconds, this.pose)) {
       if (actor) this.settle()
