@@ -2,7 +2,7 @@ import React, { useId } from 'react'
 
 /*
  * The arms of NeverLucky: a great die of black stone, broken in two and eaten by lava, on a shield. Luck,
- * destroyed. One drawing for every size: `small` (up to some 48 px: a tab, a corner) keeps the shield, the two
+ * destroyed. One drawing for every size: `small` (up to some 64 px: a tab, a corner) keeps the shield, the two
  * halves with their pips and the lava, larger, and leaves out what would be noise. Nothing is written on it.
  * The lava breathes slowly (styles/menu.css), and is still with reduced motion.
  */
@@ -14,7 +14,7 @@ const CORE = 'M101 46 105 60 95 74 106 90 97 106 106 124 97 144 91 132 98 114 90
 const LEFT = { top: '95,41 38,73 88,105 100,86 86,68', side: '38,73 88,105 101,126 91,146 95,168 38,136' }
 const RIGHT = { top: '105,41 162,73 112,105 100,86 114,68', side: '162,73 162,136 105,168 101,146 111,126 112,105' }
 
-export default function Crest({ size = 200, small = size <= 48, className = '', title = 'NeverLucky' }) {
+export default function Crest({ size = 200, small = size <= 64, className = '', title = 'NeverLucky' }) {
   const id = `crest-${useId().replace(/:/g, '')}`, at = (name) => `url(#${id}${name})`
   const edge = small ? 5 : 2
   return (
