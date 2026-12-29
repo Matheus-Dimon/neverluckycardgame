@@ -17,6 +17,8 @@ const QUIET = 330 // ms it takes to stand again as it was, once it has nothing e
 /* How soon it is most of the way to what is asked of it (s): while it acts, and once it rests */
 const SOON = { joints: [0.018, 0.096], turn: [0.036, 0.15], arms: [0.024, 0.096] }
 const WALK = 0.047
+/* What each thing takes out of a hero, 0 to 1 of all their breath (breath.js): a blow given in person, one let go, one taken (and more, the harder it is), getting up from the floor */
+const EFFORT = { melee: 0.9, shot: 0.6, hit: 0.22, rise: 1 }
 const DOWN = 1.02 // the way who lies on the floor is turned, from who watches to the middle of the hall: along it, a little toward them
 const AXIS = new THREE.Vector3(1, 0, 0)
 
@@ -66,6 +68,7 @@ export class Actor {
     const { now } = this.mini, from = { x: now.x + this.off.x, z: now.z + this.off.z }, stand = at || from
     this.dance = this.land = this.reel = null
     this.stands(start)
+    this.mini.breath?.spends(plan.style === 'melee' ? EFFORT.melee : EFFORT.shot)
     this.act = {
       ...plan, start, from, at: stand, path, runs: path?.(from, stand), to, school, onRelease,
       faces: { target: this.facing(to.x - stand.x, to.z - stand.z) },
@@ -92,8 +95,10 @@ export class Actor {
   }
 
   /** Their turn begins, and they get up; or at once, because they have to act. */
-  rises(now) { if (this.fall && this.fall.up === null) this.fall.up = Math.max(now, this.fall.at + DROP + 500) }
-  stands(now) { if (this.fall) { this.fall = null; this.risen = { from: this.laid || 0, at: now } } }
+  rises(now) { if (this.fall && this.fall.up === null) { this.fall.up = Math.max(now, this.fall.at + DROP + 500); this.recovers() } }
+  stands(now) { if (this.fall) { this.fall = null; this.risen = { from: this.laid || 0, at: now }; this.recovers() } }
+  /** The blows they had taken are behind them; it was hard work. */
+  recovers() { const { breath } = this.mini; breath.beaten = 0; breath.spends(EFFORT.rise) }
 
   /** How far it has to turn to face that way. */
   facing(x, z) { return Math.atan2(x, z) - (this.mini.shared.body.yaw || 0) }
@@ -206,6 +211,7 @@ export class Actor {
       if (k < 0) continue
       if (!hit.along) hit.along = this.along
       this.along = hit.along
+      if (!hit.felt) { hit.felt = true; if (!hit.heal) this.mini.breath?.spends(EFFORT.hit * (1 + hit.force)) }
       // From the front it is thrown on its back; from behind, on its face
       const way = this.turned + (this.mini.shared.body.yaw || 0), x = Math.sin(way), z = Math.cos(way), { along } = hit
       wound({ ...hit, front: -(x * along.x + z * along.z), aside: x * along.z - z * along.x, big: this.mini.hero }, k, b, p)
@@ -214,9 +220,14 @@ export class Actor {
 
   /** Off balance, on the floor, or on the way up. */
   beaten(now, b, p) {
-    if (this.reel && !reel(this.reel.level, now - this.reel.at, b, p)) this.reel = null
+    const { breath } = this.mini
+    if (this.reel) {
+      if (now >= this.reel.at) breath.beaten = this.reel.level
+      if (!reel(this.reel.level, now - this.reel.at, b, p)) this.reel = null
+    }
     if (this.fall) {
       const { at, up } = this.fall
+      if (now >= at && up === null) breath.beaten = 3
       this.laid = floored(now - at, up === null ? null : Math.max(0, now - up), b, p)
       if (!this.laid && now > at) this.fall = null
     } else if (this.risen) { // in a hurry

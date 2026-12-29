@@ -11,6 +11,7 @@ import { withFallen } from './field.js'
 import { LEAN, runBetween, strikeFrom } from './layout.js'
 import { FALL_MS, KINDS, RISE, blowOf, clamp, homeAt, ran, shotOf } from './poses.js'
 
+const DANCED = 0.35 // how much of their breath a dance takes (breath.js)
 const ANSWER = 230 // ms from a blow to the one that answers it
 const SOONEST = 110 // the least it takes to raise a weapon
 const RETORT = 80 // when who should answer has fallen: both blows are one
@@ -60,7 +61,7 @@ export class Fight {
     if (!scores || !was || was.game !== field.game || document.hidden) {
       fallen.clear()
       coming.clear()
-      if (was?.game !== field.game) this.beaten.clear()
+      if (was?.game !== field.game) { this.beaten.clear(); for (const mini of this.engine.minis.values()) mini.breath?.fresh() }
       this.seen = field
       return
     }
@@ -221,6 +222,7 @@ export class Fight {
     const now = performance.now(), { x, z } = mini.now, { scale, ground } = mini
     mini.acts(now).dance = { def, start: now, fired: 0, burst: ([, bx, by], look) => burst?.(this.page(x + bx * scale, ground + by * mini.shared.body.height * scale * Math.cos(LEAN), z), look) }
     mini.actor.colour(def.sigil)
+    mini.breath.spends(DANCED)
     this.engine.wake()
     return true
   }

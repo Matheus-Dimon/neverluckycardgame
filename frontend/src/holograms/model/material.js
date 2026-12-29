@@ -18,6 +18,7 @@ uniform vec3 uArmL, uArmR, uRestL, uRestR;
 uniform vec2 uLegs, uWalk, uSquash, uPivot; // uPivot: the z the arms (x) and the legs (y) turn at
 uniform float uFloat;
 uniform vec4 uPose, uShoulder, uThigh;
+uniform vec4 uChest; // a breath: how far up the chest, the shoulders and the head are, and how much the chest has filled (engine/breath.js)
 varying vec2 vUv;
 varying vec3 vN;
 varying vec3 vBindN;
@@ -135,6 +136,11 @@ void main() {
       p.x += uPose.x * (1.0 - 1.3 * h);
       p.y += uPose.x * 1.4 * p.x * (1.0 - h);
       p.x *= 1.0 + uBreath * sin(h * 3.14159);
+      // The hips stay; over them the chest, the shoulders and the head, each as far up as its own breath has got
+      float up = clamp((refY - uHip) / max(uShoulder.y - uHip, 0.05), 0.0, 1.0);
+      float rise = mix(uChest.x * smoothstep(0.0, 0.62, up), uChest.y, smoothstep(0.62, 1.0, up));
+      p.y += bone == 1 ? uChest.z : mix(rise, uChest.z, smoothstep(uShoulder.y, max(uNeck, uShoulder.y) + 0.02, refY));
+      if (bone == 0) p.xz *= 1.0 + uChest.w * vec2(0.35, 1.0) * sin(up * 3.14159);
     }
     vec3 hips = vec3(0.0, uHip, uPivot.y);
     rx(p, n, uBend * h, hips);
@@ -447,7 +453,7 @@ export function modelUniforms(shared, textures, body, skin, ring) {
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
-    uOutline: { value: 1.2 }, uDrawn: { value: 1 },
+    uOutline: { value: 1.2 }, uDrawn: { value: 1 }, uChest: { value: new THREE.Vector4() },
     ...downUniforms(),
     ...shared,
     uRamps: { value: textures.ramps },

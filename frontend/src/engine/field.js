@@ -7,6 +7,7 @@
 import { cardById, heroCard, standIn } from '../holograms/figures.js'
 import { aimOf } from '../utils/aim.js'
 import { combatState, readLane } from '../utils/combatState.js'
+import { STARTING_HP } from '../utils/constants.js'
 import { isFrozen, isImmune, isShielded } from '../utils/rules.js'
 
 const SIDES = { mine: 'player1', theirs: 'player2' }
@@ -55,8 +56,15 @@ export function withFallen(field, fallen, before) {
 }
 
 /**
+ * The life a hero began the match with, which what they have left is measured against: the first that was seen
+ * of them, and never less than anybody has. Who comes into a dungeon's next floor hurt had more when whole.
+ */
+const fullOf = (state, player, before) => (before && before.game === state.gameId && before.heroes.find(h => h.id === `hero:${player}`)?.full)
+  || Math.max(state[player].hp, state.tutorialMode ? 0 : STARTING_HP, (player === 'player1' && state.challenge?.fullHp) || 0)
+
+/**
  * state: the match's; looks: { mine: { skin, frame, board }, theirs: ... }; portraits: the hero of each
- * side; before: what this returned the last time (it tells who had struck, see readLane).
+ * side; before: what this returned the last time (it tells who had struck, see readLane, and how whole a hero was).
  */
 export function fieldOf(state, { looks, portraits, before = null } = {}) {
   const turn = state.turn === 1 || state.turn === 'player1' ? 'mine' : 'theirs'
@@ -88,8 +96,10 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
     }
     // At zero life the hero is not on the field
     if (who.hp > 0) {
+      const full = fullOf(state, player, before)
       heroes.push({
         id: `hero:${player}`, side, hero: true, skin, frame, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),
+        full, health: Math.min(1, who.hp / full), // how much of them is left shows in how they stand and breathe (breath.js)
         // The hero is who acts when a power or a spell is being aimed
         selected: side === 'mine' && (aim?.kind === 'power' || aim?.kind === 'spell'),
         aim: aim?.of({ hero: player }) ?? null,
