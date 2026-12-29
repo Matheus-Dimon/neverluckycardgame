@@ -93,7 +93,7 @@ def even(audio, rms_db=-17, peak_db=-1):
 
 
 def signature(line):
-    keys = ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs') + (('second', 'secondPitch') if line.get('second') else ())
+    keys = ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs') + (('second', 'secondPitch') if line.get('second') else ()) + (('phonemes',) if line.get('phonemes') else ())
     return 'pauses|' + '|'.join(str(line[k]) for k in keys)
 
 
@@ -125,11 +125,23 @@ def main():
         parts = [audio.numpy() if hasattr(audio, 'numpy') else np.asarray(audio) for _, _, audio in pipelines[code](text, voice=voice.replace('+', ','), speed=speed) if audio is not None]
         return np.concatenate(parts) if parts else np.zeros(1)
 
+    def grunt(line, speed):
+        """A sound of pain: a word that is none, from its phonemes, roughened, with the breath leaving it."""
+        voice, pitch, sounds = line['voice'], line['pitch'] or 0, line['phonemes']
+        speak('a', voice, 1)  # (makes the pipeline of its language)
+        pack = pipelines[LANG_CODE[voice[0]]].load_voice(voice.replace('+', ','))
+        with torch.no_grad():
+            audio = model(sounds, pack[len(sounds) - 1], min(1.3, max(0.7, speed / 2 ** (pitch / 12)))).numpy()
+        audio = character(trim(audio, floor_db=-26), pitch, (line['echo'] or 0) * 0.5, 0.12 + (line['drive'] or 0))
+        return audio * np.linspace(1, 0.35, len(audio))
+
     def one(line, speed):
         """Kokoro speaks at speed / ratio so that, moved in pitch, it lasts as the casting asks."""
         def said(text, voice, pitch, echo):
             base = speak(text, voice, min(2.0, max(0.5, speed / 2 ** (pitch / 12))))
             return character(breathe(trim(base), text), pitch, echo, line['drive'] or 0)
+        if line.get('phonemes'):
+            return grunt(line, speed)
         echo = line['echo'] or 0
         if not line.get('second'):
             return said(line['text'], line['voice'], line['pitch'] or 0, echo)

@@ -79,6 +79,28 @@ test('a card, or a moment that is not one of the five, says nothing', async () =
   assert.deepEqual([...moments].sort(), ['death', 'pass', 'start', 'turn', 'victory'])
 })
 
+test('who is thrown to the floor grunts, with no balloon, never over a line, and a line waits for the grunt', async () => {
+  fresh()
+  voices.seat({ player1: 'MAGE', player2: null })
+  voices.grunt('player2') // a rival with no voice
+  await voices.grunt('player1')
+  assert.deepEqual(heard.map(h => h.what), ['MAGE.fall'])
+  assert.equal(shown.length, 0)
+  fresh()
+  const grunt = voices.grunt('player1')
+  voices.say({ speaker: 'MAGE', trigger: 'turn', at: 'hero:player1', seed: '7' })
+  await grunt
+  await quiet(2)
+  assert.deepEqual(heard.map(h => h.what), ['MAGE.fall', 'MAGE.turn'])
+  assert.ok(heard[1].from >= heard[0].to - 2, 'the line begins over the grunt')
+  await voices.grunt('player1') // the turn is being said
+  assert.equal(heard.length, 2)
+  await sleep(1400)
+  voices.seat({})
+  await voices.grunt('player1')
+  assert.equal(heard.length, 2)
+})
+
 test('in the Story John and the rival of the chapter speak, and elsewhere the heroes', () => {
   const sides = { player1: { hero: 'MAGE' }, player2: { hero: null } }
   const met = []

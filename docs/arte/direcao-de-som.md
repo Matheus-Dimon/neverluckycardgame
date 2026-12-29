@@ -17,6 +17,8 @@ Só gravações CC0 já em `frontend/public/sfx`; refino por camada, mixagem e v
 ## Falas dos heróis
 Só em cinco momentos: a partida começa, o turno começa, o turno é passado, a derrota e a vitória. Nenhuma jogada tem fala. Lentas, com pausa em cada ponto, e **uma por vez**: a seguinte espera a anterior acabar e mais 350 ms (`src/audio/voices.js`). Fala de turno que esperou mais de 6 s, ou cujo turno já passou, não é dita; o fim da partida interrompe quem estiver falando. A partida nunca espera por uma fala. Na **História** falam o John (não o herói que lhe emprestou o golpe) e o rival do capítulo, cada um com textos e voz próprios: `src/audio/lines/story.js`, elenco em `STORY` de `src/audio/casting.js` (as vozes são misturas das do Kokoro; os Gêmeos dizem uma frase cada um), quem fala em `src/audio/speakers.js`. Só se baixam as falas dos dois da partida. Os rivais do Desafio e da Masmorra não falam. Textos dos heróis em `src/audio/lines/heroes.js`; gravar: `node scripts/voices/csv.mjs` e `scripts/voices/generate.py`.
 
+**Grunhido da queda.** Não é fala: um gemido de menos de 1 s, sem palavra e sem balão, quando o terceiro golpe joga o herói no chão (`voices.grunt`, `src/audio/lines/grunts.js`). Sai a 80% do volume das falas, nunca por cima de uma, e a fala que chegar nesse instante espera ele acabar. São dois por personagem, com a voz de cada um, inclusive o John e os rivais da História.
+
 ## Cadeia (`utils/sfxMix.js`)
 barramento → passa-altas → graves → agudos → limitador (−4 dB, joelho 0, 12:1) → desfaz o ganho automático → volume → proteção suave (teto −1 dBFS). Ajustes por evento em `TRIM` (`sfxRecipes.js`). Vozes: 40 gravações ao mesmo tempo (24 em aparelho fraco, que também usa só a sala curta).
 

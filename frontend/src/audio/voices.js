@@ -12,7 +12,8 @@ import { takesOf } from './voiceManifest.js'
  * online both players hear the same take, each in their own language. A take never comes twice in a row
  * for the same hero and moment. A line without its recording (no network, the voices muted) still shows
  * its balloon, in the player's language: languages are never mixed. Only the heroes speak,
- * and in the Story John and his rivals.
+ * and in the Story John and his rivals. A hero thrown to the floor also grunts (grunt): it is no line,
+ * has no balloon, and gives way to whoever is speaking.
  *
  * The recordings are in public/voices/<lang>/, with a hash in the name (scripts/voices); index.json
  * says which file each line has. Only the language in use is fetched, and the lines of the heroes of
@@ -21,6 +22,7 @@ import { takesOf } from './voiceManifest.js'
 export const BREATH = 350 // ms between the end of a line and the next one
 const HOLD = 800 // ms the balloon stays after the voice has ended
 const READ = { least: 1800, letter: 65 } // ms a balloon without a voice is shown for
+const GRUNT = { volume: 0.8, late: 400 } // lighter than a line; ms it may take to arrive, or the fall is over
 const LATE = 2000 // ms a recording has to arrive: after that the line is only read
 const BASE = `${import.meta.env?.BASE_URL || '/'}voices/`
 
@@ -104,6 +106,27 @@ export function say({ speaker, trigger, at, seed = '', fresh = Infinity }) {
   next()
 }
 
+let seats = {} // player1, player2 → who speaks for them in this match
+/** Who sits on each side of the match: { player1, player2 }, a speaker or null. */
+export const seat = (speakers) => { seats = speakers }
+
+/** The hero of that side ('player1' | 'player2') has been thrown to the floor: a short sound of pain, unless somebody is speaking. Never throws. */
+export async function grunt(key) {
+  const speaker = seats[key], lang = combatSettings.voiceLanguage(gameLanguage())
+  const chosen = !current && speaker && chooseTake(speaker, 'fall', lang, key)
+  if (!chosen) return
+  const mine = current = { done: false } // a line that comes meanwhile waits for it, as for any other
+  mine.over = new Promise(done => { mine.cut = () => { mine.done = true; done() } })
+  try {
+    const file = (await indexOf(lang))[chosen.take.id]
+    const sound = file && !mine.done ? await sfx.line(`${BASE}${lang}/${file}`, { volume: GRUNT.volume, timeout: GRUNT.late }) : null
+    if (sound) await Promise.race([wait(sound.duration * 1000), mine.over])
+    if (mine.done) sound?.stop()
+  } catch (error) { console.error('Voice not played:', error) }
+  current = null
+  next()
+}
+
 /** Whatever of a turn is still waiting is not said any more: another turn has come. */
 export const forgetTurns = () => { waiting = waiting.filter(line => line.fresh === Infinity) }
 
@@ -123,7 +146,7 @@ export async function prepare(speakers) {
 }
 
 export const voices = {
-  say, forgetTurns, hush, prepare, chooseTake,
+  say, seat, grunt, forgetTurns, hush, prepare, chooseTake,
   /** The balloon to show, { at, trigger, text, ms }, or null when the one shown must go. */
   onLine(listener) { listeners.add(listener); return () => listeners.delete(listener) },
 }

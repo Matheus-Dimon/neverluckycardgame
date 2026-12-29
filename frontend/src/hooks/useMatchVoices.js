@@ -61,8 +61,8 @@ export default function useMatchVoices(state) {
   const { turn, turnCount, gameId, gameOver, winner } = state
   const { player1: one, player2: two } = speakersOf(state)
 
-  useEffect(() => { voices.prepare([one, two].filter(Boolean)) }, [one, two])
-  useEffect(() => () => { clearTimeout(timer.current); before.current = null; voices.hush() }, []) // the match is left
+  useEffect(() => { voices.seat({ player1: one, player2: two }); voices.prepare([one, two].filter(Boolean)) }, [one, two])
+  useEffect(() => () => { clearTimeout(timer.current); before.current = null; voices.seat({}); voices.hush() }, []) // the match is left
 
   useEffect(() => {
     const was = before.current
