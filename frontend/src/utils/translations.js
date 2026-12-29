@@ -87,9 +87,28 @@ const translations = {
       logout: "Sair da conta",
       friends: "Amigos",
       decks: "Decks Salvos",
-      tagline: "Zero sorte · Pura habilidade",
+      tagline: "Nunca sorte, apenas poder",
       duel: "Iniciar Duelo",
-      tutorial: "Tutorial"
+      tutorial: "Tutorial",
+      modes: "Modos de jogo",
+      account: "Sua conta",
+      fold: "Recolher: {{bar}}",
+      unfold: "Abrir: {{bar}}",
+      heroes: "Godofredo, Zebedelfo e Robinaldo esperam no salão do calabouço",
+      crest: "Brasão do NeverLucky: um dado de pedra negra partido ao meio pela lava",
+      about: {
+        ranked: "Rivais do seu nível. Vença e suba de divisão.",
+        story: "A jornada de John, capítulo a capítulo."
+      },
+      news: {
+        label: "Novidades",
+        carousel: "carrossel",
+        soon: "Em breve",
+        notice: "Aviso",
+        before: "Novidade anterior",
+        next: "Próxima novidade",
+        slide: "Novidade {{n}} de {{of}}"
+      }
     },
 
     // Shared by several screens
@@ -720,9 +739,28 @@ const translations = {
       logout: "Log out",
       friends: "Friends",
       decks: "Saved Decks",
-      tagline: "Zero luck · Pure skill",
+      tagline: "Never luck, only power",
       duel: "Start Duel",
-      tutorial: "Tutorial"
+      tutorial: "Tutorial",
+      modes: "Game modes",
+      account: "Your account",
+      fold: "Fold: {{bar}}",
+      unfold: "Open: {{bar}}",
+      heroes: "Godofredo, Zebedelfo and Robinaldo wait in the hall of the dungeon",
+      crest: "The arms of NeverLucky: a die of black stone split in two by lava",
+      about: {
+        ranked: "Rivals of your level. Win and climb.",
+        story: "John's journey, chapter by chapter."
+      },
+      news: {
+        label: "News",
+        carousel: "carousel",
+        soon: "Coming soon",
+        notice: "Notice",
+        before: "Previous news",
+        next: "Next news",
+        slide: "News {{n}} of {{of}}"
+      }
     },
 
     // Shared by several screens
