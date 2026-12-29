@@ -38,7 +38,8 @@ function place(box, width, height) {
   ].map(spot => {
     const left = Math.max(safe.left, Math.min(safe.right - width, spot.left))
     const top = Math.max(safe.top, Math.min(safe.bottom - height, spot.top))
-    return { ...spot, left, top, rect: { left, top, right: left + width, bottom: top + height } }
+    // (near an edge the balloon is pushed inside, and its tail still points at who speaks)
+    return { ...spot, left, top, toward: Math.max(14, Math.min(width - 14, middle - left)), rect: { left, top, right: left + width, bottom: top + height } }
   })
   return spots.find(spot => !hud.some(r => overlaps(spot.rect, r))) || spots[0]
 }
@@ -78,7 +79,7 @@ function Balloon({ line, onGone }) {
   }, [line])
   return (
     <div ref={ref} className={`speech-balloon tail-${spot?.tail || 'down'}`} role="status"
-      style={{ left: spot?.left ?? -9999, top: spot?.top ?? -9999, '--speech-ms': `${line.ms}ms` }}>
+      style={{ left: spot?.left ?? -9999, top: spot?.top ?? -9999, '--tail-x': spot ? `${Math.round(spot.toward)}px` : '50%', '--speech-ms': `${line.ms}ms` }}>
       {line.text}
     </div>
   )
