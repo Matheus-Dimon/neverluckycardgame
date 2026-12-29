@@ -35,7 +35,8 @@ const DEBRIS = {
 /** A blow: the surface; with strength, a body under it; a heavy one, the low slam and the debris. */
 function blow({ material, power = 1, weight = 1 }, level = 1) {
   const rate = weight ** -0.6 * (power >= 2 ? 0.93 : 1)
-  const surface = SURFACE[material] || SURFACE.flesh
+  // The last blow on a plate is a dull one: it would ring on over whoever falls with it
+  const surface = (...how) => (SURFACE[material] || SURFACE.flesh)(...how).map(layer => (power >= 3 && layer.take === 'hit-metal' ? { ...layer, cut: 0.12 } : layer))
   if (power === 0) return surface(0.6 * level, 1.12 * rate).slice(0, 1).map(layer => ({ ...layer, cut: 0.13 }))
   return [
     ...surface(level, rate),
@@ -51,8 +52,40 @@ const bones = (at, gain) => several(5, i => L('hit-bone', at + i * 0.06, gain * 
 const glitter = (at, gain, count = 3) => several(count, i => L('sparkle', at + i * 0.075, gain, 1 + i * 0.14))
 
 /*
- * What each creature is heard as when it enters; when it falls, the same, slower and darker.
- * No pack has a human voice: people are known by what they wear and carry.
+ * What falls when a unit does: its body reaching the floor and settling, by what it is made of. Dull and
+ * short, for it is heard under the grunt of who falls (GRUNTS): nothing here creaks, tolls or rings.
+ */
+const FALLS = {
+  armor: (r) => [L('hit-leather', 0, 0.45, 0.7 * r), L('armor-move', 0.05, 0.35, 0.8 * r, 0.3)],
+  stone: (r) => [L('hit-stone', 0, 0.5, 0.7 * r), L('stone-break', 0.05, 0.55, 0.75 * r)],
+  bone: (r) => several(4, i => L('hit-bone', 0.02 + i * 0.075, 0.4 - i * 0.08, (0.85 + (i % 3) * 0.12) * r)),
+  slime: (r) => [L('ooze', 0, 0.55, 0.75 * r)],
+  spirit: (r) => [L('cloth-move', 0, 0.6, 0.75 * r)],
+  hide: (r) => [L('hit-leather', 0, 0.6, 0.6 * r)],
+  flesh: (r) => [L('hit-leather', 0, 0.4, 0.75 * r), L('cloth-move', 0.03, 0.5, 0.8 * r)],
+}
+/** The body, the little it bounces, and the pieces of the card that go with it. */
+function fall({ material, weight = 1 }, level = 1) {
+  const r = weight ** -0.6
+  return [
+    L('impact-deep', 0, 0.8 * level, 0.85 * r), ...(FALLS[material] || FALLS.flesh)(r).map(layer => ({ ...layer, gain: layer.gain * level })),
+    L('impact-deep', 0.12, 0.3 * level, 1.05 * r), L('stone-break', 0.16, 0.16 * level, 1.1),
+  ]
+}
+
+/*
+ * What each unit falls with (audio/cries.js says whose is which): recordings of throats, one at a time and
+ * as they are. What has no throat only gives way.
+ */
+const GRUNTS = [
+  'warrior', 'warrior.woman', 'archer', 'archer.woman', 'cleric', 'cleric.woman', 'mage', 'mage.woman', 'undead', 'undead.woman',
+  'brute', 'beast', 'beast.shrill', 'goblin', 'kid',
+]
+const CREAKS = ['iron', 'stone']
+
+/*
+ * What each creature is heard as when it enters: people by what they wear and carry, for their voice is
+ * kept for when they fall.
  */
 const VOICES = {
   old: [L('cloth-move', 0, 0.8, 0.85), L('hit-wood', 0.12, 0.35, 0.8)],
@@ -193,18 +226,16 @@ export const RECIPES = {
   armorHit: fixed(L('hit-metal', 0, 0.8, 0.75), L('melee-hit', 0, 0.4), L('armor-move', 0.05, 0.4)),
   lifesteal: fixed(L('hit-slime', 0, 0.6, 0.8), L('bubble', 0.06, 0.6), L('bubble', 0.2, 0.5, 1.25), L('sparkle', 0.34, 0.35)),
   immune: fixed(L('hit-crystal', 0, 0.8, 1.1), L('hit-metal', 0, 0.35, 1.3)),
-  death: fixed(L('impact-deep', 0, 0.45, 0.9), L('wood-break', 0.02, 0.4), L('creak', 0.08, 0.3, 0.7, 0.35), L('stone-break', 0.45, 0.65, 0.85), L('impact-deep', 0.45, 0.55, 0.75), L('cloth-move', 0.47, 0.3, 0.8)),
-  // A breath of silence (the music also steps back) and then the whole weight of it
-  deathLegendary: fixed(L('creak', 0.05, 0.4, 0.55, 0.4), L('impact-heavy', 0.45, 1, 0.8), L('impact-deep', 0.45, 0.8, 0.8), L('stone-break', 0.47, 0.8, 0.8), L('toll', 0.5, 0.7, 0.6), L('stone-break', 0.8, 0.4, 0.65)),
+  death: (about) => fall(about), // (as the body reaches the floor: useMatchSounds)
+  // The music steps back, and the floor takes the whole weight of it
+  deathLegendary: (about) => [L('impact-heavy', 0, 0.9, 0.72), ...fall(about, 1.2), L('rumble', 0.04, 0.45, 0.85), L('stone-break', 0.3, 0.4, 0.7)],
 
   /* Weight, the end of a hero and the little jokes of the dungeon (useMatchSounds) */
   thud: fixed(L('impact-deep', 0, 0.8, 0.85), L('hit-stone', 0.01, 0.3, 0.7)),
   heroFall: fixed(L('impact-heavy', 0, 1, 0.75), L('impact-deep', 0, 0.9, 0.7), L('stone-break', 0.25, 0.8, 0.65), L('armor-move', 0.3, 0.5, 0.7), L('rumble', 0.25, 0.5)),
-  // A dented pot of a helmet drops, bounces and settles
-  'comic.clatter': fixed(...[[0, 0.55, 1], [0.17, 0.4, 1.08], [0.29, 0.28, 1.17], [0.37, 0.18, 1.27], [0.42, 0.11, 1.36]].map(([at, gain, rate]) => L('hit-metal', at, gain, rate, 0.14))),
-  'comic.squeak': fixed(L('goblin', 0, 0.35, 1.7, 0.14), L('goblin', 0.16, 0.25, 2, 0.1)),
   'comic.rattle': fixed(...several(6, i => L('hit-bone', i * 0.075, 0.45 - i * 0.05, 1.7 - i * 0.16, 0.1))),
   deathrattle: fixed(...bones(0, 0.65), L('dark-voice', 0.12, 0.6, 0.85)),
+  reborn: fixed(L('stone-break', 0, 0.5, 0.9), L('dark-voice', 0.1, 0.6), L('sparkle', 0.3, 0.3, 0.8)),
 
   /* Hero powers that hit no one in particular */
   powerArmor: fixed(L('armor-move', 0, 0.8), L('hit-metal', 0.14, 0.6, 0.7), L('metal-lock', 0.28, 0.6)),
@@ -284,10 +315,9 @@ export const RECIPES = {
     L('hit-metal', 2.5, 0.22, 0.9, 0.16), L('hit-metal', 2.72, 0.15, 1, 0.14), L('hit-metal', 2.86, 0.09, 1.1, 0.12)), // and somebody's helmet
 }
 
-for (const [name, layers] of Object.entries(VOICES)) {
-  RECIPES[`voice.${name}`] = () => layers
-  RECIPES[`fall.${name}`] = () => layers.map(layer => ({ ...layer, at: layer.at * 1.3, rate: layer.rate * 0.78 }))
-}
+for (const [name, layers] of Object.entries(VOICES)) RECIPES[`voice.${name}`] = () => layers
+for (const who of GRUNTS) RECIPES[`grunt.${who}`] = fixed(L(`grunt-${who.replace('.', '-')}`))
+for (const what of CREAKS) RECIPES[`creak.${what}`] = fixed(L(`creak-${what}`))
 for (const [name, [take, rate]] of Object.entries(CRIES)) {
   RECIPES[`effort.${name}`] = fixed(L(take, 0, 0.45, rate * 0.95, 0.26))
   RECIPES[`hurt.${name}`] = fixed(L(take, 0, 0.4, rate * 1.12, 0.2))

@@ -4,7 +4,8 @@ import { E, cue, table } from './util.js'
  * The deaths: chosen by what killed the card, then by what it is (choreography/causes.js). The card
  * left the match already; its picture stays on the board for totalMs and dies there (BattlefieldLane
  * keeps it that long). In a death the art may come apart: it is the one place it is allowed to.
- * The card's cry is the CC0 one of its voice (useMatchSounds).
+ * What is heard of who falls (its grunt, and its body reaching the floor) is not here but in
+ * useMatchSounds, by these times: `down` in causes.js.
  */
 
 export const DEATHS = table(

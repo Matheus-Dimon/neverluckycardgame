@@ -5,7 +5,9 @@
  * Every sound is a few recordings laid over one another (sfxRecipes.js says which), never a
  * synthesised one. The recordings are in public/sfx, all CC0 (see LICENSES.md there). The takes of
  * a family come from a shuffled bag, never the same twice in a row, each play a bit higher or
- * lower and each layer a bit louder or softer, so that ten blows in a row are ten blows.
+ * lower and each layer a bit louder or softer, so that ten blows in a row are ten blows. Only the
+ * grunts of the units that fall are played as they are: which one, and how high, is for the unit to say
+ * (audio/cries.js), and they go to the voices' channel.
  *
  * Nothing is downloaded before the player first touches the page. Then come the interface and the
  * heart of the battle; the rest when a screen asks for it (sfx.load) or when first needed.
@@ -78,16 +80,16 @@ function applyVolume() {
   channels.voice.gain.value = settings.voice.muted ? 0 : settings.voice.volume
 }
 
-/** Whether the channel a sound goes to is heard. */
-const heard = (name) => {
-  const channel = DRY.has(name) ? settings.ui : settings
-  return !channel.muted && channel.volume > 0
-}
+/** A sound that comes out of a throat: on the voices' channel, with the room already in the recording. */
+const isGrunt = (name) => name.startsWith('grunt.')
+/** Whether the channel a sound goes to is heard. A grunt is of the battle too: without effects there is none. */
+const heard = (name) => (isGrunt(name) ? [settings, settings.voice] : [DRY.has(name) ? settings.ui : settings])
+  .every(channel => !channel.muted && channel.volume > 0)
 
 /* ── Recordings ──────────────────────────────────────────── */
 let manifest = null // { families: { name: { group, files } } }
 let listing = null // the request for it
-const wanted = new Set() // groups asked for, some maybe before there was sound at all
+const wanted = new Set() // groups and families asked for, some maybe before there was sound at all
 const takes = {} // family: [{ buffer, from }], as they arrive
 const asked = new Set() // families requested
 
@@ -123,15 +125,17 @@ function loadFamily(name) {
   })
 }
 
-/** Brings groups of recordings (ui, battle, magic, creature, reward), once there is sound. */
-function load(...groups) {
-  groups.forEach(group => wanted.add(group))
+/** Brings groups of recordings (ui, battle, magic, creature, reward), or families by name, once there is sound. */
+function load(...names) {
+  names.forEach(name => wanted.add(name))
   if (!ctx) return
   listing ||= fetch(`${FOLDER}manifest.json`).then(answer => answer.json()).then((list) => { manifest = list }).catch(() => { listing = null })
   listing.then(() => {
-    for (const [name, { group }] of Object.entries(manifest?.families || {})) if (wanted.has(group)) loadFamily(name)
+    for (const [name, { group }] of Object.entries(manifest?.families || {})) if (wanted.has(group) || wanted.has(name)) loadFamily(name)
   })
 }
+
+const prepared = new Set() // the events asked for one by one (sfx.ready)
 
 /*
  * The lines' recordings: their bytes, fetched ahead for the cards of the match (small: a few KB each),
@@ -182,17 +186,17 @@ function nextTake(family) {
   return (bag.last = bag.left.pop())
 }
 
-/** Plays one layer; returns when it ends. */
-function layer({ take, at, gain, rate, cut }, index, { out, start, pitch, variation }) {
+/** Plays one layer; returns when it ends. steady: exactly as told, nothing left to chance. */
+function layer({ take, at, gain, rate, cut }, index, { out, start, pitch, variation, steady }) {
   if (!takes[take]) { loadFamily(take); return 0 }
   const { buffer, from } = variation === undefined ? nextTake(take) : takes[take][variation % takes[take].length]
   // The first layer is the attack and stays on time; the others fall a few milliseconds around it
   const when = start + at + (index ? Math.random() * 0.006 : 0)
   const source = ctx.createBufferSource()
   source.buffer = buffer
-  source.playbackRate.value = rate * pitch * (0.99 + Math.random() * 0.02)
+  source.playbackRate.value = rate * pitch * (steady ? 1 : 0.99 + Math.random() * 0.02)
   const node = ctx.createGain()
-  const loud = gain * 10 ** ((Math.random() - 0.5) * 2.5 / 20)
+  const loud = steady ? gain : gain * 10 ** ((Math.random() - 0.5) * 2.5 / 20)
   node.gain.value = loud
   const whole = (buffer.duration - from) / source.playbackRate.value
   const time = Math.min(whole, cut ?? Infinity)
@@ -229,7 +233,7 @@ function rank(name) {
   if (/^(effort|hurt|trim|fly|comic)\./.test(name)) return 1
   if (CLOSE.has(name) || /^(voice|cast)\./.test(name)) return 2
   if (['victory', 'defeat', 'heroFall', 'myTurn', 'endTurn', 'purchase', 'reward'].includes(name)) return 6
-  if (/Hit$|^hit\.|^fall\.|^area|^death/.test(name)) return 5
+  if (/Hit$|^hit\.|^grunt\.|^creak\.|^area|^death/.test(name)) return 5
   return DRY.has(name) ? 4 : 3
 }
 let playing = [] // { start, end, rank, out, voices }
@@ -255,20 +259,21 @@ function makeRoom(start, level, voices) {
  * variation: which take, when it must not be any. delay: seconds to wait, still the same event.
  * Where: pan (−1 left to 1 right), panTo and time (s) for what crosses the screen, far (0 to 1).
  * About what: power (0 graze, 1, 2 heavy, 3 the last blow), material and weight (soundContext.js).
+ * Returns whether something of it will be heard.
  */
 export function playSfx(name, options = {}) {
   const { delay = 0, volume = 1, pitch = 1, variation, pan, panTo, far = 0, time = 0.6 } = options
   const recipe = RECIPES[name]
-  if (!recipe || !ctx || ctx.state !== 'running' || !heard(name)) return
+  if (!recipe || !ctx || ctx.state !== 'running' || !heard(name)) return false
   const now = performance.now() + delay * 1000
-  if (Math.abs(now - (lastPlayed[name] ?? -Infinity)) < REPEAT_MS) return
+  if (Math.abs(now - (lastPlayed[name] ?? -Infinity)) < REPEAT_MS) return false
   const start = ctx.currentTime + 0.005 + delay
   const level = rank(name)
   try {
     const parts = recipe({ ...options, time })
-    if (!makeRoom(start, level, parts.length)) return
+    if (!makeRoom(start, level, parts.length)) return false
     lastPlayed[name] = now
-    const dry = DRY.has(name)
+    const dry = DRY.has(name), throat = isGrunt(name)
     const out = ctx.createGain()
     out.gain.value = volume * 0.9 * (1 - 0.25 * far) * 10 ** ((TRIM[name] || 0) / 20)
     const chain = [out]
@@ -292,33 +297,42 @@ export function playSfx(name, options = {}) {
       through(panner)
     }
     const last = chain.at(-1)
-    last.connect(dry ? channels.ui : channels.effects)
-    if (!dry) {
+    last.connect(throat ? channels.voice : dry ? channels.ui : channels.effects)
+    if (!dry && !throat) {
       const send = ctx.createGain()
       send.gain.value = (CLOSE.has(name) ? 0.5 : 1) * (1 + 0.8 * far)
       last.connect(send)
       send.connect(GRAND.has(name) && quality.level < 2 ? hall : room)
       chain.push(send)
     }
-    const how = { out, start, variation, pitch: pitch * (0.94 + Math.random() * 0.12) }
+    const how = { out, start, variation, steady: throat, pitch: throat ? pitch : pitch * (0.94 + Math.random() * 0.12) }
     const end = Math.max(start, ...parts.map((part, i) => layer(part, i, how)))
     playing.push({ start, end, rank: level, out, voices: parts.length })
     setTimeout(() => chain.forEach(node => node.disconnect()), (end - ctx.currentTime + 0.5) * 1000)
     const hush = quiet(name, options)
     const depth = DEEPEST.has(name) ? 0.22 : hush >= 800 ? 0.32 : 0.5
     if (hush) setTimeout(() => duckers.forEach(duck => duck(hush, depth)), delay * 1000)
+    return end > start
   } catch (error) {
     console.error('Sound not played:', name, error)
+    return false
   }
 }
 
 export const sfx = {
   play: playSfx,
   load,
+  /** Brings what these events are made of and nothing else of their group: the grunts of who is on the field. */
+  ready(...names) {
+    const more = names.filter(name => RECIPES[name] && !prepared.has(name))
+    if (!more.length) return
+    more.forEach(name => prepared.add(name))
+    load(...more.flatMap(name => RECIPES[name]({}).map(({ take }) => take)))
+  },
 
-  /** What a creature says when it comes into play (falls: false) or dies (falls: true). */
-  voice(voice, falls, options) {
-    playSfx(`${falls ? 'fall' : 'voice'}.${voice}`, options)
+  /** What a creature is heard as when it comes into play. */
+  voice(voice, options) {
+    playSfx(`voice.${voice}`, options)
   },
 
   /** A short cry: of who strikes ('effort') or of who is struck and stands ('hurt'). */

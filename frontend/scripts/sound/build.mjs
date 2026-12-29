@@ -3,15 +3,41 @@
  * for the browsers without Vorbis), with manifest.json, LICENSES.md and the licences of the packs.
  *
  *   node scripts/sound/build.mjs <folder with the packs> <ffmpeg>
+ *   node scripts/sound/build.mjs --events
  *
  * Only the packs below may be used, all CC0 1.0, each unzipped in a folder with its key as name.
  * They are not in the repository. How the recordings are put together is in src/utils/sfxRecipes.js.
+ *
+ * The grunts of the units that fall are made by scripts/sound/cries.py, which says in cries.json where
+ * each one comes from: here they only enter the manifest and the licences. After a change of the recipes,
+ * of the grunts or of the figures no packs are needed: --events writes the manifest again, the licences
+ * of the grunts and the throat of each figure (throats.mjs).
  */
 import { execFile } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ROSTER } from '../../src/holograms/model/roster.js'
 import { CONTEXTS, RECIPES } from '../../src/utils/sfxRecipes.js'
+import { writeThroats } from './throats.mjs'
+
+const out = fileURLToPath(new URL('../../public/sfx/', import.meta.url))
+const cries = JSON.parse(readFileSync(new URL('cries.json', import.meta.url), 'utf8'))
+/** Their families: never loaded all together, only those of who is on the field (sfx.ready). */
+const criesFamilies = () => {
+  const families = {}
+  for (const { name } of cries) (families[name.replace(/-\d+$/, '')] ||= { group: 'cry', files: [] }).files.push(name)
+  return families
+}
+const CRIES_TITLE = '## Grunhidos das unidades que caem'
+const criesLicences = () => `${CRIES_TITLE}
+
+Também só gravações **CC0 1.0**, conferidas na página de cada pacote. Feitos por \`scripts/sound/cries.py\`, que diz aqui o que foi feito a cada uma. Nenhuma voz foi gerada por modelo e ninguém é imitado.
+
+| Arquivo final | Pacote | Autor | Página | Licença | Arquivo original | O que foi feito |
+| --- | --- | --- | --- | --- | --- | --- |
+${cries.map(({ name, pack, author, page, original, done }) => `| ${name} | ${pack} | ${author} | ${page} | CC0 1.0 | ${original} | ${done} |`).join('\n')}
+`
 
 /** Which families each event may use. */
 const eventsOf = (families) => {
@@ -24,11 +50,13 @@ const eventsOf = (families) => {
 }
 
 const [, , packs, ffmpeg] = process.argv
-// After a change of the recipes alone no packs are needed: only the events of the manifest
 if (packs === '--events') {
-  const file = new URL('../../public/sfx/manifest.json', import.meta.url)
-  const { families } = JSON.parse(readFileSync(file, 'utf8'))
-  writeFileSync(file, JSON.stringify({ families, events: eventsOf(families) }, null, 1) + '\n')
+  const others = Object.entries(JSON.parse(readFileSync(`${out}manifest.json`, 'utf8')).families).filter(([, { group }]) => group !== 'cry')
+  const families = { ...Object.fromEntries(others), ...criesFamilies() }
+  writeFileSync(`${out}manifest.json`, JSON.stringify({ families, events: eventsOf(families) }, null, 1) + '\n')
+  const licences = readFileSync(`${out}LICENSES.md`, 'utf8').replace(/\r\n/g, '\n').split(`\n${CRIES_TITLE}`)[0].trimEnd()
+  writeFileSync(`${out}LICENSES.md`, `${licences}\n\n${criesLicences()}`)
+  writeThroats(ROSTER)
   process.exit(0)
 }
 if (!packs || !ffmpeg) throw new Error('usage: node scripts/sound/build.mjs <packs> <ffmpeg>, or --events')
@@ -187,8 +215,10 @@ function cut(channels, loudness, { max = 1.2, hit, drive, stereo }) {
   return out.map(data => data.map((v, i) => v * gain * Math.min(1, i / 40, (length - i) / fade)))
 }
 
-const out = fileURLToPath(new URL('../../public/sfx/', import.meta.url))
-rmSync(out, { recursive: true, force: true })
+// Everything made here is made again; the grunts stay as cries.py left them
+const kept = new Set(cries.flatMap(({ name }) => [`${name}.ogg`, `${name}.mp3`]))
+mkdirSync(out, { recursive: true })
+for (const file of readdirSync(out)) if (!kept.has(file)) rmSync(join(out, file), { recursive: true })
 mkdirSync(`${out}licenses`, { recursive: true })
 
 const jobs = []
@@ -223,6 +253,7 @@ await Promise.all(Array.from({ length: 6 }, async () => {
 
 const families = {}
 for (const { family, group, name } of jobs) (families[family] ||= { group, files: [] }).files.push(name)
+Object.assign(families, criesFamilies())
 const events = eventsOf(families)
 const used = new Set(Object.values(events).flat())
 for (const family of Object.keys(families)) if (!used.has(family)) throw new Error(`nobody uses ${family}`)
@@ -250,7 +281,8 @@ Os textos de licença que acompanham os pacotes da Kenney estão em \`licenses/\
 | Arquivo final | Pacote | Autor | Página | Licença | Arquivo original |
 | --- | --- | --- | --- | --- | --- |
 ${jobs.map(({ name, pack, source }) => `| ${name} | ${PACKS[pack].name} | ${PACKS[pack].author} | ${PACKS[pack].page} | CC0 1.0 | ${source.replace(/\\/g, '/').split('/').pop()} |`).join('\n')}
-`)
+
+${criesLicences()}`)
 
 const size = (ext) => readdirSync(out).filter(f => f.endsWith(ext)).reduce((sum, f) => sum + statSync(out + f).size, 0)
 console.log(`${jobs.length} recordings, ${Object.keys(families).length} families, ${Object.keys(events).length} events`)

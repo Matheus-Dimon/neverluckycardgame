@@ -13,7 +13,8 @@ import { takesOf } from './voiceManifest.js'
  * for the same hero and moment. A line without its recording (no network, the voices muted) still shows
  * its balloon, in the player's language: languages are never mixed. Only the heroes speak,
  * and in the Story John and his rivals. A hero thrown to the floor also grunts (grunt): it is no line,
- * has no balloon, and gives way to whoever is speaking.
+ * has no balloon, and gives way to whoever is speaking. So do the units that fall (cries.js): none is
+ * heard over a line, and a line that comes meanwhile waits for them (speaking, cried).
  *
  * The recordings are in public/voices/<lang>/, with a hash in the name (scripts/voices); index.json
  * says which file each line has. Only the language in use is fetched, and the lines of the heroes of
@@ -63,11 +64,20 @@ export function chooseTake(speaker, trigger, lang, seed) {
 
 const wait = (ms) => new Promise(done => setTimeout(done, ms))
 
+let crying = 0 // performance.now() until which a unit that fell is still heard
+/** Whether a hero is speaking, or has just been thrown to the floor: then nobody else is heard. */
+export const speaking = () => !!current
+/** A unit cries out as it falls, and is heard until `ms` from now: the next line waits for it. */
+export const cried = (ms) => { crying = Math.max(crying, performance.now() + ms) }
+
 /** Says one line, from its first word to the breath after it. */
 async function speak({ speaker, trigger, at, seed }, mine) {
   const voiceLang = combatSettings.voiceLanguage(gameLanguage())
   const chosen = chooseTake(speaker, trigger, voiceLang, seed)
   if (!chosen) return
+  const over = crying - performance.now()
+  if (over > 0) await Promise.race([wait(over), mine.over])
+  if (mine.done) return
   // The balloon is in the player's language, the voice in the one chosen for the voices
   const shown = takesOf(speaker, trigger, gameLanguage())[chosen.n] || chosen.take
   const file = (await indexOf(voiceLang))[chosen.take.id]
@@ -146,7 +156,7 @@ export async function prepare(speakers) {
 }
 
 export const voices = {
-  say, seat, grunt, forgetTurns, hush, prepare, chooseTake,
+  say, seat, grunt, forgetTurns, hush, prepare, chooseTake, speaking, cried,
   /** The balloon to show, { at, trigger, text, ms }, or null when the one shown must go. */
   onLine(listener) { listeners.add(listener); return () => listeners.delete(listener) },
 }

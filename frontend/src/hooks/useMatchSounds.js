@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { criesOf, cryOf, untilOver } from '../audio/cries.js'
+import { voices } from '../audio/voices.js'
+import { deathOf } from '../choreography/causes.js'
 import { presenter } from '../choreography/presenter.js'
+import { awayFor } from '../utils/combatAnimation.js'
 import { isImmune, unitsOf } from '../utils/rules.js'
 import { sfx } from '../utils/sfx.js'
 import { MATERIAL, WEIGHT, band, heardAt, schoolOfPower, schoolOfSpell, schoolOfVoice, signatureOf } from '../utils/soundContext.js'
@@ -116,20 +120,47 @@ function soundsOf({ projectile, heroPowerEffect: effect, spellCardId, attackerId
   return [`cast.${school}`, `fly.${school}`, `hit.${school}`]
 }
 
-/* The little jokes: now and then, and never close together */
-const JOKES = { kid: 'comic.squeak', goblin: 'comic.squeak', bones: 'comic.rattle', iron: 'comic.clatter', man: 'comic.clatter' }
+/* The little joke of who falls: now and then, and never close together, a skeleton's bones go on rattling */
 let lastJoke = -Infinity
 function joke(voice, place, delay) {
   const now = performance.now()
-  if (!JOKES[voice] || now - lastJoke < 9000 || Math.random() < 0.6) return
+  if (voice !== 'bones' || now - lastJoke < 9000 || Math.random() < 0.6) return
   lastJoke = now
-  sfx.play(JOKES[voice], { ...place, delay })
+  sfx.play('comic.rattle', { ...place, delay })
 }
 
-/** Seconds a unit that died striking still takes to get back to its place (combatAnimation). */
-function away(id) {
-  const back = Number(document.querySelector(`[data-card-id="${id}"]`)?.dataset?.backAt) || 0
-  return Math.max(0, back - performance.now()) / 1000
+const BODIES = 4 // heard as they reach the floor; more at once is only noise
+/**
+ * Those who fell in this change, of both sides: [{ unit, place }]. One or two are heard, by who they are
+ * (audio/cries.js), and the bodies as they reach the floor. The times are those of the death that is seen
+ * (causes.js: decided once, whoever asks first): nothing here makes a card stay longer.
+ */
+function mourn(fallen) {
+  const now = performance.now()
+  const all = fallen.map(({ unit, place }) => {
+    const { at, wait, down } = deathOf(unit.id, awayFor(unit.id))
+    const starts = Math.max(0, at + wait - now)
+    return { unit, place, far: place.far, wait: starts, floor: starts + down }
+  })
+  // Nobody cries out over a hero who is speaking: then only what has no throat is heard, and the bodies
+  const able = voices.speaking() ? all.filter(({ unit }) => !cryOf(unit).voice) : all
+  criesOf(able, now).forEach(({ place, name, voice, take, pitch, wait }, i) => {
+    const played = sfx.play(name, { ...place, delay: wait / 1000, variation: take, pitch, volume: i ? 0.8 : 1 })
+    if (played && voice) voices.cried(untilOver(wait))
+  })
+  let floor = -Infinity
+  all.sort((a, b) => a.floor - b.floor).slice(0, BODIES).forEach((one) => {
+    floor = Math.max(one.floor, floor + 90)
+    const { voice } = one.unit
+    sfx.play(isLegendary(one.unit) ? 'deathLegendary' : 'death', { ...one.place, delay: floor / 1000, material: MATERIAL[voice], weight: WEIGHT[voice] })
+  })
+  for (const { unit, place, wait } of all) {
+    const from = wait / 1000
+    if (unit === all[0].unit) joke(unit.voice, place, from + 0.8)
+    if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: from + 0.75 })
+    if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('cryDamage', { ...place, delay: from + 0.2 })
+    if (has(unit, 'DEATH_REBORN')) sfx.play('reborn', { ...place, delay: from + 0.4 })
+  }
 }
 
 const STRIKE_MS = 250 // what changes this soon after an impact was caused by it
@@ -215,7 +246,7 @@ function compare(before, after) {
   const hit = performance.now() - strike.at < STRIKE_MS ? strike.hit : null
   const healing = hit === 'heal'
   const hurt = { player1: false, player2: false }
-  let deaths = 0
+  const fallen = []
   let arrivals = 0
   let drew = !!spell?.effects.includes('SPELL_DRAW')
 
@@ -250,7 +281,7 @@ function compare(before, after) {
       const place = unitPlace(unit.id, key)
       sfx.play(PLAYED[unit.type?.name] || 'playWarrior', place)
       // Each creature says something of its own as it lands; the enemy's a little further away
-      if (arrivals++ < 2) sfx.voice(unit.voice, false, { ...place, delay: 0.12, volume: 0.8 })
+      if (arrivals++ < 2) sfx.voice(unit.voice, { ...place, delay: 0.12, volume: 0.8 })
       // A heavy one lands with the floor, as it reaches its place (useBoardFX)
       if (unit.mana >= 5) sfx.play('thud', { ...place, delay: 0.26 })
       if (isLegendary(unit)) sfx.play('legendary', { delay: 0.08 })
@@ -268,15 +299,7 @@ function compare(before, after) {
     for (const unit of oldUnits.values()) {
       if (onField(after, unit.id)) continue
       hurt[key] = true
-      const place = unitPlace(unit.id, key)
-      const wait = away(unit.id)
-      if (deaths < 4) sfx.play(isLegendary(unit) ? 'deathLegendary' : 'death', { ...place, delay: wait + 0.1 + deaths * 0.09 })
-      if (deaths < 2) sfx.voice(unit.voice, true, { ...place, delay: wait + 0.05 + deaths * 0.15, volume: 0.7 })
-      if (!deaths) joke(unit.voice, place, wait + 0.8)
-      if (unit.effects?.some(effect => effect.type === 'DEATHRATTLE')) sfx.play('deathrattle', { ...place, delay: wait + 0.75 })
-      if (has(unit, 'DEATH_DAMAGE_ALL')) sfx.play('powerDestroy', { ...place, delay: wait + 0.2 })
-      if (has(unit, 'DEATH_REBORN')) sfx.play('powerRevive', { ...place, delay: wait + 0.4 })
-      deaths++
+      fallen.push({ unit, place: unitPlace(unit.id, key) })
     }
 
     // The hero
@@ -293,6 +316,7 @@ function compare(before, after) {
     }
   }
 
+  if (fallen.length) mourn(fallen)
   if (hit === 'meleeHit' && hurt.player1 && hurt.player2) sfx.play('counter', { delay: 0.1 })
 
   if (after.gameOver) {
@@ -323,6 +347,8 @@ export default function useMatchSounds(state) {
     const before = previous.current
     previous.current = now
     board = state
+    // What each one on the field may fall with: a few KB each, and only theirs are fetched
+    sfx.ready(...[...unitsOf(player1), ...unitsOf(player2)].map(unit => cryOf(unit).name))
     if (!before || before.gameId !== gameId) {
       if (!gameOver) sfx.play('deal')
     } else {

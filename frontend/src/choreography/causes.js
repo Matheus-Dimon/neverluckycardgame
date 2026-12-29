@@ -53,7 +53,8 @@ export function causeOf(id) {
 
 /**
  * The death of a unit that starts to leave the field: its score and how long its card must stay
- * (wait: ms until it is back from the blow it struck, or until what kills it lands). Decided once; asked again, the same answer.
+ * (wait: ms until it is back from the blow it struck, or until what kills it lands; down: ms from then
+ * until its body reaches the floor, for the sounds). Decided once; asked again, the same answer.
  */
 export function deathOf(id, wait = 0) {
   const known = decided.get(id)
@@ -61,7 +62,8 @@ export function deathOf(id, wait = 0) {
   const cause = causeOf(id)
   if (area) wait = Math.max(wait, area.lands - now())
   const cue = deathCueOf(cardOf(id), cause)
-  const death = { cue, wait, at: now(), angle: cause.angle ?? -Math.PI / 2, stays: wait + (CUES[cue]?.totalMs || 1100) }
+  const { totalMs = 1100, params } = CUES[cue] || {}
+  const death = { cue, wait, at: now(), angle: cause.angle ?? -Math.PI / 2, stays: wait + totalMs, down: params?.crumbleAt ?? totalMs * 0.5 }
   decided.set(id, death)
   if (decided.size > 60) decided.delete(decided.keys().next().value)
   return death
