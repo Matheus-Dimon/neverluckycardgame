@@ -464,7 +464,7 @@ test('every board on sale has its hall: a floor that exists, four flames, a ligh
 /* ── Who may load it ── */
 const files = (dir) => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.jsx?$/.test(name) ? [path] : [] })
 
-test('the engine draws the matches unless it is told not to, the answer holds, and only the studio and the match load it', () => {
+test('the engine draws the matches unless it is told not to, the answer holds, and only the studio, the match and the heroes of the menu load it', () => {
   assert.equal(ENGINE, false)
   assert.equal(MATCH_ENGINE, false)
   const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
@@ -481,7 +481,10 @@ test('the engine draws the matches unless it is told not to, the answer holds, a
       if (to.startsWith('engine/')) users.push(from)
     }
   }
-  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  // The menu takes only its three heroes, and once it is on screen: never with itself
+  const hall = readFileSync(join(src, 'menu/MenuHeroes.jsx'), 'utf8')
+  assert.ok(/import\('\.\.\/engine\/menuStage\.js'\)/.test(hall) && !/from '\.\.\/engine\//.test(hall))
   // The match downloads it only while it is on: never with the board, and never with the portal
   const edge = readFileSync(join(src, 'components/EngineField.jsx'), 'utf8')
   assert.ok(/import\('\.\.\/engine\/Battlefield\.jsx'\)/.test(edge) && !/from '\.\.\/engine\/(?!flag)/.test(edge))

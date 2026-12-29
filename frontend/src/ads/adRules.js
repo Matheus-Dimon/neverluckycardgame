@@ -12,6 +12,9 @@ export const BANNER_PLACEMENTS = ['menu', 'lobby', 'profile', 'shop', 'collectio
 /** The size of the only banner there is: a tall one beside the content, so nothing moves. */
 export const BANNER_SIZE = { width: 160, height: 600 }
 
+/** On the menu it lies down, as one of the slides of the news. */
+export const MENU_BANNER_SIZE = { width: 468, height: 60 }
+
 /** A screen wide and tall enough for the banner beside the menu, with a mouse. */
 export const DESKTOP_QUERY = '(min-width: 1280px) and (min-height: 760px) and (pointer: fine)'
 

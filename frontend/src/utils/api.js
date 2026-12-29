@@ -9,6 +9,7 @@ export const authAPI = {
 
     if (data.token) {
       localStorage.setItem('authToken', data.token);
+      try { sessionStorage.removeItem('neverlucky.welcomed'); } catch { /* no storage */ } // the menu's announcer greets each login (audio/welcome.js)
       localStorage.setItem('userId', String(data.id));
       localStorage.setItem('username', data.nickname || data.username); // the name the others see
     }

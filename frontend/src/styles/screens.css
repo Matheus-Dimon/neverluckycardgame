@@ -57,52 +57,6 @@
 .shop-preview > * { grid-area: 1 / 1; }
 .shop-preview .holo-spot { align-self: end; justify-self: center; width: 70px; height: 96px; margin-bottom: 6px; }
 
-/* ── Menu inicial ────────────────────────────────────────── */
-.start-menu-container {
-  position: relative;
-  isolation: isolate; /* as brasas (z-index -1) ficam entre o calabouço e o menu */
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 100dvh;
-  box-sizing: border-box;
-  padding: 60px 16px 16px;
-  overflow: hidden auto;
-}
-.start-menu { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(520px, 94vw); text-align: center; }
-.start-menu-logo {
-  display: flex;
-  font: 400 clamp(52px, 12vw, 92px)/1.1 'MedievalSharp', var(--carved-font);
-  filter: drop-shadow(0 -1px 0 rgba(255, 240, 205, 0.45)) drop-shadow(0 3px 0 #000) drop-shadow(0 9px 10px #000);
-}
-.start-menu-logo span {
-  background: var(--rock) 0 0 / 180px, var(--metal);
-  background-blend-mode: overlay;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.start-menu-logo .luz-half { --metal: linear-gradient(180deg, #f3e0ab 15%, #b98f3d 60%, #5d4519); }
-.start-menu-logo .trevas-half { --metal: linear-gradient(180deg, #d0685a 10%, #86211b 55%, #360c0a); transform: translateY(5px); }
-.start-menu-tagline { margin: 0; color: var(--parchment-dim); font: 600 13px var(--carved-font); letter-spacing: 0.34em; text-transform: uppercase; text-shadow: 0 2px 3px #000; }
-.start-menu .btn-grand { width: 100%; }
-/* Os outros modos, dois por linha e nem todos do mesmo tamanho */
-.start-menu-modes { display: grid; grid-template-columns: 1.08fr 1fr; gap: 12px; width: 94%; }
-.start-menu-modes .btn { --px: 10px; --py: 16px; }
-.start-menu-tutorial { width: 94%; }
-/* Not done yet on this device: a slow pulse of gold, the only motion of the menu (none with reduced motion) */
-.start-menu-tutorial.is-new { border-color: var(--gold-light); color: var(--gold-light); animation: tutorial-call 2.4s ease-in-out infinite; }
-@keyframes tutorial-call { 50% { opacity: 0.72; } }
-@media (prefers-reduced-motion: reduce) { .start-menu-tutorial.is-new { animation: none; } }
-/* An odd mode does not hang alone on the left */
-.start-menu-modes .btn:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
-.start-menu-modes .btn .icon { width: 1.5em; height: 1.5em; color: var(--gold); }
-.account-bar { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); text-shadow: 0 1px 3px #000; }
-.account-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-bar .btn { flex: none; }
-.start-menu-version { margin-top: 22px; color: var(--iron); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
-
 /* ── Amigos ──────────────────────────────────────────────── */
 .friends-page-container { display: flex; justify-content: center; align-items: center; min-height: 100dvh; box-sizing: border-box; padding: 24px 20px 60px; }
 .friends-page-content { width: min(860px, 100%); padding: 26px 28px; }
@@ -370,7 +324,6 @@
   .deck-card img { height: 112px; }
   .btn-grand { --py: 21px; --px: 18px; font-size: 20px; letter-spacing: 0.1em; }
   .btn-primary { --px: 24px; font-size: 16px; }
-  .start-menu-modes .btn { font-size: 13px; letter-spacing: 0.04em; }
 }
 
 /* Celular EM PÉ: heróis em faixas e mão na largura toda. Com as colunas ao lado,
@@ -397,19 +350,7 @@
   .board-tools .btn { --py: 4px; --px: 3px; min-width: 28px; }
   .board-tool-surrender span { display: none; }
 
-  .start-menu-container { padding: 8px 16px; }
-  .start-menu { gap: 8px; }
-  .start-menu-logo { font-size: 42px; }
-  .start-menu-tagline { font-size: 11px; }
-  .start-menu .btn-grand { --py: 12px; font-size: 18px; }
-  .start-menu-modes { gap: 7px; }
-  .start-menu-modes .btn { --py: 8px; font-size: 13px; }
-  .start-menu-version { display: none; }
   .tutorial-card { padding: 14px 20px; }
   .icon.tutorial-sigil { width: 46px; height: 46px; margin-top: 6px; }
 }
 
-/* A phone on its side: the account bar gets its own strip instead of lying on the name of the game */
-@media (max-height: 480px) and (orientation: landscape) {
-  .start-menu-container { padding-top: 48px; }
-}
