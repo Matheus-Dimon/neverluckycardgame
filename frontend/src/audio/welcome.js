@@ -15,9 +15,10 @@ const LATE_MS = 2500 // it has to arrive within this, or it is not said
 const WAKES_MS = 1200 // how long the sound may take to start after the first touch
 const GESTURES = ['pointerup', 'keydown']
 
-let said = false
-const spent = () => { try { return said || !!sessionStorage.getItem(KEY) } catch { return said } }
-const spend = () => { said = true; try { sessionStorage.setItem(KEY, '1') } catch { /* private mode: until the page closes */ } }
+/* A login takes the mark away (authAPI.login), whatever the way out of the last one was: the menu, the portal, a session that expired */
+let said = false // only where there is no storage: until the page closes
+const spent = () => { try { return !!sessionStorage.getItem(KEY) || said } catch { return said } }
+const spend = () => { try { sessionStorage.setItem(KEY, '1') } catch { said = true } }
 /** Who logs out hears it again when they come back. */
 export function forgetWelcome() { said = false; try { sessionStorage.removeItem(KEY) } catch { /* the same */ } }
 
@@ -47,7 +48,7 @@ export function welcome(language) {
     deaf()
     for (let ms = 0; here && !sfx.ready && ms < WAKES_MS; ms += 60) await wait(60)
     // (the touch may be on its way to another screen)
-    await wait(350)
+    await wait(700)
     if (here && sfx.ready) say()
     else spend()
   }
