@@ -2,18 +2,21 @@
  * What the game sounds like, in numbers: the real sfx.js and the sounds of useMatchSounds, rendered
  * by an OfflineAudioContext in a headless Edge (or Chrome). No ears needed, and nothing is heard.
  *
- *   node scripts/sound/measure.mjs [--src <folder with utils/ and hooks/>] [--only moments|events|cost]
- *        [--out <file.json>]
+ *   node scripts/sound/measure.mjs [--src <folder with utils/ and hooks/>] [--sfx <its public/sfx>]
+ *        [--only moments|events|cost|deaths] [--out <file.json>] [--wav <folder>]
  *
  * For the typical moments of a match and for every event alone: peak and true peak (dBFS), samples
  * that would clip, loudness (the loudest 400 ms, LUFS, ITU-R BS.1770), how long it rings, the music
  * under it at the default volumes, and what it costs (render time, nodes, sources at once, decoded
  * memory). --src measures another copy of the sound files, to compare before and after a change.
  * Each run is seeded: the takes and the variation are the same every time.
+ *
+ * --only deaths renders how units die, alone and many at once (SCENES), and writes each one three
+ * times (three seeds) as a .wav in --wav, for whoever listens and for scripts/sound/analyse.py.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +28,24 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((list, value, i, al
   return list
 }, []))
 const src = resolve(args.src || join(root, 'src')).replaceAll('\\', '/')
+const recordings = resolve(args.sfx || join(root, 'public/sfx'))
+
+/*
+ * Who dies in --only deaths: [name, units (catalog ids), more]. One of each kind of creature, then the
+ * ones that are heard differently: struck down in armour, and many at once, with and without the spell.
+ */
+const SCENES = [
+  ['guerreiro', ['p1_010']], ['guerreira', ['p1_006']], ['guerreiro-de-ferro', ['p1_051']],
+  ['cleriga', ['p1_053']], ['clerigo', ['p1_012']], ['santa', ['p1_021']],
+  ['necromante', ['p2_009']], ['esqueleto', ['p2_051']], ['espectro', ['p2_054']],
+  ['brutamontes', ['p2_006']], ['arqueira', ['p1_050']], ['arqueiro', ['p1_054']],
+  ['maga', ['p2_029']], ['mago', ['p1_017']], ['fera', ['p2_052']], ['dragao', ['p2_023']], ['aranha', ['p2_050']],
+  ['goblin', ['p2_031']], ['jovem', ['p1_t01']],
+  ['constructo-de-ferro', ['p1_024']], ['constructo-de-pedra', ['p2_021']], ['lendaria', ['p2_027']],
+  ['golpe-fatal-em-armadura', ['p1_051'], { blow: { by: 'p2_006', damage: 9 } }],
+  ['area-so-as-mortes', ['p1_010', 'p1_053', 'p1_050', 'p1_051', 'p1_017', 'p1_t01']],
+  ['area-com-a-magia', ['p1_010', 'p1_053', 'p1_050', 'p1_051', 'p1_017', 'p1_t01'], { spell: { cardId: 'p2_056', effects: ['SPELL_DAMAGE_EVERYONE'], mana: 5, player: 'player2' } }],
+]
 
 const BROWSERS = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -338,6 +359,37 @@ function page() {
       }
     },
 
+    /** The scenes, one every SLOT seconds: { name: its samples, 16-bit stereo, in base64 }. */
+    async deaths(scenes, seed) {
+      const SLOT = 6, api = window.__sfx
+      const steps = scenes.flatMap(([name, ids, { blow, spell } = {}], i) => {
+        // The same unit falls in more than one scene: each time it is another one of it
+        const units = ids.map(id => ({ ...api.cardOf(id), id: `${id}_${seed}${i}`, turnPlayed: 0 }))
+        const of = (list, letter) => side(list.filter(one => one.id.startsWith(letter)))
+        const striker = blow ? [{ ...api.cardOf(blow.by), id: `${blow.by}_9${i}` }] : []
+        const was = table(of(units, 'p1'), side([...units.filter(one => one.id.startsWith('p2')), ...striker]))
+        const is = table(side(), side(striker), { gameId: 'g', ...(spell ? { lastSpell: { n: 1, ...spell } } : {}) })
+        const at = i * SLOT + 0.1
+        return [
+          { at: i * SLOT, run: () => api.hear(was, was) },
+          ...(blow ? [{ at, run: () => api.strikeSounds.impact({ attackerId: striker[0].id, startRect: rect(300, 200), endRect: rect(420, 520), damage: blow.damage, targets: [`card:${units[0].id}`], duration: 800 }) }] : []),
+          { at: at + (blow ? 0.02 : 0), run: () => { if (spell) api.noteArea(spell); api.hear(was, is) } },
+        ]
+      })
+      const { buffer } = await render({ seconds: scenes.length * SLOT, seed, steps })
+      const [left, right] = [0, 1].map(c => buffer.getChannelData(c))
+      return Object.fromEntries(scenes.map(([name], i) => {
+        const from = i * SLOT * RATE, bytes = new Uint8Array(new Int16Array(SLOT * RATE * 2).buffer), view = new DataView(bytes.buffer)
+        for (let k = 0; k < SLOT * RATE; k++) {
+          view.setInt16(k * 4, Math.max(-1, Math.min(1, left[from + k])) * 32767, true)
+          view.setInt16(k * 4 + 2, Math.max(-1, Math.min(1, right[from + k])) * 32767, true)
+        }
+        let text = ''
+        for (let k = 0; k < bytes.length; k += 32768) text += String.fromCharCode(...bytes.subarray(k, k + 32768))
+        return [name, btoa(text)]
+      }))
+    },
+
     /** A busy half minute, or half a minute of nothing: the time the engine takes to render it. */
     async cost(busy) {
       const SECONDS = 30
@@ -359,13 +411,22 @@ const { outputFiles } = await build({
     contents: `
       import { sfx, installInterfaceSounds } from '${src}/utils/sfx.js'
       import { strikeSounds, soundChange } from '${src}/hooks/useMatchSounds.js'
+      import { cardOf } from '${src}/vfx/traits.js'
+      import { noteArea } from '${src}/choreography/causes.js'
+      import { cueOf } from '${src}/choreography/cues/index.js'
+      import { schoolOfSpell } from '${src}/utils/soundContext.js'
       ${mixer ? `import { duckLevel } from '${src}/utils/sfxMix.js'` : 'const duckLevel = null'}
-      window.__sfx = { sfx, installInterfaceSounds, strikeSounds, hear: soundChange, duckLevel }
+      window.__sfx = {
+        sfx, installInterfaceSounds, strikeSounds, hear: soundChange, duckLevel, cardOf,
+        // As the board notes it (useMatchVoices): what falls to this spell falls when it lands
+        noteArea: ({ cardId }) => noteArea(schoolOfSpell(cardId), cueOf('spell.area-everyone').impactMs || 0),
+      }
     `,
     resolveDir: join(root, 'src'), loader: 'js',
   },
   bundle: true, write: false, format: 'iife', logLevel: 'error', nodePaths: [join(root, 'node_modules')],
-  jsx: 'automatic', define: { 'import.meta.env': '{"BASE_URL":"/","DEV":false,"PROD":true}', 'process.env.NODE_ENV': '"production"' },
+  jsx: 'automatic', define: { 'import.meta.env': '{"BASE_URL":"/","DEV":false,"PROD":true}', 'import.meta.glob': 'window.__glob', 'process.env.NODE_ENV': '"production"' },
+  banner: { js: 'window.__glob = () => ({});' }, // (the cards' pictures, which nobody looks at here)
 })
 const bundle = outputFiles[0].text
 
@@ -376,7 +437,7 @@ const server = createServer((request, response) => {
   if (path === '/bundle.js') return send('text/javascript', bundle)
   if (path === '/music/battle.mp3') return send('audio/mpeg', readFileSync(join(root, 'src/SoundEffects/battle.mp3')))
   const file = /^\/sfx\/([\w-]+\.(ogg|mp3|json))$/.exec(path)
-  if (file && existsSync(join(root, 'public/sfx', file[1]))) return send(file[2] === 'json' ? 'application/json' : `audio/${file[2] === 'ogg' ? 'ogg' : 'mpeg'}`, readFileSync(join(root, 'public/sfx', file[1])))
+  if (file && existsSync(join(recordings, file[1]))) return send(file[2] === 'json' ? 'application/json' : `audio/${file[2] === 'ogg' ? 'ogg' : 'mpeg'}`, readFileSync(join(recordings, file[1])))
   response.writeHead(404); response.end()
 })
 await new Promise(done => server.listen(0, '127.0.0.1', done))
@@ -429,6 +490,15 @@ async function connect() {
   return { send, ws }
 }
 
+/** 16-bit stereo samples at 48 kHz, as a file. */
+function wav(samples) {
+  const head = Buffer.alloc(44)
+  head.write('RIFF', 0); head.writeUInt32LE(36 + samples.length, 4); head.write('WAVEfmt ', 8)
+  head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22); head.writeUInt32LE(48000, 24)
+  head.writeUInt32LE(192000, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(samples.length, 40)
+  return Buffer.concat([head, samples])
+}
+
 const { send, ws } = await connect()
 await send('Runtime.enable')
 /** A fresh page (a fresh sfx.js) for each render, then the call. */
@@ -454,6 +524,15 @@ if (!only || only === 'events') {
     total = chunk.total
     Object.assign(result.events, chunk.events)
   }
+}
+if (only === 'deaths') {
+  if (!args.wav) throw new Error('--only deaths needs --wav <folder>')
+  mkdirSync(args.wav, { recursive: true })
+  for (const seed of [7, 8, 9]) {
+    const heard = await inPage(`window.suite.deaths(${JSON.stringify(SCENES)}, ${seed})`)
+    for (const [name, text] of Object.entries(heard)) writeFileSync(join(args.wav, `${name}-${seed - 6}.wav`), wav(Buffer.from(text, 'base64')))
+  }
+  console.log(`${SCENES.length} scenes, three times each, in ${args.wav}`)
 }
 if (!only || only === 'cost') {
   result.cost = {}
