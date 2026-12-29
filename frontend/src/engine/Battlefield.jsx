@@ -19,6 +19,7 @@ import { takeAhead } from './ahead.js'
 import { measure, settled } from './area.js'
 import { fieldOf } from './field.js'
 import { Engine } from './index.js'
+import { nookOf } from './layout.js'
 import { Pointer, actsOn, cursorOf } from './pointer.js'
 import { present } from './present.js'
 import '../styles/engine.css'
@@ -62,7 +63,7 @@ export default function Battlefield({ state, looks, portraits, onPick, onReady, 
     const close = [] // what is undone when it leaves, the last first
     const leave = () => { while (close.length) close.pop()() }
     const fail = (reason) => { if (gone) return; gone = true; leave(); props.current.onFail?.(reason) }
-    close.push(() => { canvas?.remove(); el.classList.remove('is-lit'); root.classList.remove('field-tight'); root.style.removeProperty('--field-top') })
+    close.push(() => { canvas?.remove(); el.classList.remove('is-lit'); root.classList.remove('field-tight'); for (const side of ['x', 'y']) root.style.removeProperty(`--nook-${side}`) })
 
     /** The place of the canvas on the page, and the view for the engine when it is another. */
     const frame = () => {
@@ -77,7 +78,11 @@ export default function Battlefield({ state, looks, portraits, onPick, onReady, 
       framed = key
       Object.assign(el.style, { width: `${view.width}px`, height: `${view.height}px` })
       root.classList.toggle('field-tight', view.tight)
-      root.style.setProperty('--field-top', `${view.top}px`)
+      if (view.tight) {
+        const nook = nookOf(view)
+        root.style.setProperty('--nook-x', `${Math.round(view.page.left + nook.x)}px`)
+        root.style.setProperty('--nook-y', `${Math.round(view.page.top + nook.y)}px`)
+      }
       return view
     }
 
