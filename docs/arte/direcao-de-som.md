@@ -19,6 +19,8 @@ Só em cinco momentos: a partida começa, o turno começa, o turno é passado, a
 
 **Grunhido da queda.** Não é fala: um gemido de menos de 1 s, sem palavra e sem balão, quando o terceiro golpe joga o herói no chão (`voices.grunt`, `src/audio/lines/grunts.js`). Sai a 80% do volume das falas, nunca por cima de uma, e a fala que chegar nesse instante espera ele acabar. São dois por personagem, com a voz de cada um, inclusive o John e os rivais da História.
 
+**Locutor do menu.** Uma voz grave num salão de pedra diz o nome do jogo ao chegar ao menu, uma vez por login (`src/audio/welcome.js`, `src/audio/lines/narrator.js`): "NeverLucky. Nunca sorte, apenas poder." e "NeverLucky. Only power.". Sai a 75% do volume das falas, no canal das vozes (o mudo vale), para se o jogador sai do menu e nunca toca em partida. Se o navegador ainda não deixa tocar, espera o primeiro toque; se esse toque leva a outra tela, é descartado. A sala (`hall`) é feita na geração, sempre a mesma.
+
 ## Cadeia (`utils/sfxMix.js`)
 barramento → passa-altas → graves → agudos → limitador (−4 dB, joelho 0, 12:1) → desfaz o ganho automático → volume → proteção suave (teto −1 dBFS). Ajustes por evento em `TRIM` (`sfxRecipes.js`). Vozes: 40 gravações ao mesmo tempo (24 em aparelho fraco, que também usa só a sala curta).
 

@@ -3,6 +3,7 @@ import { castOf } from './casting.js'
 import { HERO_LINES } from './lines/heroes.js'
 import { STORY_LINES } from './lines/story.js'
 import { GRUNTS } from './lines/grunts.js'
+import { NARRATOR_LINES } from './lines/narrator.js'
 import { CHAPTERS, chapterRival } from '../utils/story.js'
 
 /*
@@ -12,15 +13,16 @@ import { CHAPTERS, chapterRival } from '../utils/story.js'
  * from; the build refuses a recording of public/voices that has no entry here with a licence
  * (scripts/voices/check.mjs). A line without its recording plays the CC0 cry of the character,
  * with its balloon in the player's language. Only the heroes speak, and John and his rivals in the
- * Story: the cards' lines were taken out on 2026-12-27, at the owner's word.
+ * Story: the cards' lines were taken out on 2026-12-27, at the owner's word. Out of the matches, the
+ * announcer of the menu.
  */
 export const LANGUAGES = ['pt', 'en']
 
 /** The longest a recording may last at each moment (ms). They are slow on purpose: nothing of the match waits for them. */
-export const LONGEST = { start: 5000, turn: 4200, pass: 4200, death: 5000, victory: 5000, fall: 900 }
+export const LONGEST = { start: 5000, turn: 4200, pass: 4200, death: 5000, victory: 5000, fall: 900, welcome: 8000 }
 export const longestFor = (speaker, trigger) => LONGEST[trigger] || 4200
 
-const EMOTION = { start: ['ameaça solene'], turn: ['decisão fria'], pass: ['desafio calmo'], death: ['resignação'], victory: ['incredulidade seca'] }
+const EMOTION = { start: ['ameaça solene'], turn: ['decisão fria'], pass: ['desafio calmo'], death: ['resignação'], victory: ['incredulidade seca'], welcome: ['anúncio sombrio'] }
 const DIRECTION = 'Voz grave, lenta e pesada, com pausa em cada ponto, séria; quem fala não percebe que foi engraçado. Sem gritar, sem rir, sem sotaque imitado.'
 
 const ORIGIN = (voice) => `Kokoro-82M (hexgrad), voz ${voice}, gerada localmente por scripts/voices`
@@ -39,7 +41,7 @@ function entriesOf(speaker, name, moments, cast) {
       direction: `${DIRECTION} Até ${longestFor(speaker, trigger) / 1000} s.`,
       file: `voices/${lang}/${speaker}.${trigger}.${n + 1}.mp3`,
       voice, pitch: cast.pitch, speed: cast.speed, echo: cast.echo, drive: cast.drive,
-      ...(cast.second && { second: cast.second[lang], secondPitch: cast.second.pitch }),
+      ...(cast.hall && { hall: cast.hall }), ...(cast.second && { second: cast.second[lang], secondPitch: cast.second.pitch }),
       origin: ORIGIN(cast.second ? `${voice} e ${cast.second[lang]}` : voice),
       license: 'Apache-2.0',
     }
@@ -58,11 +60,12 @@ const gruntsOf = (speaker, name, cast) => GRUNTS.flatMap(({ text, phonemes }, n)
   license: 'Apache-2.0',
 })))
 
-const NAMES = { JOHN: 'John' }
+const NAMES = { JOHN: 'John', NARRATOR: 'Locutor' }
 for (let n = 1; n <= CHAPTERS; n++) NAMES[chapterRival(n).portrait.toUpperCase()] = chapterRival(n).name
 export const VOICE_MANIFEST = [
   ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => entriesOf(hero.id, hero.name, HERO_LINES[hero.id], castOf(hero.id))),
   ...Object.entries(STORY_LINES).flatMap(([id, lines]) => entriesOf(id, NAMES[id], lines, castOf(id))),
+  ...entriesOf('NARRATOR', NAMES.NARRATOR, NARRATOR_LINES, castOf('NARRATOR')),
   ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => gruntsOf(hero.id, hero.name, castOf(hero.id))),
   ...Object.keys(STORY_LINES).flatMap(id => gruntsOf(id, NAMES[id], castOf(id))),
 ]

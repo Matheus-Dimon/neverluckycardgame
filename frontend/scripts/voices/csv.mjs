@@ -5,7 +5,7 @@ import { load } from '../../tests/bundle.mjs'
 
 const here = new URL('./', import.meta.url)
 const { VOICE_MANIFEST, longestFor } = await load(`export { VOICE_MANIFEST, longestFor } from './audio/voiceManifest.js'`)
-const COLUMNS = ['id', 'speaker', 'name', 'trigger', 'variation', 'lang', 'text', 'phonemes', 'emotion', 'direction', 'file', 'voice', 'pitch', 'speed', 'echo', 'drive', 'second', 'secondPitch', 'longestMs', 'origin', 'license']
+const COLUMNS = ['id', 'speaker', 'name', 'trigger', 'variation', 'lang', 'text', 'phonemes', 'emotion', 'direction', 'file', 'voice', 'pitch', 'speed', 'echo', 'drive', 'hall', 'second', 'secondPitch', 'longestMs', 'origin', 'license']
 const quote = (value) => { const text = String(value ?? ''); return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text }
 const rows = VOICE_MANIFEST.map(line => ({ ...line, longestMs: longestFor(line.speaker, line.trigger) }))
 writeFileSync(new URL('lines.csv', here), [COLUMNS.join(','), ...rows.map(row => COLUMNS.map(column => quote(row[column])).join(','))].join('\n') + '\n')
