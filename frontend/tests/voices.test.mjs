@@ -5,9 +5,15 @@ import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
 globalThis.fetch = async () => ({ ok: true, json: async () => new Proxy({}, { get: (_, id) => (typeof id === 'string' && /\./.test(id) ? `${id}.mp3` : undefined) }) })
-const { voices, sfx, BREATH } = await load(`
+const { voices, sfx, BREATH, speakersOf, seedOf, STORY_LINES, HERO_LINES, HERO_MOMENTS, HEROES, STORY, castOf, VOICE_MANIFEST, CHAPTERS } = await load(`
   export { voices, BREATH } from './audio/voices.js'
   export { sfx } from './utils/sfx.js'
+  export { speakersOf, seedOf } from './audio/speakers.js'
+  export { STORY_LINES } from './audio/lines/story.js'
+  export { HERO_LINES, HERO_MOMENTS } from './audio/lines/heroes.js'
+  export { HEROES, STORY, castOf } from './audio/casting.js'
+  export { VOICE_MANIFEST } from './audio/voiceManifest.js'
+  export { CHAPTERS } from './utils/story.js'
 `)
 const LASTS = 60 // ms of each recording
 const heard = [] // { what, from, to, cut }
@@ -71,4 +77,49 @@ test('a card, or a moment that is not one of the five, says nothing', async () =
   const hook = readFileSync(new URL('../src/hooks/useMatchVoices.js', import.meta.url), 'utf8')
   const moments = new Set([...hook.matchAll(/say\([^,()]+, '(\w+)'/g)].map(m => m[1]))
   assert.deepEqual([...moments].sort(), ['death', 'pass', 'start', 'turn', 'victory'])
+})
+
+test('in the Story John and the rival of the chapter speak, and elsewhere the heroes', () => {
+  const sides = { player1: { hero: 'MAGE' }, player2: { hero: null } }
+  const met = []
+  for (let level = 1; level <= CHAPTERS; level++) {
+    const { player1, player2 } = speakersOf({ ...sides, challenge: { level, story: true } })
+    assert.equal(player1, 'JOHN', 'whoever lent him the power')
+    met.push(player2)
+  }
+  assert.deepEqual(['JOHN', ...met].sort(), Object.keys(STORY_LINES).sort(), 'one with lines in each chapter, and none left over')
+  assert.deepEqual(speakersOf({ ...sides, challenge: { level: 3, story: false } }), { player1: 'MAGE', player2: null })
+  assert.deepEqual(speakersOf({ player1: { hero: 'MAGE' }, player2: { hero: 'ARCHER' }, challenge: null }), { player1: 'MAGE', player2: 'ARCHER' })
+})
+
+test('John does not open, or end, every chapter with the same words', () => {
+  for (const [moment, turnCount] of [['start', 1], ['death', 9], ['victory', 9]]) {
+    const said = new Set()
+    for (let level = 1; level <= CHAPTERS; level++) said.add(voices.chooseTake('JOHN', moment, 'pt', seedOf({ turnCount, challenge: { level, story: true } }, moment)).n)
+    assert.ok(said.size >= 2, `${moment}: ${[...said]}`)
+  }
+  assert.equal(seedOf({ turnCount: 4, challenge: null }, 'turn'), '4|turn', 'online both players choose the same')
+})
+
+test('everyone of the Story has the five moments, words of their own and a voice of their own', () => {
+  for (const [who, lines] of Object.entries(STORY_LINES)) {
+    assert.deepEqual(Object.keys(lines).sort(), [...HERO_MOMENTS].sort(), who)
+    // Never fewer than two takes, or the same one would come twice in a row
+    for (const [moment, takes] of Object.entries(lines)) assert.ok(takes.length >= (moment === 'turn' || moment === 'pass' ? 4 : 2), `${who} ${moment}`)
+  }
+  const everyone = { ...HERO_LINES, ...STORY_LINES }
+  for (const lang of [0, 1]) {
+    const texts = Object.values(everyone).flatMap(Object.values).flat().map(take => take[lang])
+    assert.equal(new Set(texts).size, texts.length, `said twice: ${texts.filter((text, i) => texts.indexOf(text) !== i)}`)
+  }
+  assert.deepEqual(Object.keys(STORY).sort(), Object.keys(STORY_LINES).sort())
+  for (const lang of ['pt', 'en']) {
+    const sounds = [...Object.keys(HEROES), ...Object.keys(STORY)].map(who => { const cast = castOf(who); return `${cast[lang]}|${cast.pitch}|${cast.echo}` })
+    assert.equal(new Set(sounds).size, sounds.length, `two with the same voice in ${lang}`)
+  }
+})
+
+test('every line has its recording, in both languages', () => {
+  const recorded = Object.fromEntries(['pt', 'en'].map(lang => [lang, JSON.parse(readFileSync(new URL(`../public/voices/${lang}/index.json`, import.meta.url), 'utf8'))]))
+  assert.deepEqual(VOICE_MANIFEST.filter(line => !recorded[line.lang][line.id]).map(line => `${line.lang}:${line.id}`), [])
 })

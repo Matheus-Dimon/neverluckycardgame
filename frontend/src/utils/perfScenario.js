@@ -3,10 +3,11 @@
  * loaded otherwise): a local match with the board full (7 units per lane, both sides), the
  * legendary looks on both sides and a hand to play. scripts/perf/measure.mjs drives it in a headless
  * browser and reads the numbers. Nothing here touches the rules: it sets a state the reducer then
- * plays as usual.
+ * plays as usual. With &story=1 to 10 it is that chapter's match of the Story instead, from its toss on.
  */
-import { CARD_OPTIONS, HEROES, HERO_POWER_OPTIONS } from './constants.js'
+import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, HERO_POWER_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
+import { CHAPTERS } from './story.js'
 import { holograms } from '../holograms/index.js'
 import { painters } from '../vfx/target.js'
 import { presenter } from '../choreography/presenter.js'
@@ -107,6 +108,15 @@ export function installPerfScenario(dispatch, getState) {
       const { player1 } = getState()
       dispatch({ type: 'PERF_SCENARIO', payload: { turn: 1, player1: { ...player1, mana: 10, maxMana: 10, heroPowers: [powerOf(powerId)], usedHeroPowers: [] } } })
     },
+    /** The match of a chapter of the Story, with a setup ready made. */
+    story(level) {
+      dispatch({ type: 'PERF_SCENARIO', payload: {
+        gameId: `perf${++serial}`, challenge: { level, story: true }, tutorialMode: false, tutorialStep: 0, tutorialHighlights: [], tutorialMessage: null, tutorialUILock: null,
+        selectedHero: 'MAGE', selectedPassiveSkills: [], selectedDeckCards: CARD_OPTIONS.P1.slice(0, 20).map(c => c.id),
+        selectedHeroPowers: HERO_POWER_OPTIONS.P1.slice(0, CHOSEN_POWERS).map(p => p.id),
+      } })
+      dispatch({ type: 'START_GAME' })
+    },
     /** What the page would send for it. */
     act: (action) => dispatch(action),
     /** The next five spells in the hand, with the mana and the powers to use them. */
@@ -124,6 +134,8 @@ export function installPerfScenario(dispatch, getState) {
     holograms: () => holograms.diagnostics(),
     isShown: (id) => holograms.has(id),
   }
+  const chapter = Number(new URLSearchParams(window.location.search).get('story'))
+  if (chapter >= 1 && chapter <= CHAPTERS) window.__nlPerf.story(chapter)
   // Only in the studio's own build: any scene its tools need (a hero about to fall)
   if (STUDIO) window.__nlPerf.set = (change) => dispatch({ type: 'PERF_SCENARIO', payload: change(getState()) })
 }

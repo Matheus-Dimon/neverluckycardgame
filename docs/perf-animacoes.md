@@ -15,6 +15,7 @@ PROFILE=appear,attack,summon node scripts/perf/measure.mjs desktop <rótulo>   #
 O script faz o seguinte:
 - Serve o `dist` em `localhost:4178` e abre o Edge headless com a GPU de verdade (`--use-angle=d3d11`). Todo host fora do localhost fica bloqueado.
 - Abre `/?perf`, uma partida local sem login e sem servidor (`src/utils/perfScenario.js`). Nela, os dois campos ficam cheios: 7 unidades corpo a corpo e 7 à distância de cada lado, 28 hologramas. Há 3 unidades e 3 magias na mão, 10 de mana, e skins lendárias e molduras nos dois heróis.
+- Com `&story=1` a `&story=10` (`/?perf&story=6`), abre a partida daquele capítulo da História, desde o sorteio de quem começa: serve para ver e ouvir cada rival sem vencer os anteriores.
 - Mede quatro momentos:
   - **appear**: do campo enchendo até todas as figuras de pé.
   - **idle**: 8 s parado.

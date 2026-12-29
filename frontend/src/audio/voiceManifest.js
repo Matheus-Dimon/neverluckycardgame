@@ -1,6 +1,8 @@
 import { HEROES } from '../utils/constants.js'
 import { castOf } from './casting.js'
 import { HERO_LINES } from './lines/heroes.js'
+import { STORY_LINES } from './lines/story.js'
+import { CHAPTERS, chapterRival } from '../utils/story.js'
 
 /*
  * Every line of the game, one entry per take and language: id, who says it (a card or a hero), at
@@ -8,8 +10,8 @@ import { HERO_LINES } from './lines/heroes.js'
  * comes from and its licence. scripts/voices/csv.mjs makes from it the list the voices are generated
  * from; the build refuses a recording of public/voices that has no entry here with a licence
  * (scripts/voices/check.mjs). A line without its recording plays the CC0 cry of the character,
- * with its balloon in the player's language. Only the heroes speak: the cards' lines were taken
- * out on 2026-12-27, at the owner's word.
+ * with its balloon in the player's language. Only the heroes speak, and John and his rivals in the
+ * Story: the cards' lines were taken out on 2026-12-27, at the owner's word.
  */
 export const LANGUAGES = ['pt', 'en']
 
@@ -36,14 +38,18 @@ function entriesOf(speaker, name, moments, cast) {
       direction: `${DIRECTION} Até ${longestFor(speaker, trigger) / 1000} s.`,
       file: `voices/${lang}/${speaker}.${trigger}.${n + 1}.mp3`,
       voice, pitch: cast.pitch, speed: cast.speed, echo: cast.echo, drive: cast.drive,
-      origin: ORIGIN(voice),
+      ...(cast.second && { second: cast.second[lang], secondPitch: cast.second.pitch }),
+      origin: ORIGIN(cast.second ? `${voice} e ${cast.second[lang]}` : voice),
       license: 'Apache-2.0',
     }
   })))
 }
 
+const NAMES = { JOHN: 'John' }
+for (let n = 1; n <= CHAPTERS; n++) NAMES[chapterRival(n).portrait.toUpperCase()] = chapterRival(n).name
 export const VOICE_MANIFEST = [
   ...HEROES.filter(hero => HERO_LINES[hero.id]).flatMap(hero => entriesOf(hero.id, hero.name, HERO_LINES[hero.id], castOf(hero.id))),
+  ...Object.entries(STORY_LINES).flatMap(([id, lines]) => entriesOf(id, NAMES[id], lines, castOf(id))),
 ]
 
 /** The takes of a moment of a speaker, in the language asked: [{ id, text, file }...]. */

@@ -11,7 +11,8 @@ import { takesOf } from './voiceManifest.js'
  * The line chosen depends only on what happened (who, at which moment, on which turn), never on chance:
  * online both players hear the same take, each in their own language. A take never comes twice in a row
  * for the same hero and moment. A line without its recording (no network, the voices muted) still shows
- * its balloon, in the player's language: languages are never mixed. Only the heroes speak.
+ * its balloon, in the player's language: languages are never mixed. Only the heroes speak,
+ * and in the Story John and his rivals.
  *
  * The recordings are in public/voices/<lang>/, with a hash in the name (scripts/voices); index.json
  * says which file each line has. Only the language in use is fetched, and the lines of the heroes of
@@ -93,7 +94,7 @@ async function next() {
 }
 
 /**
- * A hero (MAGE) says a line of a moment (audio/lines/heroes.js) as soon as nobody else is speaking.
+ * A hero (MAGE) or someone of the Story (JOHN) says a line of a moment (audio/lines) as soon as nobody else is speaking.
  * at: who speaks on the board ('hero:<player1|player2>'), for the balloon. seed: what happened, in words.
  * fresh: ms after which, still waiting, it is no longer worth saying. Never throws.
  */

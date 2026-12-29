@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { voices } from '../audio/voices.js'
+import { seedOf, speakersOf } from '../audio/speakers.js'
 import { noteArea } from '../choreography/causes.js'
 import { unitsOf } from '../utils/rules.js'
 import { reducedMotion } from '../utils/heroMotion.js'
@@ -8,7 +9,8 @@ import { schoolOfPower, schoolOfSpell } from '../utils/soundContext.js'
 
 /*
  * When the heroes speak, and at no other moment: as the match begins, as a turn is handed over (who ends
- * it, then who begins the next), when they lose and when they win. One at a time (audio/voices.js). It
+ * it, then who begins the next), when they lose and when they win. In the Story it is John and the rival
+ * of the chapter who speak (audio/speakers.js). One at a time (audio/voices.js). It
  * also notes, before the lanes render, what killed the units an area spell or power takes away (causes.js).
  * It only reads the state.
  */
@@ -57,7 +59,7 @@ export default function useMatchVoices(state) {
   const before = useRef(null)
   const timer = useRef(0)
   const { turn, turnCount, gameId, gameOver, winner } = state
-  const one = state.player1.hero || null, two = state.player2.hero || null
+  const { player1: one, player2: two } = speakersOf(state)
 
   useEffect(() => { voices.prepare([one, two].filter(Boolean)) }, [one, two])
   useEffect(() => () => { clearTimeout(timer.current); before.current = null; voices.hush() }, []) // the match is left
@@ -66,7 +68,7 @@ export default function useMatchVoices(state) {
     const was = before.current
     before.current = { turn, turnCount, gameId, over: !!gameOver }
     const hero = { player1: one, player2: two }
-    const say = (key, trigger, more) => voices.say({ speaker: hero[key], trigger, at: `hero:${key}`, seed: `${turnCount}|${trigger}`, ...more })
+    const say = (key, trigger, more) => voices.say({ speaker: hero[key], trigger, at: `hero:${key}`, seed: seedOf(state, trigger), ...more })
     const now = turn === 1 ? 'player1' : 'player2', other = turn === 1 ? 'player2' : 'player1'
     const later = (ms, what) => { clearTimeout(timer.current); timer.current = setTimeout(what, ms) }
 

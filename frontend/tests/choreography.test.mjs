@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
-const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE_MANIFEST, LICENSES, LANGUAGES, HERO_LINES, longestFor } = await load(`
+const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE_MANIFEST, LICENSES, LANGUAGES, HERO_LINES, STORY_LINES, longestFor } = await load(`
   export { CUES } from './choreography/cues/index.js'
   export { problemsOf, problemsOfAll } from './choreography/schema.js'
   export { resolveMove } from './choreography/resolver.js'
@@ -11,6 +11,7 @@ const { CUES, problemsOf, problemsOfAll, resolveMove, deathCueOf, reducer, VOICE
   export { reducer } from './context/GameContext.jsx'
   export { VOICE_MANIFEST, LICENSES, LANGUAGES, longestFor } from './audio/voiceManifest.js'
   export { HERO_LINES } from './audio/lines/heroes.js'
+  export { STORY_LINES } from './audio/lines/story.js'
 `)
 
 const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
@@ -90,7 +91,7 @@ test('every op a score names is drawn by some track', () => {
 })
 
 test('every line has its Portuguese and its English, of 2 to 7 words, and a license', () => {
-  const groups = Object.values(HERO_LINES).flatMap(Object.values)
+  const groups = [...Object.values(HERO_LINES), ...Object.values(STORY_LINES)].flatMap(Object.values)
   for (const takes of groups) for (const take of takes) {
     assert.equal(take.length, 2, JSON.stringify(take))
     for (const text of take) {
@@ -98,7 +99,7 @@ test('every line has its Portuguese and its English, of 2 to 7 words, and a lice
       assert.ok(words >= 2 && words <= 7, text)
     }
   }
-  assert.ok(VOICE_MANIFEST.every(line => /^[A-Z]+$/.test(line.speaker)), 'only the heroes speak')
+  assert.ok(VOICE_MANIFEST.every(line => HERO_LINES[line.speaker] || STORY_LINES[line.speaker]), 'only the heroes and the people of the Story speak')
   // The heroes speak at five moments and at no other; the turns, heard the most, have more to say
   for (const [speaker, lines] of Object.entries(HERO_LINES)) {
     assert.deepEqual(Object.keys(lines).sort(), ['death', 'pass', 'start', 'turn', 'victory'], speaker)

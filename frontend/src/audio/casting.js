@@ -50,8 +50,30 @@ export const HEROES = {
   ARCHER: V('m', -1, 0.8, { echo: 0.16 }),
 }
 
-/** How a speaker sounds: { pt, en, pitch, speed, echo, drive } (pt and en: the model's voices). */
+/*
+ * John and the rivals of the Story. Kokoro has only three Portuguese voices, so theirs are blends of
+ * them with others of the same model, joined by '+' (one named twice weighs twice; the first says the
+ * language): eleven people, none of them with a hero's voice.
+ * second: who says every other sentence, for the twins, { pt, en, pitch }.
+ */
+const S = (pt, en, pitch, speed, { echo = 0, drive = 0, second } = {}) => ({ pt, en, pitch, speed, echo, drive, second })
+export const STORY = {
+  JOHN: S('pm_alex+pm_alex+am_puck', 'am_puck', 1, 0.84, { echo: 0.12 }), // sixteen, and stubborn
+  TEO: S('pm_alex+am_echo', 'am_echo', 0, 0.82, { echo: 0.4 }), // from under the water
+  DUDA: S('pf_dora+pf_dora+af_bella', 'af_bella', 2, 0.84, { echo: 0.12 }),
+  RAFA: S('pm_santa+pm_santa+bm_fable', 'bm_fable', 0, 0.74, { echo: 0.26 }), // in a church
+  SONIA: S('pf_dora+bf_isabella', 'bf_isabella', -3, 0.8, { echo: 0.14, drive: 0.12 }), // wine and forty years of it
+  ACASO: S('pm_santa+pm_santa+pm_alex', 'bm_lewis', 1, 0.86, { echo: 0.2, drive: 0.1 }),
+  FORTUNA: S('pf_dora+af_nicole', 'af_nicole', -1, 0.76, { echo: 0.42 }), // almost a whisper
+  BARAO: S('pm_santa+pm_alex', 'am_onyx', -5, 0.72, { echo: 0.12, drive: 0.06 }),
+  TREVO: S('pm_alex+pm_alex+af_sky', 'am_puck+af_sky', 3, 0.8, { echo: 0.14, second: { pt: 'pf_dora+pf_dora+am_puck', en: 'bf_emma+am_puck', pitch: 1 } }),
+  VITOR: S('pm_alex+am_fenrir', 'bm_daniel', -1, 0.86, { echo: 0.28 }), // inside a helm
+  FORTUNATO: S('pm_santa+bm_george', 'bm_george', -4, 0.7, { echo: 0.32 }), // in no hurry for 77 years
+}
+
+/** How a speaker sounds: { pt, en, pitch, speed, echo, drive, second? } (pt and en: the model's voices). */
 export function castOf(speaker, voice) {
+  if (STORY[speaker]) return STORY[speaker]
   let cast = HEROES[speaker] || BY_VOICE[voice] || BY_VOICE.man
   if (WOMEN.has(speaker) && cast.kind !== 'f') cast = { ...cast, kind: 'f', enKind: cast.enKind === 'deep' ? 'f2' : 'f', pitch: Math.max(-3, cast.pitch + 2) }
   if (MEN.has(speaker) && cast.kind === 'f') cast = { ...cast, kind: 'm', enKind: 'm' }

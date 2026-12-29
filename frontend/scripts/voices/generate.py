@@ -4,11 +4,16 @@ The voices of the game, made on this machine with Kokoro-82M (Apache-2.0), one l
   node scripts/voices/csv.mjs                      # the list, from src/audio/voiceManifest.js
   scripts/voices/.venv/Scripts/python scripts/voices/generate.py [--only MAGE.] [--lang pt] [--force]
 
+The two languages may be made at the same time, one process each (--lang pt, --lang en).
+
 For each line: Kokoro speaks it with the voice of the casting (src/audio/casting.js); it is then made
 into its character (a longer pause at each stop, pitch in semitones, echo, drive), its silences are trimmed, its level is evened
 out, and it must fit the time its moment leaves (longestMs): when it does not, it is spoken again a
 little faster, three times at most. Written to public/voices/<lang>/<id>.<hash>.mp3, with index.json
 saying which file each line has; a line already made with the same words and settings is skipped.
+
+A voice may be a blend, 'pm_alex+am_puck': the average of the model's voices named, the first of which
+says the language. A line with a `second` voice is said by two, a sentence each (the twins of the Story).
 
 One line at a time and one model loaded: the machine has 8 GB.
 """
@@ -88,7 +93,8 @@ def even(audio, rms_db=-17, peak_db=-1):
 
 
 def signature(line):
-    return 'pauses|' + '|'.join(str(line[k]) for k in ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs'))
+    keys = ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs') + (('second', 'secondPitch') if line.get('second') else ())
+    return 'pauses|' + '|'.join(str(line[k]) for k in keys)
 
 
 def main():
@@ -103,7 +109,7 @@ def main():
     lines = [l for l in lines if l['id'].startswith(prefixes) and (not args.lang or l['lang'] == args.lang)]
     done_path = CACHE / 'done.json'
     done = json.loads(done_path.read_text(encoding='utf8')) if done_path.exists() else {}
-    report = []
+    made, report = {}, []
 
     import torch
     if not hasattr(torch.jit, 'script'):  # gone from recent torch; misaki's English front-end still decorates with it
@@ -116,8 +122,22 @@ def main():
         code = LANG_CODE[voice[0]]
         if code not in pipelines:
             pipelines[code] = KPipeline(lang_code=code, repo_id='hexgrad/Kokoro-82M', model=model)
-        parts = [audio.numpy() if hasattr(audio, 'numpy') else np.asarray(audio) for _, _, audio in pipelines[code](text, voice=voice, speed=speed) if audio is not None]
+        parts = [audio.numpy() if hasattr(audio, 'numpy') else np.asarray(audio) for _, _, audio in pipelines[code](text, voice=voice.replace('+', ','), speed=speed) if audio is not None]
         return np.concatenate(parts) if parts else np.zeros(1)
+
+    def one(line, speed):
+        """Kokoro speaks at speed / ratio so that, moved in pitch, it lasts as the casting asks."""
+        def said(text, voice, pitch, echo):
+            base = speak(text, voice, min(2.0, max(0.5, speed / 2 ** (pitch / 12))))
+            return character(breathe(trim(base), text), pitch, echo, line['drive'] or 0)
+        echo = line['echo'] or 0
+        if not line.get('second'):
+            return said(line['text'], line['voice'], line['pitch'] or 0, echo)
+        turns = [(line['voice'], line['pitch'] or 0), (line['second'], line['secondPitch'] or 0)]
+        gap, parts = np.zeros(int(RATE * 0.22)), []
+        for n, sentence in enumerate(re.split(r'(?<=[.?!])\s+', line['text'])):
+            parts += [even(trim(said(sentence, *turns[n % 2], 0))), gap]
+        return character(np.concatenate(parts[:-1]), 0, echo, 0)
 
     for lang in ('pt', 'en'):
         (OUT / lang).mkdir(parents=True, exist_ok=True)
@@ -127,13 +147,10 @@ def main():
         key = f"{line['lang']}:{line['id']}"
         if not args.force and done.get(key) == signature(line) and line['id'] in indexes[line['lang']]:
             continue
-        ratio = 2 ** ((line['pitch'] or 0) / 12)
         speed = float(line['speed'] or 1)
         longest = line['longestMs'] / 1000 - 0.05
         for attempt in range(7):
-            # Kokoro speaks at speed / ratio so that, moved in pitch, it lasts as the casting asks
-            base = speak(line['text'], line['voice'], min(2.0, max(0.5, speed / ratio)))
-            audio = even(trim(character(breathe(trim(base), line['text']), line['pitch'] or 0, line['echo'] or 0, line['drive'] or 0)))
+            audio = even(trim(one(line, speed)))
             seconds = len(audio) / RATE
             if seconds <= longest:
                 break
@@ -146,7 +163,7 @@ def main():
             audio[-fade:] *= np.linspace(1, 0, fade)
             seconds, cut = len(audio) / RATE, True
         data = audio.astype(np.float32)
-        tmp = CACHE / 'take.mp3'
+        tmp = CACHE / f"take.{line['lang']}.mp3"
         sf.write(tmp, data, RATE, format='MP3')
         raw = tmp.read_bytes()
         name = f"{line['id']}.{hashlib.sha1(raw).hexdigest()[:8]}.mp3"
@@ -156,15 +173,17 @@ def main():
                 old.unlink()
         (folder / name).write_bytes(raw)
         indexes[line['lang']][line['id']] = name
-        done[key] = signature(line)
+        made[key] = signature(line)
         fits = seconds <= longest + 0.05
         report.append({'id': line['id'], 'lang': line['lang'], 'text': line['text'], 'seconds': round(seconds, 2), 'longest': line['longestMs'] / 1000, 'fits': fits, 'tries': attempt + 1, 'cut': cut})
         print(f"[{n}/{len(lines)}] {key} {seconds:.2f}s{' (tail cut)' if cut else ''}{'' if fits else ' TOO LONG'} {line['text']}", flush=True)
         # Saved after each line: a stop halfway loses nothing
         (folder / 'index.json').write_text(json.dumps(dict(sorted(indexes[line['lang']].items())), indent=1), encoding='utf8')
-        done_path.write_text(json.dumps(done, indent=1), encoding='utf8')
+        if done_path.exists():
+            done = json.loads(done_path.read_text(encoding='utf8'))  # with what the other language has made meanwhile
+        done_path.write_text(json.dumps({**done, **made}, indent=1), encoding='utf8')
 
-    (CACHE / 'report.json').write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf8')
+    (CACHE / f'report{args.lang}.json').write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf8')
     long = [r for r in report if not r['fits']]
     print(f"{len(report)} made, {len(long)} too long")
     return 1 if long else 0
