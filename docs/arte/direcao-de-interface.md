@@ -36,3 +36,27 @@ pergaminho. O fundo usa o próprio muro, com um vão escuro; a foto saiu.
 - Contraste e foco numa interface de jogo de cartas: https://gamedeveloper.com/design/contrast-and-user-focus-in-ui-design-for-an-online-ccg
 - Custo de pintura no CSS (sombras e desfoque pesam): https://web.dev/articles/css-paint-times
 - Animar só o que o compositor resolve: https://web.dev/articles/animations-guide
+
+## O menu principal (29/12/2026)
+
+Protótipo aprovado: "NeverLucky — Novo Menu Principal". Antes e depois em `baseline/menu/`.
+
+- **Hierarquia:** Ranqueada e História são as duas placas grandes e as únicas acesas em repouso. Os outros
+  modos vêm um por linha, tão altos quanto a janela deixar; em janela baixa (notebook com as barras do navegador)
+  viram ladrilhos dois a dois, com o ícone em cima do nome, para nenhum nome sair partido. O centro é dos heróis;
+  a conta e o brasão ficam à direita. As barras nascem abertas, recolhem para ícones e ficam como o jogador deixou.
+  No celular viram faixas, abaixo do salão, e todo alvo de toque tem pelo menos 44 px.
+- **Paredes** (`src/menu/stonework.js`): pintadas por código uma única vez por tamanho, num worker (`mason.worker.js`),
+  sem ocupar a página, e depois são imagem parada; a última fica guardada para a volta ao menu. Blocos de tamanhos e tons diferentes, junta funda com fio de luz embaixo, grão fino e
+  manchas, rachaduras que ramificam, umidade, musgo só nos cantos baixos, fuligem sobre o fogo, arco com aduelas,
+  grade com ferrugem e lajes em perspectiva com brasa em algumas juntas.
+- **Botões** (`src/menu/Slab.jsx`, `src/styles/menu.css`): pedra negra com sulco, quatro cravos e fogo nas
+  rachaduras. `--lit` (0 a 1) diz quanto queima. O fogo some atrás das palavras: o texto manda. Vale só no menu; as
+  outras telas seguem com `.btn`.
+- **Heróis** (`src/engine/menuStage.js`): as mesmas miniaturas do campo, no chão e na posição de batalha de cada
+  um. É um download à parte, pedido depois que o menu aparece; até lá, sem WebGL ou com os hologramas desligados,
+  ficam as figuras de `public/holo`. Sair do menu devolve a placa de vídeo para a partida.
+- **Novidades** (`src/config/menuNews.js`): uma lista, só com o que está no roadmap e sem datas. O anúncio, para
+  quem pode ver, ocupa um slide no lugar dos avisos: nunca dois banners.
+- **Brasão** (`src/components/Crest.jsx`): `small` até 64 px, sem os detalhes que viram ruído.
+- **Não entrou:** nível, experiência, elo e capítulo do protótipo, porque o menu não tem esses números de verdade.
