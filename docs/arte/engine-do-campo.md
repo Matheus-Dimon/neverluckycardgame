@@ -68,12 +68,14 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `pointer.js` | o que mouse e dedo querem dizer: destacar, descrever, escolher |
 | `camera.js` | o deslize da câmera com o mouse, que dá a profundidade; parado sem mouse, com movimento reduzido ou na qualidade baixa |
 | `light.js` | as tochas e a sombra fria, as mesmas para pedra e figuras |
-| `stone.js`, `marks.js`, `props.js`, `arena.js` | chão, parede, marcas entalhadas, altares, tochas e névoa; a pedra é pintada na placa de vídeo ao abrir, sem baixar textura |
+| `stone.js`, `marks.js`, `props.js`, `arena.js` | chão, parede, marcas entalhadas, tochas e névoa; a pedra é pintada na placa de vídeo ao abrir, sem baixar textura |
 | `boards.js`, `motes.js` | os nove tabuleiros à venda e o que flutua no ar de cada um |
 | `present.js` | assume a luta: responde às operações da partitura e diz onde cada um está |
 | `fight.js` | quem age, quem revida, quem acabou de cair e quem está entrando |
 | `poses.js`, `actors.js` | os gestos de cada ação, no tempo da partitura |
 | `fx/` | partículas, projéteis, pedaços, números, clarão e sombra das magias, dentro da cena |
+| `stances.js` | a posição de batalha de cada herói e o que ele faz enquanto espera |
+| `plots.js`, `plotScene.js` | o chão de cada herói: o que tem nele, por tema e por skin, e como é desenhado |
 | `miniature.js` | a figura em pé: pose, contorno, sombra projetada, skin |
 | `ground.js` | sombra de contato e o que se lê no chão em volta da base |
 | `wards.js` | o cristal da imunidade, a redoma do escudo e o gelo |
@@ -107,7 +109,20 @@ Fora da vez do dono, ninguém tem anel. Quem cura mostra o número numa cruz dou
 
 O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel.
 
-As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê de costas. As do inimigo encaram o jogador. Os dois heróis ficam de frente para a câmera.
+As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê de costas. As do inimigo encaram o jogador. Os dois heróis também encaram o inimigo, em posição de batalha.
+
+## Os heróis enquanto esperam
+
+Não há pedestal. Cada herói luta de um pedaço de chão seu, e a arma que a figura traz nas costas vai para as mãos. A espera é um laço de gestos leves (`stances.js`); qualquer ação da partida o interrompe, e ele volta à guarda depois.
+
+| Herói | Chão | Espera |
+|---|---|---|
+| guerreiro | terra com espadas e escudos fincados | ergue o escudo, brande a espada, guarda nas costas e saca de novo |
+| arqueiro | relva com flechas cheias de magia | dá pulinhos, mira, baixa o arco |
+| mago | névoa, círculo de runas e cristais | faz crescer um orbe na mão, solta raios pequenos do cajado |
+| rivais | ossos, pedras, moedas ou armas, conforme quem são | lança, punhos, magia nas mãos ou jeito de fera |
+
+A skin muda a cor da magia e o que cobre o chão: neve, brasas, fumaça, chamas, moedas, raios de sol, estrelas, folhas ou vazio (`OVER` em `plots.js`, pelo tema de `holograms/themes.js`). Com movimento reduzido o herói fica parado na guarda. Na qualidade baixa há menos névoa e menos faíscas; o chão e as armas ficam. O gerador de arte e as prévias da loja continuam com a arma nas costas.
 
 ## Como as ações aparecem
 
@@ -121,7 +136,7 @@ Os tempos são os da partitura de sempre. A engine só decide como cada coisa é
 | magia em área | cai em cada unidade onde ela está agora, mesmo que o campo tenha mudado de tamanho desde a última jogada |
 | morte | cada causa tem a sua; a figura fica no lugar até acabar, não pode ser escolhida, e só então a fileira fecha |
 | entrada | cai na base com o peso do custo, e já pode ser escolhida |
-| herói atingido | cada golpe abala mais: o primeiro o sacode, o segundo o põe de joelhos, o terceiro o joga no chão; ele se levanta aos poucos quando a vez dele começa, e a conta recomeça |
+| herói atingido | cada golpe abala mais: o primeiro o sacode, o segundo o põe de joelhos, o terceiro o joga no chão, com um grunhido curto: os joelhos cedem, ele tomba, bate duas vezes, tenta se erguer e não consegue; ele se levanta aos poucos quando a vez dele começa, e a conta recomeça |
 | golpe final | é visto no herói antes da tela de vitória |
 
 Um estado que chega aparece na hora, mesmo no meio de um golpe. Com movimento reduzido ninguém sai do lugar: aparecem o ferimento e o número.

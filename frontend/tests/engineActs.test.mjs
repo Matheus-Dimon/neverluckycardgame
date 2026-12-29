@@ -69,6 +69,7 @@ globalThis.Image = class { constructor() { this.naturalWidth = 400; this.natural
 const {
   Engine, present, presenter, holograms, places, director, sceneOf, CUES, cueOf, CARD_OPS, DEATH_CARD_OPS, OPS, attackAnimation, healAnimation, heroPowerAnimation, deathOf, noteArea,
   fieldOf, layout: L, budget: B, poses: P, restPose, particles, painters, combatFX, quality, reducer, useBoardFX,
+  voices,
 } = await load(`
 export { Engine } from './engine/index.js'
 export { present } from './engine/present.js'
@@ -91,6 +92,7 @@ export { attackAnimation, healAnimation, heroPowerAnimation } from './utils/comb
 export { particles, painters } from './vfx/target.js'
 export { combatFX } from './vfx/combat.js'
 export { quality } from './utils/quality.js'
+export { voices } from './audio/voices.js'
 export { reducer } from './context/GameContext.jsx'
 export { default as useBoardFX } from './hooks/useBoardFX.js'
 `)
@@ -490,6 +492,8 @@ test('who a unit strikes as it comes in is hurt, and falls, when what it brings 
 test('each blow shakes a hero more; the third throws them to the floor until their turn, and then they get up', async () => {
   const { engine, follow } = await fighting(), hero = () => engine.minis.get('hero:player1')
   const height = () => { const r = engine.rectOf('hero:player1'); return r.bottom - r.top }
+  const grunts = [], { grunt } = voices
+  voices.grunt = async (key) => { grunts.push([key, clock.now]) }
   let state = { ...START, turn: 2 }
   follow(state)
   await pass(300)
@@ -501,7 +505,10 @@ test('each blow shakes a hero more; the third throws them to the floor until the
     low.push(engine.fight.beaten.get('hero:player1'))
     await pass(2200)
   }
+  await pass(1000) // (they fall, bounce, and try to get up)
   assert.deepEqual(low, [1, 2, 3])
+  assert.deepEqual(grunts.map(([key]) => key), ['player1'], 'the grunt is of the third blow, once')
+  voices.grunt = grunt
   assert.ok(hero().actor?.lies, 'they are still on their feet')
   assert.ok(!engine.fight.busy, 'lying down keeps the field awake')
   await pass(4000)

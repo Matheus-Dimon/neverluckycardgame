@@ -31,6 +31,9 @@ uniform vec4 uInk;
 varying vec3 vWorld;
 varying vec3 vWorldN;
 #endif
+#if defined(NL_SCENE) || defined(NL_SHADOW)
+uniform float uDrawn; // 1: the sword is in the hand; 0: on the back
+#endif
 #ifdef NL_SHADOW
 uniform vec3 uShadowDir; // where the light goes
 uniform float uShadowFloor;
@@ -148,7 +151,7 @@ void main() {
   vBind = position;
   vBindN = normal;
   vShade = aData.w;
-  vKind = vec3(aData.y, aData.z, aData.x);
+  vKind = vec3(aData.y, aData.z, float(bone));
   vec4 world = modelMatrix * vec4(p, 1.0);
   vY = world.y;
 #ifdef NL_SHADOW
@@ -180,6 +183,11 @@ void main() {
 #endif
 #ifdef NL_SHADOW
   if (bone == 12 || aData.z < -0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
+#if defined(NL_SCENE) || defined(NL_SHADOW)
+  // The same sword is made twice, in the hand (a quarter over its bone's number) and on the back (a quarter under): one is seen
+  float worn = aData.x - float(bone);
+  if (abs(worn) > 0.1 && (worn > 0.0) != (uDrawn > 0.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 #endif
 }`
 
@@ -439,7 +447,7 @@ export function modelUniforms(shared, textures, body, skin, ring) {
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
-    uOutline: { value: 1.2 },
+    uOutline: { value: 1.2 }, uDrawn: { value: 1 },
     ...downUniforms(),
     ...shared,
     uRamps: { value: textures.ramps },

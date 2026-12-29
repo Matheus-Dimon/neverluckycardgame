@@ -15,7 +15,7 @@ export const ACT = { none: 0, waits: 1, may: 2 }
 export const SIGN = { none: 0, acts: 1, target: 2, picked: 3, victim: 4, helped: 5 }
 
 const VERT = `
-attribute vec4 iPlace; // x, z, size, the height it lies at (the floor's, or an altar's)
+attribute vec4 iPlace; // x, z, size, the height it lies at
 attribute vec4 iState; // act, sign, how dark it is under it, how bright the ring
 attribute vec3 iColor;
 varying vec2 vAt;

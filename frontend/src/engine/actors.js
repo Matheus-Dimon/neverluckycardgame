@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { GAIT, follow, restPose, running, strideDrop, writePose } from '../holograms/body.js'
 import { SCHOOLS } from '../holograms/themes.js'
 import { LEAN } from './layout.js'
-import { DROP, WOUND, answer, blow, body, dying, ease, floored, landing, look, possess, reel, shot, wound } from './poses.js'
+import { DROP, LYING, WOUND, answer, blow, body, dying, ease, floored, landing, look, possess, reel, shot, wound } from './poses.js'
 
 const STEP = 50 // ms: the phase of the steps of who runs
 const TAKE = 0.45 // how far a gesture moves an arm (radians) before it takes the arm over from what it holds
@@ -17,6 +17,7 @@ const QUIET = 330 // ms it takes to stand again as it was, once it has nothing e
 /* How soon it is most of the way to what is asked of it (s): while it acts, and once it rests */
 const SOON = { joints: [0.018, 0.096], turn: [0.036, 0.15], arms: [0.024, 0.096] }
 const WALK = 0.047
+const DOWN = 1.02 // the way who lies on the floor is turned: along the hall, a little toward who watches
 const AXIS = new THREE.Vector3(1, 0, 0)
 
 const soft = (seconds, tau) => 1 - Math.exp(-Math.min(0.1, seconds) / tau)
@@ -41,7 +42,7 @@ export class Actor {
     this.act = this.back = this.land = this.dance = this.death = null
     this.hits = []
     this.reel = null // a hero off balance: { level, at }
-    this.fall = null // a hero on the floor: { at, up: when they begin to rise, side }
+    this.fall = null // a hero on the floor: { at, up: when they begin to rise }
     this.quiet = now
   }
 
@@ -49,7 +50,9 @@ export class Actor {
   get up() { return !!(this.act || this.back || this.land || this.dance) }
   get busy() { return this.up || this.hits.length > 0 || !!this.reel || !!this.fall || !!this.death }
   /** On the floor, and nothing else: it is as still as who stands. */
-  get lies() { return !!this.fall && this.fall.up === null && !this.up && !this.hits.length && !this.death && performance.now() - this.fall.at > 1200 }
+  get lies() { return !!this.fall && this.fall.up === null && !this.up && !this.hits.length && !this.death && performance.now() - this.fall.at > LYING }
+  /** Its feet are at something else than its guard. */
+  get runs() { return this.walk > 0.01 || this.act?.style === 'melee' }
   /** It is not where its base is. */
   get away() { return this.act?.style === 'melee' && this.body.way > 0.02 }
   /** The side of whom it goes to strike it stands on: -1 or 1. */
@@ -82,9 +85,9 @@ export class Actor {
   reels(level, at) {
     if (this.fall) return
     if (level < 3) { this.reel = { level, at }; return }
-    // They fall across the hall, where the whole of them is seen
+    // They fall across the hall, away from the middle of it, where the whole of them is seen
     this.reel = null
-    this.fall = { at, up: null, side: 1 }
+    this.fall = { at, up: null }
   }
 
   /** Their turn begins, and they get up; or at once, because they have to act. */
@@ -126,9 +129,10 @@ export class Actor {
 
     writePose(u, this.pose, made.joints)
     u.uBend.value += b.bend
-    u.uTwist.value = b.twist
+    u.uTwist.value = b.twist + (mini.poise?.twist || 0)
     u.uSway.value = this.sway
-    u.uWalk.value.set(stride, this.walk)
+    if (mini.hero && this.walk < 0.002) mini.feetApart()
+    else u.uWalk.value.set(stride, this.walk)
     u.uCharge.value = b.charge
     u.uFlash.value = b.flash
     u.uTint.value.copy(mini.tint)
@@ -170,7 +174,9 @@ export class Actor {
 
   /** The way it has to face now. */
   faces(b, own) {
-    if (this.dance) return own * (b.own ?? 1) + b.yaw
+    if (this.dance) return near(own) * (b.own ?? 1) + b.yaw
+    // On the floor they lie on their back, their face to who is watching; the last blow turns them on the way down
+    if (b.tip && this.mini.hero) return own + near(DOWN - (this.mini.shared.body.yaw || 0) - own) * Math.min(1, b.tip * 1.4)
     const to = this.act ? this.heading(b) : this.back?.face
     return to === undefined || !b.to ? own : own + near(to - own) * b.turn
   }
@@ -232,13 +238,13 @@ export class Actor {
     } else if (act && b.to !== 'home') { x += act.from.x - now.x; z += act.from.z - now.z }
     x += along.x * b.push; z += along.z * b.push
     // Who lies on the floor lies across the middle of their place
-    const lies = this.laid > 0 && b.tip ? this.laid : 0, falls = lies ? { x: 1, z: 0 } : along
-    x -= lies * mini.shared.body.height * s * 0.45
+    const lies = this.laid > 0 && b.tip ? this.laid : 0, falls = lies ? { x: -1, z: 0 } : along
+    x += lies * mini.shared.body.height * s * 0.45
     const before = this.across ?? x
     this.across = x
     this.off = {
       x: x + b.shake * s, z,
-      y: (b.hop - strideDrop(made.hip, stride, this.walk)) * s - (act?.style === 'melee' ? mini.ground * ease(b.way * 6) : 0), // it runs, and strikes, on the floor
+      y: (b.hop + (this.walk < 0.002 ? mini.lifted || 0 : 0) - strideDrop(made.hip, stride, this.walk)) * s - (act?.style === 'melee' ? mini.ground * ease(b.way * 6) : 0), // it runs, and strikes, on the floor
     }
     lean.position.set(this.off.x, this.off.y, this.off.z)
     lean.scale.set(s * b.sx, s * b.sy, s * b.sx)
@@ -254,7 +260,7 @@ export class Actor {
   arms(p, made, k) {
     const { uniforms: u } = this.mini
     for (const [i, side] of ['left', 'right'].entries()) {
-      const arm = p[side], rest = i ? made.rest.r : made.rest.l
+      const arm = p[side], rest = i ? this.mini.rests.r : this.mini.rests.l
       const far = Math.max(...arm.map((v, j) => Math.abs(v - this.stood[i * 3 + j])))
       this.take[i] += (Math.min(1, far / TAKE) - this.take[i]) * k
       const keep = 1 - this.take[i] * made.joints[side]

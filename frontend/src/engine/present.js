@@ -10,19 +10,23 @@ import { deathOf } from '../choreography/causes.js'
 import { presenter } from '../choreography/presenter.js'
 import { combatSettings } from '../choreography/settings.js'
 import { spellFX } from '../components/SpellFX.js'
+import { voices } from '../audio/voices.js'
 import { reducedMotion } from '../utils/heroMotion.js'
 import { combatFX } from '../vfx/combat.js'
 import { debris, embers, flash, mark, ring, scaleOf, smoke, sparks } from '../vfx/kit.js'
 import { vfx } from '../vfx/target.js'
 import { cardById } from '../holograms/figures.js'
-import { DROP } from './poses.js'
-import { ALTAR, BASE, LEAN, LIFT, heroOfSide, rowsCentre, slotOf } from './layout.js'
+import { BOUNCE, BUCKLE, DROP } from './poses.js'
+import { plotOf } from './plots.js'
+import { BASE, LEAN, LIFT, heroOfSide, rowsCentre, slotOf } from './layout.js'
 
 const SIDE = { player1: 'mine', player2: 'theirs' }
 const ROOM = 1.25 // how much of its slot across what goes round a unit may take: it leaves its neighbours in sight
 const PIECES = { stone: 44, ice: 26, legendary: 40 } // how many a figure breaks into; the other deaths leave none
 /* What the sparks of a dance are drawn with (holograms/dances.js): the colours of the effects */
 const SPARKS = { smoke: 'dust', void: 'shadow', shard: 'crimson', star: 'gold', coin: 'gold', flame: 'fire', leaf: 'leaf', snow: 'ice', spark: 'metal', ember: 'ember', ray: 'holy' }
+
+const GRUNT = 90 // ms after the blow lands: the breath leaves them once it has been felt
 
 export function present(engine) {
   const { fight, fx } = engine
@@ -45,7 +49,7 @@ export function present(engine) {
     },
     hero(key) {
       const { arrangement: a } = engine
-      return a ? standing(heroOfSide(a, SIDE[key]), (engine.minis.get(`hero:${key}`)?.shared.body.height ?? 1.4) * a.heroScale, ALTAR.height) : null
+      return a ? standing(heroOfSide(a, SIDE[key]), (engine.minis.get(`hero:${key}`)?.shared.body.height ?? 1.4) * a.heroScale, 0) : null
     },
     /** What a row takes, or both rows of a side: the whole of it, with who stands there. */
     lane(key, lane) {
@@ -154,7 +158,8 @@ export function present(engine) {
 
   /**
    * A hero takes a blow, `ms` from now: the first draws sparks off their armour, the second drives them to
-   * the ground, and the third throws them on it: the hall goes dark round them and the stone gives.
+   * the ground, and the third throws them on it: the hall goes dark round them, they
+   * grunt, the knees raise the dust, and where the back strikes the ground of theirs (plots.js) flies up.
    */
   const reels = ({ id, side }, level, ms) => {
     const key = id.slice(5), own = side === 'mine', hall = () => places.hero(key)
@@ -174,6 +179,28 @@ export function present(engine) {
       if (level === 3) fx.gloom(at, 0.62, 1500)
     })
     if (level < 2) return
+    if (level === 3) {
+      const earth = () => { const hero = fight.seen?.heroes.find(h => h.id === id); return hero ? plotOf(hero).ramp : 'dust' }
+      soon(ms + GRUNT, () => voices.grunt(key))
+      for (const [when, much, wide] of [[BUCKLE, 0.6, 0.7], [DROP + BOUNCE, 0.45, 1]]) { // the knees, and the back again after it bounces
+        soon(ms + when, () => {
+          const at = hall()
+          if (!at) return
+          const s = scaleOf(at.h), foot = at.y + at.h * 0.44
+          vfx.about(at.x, at.y, () => {
+            smoke(at.x, foot, s, { n: 6, ramp: 'dust', flat: 0.35, speed: [40, 150 * wide], rise: 8, alpha: much * 0.8, life: [0.4, 0.9] })
+            debris(at.x, foot - at.h * 0.04, s, { n: 5, ramp: 'stone', floor: foot, up: [60, 190 * much], speed: 130 * wide })
+          })
+          combatFX.shake(3, Math.PI / 2)
+        })
+      }
+      soon(ms + DROP, () => {
+        const at = hall()
+        if (!at) return
+        const s = scaleOf(at.h), foot = at.y + at.h * 0.44
+        vfx.about(at.x, at.y, () => embers(at.x, foot - at.h * 0.05, s, { n: 22, ramp: earth(), spread: 56, rise: [90, 260], life: [0.6, 1.4] }))
+      })
+    }
     soon(ms + (level === 3 ? DROP : 330), () => { // where the knee, or all of them, strikes the stone
       const at = hall()
       if (!at) return

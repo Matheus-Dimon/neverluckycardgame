@@ -135,7 +135,7 @@ export class Fight {
   /** It goes and strikes in person; the blow lands D ms from now. */
   goes(mini, target, D, damage) {
     this.acting(mini)
-    const { engine } = this, now = performance.now(), actor = mini.acts(now), at = strikeFrom(engine.arrangement, mini.now, target.now, { altar: target.hero, hero: mini.hero })
+    const { engine } = this, now = performance.now(), actor = mini.acts(now), at = strikeFrom(engine.arrangement, mini.now, target.now, { plot: target.hero, hero: mini.hero })
     const path = (from, to) => runBetween(engine.arrangement, from, to, target.hero)
     const act = actor.begin(blowOf(D, damage), { at, path, to: target.now, start: now })
     act.foe = target.key
@@ -301,7 +301,7 @@ export class Fight {
     this.engine.wake()
   }
 
-  /** A hero has fallen: they turn to stone on their altar, and break. */
+  /** A hero has fallen: they turn to stone where they stand, and break. */
   fall(key) { this.dies(`hero:${key}`, 'stone', HERO_FALLS) }
 
   /** The pieces a figure comes apart into: [{ x, y, z (in the hall), color }], at most `most` of them. */

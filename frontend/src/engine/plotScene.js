@@ -1,0 +1,415 @@
+/*
+ * Draws the ground of the heroes (plots.js): the earth, laid flat over the floor and worn away at its
+ * edge; what stands in it, solid and lit as the rest of the hall; and what is in its air, which is mist,
+ * sparks and the magic of whoever practises it (the orb over a hand, the small bolts of a staff). Three
+ * draws for both heroes. The graphics card moves all of it from the hour: at rest it costs no work of
+ * its own, and with nothing moving (reduced motion, the lightest level) it is a still picture.
+ */
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { LIGHT } from './light.js'
+import { REACH, plotOf } from './plots.js'
+import { SOLID } from './props.js'
+
+const SIDES = ['mine', 'theirs']
+const PUFFS = 12, SPARKS = 16, BOLTS = 5, MOONS = 3 // of each hero; how many of the first two are drawn follows the level
+const STILL = 2.4 // the moment shown when nothing moves
+
+/* ── The earth ── */
+
+const EARTH_VERT = `
+attribute vec4 iPlace; // x, z, how far it reaches across and along
+attribute vec3 iDark, iMid, iLight, iGlow;
+attribute vec4 iCover; // what lies over it, and how much of it that takes
+attribute vec4 iMore; // cracks, specks, rays, runes
+attribute float iGrass;
+varying vec2 vAt;
+varying vec3 vWorld, vDark, vMid, vLight, vGlow;
+varying vec4 vCover, vMore;
+varying float vGrass;
+void main() {
+  vAt = position.xz * 1.3;
+  vDark = iDark; vMid = iMid; vLight = iLight; vGlow = iGlow; vCover = iCover; vMore = iMore; vGrass = iGrass;
+  vWorld = vec3(iPlace.x + vAt.x * iPlace.z, 0.003, iPlace.y + vAt.y * iPlace.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}`
+const EARTH_FRAG = `${LIGHT}
+uniform float uTime;
+uniform vec2 uFeet[2]; // where each hero is now: the dark goes with them
+varying vec2 vAt;
+varying vec3 vWorld, vDark, vMid, vLight, vGlow;
+varying vec4 vCover, vMore;
+varying float vGrass;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float clouds(vec2 p) { return noise(p) * 0.6 + noise(p * 2.3 + 7.0) * 0.4; }
+void main() {
+  // In texels of the size of the floor's, so that it is of the same drawing
+  vec2 cell = floor(vWorld.xz * 48.0), p = (cell + 0.5) / 48.0;
+  vec2 at = vAt + (p - vWorld.xz) * 0.8;
+  float r = length(at), grain = hash(cell), checker = mod(cell.x + cell.y, 2.0) < 0.5 ? 0.35 : 0.65;
+  // The edge is worn away, in patches
+  float edge = 1.0 + (clouds(p * 4.2) - 0.5) * 0.62 - r, solid = smoothstep(-0.02, 0.22, edge);
+  float runes = 0.0;
+  if (vMore.w > 0.0) {
+    // A circle cut in the stone: two rings, the signs between them and a star of three
+    float turn = atan(at.y, at.x) / 6.28318 + 0.5, sign_ = hash(vec2(floor(turn * 20.0), 5.0)), across = fract(turn * 20.0);
+    float lines = max(step(abs(r - 0.86), 0.022), step(abs(r - 0.62), 0.016));
+    float mark = step(abs(r - 0.74), 0.06) * step(0.28, across) * step(across, 0.72) * step(0.4, hash(vec2(floor(turn * 20.0) + floor(across * 5.0) * 31.0, floor(r * 26.0) + sign_ * 9.0)));
+    vec2 q = vec2(abs(at.x), at.y);
+    float star = step(abs(max(q.x * 0.866 + q.y * 0.5, -q.y) - 0.3), 0.014) * step(r, 0.62);
+    runes = max(max(lines, mark), star) * vMore.w;
+  }
+  if (solid < checker && runes < 0.5) discard;
+  float t = clouds(p * 3.4) * 3.0 + (grain > 0.93 ? 0.8 : grain < 0.08 ? -0.8 : 0.0) + vGrass * step(0.62, noise(p * vec2(26.0, 9.0))) * 1.1;
+  float band = floor(t) + step(checker, fract(t));
+  vec3 c = band < 1.0 ? vDark : band < 2.0 ? vMid : vLight;
+  if (vGrass > 0.5 && noise(p * vec2(30.0, 8.0) + 4.0) > 0.7) c = mix(c, vGlow * 0.55, 0.4);
+  // What lies over it, thicker at the edge than where they tread
+  float lies = clouds(p * 2.6 + 9.0) + 0.16 * smoothstep(0.3, 0.9, r);
+  if (vCover.a > 0.0 && lies > 1.0 - vCover.a * 0.92 + (checker - 0.5) * 0.09) c = vCover.rgb * (0.82 + 0.24 * floor(noise(p * 9.0) * 3.0) / 2.0);
+  c *= mix(0.5, 1.0, smoothstep(0.05, 0.42, min(distance(p, uFeet[0]), distance(p, uFeet[1])))); // the dark under the feet
+  vec3 lit = c * mix(NL_COLD, NL_WARM, 0.75) * 0.92 + c * nlSteps(nlTorches(vWorld, vec3(0.0, 1.0, 0.0)), 9.0) * 1.7;
+  // What gives light of its own: never more than a fire
+  float breath = 0.72 + 0.28 * sin(uTime * 1.6 + r * 5.0), shine = 0.0;
+  float vein = abs(clouds(p * 3.1 + 21.0) - 0.5);
+  shine = max(shine, vMore.x * step(vein, 0.018 + 0.02 * vMore.x) * smoothstep(1.05, 0.5, r));
+  if (hash(cell + 17.0) > 1.0 - 0.035 * vMore.y) shine = max(shine, 0.55 + 0.45 * sin(uTime * 2.2 + hash(cell) * 30.0));
+  if (vMore.z > 0.0) {
+    float turn = atan(at.y, at.x) / 6.28318 + 0.5, ray = abs(fract(turn * 12.0) - 0.5);
+    shine = max(shine, vMore.z * 0.6 * step(ray, 0.13 * (1.0 - r * 0.7)) * step(0.4, r) * step(r, 0.96));
+    shine = max(shine, vMore.z * 0.7 * step(abs(r - 0.38), 0.02));
+  }
+  shine = max(shine, runes * 0.85);
+  c = mix(lit, vGlow * (0.55 + 0.3 * breath), clamp(shine, 0.0, 1.0) * 0.78);
+  gl_FragColor = vec4(nlAir(c, vWorld, 0.4), 1.0);
+}`
+
+/* ── What stands in it ── */
+
+const SOLID_VERT = `
+attribute vec4 aStuff; // its colour, and how much it shines; over 1: how much light it gives of its own
+varying vec4 vStuff;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+void main() {
+  vStuff = aStuff;
+  vWorld = position;
+  vNormalW = normal;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`
+const SOLID_FRAG = `${LIGHT}${SOLID}
+uniform float uTime;
+varying vec4 vStuff;
+varying vec3 vWorld;
+varying vec3 vNormalW;
+void main() {
+  vec3 n = normalize(vNormalW);
+  if (!gl_FrontFacing) n = -n;
+  float own = max(vStuff.a - 1.0, 0.0);
+  vec3 c = solid(vStuff.rgb, own > 0.0 ? 0.4 : vStuff.a, n, vWorld);
+  c *= mix(NL_COLD, NL_WARM, smoothstep(0.35, 0.7, dot(n, nlKeyDir()) * 0.5 + 0.5));
+  c *= mix(0.42, 1.0, smoothstep(0.0, 0.34, vWorld.y)); // darker where it goes into the earth
+  c += vStuff.rgb * nlUpTo(nlTorches(vWorld, n), 1.4) * 0.9;
+  if (own > 0.0) c = mix(c, vStuff.rgb * (0.75 + 0.35 * sin(uTime * 1.9 + vWorld.x * 3.0 + vWorld.z * 5.0)), own * 0.62);
+  gl_FragColor = vec4(nlAir(c, vWorld, 0.35), 1.0);
+}`
+
+const METAL = [0.5, 0.52, 0.56, 0.7], GOLD = [0.66, 0.48, 0.2, 0.8], LEATHER = [0.24, 0.15, 0.1, 0], WOOD = [0.34, 0.23, 0.14, 0], BONE = [0.62, 0.56, 0.45, 0], STONE = [0.33, 0.3, 0.27, 0], DARK = [0.05, 0.045, 0.05, 0]
+const tone = (hex, much = 1, alpha = 0) => { const c = new THREE.Color(hex); return [c.r * much, c.g * much, c.b * much, alpha] }
+
+const painted = (g, stuff) => {
+  const geometry = g.index ? g.toNonIndexed() : g
+  if (geometry !== g) g.dispose()
+  geometry.deleteAttribute('uv')
+  geometry.computeVertexNormals()
+  const n = geometry.getAttribute('position').count, colors = new Float32Array(n * 4)
+  for (let i = 0; i < n; i++) colors.set(stuff, i * 4)
+  geometry.setAttribute('aStuff', new THREE.BufferAttribute(colors, 4))
+  return geometry
+}
+const box = (w, h, d, y, stuff) => painted(new THREE.BoxGeometry(w, h, d).translate(0, y, 0), stuff)
+const rod = (r, h, y, stuff, sides = 6, top = r) => painted(new THREE.CylinderGeometry(top, r, h, sides).translate(0, y, 0), stuff)
+/* A flat shape, [x, y] round its edge, as thick as `deep` */
+const cut = (points, deep, stuff) => painted(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: deep, bevelEnabled: false }).translate(0, 0, -deep / 2), stuff)
+
+/* Each thing upright, its foot in the earth at (0, 0), in the hero's own units. look: the plot (plots.js) */
+const THINGS = {
+  sword: () => [
+    cut([[-0.03, -0.05], [0.03, -0.05], [0.033, 0.4], [-0.033, 0.4]], 0.014, METAL), box(0.01, 0.38, 0.02, 0.19, [0.3, 0.31, 0.35, 0.5]),
+    box(0.17, 0.028, 0.04, 0.412, GOLD), rod(0.016, 0.11, 0.48, LEATHER), painted(new THREE.IcosahedronGeometry(0.028, 0).translate(0, 0.55, 0), GOLD),
+  ],
+  /* A blade broken off */
+  shard: () => [cut([[-0.032, -0.04], [0.032, -0.04], [0.034, 0.2], [0.012, 0.17], [-0.004, 0.24], [-0.034, 0.18]], 0.014, METAL)],
+  kite: (look) => {
+    const shape = [[0, -0.12], [0.1, 0.08], [0.14, 0.26], [0.12, 0.36], [0, 0.4], [-0.12, 0.36], [-0.14, 0.26], [-0.1, 0.08]]
+    return [
+      cut(shape.map(([x, y]) => [x * 1.1, 0.14 + (y - 0.14) * 1.1]), 0.022, METAL), cut(shape.map(([x, y]) => [x * 0.94, 0.14 + (y - 0.14) * 0.94]), 0.04, tone(look.magic, 0.5)),
+      box(0.034, 0.3, 0.056, 0.2, GOLD), box(0.16, 0.034, 0.056, 0.25, GOLD),
+    ]
+  },
+  round: (look) => {
+    const disc = (r, deep, stuff, sides = 14) => painted(new THREE.CylinderGeometry(r, r, deep, sides).rotateX(Math.PI / 2).translate(0, 0.13, 0), stuff)
+    return [disc(0.17, 0.024, METAL), disc(0.146, 0.04, WOOD), disc(0.08, 0.05, tone(look.magic, 0.5)), disc(0.04, 0.085, GOLD, 8)]
+  },
+  /* The magic is in the feathers, in the nock and in the rings of the shaft */
+  arrow: (look) => {
+    const feather = (turn) => painted(new THREE.PlaneGeometry(0.075, 0.13).translate(0, 0.375, 0).rotateY(turn), tone(look.magic, 0.9, 1.75))
+    const ring = (y) => rod(0.0155, 0.022, y, tone(look.glow, 0.95, 1.9), 6)
+    return [rod(0.0095, 0.46, 0.2, WOOD, 5), feather(0.4), feather(0.4 + Math.PI / 2), ring(0.14), ring(0.27), painted(new THREE.IcosahedronGeometry(0.02, 0).translate(0, 0.445, 0), tone(look.glow, 1, 2))]
+  },
+  tuft: (look) => [-0.5, -0.15, 0.2, 0.55].map((lean, i) => painted(new THREE.ConeGeometry(0.016, 0.13 + (i % 2) * 0.05, 3).translate(0, 0.06, 0).rotateZ(lean * 0.9).rotateY(i * 1.3).translate((i - 1.5) * 0.022, 0, 0), i % 2 ? tone(look.magic, 0.42) : [0.2, 0.27, 0.13, 0])),
+  crystal: (look) => [
+    painted(new THREE.OctahedronGeometry(0.06, 0).scale(1, 3.2, 1).translate(0, 0.13, 0), tone(look.magic, 0.85, 1.6)),
+    painted(new THREE.OctahedronGeometry(0.036, 0).scale(1, 2.8, 1).rotateZ(-0.5).translate(0.065, 0.06, 0.02), tone(look.magic, 0.7, 1.45)),
+    painted(new THREE.OctahedronGeometry(0.03, 0).scale(1, 2.6, 1).rotateZ(0.6).translate(-0.06, 0.045, 0.03), tone(look.glow, 0.7, 1.45)),
+    painted(new THREE.IcosahedronGeometry(0.075, 0).scale(1.2, 0.5, 1).translate(0, 0.01, 0), STONE),
+  ],
+  skull: (look) => [
+    painted(new THREE.IcosahedronGeometry(0.078, 1).scale(1, 0.95, 1.1).translate(0, 0.08, 0), BONE), box(0.075, 0.05, 0.07, 0.025, BONE).translate(0, 0, 0.045),
+    ...[-1, 1].map(s => painted(new THREE.IcosahedronGeometry(0.02, 0).translate(s * 0.03, 0.075, 0.072), tone(look.magic, 0.9, 1.7))), box(0.014, 0.022, 0.01, 0.048, DARK).translate(0, 0, 0.082),
+  ],
+  bone: () => [rod(0.016, 0.3, 0.12, BONE, 6), ...[-1, 1].map(s => painted(new THREE.IcosahedronGeometry(0.026, 0).translate(s * 0.02, 0.28, 0), BONE))],
+  rock: () => [painted(new THREE.DodecahedronGeometry(0.13, 0).scale(1.1, 0.95, 0.9).translate(0, 0.06, 0), STONE), painted(new THREE.DodecahedronGeometry(0.07, 0).translate(0.13, 0.025, 0.05), [0.27, 0.245, 0.23, 0])],
+  pebble: () => [painted(new THREE.DodecahedronGeometry(0.036, 0).scale(1.2, 0.7, 1).translate(0, 0.01, 0), STONE), painted(new THREE.DodecahedronGeometry(0.022, 0).translate(0.06, 0.008, 0.02), STONE)],
+  coins: () => [[0, 0, 5], [0.085, 0.03, 3], [-0.06, 0.06, 2], [0.03, 0.09, 1], [-0.075, -0.035, 4]].flatMap(([x, z, n]) => Array.from({ length: n }, (_, i) => painted(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 9).translate(x + (i % 2) * 0.006, 0.008 + i * 0.017, z), i % 2 ? [0.5, 0.36, 0.14, 0.7] : GOLD))),
+}
+
+/** Everything that stands in the ground of a hero, where it stands in the hall. spot: { x, z, scale, wide, long }. */
+function standing(look, { x, z, scale, wide, long }) {
+  return look.stands.flatMap(([what, across, along, size, turn, lean]) => {
+    const way = new THREE.Matrix4().makeRotationZ(Math.sign(across || 1) * -lean).multiply(new THREE.Matrix4().makeRotationY(turn))
+    const at = new THREE.Matrix4().makeTranslation(x + across * wide, 0, z + along * long).multiply(way).multiply(new THREE.Matrix4().makeScale(size * scale, size * scale, size * scale))
+    return THINGS[what](look).map(part => part.applyMatrix4(at))
+  })
+}
+
+/* ── What is in its air ── */
+
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7 }
+const AIR_VERT = `
+attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
+attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
+attribute vec3 iColor;
+uniform float uTime;
+uniform vec3 uRight, uUp;
+uniform vec4 uHand[2]; // where the free hand is, and how much magic is in it
+uniform vec4 uStaff[2]; // the same of the end of the staff, or of the other hand
+varying vec2 vAt;
+varying vec3 vColor;
+varying vec4 vWhat; // what it is, its number, how much of it is seen, its shape
+void main() {
+  int kind = int(iKind.x + 0.5), who = int(iPlace.w + 0.5);
+  float own = iKind.y, turn = own * 6.28318, s = iPlace.z, seen = 1.0;
+  vec3 mid = vec3(iPlace.x, 0.0, iPlace.y);
+  vec4 hand = uHand[who], staff = uStaff[who];
+  vec2 size = vec2(0.03);
+  if (kind == 0) {
+    // The mist goes round them, low, coming and going
+    float a = turn + uTime * (0.1 + 0.07 * fract(own * 7.0)), far = 0.45 + 0.55 * fract(own * 5.3);
+    mid += vec3(cos(a) * iKind.z * far, (0.07 + 0.09 * fract(own * 11.0) + 0.02 * sin(uTime * 0.7 + turn)) * s, sin(a) * iKind.w * far);
+    size = vec2(0.36, 0.15) * (0.8 + 0.5 * fract(own * 3.7));
+    seen = 0.55 + 0.45 * sin(uTime * 0.5 + turn * 3.0);
+  } else if (kind <= 2) {
+    float life = fract(uTime * (kind == 1 ? 0.24 : 0.13) * (0.7 + 0.6 * fract(own * 9.0)) + own), far = 0.35 + 0.65 * fract(own * 6.1);
+    float high = kind == 1 ? life : 1.0 - life;
+    mid += vec3(cos(turn * 3.0) * iKind.z * far + sin(life * 6.0 + turn) * 0.05 * s, high * 0.75 * s, sin(turn * 3.0) * iKind.w * far);
+    size *= kind == 1 ? 0.75 : 0.95;
+    seen = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.6, life);
+  } else if (kind == 3) {
+    float a = turn + uTime * (0.35 + 0.3 * fract(own * 4.0));
+    mid += vec3(cos(a) * iKind.z * 0.92, (0.12 + 0.5 * fract(own * 8.0) + 0.05 * sin(uTime + turn)) * s, sin(a) * iKind.w * 0.92);
+    seen = 0.5 + 0.5 * sin(uTime * 2.0 + turn * 5.0);
+  } else if (kind == 4) {
+    mid += vec3(cos(turn * 5.0) * iKind.z * (0.5 + 0.5 * fract(own * 6.1)), 0.05 * s + 0.4 * s * fract(own * 13.0), sin(turn * 5.0) * iKind.w * (0.5 + 0.5 * fract(own * 6.1)));
+    size *= 1.6;
+    seen = pow(max(0.0, sin(uTime * (0.7 + own) + turn * 7.0)), 10.0);
+  } else if (kind == 5) {
+    mid = hand.xyz + vec3(0.0, 0.015 * s * sin(uTime * 3.0), 0.0);
+    size = vec2(0.17 * (0.55 + 0.45 * hand.w));
+    seen = hand.w;
+  } else if (kind == 6) {
+    // Small ones that go round the first
+    float a = turn * 6.0 + uTime * 3.4;
+    mid = hand.xyz + vec3(cos(a) * 0.12, sin(a * 1.3) * 0.06, sin(a) * 0.12) * s;
+    size *= 0.9;
+    seen = smoothstep(0.35, 0.8, hand.w);
+  } else {
+    // A small bolt: from the staff to somewhere near it, another every little while
+    float beat = floor(uTime * 9.0 + own * 5.0), n = fract(sin(beat * 12.9 + own * 78.2) * 43758.5), a = n * 6.28318;
+    mid = staff.xyz;
+    seen = staff.w * step(0.42, fract(n * 7.0));
+    vec2 way = vec2(cos(a), sin(a)), aside = vec2(way.y, -way.x);
+    float long_ = (0.1 + 0.11 * fract(n * 13.0)) * s;
+    vec2 at = way * (position.y + 1.0) * long_ + aside * position.x * long_ * 0.34;
+    vAt = position.xy;
+    vColor = iColor;
+    vWhat = vec4(iKind.x, n, seen, beat);
+    gl_Position = seen < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid + uRight * at.x + uUp * at.y, 1.0);
+    return;
+  }
+  vAt = position.xy;
+  vColor = iColor;
+  vWhat = vec4(iKind.xy, seen, floor(uTime * 8.0));
+  gl_Position = seen < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid + (uRight * position.x * size.x + uUp * position.y * size.y) * s, 1.0);
+}`
+/* Premultiplied: the mist covers, and what shines adds its light, in the same pass */
+const AIR_FRAG = `
+varying vec2 vAt;
+varying vec3 vColor;
+varying vec4 vWhat;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  int kind = int(vWhat.x + 0.5);
+  float seen = vWhat.z;
+  if (kind == 0) {
+    vec2 p = floor(vAt * vec2(18.0, 9.0) + 0.5) / vec2(18.0, 9.0);
+    float body = (1.0 - dot(p, p)) * (0.45 + 0.9 * noise(p * vec2(3.4, 2.2) + vWhat.y * 40.0 + vWhat.w * 0.03));
+    float a = floor(clamp(body, 0.0, 1.0) * 5.0) / 5.0 * 0.42 * seen;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor * a * 0.8, a * 0.62);
+  } else if (kind == 5) {
+    vec2 p = floor(vAt * 11.0 + 0.5) / 11.0;
+    float r = length(p) + 0.05 * sin(vWhat.w * 2.1 + atan(p.y, p.x) * 3.0);
+    float core = step(r, 0.24), ball = step(r, 0.44), halo = max(0.0, 1.0 - r) * 0.42;
+    vec3 c = core > 0.5 ? mix(vColor, vec3(1.0), 0.72) : ball > 0.5 ? vColor : vColor * halo;
+    gl_FragColor = vec4(c * seen, max(ball * 0.85, halo * 0.3) * seen);
+  } else if (kind == 7) {
+    // A broken line: another at each beat
+    float along = floor((vAt.y * 0.5 + 0.5) * 6.0), k = fract((vAt.y * 0.5 + 0.5) * 6.0);
+    float a = (hash(vec2(along, vWhat.w)) - 0.5) * 1.3 * step(0.5, along), b = (hash(vec2(along + 1.0, vWhat.w)) - 0.5) * 1.3;
+    float off = abs(vAt.x - mix(a, b, k));
+    if (off > 0.2) discard;
+    gl_FragColor = vec4((off < 0.09 ? mix(vColor, vec3(1.0), 0.65) : vColor * 0.7) * seen, 0.5 * seen);
+  } else {
+    if (kind == 4 && min(abs(vAt.x), abs(vAt.y)) > 0.24) discard;
+    if (kind == 2 && abs(vAt.x) + abs(vAt.y) > 1.1) discard;
+    gl_FragColor = vec4(vColor * seen * 0.95, seen * 0.45);
+  }
+}`
+
+/* A mesh of quads (or of flat squares on the floor), one for each of `most` things, with those attributes */
+const many = (corners, most, sizes, parameters) => {
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(corners), 3))
+  geometry.setIndex([0, 1, 2, 0, 2, 3])
+  for (const [name, size] of Object.entries(sizes)) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(most * size), size))
+  geometry.instanceCount = 0
+  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial(parameters))
+  mesh.frustumCulled = false
+  return mesh
+}
+
+/** The grounds of both heroes. */
+export class PlotScene {
+  constructor(light) {
+    this.time = { value: STILL }
+    this.right = { value: new THREE.Vector3(1, 0, 0) }
+    this.up = { value: new THREE.Vector3(0, 1, 0) }
+    this.feet = [new THREE.Vector2(99, 99), new THREE.Vector2(99, 99)] // mine, theirs
+    this.hands = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.staffs = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.of = {} // by side: what is there, and where
+    this.group = new THREE.Group()
+    this.earth = many([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1], 2, { iPlace: 4, iDark: 3, iMid: 3, iLight: 3, iGlow: 3, iCover: 4, iMore: 4, iGrass: 1 }, {
+      vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG, uniforms: { ...light, uTime: this.time, uFeet: { value: this.feet } }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    })
+    this.earth.renderOrder = 1
+    this.solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, uniforms: { ...light, uTime: this.time }, side: THREE.DoubleSide }))
+    this.solid.frustumCulled = false
+    this.solid.renderOrder = 4
+    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1), { iPlace: 4, iKind: 4, iColor: 3 }, {
+      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs },
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    })
+    this.air.renderOrder = 6
+    this.group.add(this.earth, this.solid, this.air)
+    this.much = 1
+  }
+
+  /**
+   * The heroes that are there, each at `placeOf(hero)`: { x, z }, that big; room: how far across it may go.
+   * One who has fallen leaves the ground as it was.
+   */
+  set(heroes, placeOf, scale, room = Infinity) {
+    let changed = false
+    for (const hero of heroes) {
+      const { x, z } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
+      if (this.of[hero.side]?.key === key) continue
+      this.of[hero.side] = { key, look: plotOf(hero), spot: { x, z, scale, wide, long: REACH.z * scale } }
+      changed = true
+    }
+    if (changed) this.build()
+  }
+
+  build() {
+    const color = new THREE.Color(), rgb = (hex) => color.set(hex).toArray()
+    const plots = SIDES.map((side, who) => ({ who, ...this.of[side] })).filter(plot => plot.look)
+    const put = (mesh, i, values) => { for (const [name, value] of Object.entries(values)) mesh.geometry.getAttribute(name).set([].concat(value), i * mesh.geometry.getAttribute(name).itemSize) }
+    plots.forEach(({ look, spot }, i) => put(this.earth, i, {
+      iPlace: [spot.x, spot.z, spot.wide, spot.long], iDark: rgb(look.soil[0]), iMid: rgb(look.soil[1]), iLight: rgb(look.soil[2]), iGlow: rgb(look.magic),
+      iCover: [...rgb(look.cover[0]), look.cover[1]], iMore: [look.cracks, look.specks, look.rays, look.runes], iGrass: look.grass,
+    }))
+    this.earth.geometry.instanceCount = plots.length
+    // What stands there
+    const parts = plots.flatMap(({ look, spot }) => standing(look, spot))
+    this.solid.geometry.dispose()
+    this.solid.geometry = parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry()
+    parts.forEach(part => part.dispose())
+    // What is in the air: first what is always seen, then what can be spared, a little of each hero at a time
+    const always = [], spare = []
+    for (const { who, look, spot } of plots) {
+      const place = [spot.x, spot.z, spot.scale, who]
+      const add = (list, kind, own, hex, dim = 1) => list.push({ iPlace: place, iKind: [AIR[kind], own, spot.wide, spot.long], iColor: rgb(hex).map(v => v * dim) })
+      const puffs = Math.round(PUFFS * look.mist)
+      for (let i = 0; i < puffs; i++) add(i % 2 ? spare : always, 'puff', (i * 0.618034) % 1, look.magic, 0.72)
+      add(always, 'orb', 0, look.magic)
+      for (let i = 0; i < BOLTS; i++) add(always, 'bolt', (i * 0.618034) % 1, look.magic)
+      for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
+      for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
+    }
+    spare.sort((a, b) => a.iKind[1] - b.iKind[1])
+    ;[...always, ...spare].forEach((one, i) => put(this.air, i, one))
+    this.always = always.length
+    this.spare = spare.length
+    for (const mesh of [this.earth, this.air]) for (const attribute of Object.values(mesh.geometry.attributes)) attribute.needsUpdate = true
+    this.setLevel(this.much)
+  }
+
+  /** much: how much of what floats is drawn (budget.js, motes). */
+  setLevel(much) {
+    this.much = much
+    this.air.geometry.instanceCount = (this.always || 0) + Math.round((this.spare || 0) * much)
+  }
+
+  /** The magic of a hero: hand and staff are { x, y, z }, and orb and bolt how much there is in each (0 to 1). */
+  magic(side, hand, orb, staff, bolt) {
+    const who = SIDES.indexOf(side)
+    this.hands.value[who].set(hand.x, hand.y, hand.z, orb)
+    this.staffs.value[who].set(staff.x, staff.y, staff.z, bolt)
+  }
+
+  /** Where the hero of that side stands now, on their ground or away from it. */
+  stands(side, { x, z }) { this.feet[side === 'mine' ? 0 : 1].set(x, z) }
+
+  /** time: in seconds; still: nothing moves. */
+  update(time, still, camera) {
+    this.time.value = still ? STILL : time
+    this.right.value.setFromMatrixColumn(camera.matrixWorld, 0)
+    this.up.value.setFromMatrixColumn(camera.matrixWorld, 1)
+  }
+
+  dispose() {
+    for (const mesh of [this.earth, this.solid, this.air]) { mesh.geometry.dispose(); mesh.material.dispose() }
+    this.group.removeFromParent()
+  }
+}

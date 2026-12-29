@@ -51,11 +51,10 @@ float slab(vec2 p, float tall, float wide, float uneven, out vec2 id, out vec2 f
 /** How a half of the floor can be laid (boards.js says which board lays it so); the hall's own is the first. */
 export const TILES = ['slabs', 'flags', 'iron', 'long', 'ash', 'black', 'vault', 'marble', 'sky', 'moss']
 
-/** The floor: slabs, the rows and the middle line cut into them (uMarks), the dark by the wall and the altars. */
+/** The floor: slabs, the rows and the middle line cut into them (uMarks), the dark by the wall. */
 export const FLOOR = `${COMMON}
 uniform sampler2D uMarks; // r: cut into the stone; g: metal set in the cut
 uniform sampler2D uArt; // what the boards of each side paint on their half
-uniform vec4 uAltars; // x, z of theirs, z of mine, radius
 uniform float uWall, uMiddle;
 uniform vec2 uTile; // how each half is laid (TILES): theirs, mine
 uniform vec3 uTintT, uTintM; // the colour of the stone of each half
@@ -123,15 +122,14 @@ void main() {
   float lip = texture2D(uMarks, vUv - one * vec2(1.0, -1.0)).r - texture2D(uMarks, vUv + one * vec2(1.0, -1.0)).r;
   t += lip * 1.6;
   t = mix(t, min(t, 1.2), mark.r);
-  // Darker by the wall and round the altars
+  // Darker by the wall
   float wall = smoothstep(0.0, 1.5, p.y - uWall);
-  float altar = min(length(p - uAltars.xy), length(p - uAltars.xz));
-  t -= (1.0 - wall) * 2.2 + (1.0 - smoothstep(uAltars.w, uAltars.w + 0.55, altar)) * 1.8;
+  t -= (1.0 - wall) * 2.2;
   vec3 c = ramp(checker(clamp(t, 0.0, 7.0), cell));
   // Damp in the low places, a little green; polished marble keeps none
   if (tile != 7) c = mix(c, c * vec3(0.82, 0.98, 0.84), smoothstep(0.55, 0.75, clouds(p * 0.6 + 9.0)));
   c *= own ? uTintM : uTintT;
-  float low = 0.35 + 0.65 * wall * smoothstep(uAltars.w, uAltars.w + 0.4, altar); // the same dark, for what has a colour of its own
+  float low = 0.35 + 0.65 * wall; // the same dark, for what has a colour of its own
   if (set.r >= 0.0) c = mix(set * low, c, mark.r);
   // What a board paints: worn by the feet and by the joints, and under what is cut
   vec4 art = texture2D(uArt, vUv);

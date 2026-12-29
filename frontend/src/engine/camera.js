@@ -1,7 +1,7 @@
 /*
  * The camera's own movement, round the place the layout gives it (layout.js, fitCamera). It slides a
  * little to the side the pointer is on, the middle of the field staying where it is on the screen: the
- * wall, the rows and the altars pass over each other by their depth, and the rows stay level, since the
+ * wall, the rows and the heroes pass over each other by their depth, and the rows stay level, since the
  * camera never turns. With no pointer it rests, and the picture is the one the layout worked out. A blow
  * pushes it along its way, and it comes back.
  */

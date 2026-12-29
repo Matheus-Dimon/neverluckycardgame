@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three'
 import { boardOf, drawBoards, halvesOf } from './boards.js'
-import { ALTAR, SLOTS, heroHeadOf, heroOfSide, rowsCentre, widthOf } from './layout.js'
+import { SLOTS, heroHeadOf, heroOfSide, rowsCentre, widthOf } from './layout.js'
 import { LIGHT, TORCHES } from './light.js'
 import { drawMarks } from './marks.js'
 import { motes } from './motes.js'
@@ -152,7 +152,6 @@ export class Arena {
     this.group = new THREE.Group()
     const width = widthOf(a), middle = rowsCentre(a), half = (SLOTS * a.spacing) / 2
     const far = a.z['theirs.ranged'] - 1.15, near = a.z['mine.ranged'] + 2.2
-    const altars = ['theirs', 'mine'].map(side => ({ side, ...heroOfSide(a, side) }))
     const left = -width / 2, right = width / 2
     const pillars = [left - 0.72, right + 0.62]
     const braziers = [{ x: left - 0.62, z: a.middle }, { x: right + 0.52, z: a.middle }]
@@ -168,7 +167,6 @@ export class Arena {
     const over = [drawMarks(a, region, budget.texels), drawBoards(a, region, budget.texels, boards, pictures)].map(laid)
     this.floorStone = paint(renderer, FLOOR, region, budget.texels, {
       uMarks: { value: over[0] }, uArt: { value: over[1] }, uWall: { value: far }, uMiddle: { value: a.middle },
-      uAltars: { value: new THREE.Vector4(altars[0].x, altars[0].z, altars[1].z, ALTAR.radius * 1.08) },
       uTile: { value: new THREE.Vector2(TILES.indexOf(worn.theirs.tile), TILES.indexOf(worn.mine.tile)) }, uTintT: { value: tint.theirs }, uTintM: { value: tint.mine },
     })
     over.forEach(t => t.dispose()) // they are in the stone now
@@ -189,13 +187,13 @@ export class Arena {
 
     // The wall
     const face = { x: region.x, y: 0, width: region.width, height: 5 }
-    const head = heroHeadOf(a, altars[0]), behind = (far - eye.z) / (head.z - eye.z) // the niche, right behind their head as it is seen
+    const head = heroHeadOf(a, heroOfSide(a, 'theirs')), behind = (far - eye.z) / (head.z - eye.z) // the niche, right behind their head as it is seen
     this.wallStone = paint(renderer, WALL, face, budget.texels * 0.75, { uNiche: { value: new THREE.Vector4(eye.x + (head.x - eye.x) * behind, 0.98, 1.5, 0) }, uTint: { value: tint.theirs } })
     const plane = new THREE.PlaneGeometry(face.width, face.height)
     plane.translate(face.x + face.width / 2, face.height / 2, far)
     const wall = new THREE.Mesh(plane, new THREE.ShaderMaterial({ vertexShader: PLAIN, fragmentShader: WALL_FRAG, uniforms: { ...light, uStone: { value: this.wallStone.texture } } }))
     wall.renderOrder = 0
-    this.group.add(floor, wall, hall({ altars, pillars, braziers, wall: far }, light))
+    this.group.add(floor, wall, hall({ pillars, braziers, wall: far }, light))
 
     // The fire, and the light it gives
     this.fires = [...braziers.map(b => ({ ...flameOnBrazier(b), side: 'mine' })), ...pillars.map(x => ({ ...flameOnPillar(x, far), side: 'theirs' }))].slice(0, TORCHES)

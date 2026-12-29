@@ -43,6 +43,7 @@ class Model {
     this.corners = 0
     // For a figure built in a part of another (a rider, a woman on a spider): (piece, bone) => both
     this.frame = null
+    this.worn = 0 // of the pieces being added: 1, seen only with the sword drawn; -1, only with it put away (material.js, uDrawn)
     // What a creature says of its own skeleton, over what the proportions say (beasts.js)
     this.rig = {}
   }
@@ -76,10 +77,10 @@ class Model {
     const n = normals(g)
     const row = rampIndex(ramp)
     const tris = solidTriangles(g)
-    const side = { g, tris, n, bone, row, mat, shade, inner: 1, prop, back: false, chart: this.chart(g, mat, bone, prop, paint) }
+    const side = { g, tris, n, bone, row, mat, shade, inner: 1, prop, worn: this.worn, back: false, chart: this.chart(g, mat, bone, prop, paint) }
     this.keep(this.faces, side)
     if (two) this.keep(this.faces, { ...side, row: lining ? rampIndex(lining) : row, inner, back: true })
-    if (line > 0) this.keep(this.ink, { g, tris, n: smoothNormals(g, n), bone, row, line, prop, art: mat === MAT.art })
+    if (line > 0) this.keep(this.ink, { g, tris, n: smoothNormals(g, n), bone, row, line, prop, worn: this.worn, art: mat === MAT.art })
   }
 
   /* The place of a piece in the figure's atlas; the plinth's runes keep their own coordinates */
@@ -124,7 +125,7 @@ class Model {
           uv[v * 2] = (rect.x + 0.5 + ((g.uv[i * 2] - chart.umin) / (chart.uw || 1)) * (rect.w - 1)) / skin.width
           uv[v * 2 + 1] = (rect.y + 0.5 + ((g.uv[i * 2 + 1] - chart.vmin) / (chart.vh || 1)) * (rect.h - 1)) / skin.height
         } else { uv[v * 2] = g.uv[i * 2]; uv[v * 2 + 1] = g.uv[i * 2 + 1] }
-        data[v * 4] = bone; data[v * 4 + 1] = row; data[v * 4 + 2] = material; data[v * 4 + 3] = value(i)
+        data[v * 4] = bone + part.worn * 0.25; data[v * 4 + 1] = row; data[v * 4 + 2] = material; data[v * 4 + 3] = value(i)
         prop[v] = part.prop ? 1 : 0
       }
       return base
@@ -207,7 +208,7 @@ class Model {
       let p = (s * 0.754877669) % 1, q = (s * 0.569840296) % 1
       if (p + q > 1) { p = 1 - p; q = 1 - q }
       let point = [0, 1, 2].map(j => pos[a * 3 + j] * (1 - p - q) + pos[b * 3 + j] * p + pos[c * 3 + j] * q)
-      const bone = data[a * 4]
+      const bone = Math.round(data[a * 4])
       if (ARMS.has(bone)) {
         const side = bone === BONE.armR || bone === BONE.foreR ? 1 : -1
         point = armPose(point, side, bone === BONE.foreR || bone === BONE.foreL, this.d, side > 0 ? rest.r : rest.l)
@@ -240,8 +241,11 @@ export function specOf(card) {
   return key.startsWith('p2') ? 'p2_t01' : 'p1_t01'
 }
 
-/** The figure of a roster line. lod 0: heroes and big previews; 1: the board. */
-export function buildBody(key, lod = 0) {
+/**
+ * The figure of a roster line. lod 0: heroes and big previews; 1: the board. arms: what a sculpted
+ * one has in its hands over what its picture shows (engine/stances.js).
+ */
+export function buildBody(key, lod = 0, arms = null) {
   const spec = ROSTER[key]
   if (!spec) return null
   const hero = key.startsWith('hero-')
@@ -255,7 +259,7 @@ export function buildBody(key, lod = 0) {
     if (art) {
       m.size = 1 // drawn at its size
       artImage(key) // its picture starts loading now
-      pose = sculptBody(m, art, lod, hero)
+      pose = sculptBody(m, art, lod, hero, arms)
       plinth(m)
     } else if (spec.beast) {
       pose = BEASTS[spec.beast](m, spec, hero)

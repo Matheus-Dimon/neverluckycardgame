@@ -59,11 +59,11 @@ export function slotOf(a, row, index, n) {
 
 /**
  * Where who strikes in person stands to do it: beside its target and on its own side of it, so that both
- * are seen. altar: the target is a hero, on theirs; hero: who strikes is one, who takes more room.
+ * are seen. plot: the target is a hero, on their own ground; hero: who strikes is one, who takes more room.
  */
-export function strikeFrom(a, from, target, { altar = false, hero = false } = {}) {
+export function strikeFrom(a, from, target, { plot = false, hero = false } = {}) {
   const along = Math.sign(from.z - target.z) || 1
-  if (altar) return { x: target.x + ALTAR.radius + 0.2, z: target.z + along * 0.3 }
+  if (plot) return { x: target.x + PLOT.radius + 0.2, z: target.z + along * 0.3 }
   const aside = from.x - target.x, side = Math.abs(aside) > a.spacing * 0.3 ? Math.sign(aside) : target.x > rowsCentre(a) ? -1 : 1
   return { x: target.x + side * a.spacing * (hero ? 0.62 : 0.5), z: target.z + along * (hero ? 0.6 : 0.42) }
 }
@@ -73,9 +73,9 @@ export function strikeFrom(a, from, target, { altar = false, hero = false } = {}
  * armies and up to where it strikes from, so that it goes past the others and never through them.
  * Returns what tells, `k` (0 to 1) of the way there, where it is and which way it is heading: { x, z, dx, dz }.
  */
-export function runBetween(a, from, to, altar = false) {
+export function runBetween(a, from, to, plot = false) {
   const middle = (a.z['mine.melee'] + a.z['theirs.melee']) / 2, dx = to.x - from.x
-  const x = [from.x, from.x + dx * 0.12, altar ? to.x : to.x - dx * 0.2, to.x], z = [from.z, middle, middle, to.z]
+  const x = [from.x, from.x + dx * 0.12, plot ? to.x : to.x - dx * 0.2, to.x], z = [from.z, middle, middle, to.z]
   const at = (p, k) => { const j = 1 - k; return j * j * j * p[0] + 3 * j * j * k * p[1] + 3 * j * k * k * p[2] + k * k * k * p[3] }
   const way = (p, k) => { const j = 1 - k; return j * j * (p[1] - p[0]) + 2 * j * k * (p[2] - p[1]) + k * k * (p[3] - p[2]) }
   return (k) => ({ x: at(x, k), z: at(z, k), dx: way(x, k), dz: way(z, k) })
@@ -103,11 +103,11 @@ export const headOf = (a, place, tall = FIGURE_HEIGHT) => ({
   x: place.x, y: LIFT + tall * a.unitScale * Math.cos(LEAN), z: place.z - tall * a.unitScale * Math.sin(LEAN),
 })
 
-/* The altar of a hero, and the top of their head on it */
-export const ALTAR = { radius: 0.78, height: 0.3 }
+/* The ground a hero stands on (plots.js), flat on the floor: how far from them nobody else comes. And the top of their head */
+export const PLOT = { radius: 0.78 }
 const HERO_HEIGHT = 1.52
 export const heroHeadOf = (a, place) => ({
-  x: place.x, y: ALTAR.height + HERO_HEIGHT * a.heroScale * Math.cos(LEAN), z: place.z - HERO_HEIGHT * a.heroScale * Math.sin(LEAN),
+  x: place.x, y: HERO_HEIGHT * a.heroScale * Math.cos(LEAN), z: place.z - HERO_HEIGHT * a.heroScale * Math.sin(LEAN),
 })
 
 /** The points the camera must keep inside the free area. */
@@ -123,7 +123,7 @@ export function frame(a) {
   }
   for (const side of ['theirs', 'mine']) {
     const hero = heroOfSide(a, side), head = heroHeadOf(a, hero), x = hero.x - a.heroColumn / 2
-    points.push(new Vector3(x, head.y, head.z), new Vector3(x, 0, hero.z + ALTAR.radius))
+    points.push(new Vector3(x, head.y, head.z), new Vector3(x, 0, hero.z + PLOT.radius))
   }
   return points
 }
@@ -228,8 +228,8 @@ const spread = (point, x, up, down) => ({ left: point.x - x, right: point.x + x,
 export function boxesOf(a, camera, { width, height }, { units, heroes }, places = () => null) {
   const at = (point) => project(camera, point, width, height)
   const list = heroes.map(hero => {
-    const altar = heroOfSide(a, hero.side), head = at(heroHeadOf(a, altar)), front = at({ ...altar, z: altar.z + ALTAR.radius })
-    return { id: hero.id, z: altar.z, figure: { ...spread(head, (pixelsPerUnit(camera, altar, width, height) * a.heroColumn) / 2, 4, 0), bottom: front.y } }
+    const place = heroOfSide(a, hero.side), head = at(heroHeadOf(a, place)), front = at({ ...place, z: place.z + PLOT.radius })
+    return { id: hero.id, z: place.z, figure: { ...spread(head, (pixelsPerUnit(camera, place, width, height) * a.heroColumn) / 2, 4, 0), bottom: front.y } }
   })
   for (const unit of units) {
     const slot = places(unit) || slotOf(a, unit.row, unit.index, unit.count), per = pixelsPerUnit(camera, slot, width, height), tall = plateHeight(per)

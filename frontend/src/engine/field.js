@@ -86,7 +86,7 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
         })
       })
     }
-    // At zero life the hero is not on their altar
+    // At zero life the hero is not on the field
     if (who.hp > 0) {
       heroes.push({
         id: `hero:${player}`, side, hero: true, skin, frame, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),

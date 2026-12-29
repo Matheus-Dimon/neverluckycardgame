@@ -29,11 +29,12 @@ import { Rig } from './camera.js'
 import { Fight } from './fight.js'
 import { Effects } from './fx/index.js'
 import { ACT, SIGN, groundMarks } from './ground.js'
-import { ALTAR, BASE, LEAN, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
+import { BASE, LEAN, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, PLOT, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
 import { lightUniforms } from './light.js'
 import { Figures, Miniature } from './miniature.js'
 import { Pace } from './pace.js'
 import { Plates } from './plates.js'
+import { PlotScene } from './plotScene.js'
 import { bases } from './props.js'
 import { primed } from './stone.js'
 import { wards } from './wards.js'
@@ -98,7 +99,8 @@ export class Engine {
     this.marks = groundMarks(MOST_UNITS + 4)
     this.wards = wards(MOST_UNITS, this.light)
     this.plates = new Plates(MOST_PLATES)
-    this.scene.add(this.army, this.marks, this.bases, this.wards, this.plates.mesh)
+    this.plots = new PlotScene(this.light)
+    this.scene.add(this.plots.group, this.army, this.marks, this.bases, this.wards, this.plates.mesh)
     this.past = []
     this.fx = new Effects({
       scene: this.scene, light: this.light, budget: budgetOf(this.level), bodies: () => this.bodies, shake: (px, angle) => this.rig.push(px, angle), wake: () => this.wake(),
@@ -265,6 +267,7 @@ export class Engine {
     this.raise()
     this.worn = null // (the boards of the match are not known yet)
     this.cast = [...field.units, ...field.heroes].map(unit => new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: budgetOf(this.level) }))
+    this.stage(field.heroes)
     for (const mini of this.cast) { mini.stand({ x: 0, y: 0, z: this.arrangement.middle }, 1); this.army.add(mini.root) }
     await Promise.race([Promise.all([this.fx.loading, ...this.cast.map(mini => this.figures.picture(mini.shared))]), wait(PICTURES_MS)])
     if (old()) return
@@ -381,6 +384,13 @@ export class Engine {
     if (this.asked && this.arena) this.attempt(() => this.show(this.asked))
   }
 
+  /** The ground each hero fights from (plots.js), where they stand. */
+  stage(heroes) {
+    const { arrangement: a } = this
+    this.plots.set(heroes, hero => heroOfSide(a, hero.side), a.heroScale, a.heroColumn / 2 + 0.2)
+    this.plots.setLevel(budgetOf(this.level).motes)
+  }
+
   /** Everyone goes to their slot, each showing its own state, and the numbers of all are set out. */
   place() {
     const { field, arrangement: a } = this
@@ -388,6 +398,7 @@ export class Engine {
     const plates = []
     this.tags = []
     this.rig.rest()
+    this.stage(field.heroes)
     for (const hero of field.heroes) {
       const mini = this.minis.get(hero.id)
       this.tell(mini, hero)
@@ -417,8 +428,7 @@ export class Engine {
     const stands = [], ground = [], kept = { immune: [], shielded: [], frozen: [] }
     for (const hero of field.heroes) {
       const { x, z } = this.minis.get(hero.id).now, sign = signOf(hero, victim)
-      ground.push({ x, z, raise: ALTAR.height, size: 0.72 })
-      if (sign) ground.push({ x, z, raise: ALTAR.height + 0.004, size: 1.12, shade: 0, sign })
+      if (sign) ground.push({ x, z, raise: 0.004, size: 1.12, shade: 0, sign })
     }
     for (const unit of field.units) {
       const mini = this.minis.get(unit.id), { x, z, lift, dim } = mini.now, { theme } = mini, sign = signOf(unit, victim)
@@ -478,7 +488,7 @@ export class Engine {
       const away = !!mini.actor?.away
       return {
         id: mini.key, key: hero ? mini.key : `card:${mini.key}`, x: feet.x, y: feet.y - h * 0.46, h, depth: (feet.depth + head.depth) / 2, z,
-        ground: away ? 0 : mini.ground, radius: away ? 0 : hero ? ALTAR.radius : BASE.radius, aside: away ? mini.actor.aside : 0,
+        ground: away ? 0 : mini.ground, radius: away ? 0 : hero ? PLOT.radius : BASE.radius, aside: away ? mini.actor.aside : 0,
       }
     })
   }
@@ -580,6 +590,7 @@ export class Engine {
       if (mini.moving) this.moving = true
       if (mini.actor) acting = true
       mini.update(time, still, clock, seconds)
+      if (mini.hero) { const { hand, orb, staff, bolt } = mini.magic; this.plots.magic(mini.unit.side, hand, orb, staff, bolt); this.plots.stands(mini.unit.side, mini.point(0, 0, 0)) }
     }
     if (acting) this.standing = null // (whoever asks where somebody is wants to know it now)
     const slid = this.rig.update(seconds, still)
@@ -587,6 +598,7 @@ export class Engine {
     if (moved || slid) this.follow()
     if (moved && !this.moving) this.onRest?.()
     this.arena.update(time, still, seconds)
+    this.plots.update(time, still, this.camera)
     this.marks.userData.time.value = this.wards.userData.time.value = still ? 0 : time
     this.fx.update()
     this.renderer.info.reset()
@@ -660,6 +672,7 @@ export class Engine {
     this.forget()
     this.plates.dispose()
     this.wards.userData.dispose()
+    this.plots.dispose()
     for (const mesh of [this.bases, this.marks]) { mesh.geometry.dispose(); mesh.material.dispose() }
     this.mist?.dispose()
     this.renderer.dispose()

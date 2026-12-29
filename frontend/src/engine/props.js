@@ -1,17 +1,17 @@
 /*
- * The solid things of the hall that are not figures: the altars, the pillars with their torches, the
+ * The solid things of the hall that are not figures: the pillars with their torches, the
  * braziers at the ends of the middle line and the base of each unit. Turned shapes (lathes) and boxes
  * put together into one mesh, in the colours of stone, iron and gold, shaded in hard bands like the
  * figures and with a grain of their pixels.
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { ALTAR, BASE } from './layout.js'
+import { BASE } from './layout.js'
 import { LIGHT } from './light.js'
 
 /* What a thing is made of: its colour in full light, and how much it shines */
 const STUFF = {
-  stone: [0.40, 0.355, 0.305, 0], dark: [0.25, 0.225, 0.21, 0], iron: [0.205, 0.2, 0.225, 0.55], gold: [0.72, 0.53, 0.22, 0.8], blood: [0.60, 0.17, 0.13, 0.5], coal: [0.09, 0.075, 0.075, 0],
+  stone: [0.40, 0.355, 0.305, 0], dark: [0.25, 0.225, 0.21, 0], iron: [0.205, 0.2, 0.225, 0.55], gold: [0.72, 0.53, 0.22, 0.8], coal: [0.09, 0.075, 0.075, 0],
 }
 
 const finish = (g, stuff) => {
@@ -30,24 +30,6 @@ const lathe = (profile, stuff, sides = 20) => {
 }
 const box = (w, h, d, stuff) => finish(new THREE.BoxGeometry(w, h, d), stuff)
 const at = (g, x, y, z) => g.translate(x, y, z)
-
-/** The altar of a hero: two steps of stone, a line of the side's metal round the top one, and its top cut in wedges. */
-function altar(x, z, side) {
-  const r = ALTAR.radius, h = ALTAR.height, metal = side === 'mine' ? 'gold' : 'blood'
-  const cuts = Array.from({ length: 10 }, (_, k) => {
-    const cut = box(r * 0.2, 0.008, 0.018, 'coal')
-    cut.translate(r * 0.7, h, 0)
-    cut.rotateY(((k + 0.5) / 10) * Math.PI * 2)
-    return cut
-  })
-  return [
-    ...cuts,
-    lathe([[r * 0.6, h - 0.01], [r * 0.6, h + 0.005], [r * 0.575, h + 0.005], [r * 0.575, h - 0.01]], 'coal', 28),
-    lathe([[r * 1.08, 0], [r * 1.08, h * 0.38], [r * 1.02, h * 0.46], [0, h * 0.46]], 'dark', 24),
-    lathe([[r * 0.88, h * 0.4], [r * 0.88, h * 0.86], [r * 0.83, h], [0, h]], 'stone', 24),
-    lathe([[r * 0.893, h * 0.6], [r * 0.905, h * 0.63], [r * 0.905, h * 0.75], [r * 0.893, h * 0.78]], metal, 24),
-  ].map(part => at(part, x, 0, z))
-}
 
 /** A pillar against the wall, with an iron bracket for its torch. */
 function pillar(x, wall) {
@@ -90,7 +72,7 @@ void main() {
 }`
 
 /* Hard bands, a checker between them and a grain, in texels of the size of the floor's */
-const SOLID = `
+export const SOLID = `
 float solidHash(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.72))) * 43758.54); }
 vec3 solid(vec3 own, float shine, vec3 n, vec3 at) {
   vec3 cell = floor(at * 52.0 + n * 0.01);
@@ -117,9 +99,8 @@ void main() {
 }`
 
 /** Everything still that stands in the hall, in one mesh. where: see arena.js. */
-export function hall({ altars, pillars, braziers, wall }, light) {
+export function hall({ pillars, braziers, wall }, light) {
   const parts = [
-    ...altars.flatMap(({ x, z, side }) => altar(x, z, side)),
     ...pillars.flatMap(x => pillar(x, wall)),
     ...braziers.flatMap(({ x, z }) => brazier(x, z)),
   ]

@@ -54,7 +54,7 @@ for (const [name, view] of Object.entries(SCREENS)) {
       assert.ok(box.top >= area.y && box.bottom <= area.y + area.height + 6, `a number at ${box.top.toFixed(0)}..${box.bottom.toFixed(0)} leaves the area`)
     }
     for (const side of ['theirs', 'mine']) {
-      const hero = L.heroOfSide(a, side), head = at(L.heroHeadOf(a, hero)), front = at({ ...hero, z: hero.z + L.ALTAR.radius })
+      const hero = L.heroOfSide(a, side), head = at(L.heroHeadOf(a, hero)), front = at({ ...hero, z: hero.z + L.PLOT.radius })
       assert.ok(head.y >= area.y - 2 && front.y <= area.y + area.height, `the hero of ${side} leaves the area`)
     }
   })
@@ -80,7 +80,7 @@ test('the figures are bigger than the cards had them, and the heroes bigger than
     const { rows, a, at } = fullField(SCREENS[name])
     for (const row of rows) assert.ok(row[3].foot.y - row[3].head.y > before, `${name}: ${(row[3].foot.y - row[3].head.y).toFixed(0)} px`)
     const hero = L.heroOfSide(a, 'mine')
-    assert.ok(at({ ...hero, y: L.ALTAR.height }).y - at(L.heroHeadOf(a, hero)).y > (rows[3][3].foot.y - rows[3][3].head.y) * 1.25)
+    assert.ok(at({ ...hero, y: 0 }).y - at(L.heroHeadOf(a, hero)).y > (rows[3][3].foot.y - rows[3][3].head.y) * 1.25)
   }
 })
 
@@ -154,7 +154,7 @@ test('it only reads the match: the same state gives the same field, and stays as
   assert.deepEqual(fieldOf(state).units.find(u => u.side === 'theirs').signs, ['TAUNT'])
 })
 
-test('a fallen hero leaves the altar, and an unknown unit still gets a figure', () => {
+test('a fallen hero leaves the field, and an unknown unit still gets a figure', () => {
   const state = match([unit('rogue_boss_77')])
   assert.equal(fieldOf(state).heroes.length, 2)
   assert.equal(fieldOf({ ...state, player2: { ...state.player2, hp: 0 } }).heroes.length, 1)

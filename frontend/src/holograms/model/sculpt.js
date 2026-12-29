@@ -5,6 +5,7 @@
  * Model (build.js) in the same skeleton as ever: one bone per vertex, arms hung straight and posed.
  * Plain arrays, so that scripts/holo-check.mjs runs it in Node.
  */
+import { BACK, HOLD, ITEMS } from './gear.js'
 import { MAT, RAMP_NAMES } from './palette.js'
 import { BONE, armUnpose } from './rig.js'
 import { ROSTER } from './roster.js'
@@ -203,19 +204,24 @@ function surface(fig, part, lod) {
 
 /*
  * Puts the parts of a figure into the Model. Returns the pose of its arms, as bodies.js does; the
- * joints it was drawn with go into m.rig and into m.d.
+ * joints it was drawn with go into m.rig and into m.d. arms: what is put in its hands (engine/stances.js)
+ * in the place of what is drawn on its back or by its side (carried: which parts); with sheathes, those
+ * are still seen while the sword is put away.
  */
-export function sculptBody(m, fig, lod, hero) {
+export function sculptBody(m, fig, lod, hero, arms = null) {
   const [sx, shoulder, ex, ey, lx, knee, hip, ankle, neck, , float] = fig.j
   const rest = { [-1]: fig.r.slice(0, 3), 1: fig.r.slice(3, 6) }
-  m.d = { ...m.d, sx, shoulder, ex, ey }
+  m.d = { ...m.d, sx, shoulder, ex, ey, wx: ex + 0.01, wy: ey - (shoulder - ey) * 0.93 }
   let top = 0, tallest = 0
   const parts = decode(fig.p).map(part => ({ part, g: surface(fig, part, lod) }))
   // Coils and tentacles drawn a hair off the ground come down to it
   let lowest = Infinity
   for (const { part, g } of parts) if (!(part.flags & ITEM) && (LIMBS.has(part.bone) || part.bone === BONE.torso || part.bone === BONE.hem || part.bone === BONE.tail)) for (let i = 1; i < g.p.length; i += 3) lowest = Math.min(lowest, g.p[i])
   if (!float && lowest > 0.005 && lowest < 0.04) for (const { g } of parts) for (const q of g.inner ? [g.p, g.inner.p] : [g.p]) for (let i = 1; i < q.length; i += 3) q[i] -= lowest
-  for (const { part, g } of parts) {
+  for (const [i, { part, g }] of parts.entries()) {
+    const carried = !!arms?.carried?.includes(i)
+    if (carried && !arms.sheathes) continue
+    m.worn = carried ? -1 : 0
     const item = !!(part.flags & ITEM)
     // What an arm holds was drawn where the posed hand is: taken back to where the arm hangs straight
     if (item && ARMS.has(part.bone)) {
@@ -229,6 +235,16 @@ export function sculptBody(m, fig, lod, hero) {
     }
     m.add(g, { bone: part.bone, ramp: RAMP_NAMES[part.ramp], mat: MAT.art, line: item ? 0.55 : 0.7, prop: item })
     if (g.inner) m.add(g.inner, { bone: part.bone, ramp: RAMP_NAMES[part.ramp], mat: MAT.art, line: 0 })
+  }
+  m.worn = arms?.sheathes ? 1 : 0
+  for (const [thing, side] of [[arms?.right, 1], [arms?.left, -1]]) {
+    if (thing) ITEMS[thing.item].make(m, side, HOLD[ITEMS[thing.item].hold].angles, thing)
+    m.worn = 0
+  }
+  if (arms?.back) {
+    m.worn = -1
+    BACK[arms.back.item](m, arms.back)
+    m.worn = 0
   }
   Object.assign(m.rig, {
     shoulder: [sx, shoulder, ex, ey], thigh: [lx, knee, hip - knee, ankle], hip, neck, float, gait: fig.g,
