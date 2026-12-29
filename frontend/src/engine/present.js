@@ -18,7 +18,7 @@ import { vfx } from '../vfx/target.js'
 import { cardById } from '../holograms/figures.js'
 import { BOUNCE, BUCKLE, DROP } from './poses.js'
 import { plotOf } from './plots.js'
-import { BASE, LEAN, LIFT, heroOfSide, rowsCentre, slotOf } from './layout.js'
+import { BASE, LEAN, LIFT, SLOTS, heroOfSide, rowCentre, rowsCentre, slotOf } from './layout.js'
 
 const SIDE = { player1: 'mine', player2: 'theirs' }
 const ROOM = 1.25 // how much of its slot across what goes round a unit may take: it leaves its neighbours in sight
@@ -49,16 +49,18 @@ export function present(engine) {
     },
     hero(key) {
       const { arrangement: a } = engine
-      return a ? standing(heroOfSide(a, SIDE[key]), (engine.minis.get(`hero:${key}`)?.shared.body.height ?? 1.4) * a.heroScale, 0) : null
+      if (!a) return null
+      const spot = heroOfSide(a, SIDE[key])
+      return standing(spot, (engine.minis.get(`hero:${key}`)?.shared.body.height ?? 1.4) * spot.scale, 0)
     },
     /** What a row takes, or both rows of a side: the whole of it, with who stands there. */
     lane(key, lane) {
       const { arrangement: a } = engine
       if (!a) return null
-      const { lens } = fx, half = (7 * a.spacing) / 2, middle = rowsCentre(a), tall = 1.25 * a.unitScale
-      const rows = (lane ? [lane] : ['melee', 'ranged']).map(name => a.z[`${SIDE[key]}.${name}`])
-      const near = Math.max(...rows), far = Math.min(...rows)
-      const left = lens.see({ x: middle - half, y: 0, z: near }), right = lens.see({ x: middle + half, y: 0, z: near })
+      const { lens } = fx, half = (SLOTS * a.spacing) / 2, tall = 1.25 * a.unitScale
+      const names = (lane ? [lane] : ['melee', 'ranged']).map(name => `${SIDE[key]}.${name}`), rows = names.map(row => a.z[row]), middles = names.map(row => rowCentre(a, row))
+      const near = Math.max(...rows), far = Math.min(...rows), middle = (Math.min(...middles) + Math.max(...middles)) / 2
+      const left = lens.see({ x: Math.min(...middles) - half, y: 0, z: near }), right = lens.see({ x: Math.max(...middles) + half, y: 0, z: near })
       const top = lens.see({ x: middle, y: LIFT + tall * Math.cos(LEAN), z: far - tall * Math.sin(LEAN) }).y, bottom = lens.see({ x: middle, y: 0, z: near + BASE.radius }).y
       return { x: (left.x + right.x) / 2, y: (top + bottom) / 2, w: right.x - left.x, h: bottom - top }
     },

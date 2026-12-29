@@ -387,7 +387,7 @@ export class Engine {
   /** The ground each hero fights from (plots.js), where they stand. */
   stage(heroes) {
     const { arrangement: a } = this
-    this.plots.set(heroes, hero => heroOfSide(a, hero.side), a.heroScale, a.heroColumn / 2 + 0.2)
+    this.plots.set(heroes, hero => heroOfSide(a, hero.side), a.heroColumn / 2 + 0.2)
     this.plots.setLevel(budgetOf(this.level).motes)
   }
 
@@ -401,8 +401,9 @@ export class Engine {
     this.stage(field.heroes)
     for (const hero of field.heroes) {
       const mini = this.minis.get(hero.id)
+      const spot = heroOfSide(a, hero.side)
       this.tell(mini, hero)
-      mini.stand(heroOfSide(a, hero.side), a.heroScale)
+      mini.stand(spot, spot.scale)
     }
     // From the far row to the near one: a number of a near row is drawn over the ones behind
     for (const unit of [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])) {

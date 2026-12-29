@@ -16,8 +16,8 @@ import { LEAN, LIFT } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
 import { STAFF_MADE, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, wait, waiting } from './stances.js'
 
-/* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; the heroes, at the left of their rows, toward the middle of the field */
-const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: 0.92 } }
+/* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; my hero, at the left of my rows, toward the rival's, who faces whoever is playing */
+const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: -0.42 } }
 /* The looks that live in the figure itself (the same numbers as the shader's uMode) */
 const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
 const SHADE = [0.02, 0.016, 0.03, 0.5]
@@ -135,8 +135,6 @@ export class Miniature {
     this.yaw.rotation.y = this.facing
     const mesh = new THREE.Mesh(this.shared.geometry, sceneMaterial(this.uniforms, LIGHT))
     mesh.rotation.y = body.yaw || 0
-    // The rival's archer is seen from the front: with the bow in the other hand, the arm that aims is not hidden by them
-    if (this.stance === 'bow' && unit.side === 'theirs') mesh.scale.x = -1
     mesh.frustumCulled = false
     mesh.renderOrder = 5
     this.mesh = mesh

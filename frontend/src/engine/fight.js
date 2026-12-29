@@ -136,7 +136,9 @@ export class Fight {
   goes(mini, target, D, damage) {
     this.acting(mini)
     const { engine } = this, now = performance.now(), actor = mini.acts(now), at = strikeFrom(engine.arrangement, mini.now, target.now, { plot: target.hero, hero: mini.hero })
-    const path = (from, to) => runBetween(engine.arrangement, from, to, target.hero)
+    const { z } = engine.arrangement, row = (name) => ({ z: z[name], xs: [...engine.minis.values()].filter(one => one.unit.row === name && one !== mini).map(one => one.now.x) })
+    const through = mini.hero ? [row('theirs.melee'), row('mine.melee')] : [] // (only a hero goes past the front rows)
+    const path = (from, to) => runBetween(engine.arrangement, from, to, { plot: target.hero, through })
     const act = actor.begin(blowOf(D, damage), { at, path, to: target.now, start: now })
     act.foe = target.key
     const tall = mini.shared.body.height * mini.scale * 0.95, time = act.lands - act.leaves
@@ -203,7 +205,7 @@ export class Fight {
       target.acts(performance.now()).struck(performance.now() + D, { along: { x: target.now.x - mini.now.x, z: target.now.z - mini.now.z }, force: clamp(0.8 + damage * 0.06, 0.85, 1.4) })
       return D
     }
-    const flight = clamp(D * 0.55, 80, 460), at = to[0] ? engine.floorAt(to[0]) : { x: mini.now.x + 2.4, z: mini.unit.side === 'mine' ? mini.now.z - 3 : mini.now.z + 3 }
+    const flight = clamp(D * 0.55, 80, 460), at = to[0] ? engine.floorAt(to[0]) : { x: mini.now.x - Math.sign(mini.now.x) * 2.4, z: mini.unit.side === 'mine' ? mini.now.z - 3 : mini.now.z + 3 }
     const from = this.seenAt(mini), over = to[0] ? Math.min(80, Math.hypot(to[0].x - from.x, to[0].y - from.y) * 0.08) : 0
     this.shoots(mini, at, D, flight, { style: plan(mini.unit.card).style, shot: null, over, school, onRelease: throws && ((hand, left) => to.slice(0, 3).forEach(place => throws({ from: hand, to: place, flight: left }))) })
     return D - flight

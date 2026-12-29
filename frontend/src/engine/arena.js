@@ -36,7 +36,8 @@ void main() {
   vec3 c = stone.rgb * mix(NL_COLD * 0.55, NL_WARM * 1.12, pool);
   c += stone.rgb * nlSteps(nlTorches(vWorld, vec3(0.0, 1.0, 0.0)), 9.0) * 2.1;
   float mine = step(uField.w, vWorld.z);
-  float own = 1.0 - abs(uSweep.y - mine), ran = mix(1.0, smoothstep(uSweep.x, uSweep.x - 0.8, vWorld.x), own);
+  // From their hero to the other end of their rows: mine from the left, theirs from the right
+  float own = 1.0 - abs(uSweep.y - mine), ran = mix(1.0, smoothstep(0.0, 0.8, (uSweep.x - vWorld.x) * (uSweep.y * 2.0 - 1.0)), own);
   float head = own * uSweep.z * exp(-abs(vWorld.x - uSweep.x) * 1.5);
   float lit = 0.34 + 0.5 * mix(uTurn.x, uTurn.y, mine) * ran + head * 1.5;
   c += stone.rgb * mix(uBlood, uGold, mine) * head * smoothstep(0.0, 0.7, abs(vWorld.z - uField.w)) * pool * 1.5; // and the stone under it answers
@@ -153,13 +154,13 @@ export class Arena {
     const width = widthOf(a), middle = rowsCentre(a), half = (SLOTS * a.spacing) / 2
     const far = a.z['theirs.ranged'] - 1.15, near = a.z['mine.ranged'] + 2.2
     const left = -width / 2, right = width / 2
-    const pillars = [left - 0.72, right + 0.62]
+    const pillars = [left - 0.62, right + 0.72] // (the niche of their hero is by the right one)
     const braziers = [{ x: left - 0.62, z: a.middle }, { x: right + 0.52, z: a.middle }]
     this.time = { value: 0 }
     this.right = { value: new THREE.Vector3(1, 0, 0) }
     this.turn = new THREE.Vector2(0, 1)
     this.sweep = new THREE.Vector3(0, 1, 0)
-    this.ends = [left - 1, right + 1.6] // from the heroes to the last slot
+    this.ends = { mine: [left - 1, right + 1.6], theirs: [right + 1, left - 1.6] } // from each hero to the last slot of their rows
     this.wall = far
 
     // The floor
@@ -252,9 +253,9 @@ export class Arena {
   get turning() { return this.passed < 1 }
 
   shine(k) {
-    const { mine, ends: [from, to] } = this, fading = 1 - Math.min(1, k * 2)
+    const { mine } = this, [from, to] = this.ends[mine ? 'mine' : 'theirs'], fading = 1 - Math.min(1, k * 2)
     this.turn.set(mine ? fading : 1, mine ? 1 : fading)
-    this.sweep.set(k < 1 ? from + (to - from) * k : 1e3, mine ? 1 : 0, 0.9 * Math.sin(k * Math.PI))
+    this.sweep.set(k < 1 ? from + (to - from) * k : Math.sign(to - from) * 1e3, mine ? 1 : 0, 0.9 * Math.sin(k * Math.PI))
   }
 
   /** time: in seconds; still: nothing moves (reduced motion, or the low level); seconds: since the last time. */

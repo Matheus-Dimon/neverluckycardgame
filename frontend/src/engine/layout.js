@@ -4,7 +4,9 @@
  *
  * The world: x to the right, y up, z toward the player. A slot is about one unit wide. Two rows a
  * side, melee in front (near the middle line), ranged behind: z < 0 is the rival's half, z > 0 mine.
- * Each hero stands at the left of their two rows, beside their panel of the interface.
+ * My hero stands at the left of my two rows, beside their panel of the interface. The rival's stands across
+ * from them, at the right and further back, as a lord behind a guard: beside their ranged row, with the
+ * melee one before them, and whoever is on the field gathered on their side of it.
  */
 import { PerspectiveCamera, Vector3 } from 'three'
 
@@ -24,6 +26,10 @@ const TALL = { aspect: 1.11, spacing: 1.06, theirRanged: 5.4, theirMelee: 2, myM
 const WIDE = { aspect: 1.5, spacing: 1.22, theirRanged: 4.9, theirMelee: 1.6, myMelee: 1.24, myRanged: 3.82, heroColumn: 1.95, unit: 1.38, hero: 1.8, plates: 0.34, front: 0.34, pitch: 46, fov: 24 }
 const LYING = { aspect: 2.1, spacing: 1.72, theirRanged: 4.5, theirMelee: 1.5, myMelee: 1.2, myRanged: 3.75, heroColumn: 2.1, unit: 1.36, hero: 1.7, plates: 0.52, front: 0.12, pitch: 46, fov: 24 }
 const SMALL = 480 // px across: under it, it is a small phone and not a tall monitor
+/* The rival's hero: how far back, of the way to their ranged row, and how big beside mine (the distance makes them smaller still) */
+const LORD = { back: 0.86, size: 0.9 }
+/* How near to their hero the rival's rows gather while there is room to spare: a part of the way there */
+const GUARD = { 'theirs.melee': 0.6, 'theirs.ranged': 0.4 }
 
 /** The arrangement for a free area of this size (CSS px). */
 export function arrangement(width, height) {
@@ -47,14 +53,25 @@ export function arrangement(width, height) {
   }
 }
 
-/** The whole width: the heroes' column and the seven slots of a row, centred. */
+/** The whole width: a hero's column and the seven slots of a row, centred. */
 export const widthOf = (a) => a.heroColumn + SLOTS * a.spacing
+/** The middle of my rows, and of the line between the armies. */
 export const rowsCentre = (a) => a.heroColumn / 2
-const heroX = (a) => -widthOf(a) / 2 + a.heroColumn / 2
+/* Each in the column their own rows leave free: mine at the left, the rival's at the right */
+const heroX = (a, side) => ((side === 'theirs' ? 1 : -1) * (widthOf(a) - a.heroColumn)) / 2
 
-/** The place of the index-th of n units of a row ('mine.melee'...): centred, as the lanes are today, and closer together while more than fit are seen (who is dying). */
+/**
+ * The middle of a row of n units. Mine stay where they are, whoever comes or goes. The rival's have a hero to
+ * guard: the fewer they are, the nearer to them they stand, never past where the last one of a full row does.
+ */
+export function rowCentre(a, row, n = SLOTS) {
+  const full = row === 'theirs.ranged' ? -rowsCentre(a) : rowsCentre(a)
+  return full + Math.min((GUARD[row] || 0) * (heroX(a, 'theirs') - full), (Math.max(0, SLOTS - n) / 2) * a.spacing)
+}
+
+/** The place of the index-th of n units of a row ('mine.melee'...): round its middle, and closer together while more than fit are seen (who is dying). */
 export function slotOf(a, row, index, n) {
-  return { x: rowsCentre(a) + (index - (n - 1) / 2) * a.spacing * Math.min(1, SLOTS / n), y: 0, z: a.z[row] }
+  return { x: rowCentre(a, row, n) + (index - (n - 1) / 2) * a.spacing * Math.min(1, SLOTS / n), y: 0, z: a.z[row] }
 }
 
 /**
@@ -63,27 +80,52 @@ export function slotOf(a, row, index, n) {
  */
 export function strikeFrom(a, from, target, { plot = false, hero = false } = {}) {
   const along = Math.sign(from.z - target.z) || 1
-  if (plot) return { x: target.x + PLOT.radius + 0.2, z: target.z + along * 0.3 }
+  if (plot) return { x: target.x - Math.sign(target.x) * (PLOT.radius + 0.2), z: target.z + along * 0.3 } // (toward the middle of the field: there is floor there)
   const aside = from.x - target.x, side = Math.abs(aside) > a.spacing * 0.3 ? Math.sign(aside) : target.x > rowsCentre(a) ? -1 : 1
   return { x: target.x + side * a.spacing * (hero ? 0.62 : 0.5), z: target.z + along * (hero ? 0.6 : 0.42) }
+}
+
+/* Where a curve of four points is, `k` (0 to 1) of the way, and which way it goes there */
+const curve = (p, k) => { const j = 1 - k; return j * j * j * p[0] + 3 * j * j * k * p[1] + 3 * j * k * k * p[2] + k * k * k * p[3] }
+const slope = (p, k) => { const j = 1 - k; return j * j * (p[1] - p[0]) + 2 * j * k * (p[2] - p[1]) + k * k * (p[3] - p[2]) }
+
+/** The way through a row nearest to `x`: between two of its units, who stand at `xs`, or past one of its ends. */
+function gapNear(a, xs, x) {
+  const all = [...xs].sort((p, q) => p - q), ways = [all[0] - a.spacing * 0.8, all.at(-1) + a.spacing * 0.8]
+  for (let i = 1; i < all.length; i++) ways.push((all[i - 1] + all[i]) / 2)
+  return ways.reduce((best, way) => (Math.abs(way - x) < Math.abs(best - x) ? way : best))
 }
 
 /**
  * The way somebody runs from one place to another: out of its row, along the floor between the two
  * armies and up to where it strikes from, so that it goes past the others and never through them.
+ * plot: to a hero, on their own ground. through: the rows with somebody in them that it has to cross, a hero
+ * coming out from behind their guard or going for who is behind another: [{ z, xs }], where their units stand.
  * Returns what tells, `k` (0 to 1) of the way there, where it is and which way it is heading: { x, z, dx, dz }.
  */
-export function runBetween(a, from, to, plot = false) {
+export function runBetween(a, from, to, { plot = false, through = [] } = {}) {
   const middle = (a.z['mine.melee'] + a.z['theirs.melee']) / 2, dx = to.x - from.x
   const x = [from.x, from.x + dx * 0.12, plot ? to.x : to.x - dx * 0.2, to.x], z = [from.z, middle, middle, to.z]
-  const at = (p, k) => { const j = 1 - k; return j * j * j * p[0] + 3 * j * j * k * p[1] + 3 * j * k * k * p[2] + k * k * k * p[3] }
-  const way = (p, k) => { const j = 1 - k; return j * j * (p[1] - p[0]) + 2 * j * k * (p[2] - p[1]) + k * k * (p[3] - p[2]) }
-  return (k) => ({ x: at(x, k), z: at(z, k), dx: way(x, k), dz: way(z, k) })
+  const crossed = through.flatMap((row) => {
+    const out = (row.z - middle) * (from.z - middle) > 0, end = out ? from.z : to.z // (on its own side, or on that of who it goes for)
+    if (!row.xs.length || (row.z - end) * (row.z - middle) >= 0) return []
+    // How much of its way is gone when it crosses that row, and what the point of the curve on that side weighs there
+    let near = out ? 0 : 1, far = 0.5
+    for (let i = 0; i < 20; i++) { const k = (near + far) / 2; if ((curve(z, k) - row.z) * (end - row.z) > 0) near = k; else far = k }
+    return [{ xs: row.xs, k: near, point: out ? 1 : 2, weight: 3 * near * (1 - near) * (out ? 1 - near : near) }]
+  })
+  // That point takes it to the way through; and since each moves the other crossing a little, more than once
+  for (let i = 0; i < crossed.length * 4; i++) {
+    const { xs, k, point, weight } = crossed[i % crossed.length], now = curve(x, k)
+    x[point] += (gapNear(a, xs, now) - now) / weight
+  }
+  return (k) => ({ x: curve(x, k), z: curve(z, k), dx: slope(x, k), dz: slope(z, k) })
 }
 
-/** The hero of a side stands at the left of its two rows. */
+/** Where the hero of a side stands, and how big: { x, y, z, scale }. */
 export function heroOfSide(a, side) {
-  return { x: heroX(a), y: 0, z: (a.z[`${side}.melee`] + a.z[`${side}.ranged`]) / 2 }
+  const x = heroX(a, side), behind = a.z[`${side}.ranged`]
+  return side === 'theirs' ? { x, y: 0, z: behind * LORD.back, scale: a.heroScale * LORD.size } : { x, y: 0, z: (a.z['mine.melee'] + behind) / 2, scale: a.heroScale }
 }
 
 /* The base of a unit, and the two numbers at its front: attack (or healing) and life */
@@ -106,9 +148,7 @@ export const headOf = (a, place, tall = FIGURE_HEIGHT) => ({
 /* The ground a hero stands on (plots.js), flat on the floor: how far from them nobody else comes. And the top of their head */
 export const PLOT = { radius: 0.78 }
 const HERO_HEIGHT = 1.52
-export const heroHeadOf = (a, place) => ({
-  x: place.x, y: HERO_HEIGHT * a.heroScale * Math.cos(LEAN), z: place.z - HERO_HEIGHT * a.heroScale * Math.sin(LEAN),
-})
+export const heroHeadOf = (a, { x, z, scale }) => ({ x, y: HERO_HEIGHT * scale * Math.cos(LEAN), z: z - HERO_HEIGHT * scale * Math.sin(LEAN) })
 
 /** The points the camera must keep inside the free area. */
 export function frame(a) {
@@ -116,13 +156,13 @@ export function frame(a) {
   const half = (SLOTS * a.spacing) / 2
   for (const row of ROWS) {
     const z = a.z[row]
-    for (const x of [rowsCentre(a) - half, rowsCentre(a) + half]) {
+    for (const x of [rowCentre(a, row) - half, rowCentre(a, row) + half]) {
       const head = headOf(a, { x, z })
       points.push(new Vector3(head.x, head.y, head.z), new Vector3(x, 0, z + Math.max(a.front + 0.16, BASE.radius)))
     }
   }
   for (const side of ['theirs', 'mine']) {
-    const hero = heroOfSide(a, side), head = heroHeadOf(a, hero), x = hero.x - a.heroColumn / 2
+    const hero = heroOfSide(a, side), head = heroHeadOf(a, hero), x = hero.x + (Math.sign(hero.x) * a.heroColumn) / 2
     points.push(new Vector3(x, head.y, head.z), new Vector3(x, 0, hero.z + PLOT.radius))
   }
   return points
@@ -217,6 +257,18 @@ export function pixelsPerUnit(camera, point, width, height) {
 export const pixelAtOne = (camera, areaHeight) => (2 * Math.tan((camera.fov * Math.PI) / 360)) / areaHeight
 
 /* ── What lies where on the canvas ── */
+
+/**
+ * Where nobody ever stands: the column that the rival's rows leave empty at the left, under the numbers of the far
+ * one and over the head of my hero. { x, y }, its left edge and its middle on the canvas (CSS px): there lies the
+ * folded tab of the next draws on a screen with no room for it beside the rows (engine.css).
+ */
+export function nookOf(view) {
+  const { width, height, area } = view, a = arrangement(area.width, area.height), camera = fitCamera(a, view)
+  const first = slotOf(a, 'theirs.ranged', 0, SLOTS), at = (point) => project(camera, point, width, height).y
+  const over = at(plateAt(a, first, 'left')) + plateHeight(pixelsPerUnit(camera, first, width, height)) / 2, under = at(heroHeadOf(a, heroOfSide(a, 'mine')))
+  return { x: area.x, y: (over + under) / 2 }
+}
 
 const spread = (point, x, up, down) => ({ left: point.x - x, right: point.x + x, top: point.y - up, bottom: point.y + down })
 

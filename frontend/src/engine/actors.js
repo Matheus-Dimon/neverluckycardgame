@@ -17,7 +17,7 @@ const QUIET = 330 // ms it takes to stand again as it was, once it has nothing e
 /* How soon it is most of the way to what is asked of it (s): while it acts, and once it rests */
 const SOON = { joints: [0.018, 0.096], turn: [0.036, 0.15], arms: [0.024, 0.096] }
 const WALK = 0.047
-const DOWN = 1.02 // the way who lies on the floor is turned: along the hall, a little toward who watches
+const DOWN = 1.02 // the way who lies on the floor is turned, from who watches to the middle of the hall: along it, a little toward them
 const AXIS = new THREE.Vector3(1, 0, 0)
 
 const soft = (seconds, tau) => 1 - Math.exp(-Math.min(0.1, seconds) / tau)
@@ -38,6 +38,7 @@ export class Actor {
     this.take = [0, 0]
     this.off = { x: 0, y: 0, z: 0 } // how far from its place it is now
     this.along = { x: 0, z: mini.unit.side === 'theirs' ? -1 : 1 } // the way of the last blow it took
+    this.inward = mini.unit.side === 'theirs' ? -1 : 1 // the way to the middle of the hall from where its hero stands
     this.walk = this.sway = this.lag = 0
     this.act = this.back = this.land = this.dance = this.death = null
     this.hits = []
@@ -176,7 +177,7 @@ export class Actor {
   faces(b, own) {
     if (this.dance) return near(own) * (b.own ?? 1) + b.yaw
     // On the floor they lie on their back, their face to who is watching; the last blow turns them on the way down
-    if (b.tip && this.mini.hero) return own + near(DOWN - (this.mini.shared.body.yaw || 0) - own) * Math.min(1, b.tip * 1.4)
+    if (b.tip && this.mini.hero) return own + near(DOWN * this.inward - (this.mini.shared.body.yaw || 0) - own) * Math.min(1, b.tip * 1.4)
     const to = this.act ? this.heading(b) : this.back?.face
     return to === undefined || !b.to ? own : own + near(to - own) * b.turn
   }
@@ -238,8 +239,8 @@ export class Actor {
     } else if (act && b.to !== 'home') { x += act.from.x - now.x; z += act.from.z - now.z }
     x += along.x * b.push; z += along.z * b.push
     // Who lies on the floor lies across the middle of their place
-    const lies = this.laid > 0 && b.tip ? this.laid : 0, falls = lies ? { x: -1, z: 0 } : along
-    x += lies * mini.shared.body.height * s * 0.45
+    const lies = this.laid > 0 && b.tip ? this.laid : 0, falls = lies ? { x: -this.inward, z: 0 } : along
+    x += this.inward * lies * mini.shared.body.height * s * 0.45
     const before = this.across ?? x
     this.across = x
     this.off = {

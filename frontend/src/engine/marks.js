@@ -4,7 +4,7 @@
  * canvas laid over the floor, in units of the world; stone.js cuts it. Red: cut; green: metal in the cut.
  */
 import { GLYPHS } from '../components/icons.jsx'
-import { ROWS, SLOTS, rowsCentre } from './layout.js'
+import { ROWS, SLOTS, rowCentre, rowsCentre } from './layout.js'
 
 const CUT = '#ff0000', METAL = '#ffff00' // metal lies in a cut
 const DEPTH = 0.64 // half the depth of a row's frame, toward the front and the back
@@ -33,8 +33,8 @@ export function drawMarks(a, region, texels) {
   const middle = rowsCentre(a), half = (SLOTS * a.spacing) / 2
 
   for (const row of ROWS) {
-    const z = a.z[row], notch = 0.16
-    const x0 = middle - half - 0.04, x1 = middle + half + 0.04, z0 = z - DEPTH + 0.06, z1 = z + DEPTH + 0.04
+    const z = a.z[row], across = rowCentre(a, row), notch = 0.16
+    const x0 = across - half - 0.04, x1 = across + half + 0.04, z0 = z - DEPTH + 0.06, z1 = z + DEPTH + 0.04
     // A frame with its corners cut, as the panels of the interface have
     const frame = () => {
       g.moveTo(x0 + notch, z0); g.lineTo(x1 - notch, z0); g.lineTo(x1, z0 + notch); g.lineTo(x1, z1 - notch)

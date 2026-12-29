@@ -337,13 +337,13 @@ export class PlotScene {
   }
 
   /**
-   * The heroes that are there, each at `placeOf(hero)`: { x, z }, that big; room: how far across it may go.
+   * The heroes that are there, each at `placeOf(hero)`: { x, z, scale }; room: how far across their ground may go.
    * One who has fallen leaves the ground as it was.
    */
-  set(heroes, placeOf, scale, room = Infinity) {
+  set(heroes, placeOf, room = Infinity) {
     let changed = false
     for (const hero of heroes) {
-      const { x, z } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
+      const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
       this.of[hero.side] = { key, look: plotOf(hero), spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
