@@ -148,7 +148,7 @@ export class MenuStage {
     this.minis.forEach(mini => { mini.placed = false })
     this.plots.forEach((plots, n) => {
       const here = this.minis.filter(mini => mini.one.plots === n)
-      if (here.length) plots.set(here.map(mini => mini.unit), hero => { const { one } = here.find(mini => mini.unit === hero); return { x: one.x * close, z: one.z * (2 - close) } }, 1, 0.62 * close)
+      if (here.length) plots.set(here.map(mini => mini.unit), hero => { const { one } = here.find(mini => mini.unit === hero); return { x: one.x * close, z: one.z * (2 - close), scale: 1 } }, 0.62 * close)
       plots.setLevel(this.budget.motes * 0.6)
     })
   }
