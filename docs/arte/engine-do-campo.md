@@ -75,6 +75,7 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `poses.js`, `actors.js` | os gestos de cada ação, no tempo da partitura |
 | `fx/` | partículas, projéteis, pedaços, números, clarão e sombra das magias, dentro da cena |
 | `stances.js` | a posição de batalha de cada herói e o que ele faz enquanto espera |
+| `breath.js` | a respiração dos heróis: o ritmo de cada um, o atraso entre os elos do corpo e o cansaço |
 | `plots.js`, `plotScene.js` | o chão de cada herói: o que tem nele, por tema e por skin, e como é desenhado |
 | `miniature.js` | a figura em pé: pose, contorno, sombra projetada, skin |
 | `ground.js` | sombra de contato e o que se lê no chão em volta da base |
@@ -111,6 +112,12 @@ O custo da carta aparece na descrição, como hoje. O título e a vida do herói
 
 As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê de costas. As do inimigo encaram o jogador. Os dois heróis também encaram o inimigo, em posição de batalha.
 
+## A formação
+
+Inimigos em cima, jogador embaixo. O herói inimigo fica à direita, recuado e um pouco menor, de frente para quem joga; as fileiras dele formam uma guarda rasa à frente e, com menos unidades, se juntam para o lado do senhor. O herói do jogador fica à esquerda das próprias fileiras. As contas estão em `layout.js` (`heroOfSide`, `rowCentre`, `LORD`, `GUARD`), e tudo o que aponta para um herói lê o lugar dele dali: área de toque, mira, marcas, chão temático, números, golpes e balões. Quem corre até um herói passa pelos vãos entre as unidades (`runBetween`).
+
+Onde a aba das próximas compras não cabe ao lado das fileiras (celular), ela fica na coluna que a formação deixa vazia à esquerda (`nookOf`).
+
 ## Os heróis enquanto esperam
 
 Não há pedestal. Cada herói luta de um pedaço de chão seu, e a arma que a figura traz nas costas vai para as mãos. A espera é um laço de gestos leves (`stances.js`); qualquer ação da partida o interrompe, e ele volta à guarda depois.
@@ -123,6 +130,18 @@ Não há pedestal. Cada herói luta de um pedaço de chão seu, e a arma que a f
 | rivais | ossos, pedras, moedas ou armas, conforme quem são | lança, punhos, magia nas mãos ou jeito de fera |
 
 A skin muda a cor da magia e o que cobre o chão: neve, brasas, fumaça, chamas, moedas, raios de sol, estrelas, folhas ou vazio (`OVER` em `plots.js`, pelo tema de `holograms/themes.js`). Com movimento reduzido o herói fica parado na guarda. Na qualidade baixa há menos névoa e menos faíscas; o chão e as armas ficam. O gerador de arte e as prévias da loja continuam com a arma nas costas.
+
+### Respiração
+
+Por baixo da guarda o herói respira (`breath.js`). O peito enche; ombros, cabeça, braços e o que está nas mãos repetem a mesma respiração, cada um um pouco depois do anterior (`LATE`). Os pés não saem do lugar e o peso troca de pé devagar. O ritmo é de cada um (`WAYS`): Godofredo pesado e lento, Zebedelfo curto e já cansado, Robinaldo controlado. A fase vem do id: não há sorteio.
+
+| O que cansa | Efeito |
+|---|---|
+| vida abaixo de 70% da inicial | respira mais rápido e mais fundo, a guarda baixa aos poucos |
+| cada golpe levado, até cair no terceiro | o mesmo, somado; zera quando se levanta |
+| golpear, lançar, ser atingido, levantar | alguns segundos ofegante, que passam sozinhos |
+
+Cansado demais, o herói deixa os gestos de espera e só recupera o fôlego. Uma ação toma os braços, o tronco e as pernas de imediato e os devolve depois; o peito continua, também no chão. O vapor sai da boca no começo da expiração, só nas qualidades alta e média, e não sai de quem é morto ou de pedra. Com movimento reduzido nada se move: a postura ainda diz quem está ferido.
 
 ## Como as ações aparecem
 
@@ -176,7 +195,7 @@ A qualidade vem do aparelho e dos quadros que ele faz de verdade. Duas janelas s
 | Tochas que iluminam | 4 | 4 | 2 |
 | Camadas de névoa | 3 | 1 | nenhuma |
 | Partículas no ar | todas | metade | nenhuma |
-| Parada | respira, 30 quadros por segundo | respira, 30 quadros por segundo | não se move e não gasta nada |
+| Parada | respira, 30 quadros por segundo | respira, 30 quadros por segundo | só os heróis respiram, menos fundo, a 12 quadros por segundo |
 | Chamadas de desenho, campo cheio | 72 | 70 | 38 |
 | Triângulos, campo cheio | 186 mil | 186 mil | 100 mil |
 
@@ -200,7 +219,7 @@ O script joga uma partida de verdade na build normal, com o mouse ou o dedo sobr
 
 ## Fotos
 
-Estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidades, os dois heróis, skins e molduras lendárias. A qualidade é a máxima e o instante é sempre o mesmo.
+As da formação e da respiração, antes e depois, estão em `docs/arte/baseline/campo-natural/fase-1/`. As outras estão em `docs/arte/baseline/engine/`. Todas usam o cenário `?perf`: 28 unidades, os dois heróis, skins e molduras lendárias. A qualidade é a máxima e o instante é sempre o mesmo.
 
 - `antes-*`: o jogo no commit `7c84d60a`, parado, no golpe e no recorte de uma carta em 1×.
 - `engine-*`: a cena de prova: parada (`repouso`), com todos os estados (`estados`), mirando um ataque (`mira`), no mesmo recorte (`carta`) e, no computador, os nove tabuleiros (`tabuleiros`).
@@ -339,3 +358,19 @@ Medidos em 28/12/2026 na partida de verdade: o jogo do commit `7c84d60a` (antes 
 | 2 | golpes, flechas, curas, magias, mortes e entradas pela partitura que já existe | na master (`1ab6468d`) |
 | 3 | no tabuleiro, em todos os modos, atrás da flag | aprovada pelo dono em 28/12/2026 (`62206011`) |
 | 4 | retirada do que foi substituído e prova em produção | é o padrão; números abaixo da fase 3 |
+
+## Medições da formação e da respiração
+
+Medidos em 29/12/2026 na partida de verdade (`FIELD=1`), a 1366×768: o jogo do commit `52e7f7ae` contra o jogo com a formação e a respiração, alternados, duas rodadas de cada. Os outros programas usavam de 1% a 7% do processador antes de cada rodada. A tela é de 75 Hz: nenhuma medida passa disso, e por isso elas dizem que nada piorou, não quanto sobra.
+
+| | Antes | Agora |
+|---|---|---|
+| Parado, quadros por segundo | 75 e 75 | 75 e 75 |
+| Parado, p95 | 13,8 e 13,8 ms | 13,7 e 13,8 ms |
+| No ataque, quadros por segundo | 74,2 e 74,2 | 74,2 e 74,2 |
+| No ataque, p95 | 13,7 e 13,7 ms | 13,8 e 13,8 ms |
+| No ataque, pior quadro | 106,6 e 106,6 ms | 106,6 e 106,7 ms |
+| Chamadas de desenho, parado | 73 | 73 |
+| JavaScript da partida (gzip) | 755,7 KB | 759,7 KB |
+
+Na qualidade baixa há um custo novo: parado, o campo antes não desenhava nada; agora desenha cerca de 11 quadros por segundo, só para os heróis respirarem. Com movimento reduzido continua sem desenhar. O gasto de bateria disso num celular de verdade não foi medido.
