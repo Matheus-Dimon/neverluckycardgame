@@ -50,7 +50,7 @@ export default function ShopPage({ onRenamed }) {
   const [notice, setNotice] = useState('')
   const [watching, setWatching] = useState(null)
   const [paidCount, setPaidCount] = useState(0)
-  // The hero look shown as it is in a match, beside the item the pointer is over
+  // The hero look or weapon shown as it is in a match, beside the item the pointer is over
   const [peek, setPeek] = useState(null)
   const [holoFrame, setHoloFrame] = useState(null) // the frame under the pointer: one hologram at a time
   const peekTimer = useRef(null)
@@ -277,7 +277,8 @@ export default function ShopPage({ onRenamed }) {
               const wearing = inUse.has(item.id)
               const offer = !has && tab === 'shop' && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
               const hero = item.hero && heroOf(item.hero)
-              const peeks = item.type === 'HERO_SKIN' && !!hero
+              const weapon = item.type === 'HERO_WEAPON'
+              const peeks = (item.type === 'HERO_SKIN' || weapon) && !!hero
               const frame = item.type === 'CARD_FRAME'
               const emote = item.type === 'EMOTE' // used in the match, never worn
               const slots = item.type === 'DECK_SLOTS' // more places for decks: only had
@@ -326,6 +327,9 @@ export default function ShopPage({ onRenamed }) {
                           </button>
                         )}
                       </>
+                    ) : weapon && item.origin === 'SHOP' && !item.priceBrlCents ? (
+                      // Drawn and ready, but the owner has not priced it: nothing to buy yet
+                      <span className="shop-origin">{t('shop.priceUnset')}</span>
                     ) : (
                       <span className="shop-origin">{t(`shop.origin.${item.origin}`)}</span>
                     )}

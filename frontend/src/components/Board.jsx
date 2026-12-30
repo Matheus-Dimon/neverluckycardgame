@@ -67,6 +67,7 @@ export default function Board({ onLogout }) {
   const looks = useMatchLooks(state, language)
   // The light of each side's look on its powers (in the Story, John wears none)
   const mySkin = challenge?.story ? null : looks.mine.skin
+  const myWeapon = challenge?.story ? null : looks.mine.weapon
   React.useEffect(() => {
     spellFX.setLook('player1', mySkin, looks.myRarity)
     spellFX.setLook('player2', looks.theirs.skin, looks.theirRarity)
@@ -78,10 +79,10 @@ export default function Board({ onLogout }) {
   const holoOn = useHolograms(!engine.on)
   React.useEffect(() => {
     holograms.setLooks({
-      mine: { skin: mySkin, frame: looks.mine.frame || null },
-      theirs: { skin: looks.theirs.skin || null, frame: looks.theirs.frame || null },
+      mine: { skin: mySkin, weapon: myWeapon, frame: looks.mine.frame || null },
+      theirs: { skin: looks.theirs.skin || null, weapon: looks.theirs.weapon || null, frame: looks.theirs.frame || null },
     })
-  }, [mySkin, looks.mine.frame, looks.theirs.skin, looks.theirs.frame])
+  }, [mySkin, myWeapon, looks.mine.frame, looks.theirs.skin, looks.theirs.weapon, looks.theirs.frame])
   // The units in the hand get their holograms ready while nothing happens
   const handKey = player1.hand.map(c => c.id).join(',')
   React.useEffect(() => {
@@ -517,8 +518,8 @@ export default function Board({ onLogout }) {
     else onTargetClick(card, false, 'player2')
   }
   const engineLooks = {
-    mine: { skin: mySkin, frame: looks.mine.frame || null, board: looks.mine.board || null },
-    theirs: { skin: looks.theirs.skin || null, frame: looks.theirs.frame || null, board: looks.theirs.board || null },
+    mine: { skin: mySkin, weapon: myWeapon, frame: looks.mine.frame || null, board: looks.mine.board || null },
+    theirs: { skin: looks.theirs.skin || null, weapon: looks.theirs.weapon || null, frame: looks.theirs.frame || null, board: looks.theirs.board || null },
   }
   const myFigure = challenge?.story ? myPortrait : skinPortrait(looks.mine.skin, myPortrait)
   const theirFigure = skinPortrait(looks.theirs.skin, theirPortrait)

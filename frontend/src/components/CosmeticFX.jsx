@@ -128,15 +128,16 @@ const RARITY_FX = {
   RARE: [['twinkle', 9], ['rise', 5]],
   EPIC: [['twinkle', 10], ['rise', 10], ['wisp', 4]],
   LEGENDARY: [['rise', 18], ['twinkle', 12], ['spark', 6]],
+  MYTHIC: [['rise', 20], ['twinkle', 12], ['spark', 8], ['wisp', 4]],
 }
 
-/** Behind the picture of an item in the shop: a spotlight, rays for legendaries, particles. */
+/** Behind the picture of an item in the shop: a spotlight, rays from legendary up, particles. */
 export function RarityFX({ rarity }) {
   const sparks = RARITY_FX[rarity] || RARITY_FX.COMMON
   return (
     <span className="rarity-fx" data-rarity-fx={rarity} aria-hidden="true">
       <i className="rarity-fx-glow" />
-      {rarity === 'LEGENDARY' && <i className="rarity-fx-rays" />}
+      {(rarity === 'LEGENDARY' || rarity === 'MYTHIC') && <i className="rarity-fx-rays" />}
       {sparks.map(([kind, count]) => <Particles key={kind} kind={kind} count={count} />)}
     </span>
   )

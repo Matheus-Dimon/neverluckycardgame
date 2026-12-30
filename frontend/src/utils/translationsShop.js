@@ -22,6 +22,7 @@ export const SHOP_TEXTS = {
       type: {
         CARD_FRAME: "Molduras",
         HERO_SKIN: "Visuais de herói",
+        HERO_WEAPON: "Armas gigantes",
         BOARD: "Tabuleiros",
         TITLE: "Títulos",
         BADGE: "Selos",
@@ -29,7 +30,58 @@ export const SHOP_TEXTS = {
         EMOTE: "Emotes",
         DECK_SLOTS: "Espaços de deck"
       },
-      rarity: { COMMON: "Comum", RARE: "Rara", EPIC: "Épica", LEGENDARY: "Lendária" },
+      rarity: { COMMON: "Comum", RARE: "Rara", EPIC: "Épica", LEGENDARY: "Lendária", MYTHIC: "Mítica" },
+      priceUnset: "Preço a definir",
+      weapon: {
+        replaces: "Substitui a arma do herói em todos os modos, dos dois lados do campo",
+        fx: {
+          weapon_guerreiro_lava: {
+            a: "Lava pulsante nas fissuras da lâmina",
+            b: "Brasas subindo sem parar",
+            c: "Rastro de fogo no arco do golpe"
+          },
+          weapon_guerreiro_juizo: {
+            a: "Núcleo de fogo preso dentro da pedra",
+            b: "Faíscas e brasas a cada balanço",
+            c: "Impacto com tremor e explosão de brasas"
+          },
+          weapon_guerreiro_amanhecer: {
+            a: "Raios de luz girando atrás da guarda",
+            b: "Brilho dourado que varre a lâmina",
+            c: "Rastro de luz branca no golpe"
+          },
+          weapon_mago_abismo: {
+            a: "Cristal gigante pulsante",
+            b: "Partículas arcanas orbitando a ponta",
+            c: "Projétil roxo com cauda luminosa"
+          },
+          weapon_mago_alma: {
+            a: "Alma verde se debatendo no crânio",
+            b: "Chamas espectrais pelos olhos",
+            c: "Espíritos orbitando o topo do cajado"
+          },
+          weapon_mago_tempestade: {
+            a: "Raios vivos estalando na esfera",
+            b: "Nuvens de tempestade em volta do topo",
+            c: "Projétil elétrico com cauda de luz"
+          },
+          weapon_arqueiro_chifre: {
+            a: "Corda de fogo tremulando",
+            b: "Pontas de chifre em brasa",
+            c: "Flecha incendiária com rastro de brasas"
+          },
+          weapon_arqueiro_muralhas: {
+            a: "Engrenagens e braços de cerco detalhados",
+            b: "Virote-lança com ponta em brasa",
+            c: "Recuo pesado ao disparar"
+          },
+          weapon_arqueiro_aurora: {
+            a: "Gelo translúcido com brilho interno",
+            b: "Aurora ondulando entre as pontas",
+            c: "Flecha de luz com rastro de neve"
+          }
+        }
+      },
       peek: {
         title: "Como fica na partida",
         ownPortrait: "Retrato próprio, desenhado só para este visual",
@@ -39,7 +91,8 @@ export const SHOP_TEXTS = {
           COMMON: "borda e gemas de pedra",
           RARE: "borda e gemas azuis",
           EPIC: "borda e gemas roxas",
-          LEGENDARY: "gemas de ouro e borda na cor da aura"
+          LEGENDARY: "gemas de ouro e borda na cor da aura",
+          MYTHIC: "gemas carmesim e borda em ouro"
         },
         sheen: "Um brilho atravessa o retrato, a borda respira em luz e as gemas dos cantos piscam",
         particles: "Luz própria girando atrás do retrato e partículas em volta dele",
@@ -179,6 +232,7 @@ export const SHOP_TEXTS = {
       type: {
         CARD_FRAME: "Frames",
         HERO_SKIN: "Hero looks",
+        HERO_WEAPON: "Giant weapons",
         BOARD: "Boards",
         TITLE: "Titles",
         BADGE: "Seals",
@@ -186,7 +240,58 @@ export const SHOP_TEXTS = {
         EMOTE: "Emotes",
         DECK_SLOTS: "Deck slots"
       },
-      rarity: { COMMON: "Common", RARE: "Rare", EPIC: "Epic", LEGENDARY: "Legendary" },
+      rarity: { COMMON: "Common", RARE: "Rare", EPIC: "Epic", LEGENDARY: "Legendary", MYTHIC: "Mythic" },
+      priceUnset: "Price to be set",
+      weapon: {
+        replaces: "Replaces the hero's weapon in every mode, on both sides of the field",
+        fx: {
+          weapon_guerreiro_lava: {
+            a: "Pulsing lava in the cracks of the blade",
+            b: "Embers that never stop rising",
+            c: "A trail of fire along the arc of the swing"
+          },
+          weapon_guerreiro_juizo: {
+            a: "A core of fire trapped inside the stone",
+            b: "Sparks and embers at every swing",
+            c: "A blow that shakes the ground and bursts into embers"
+          },
+          weapon_guerreiro_amanhecer: {
+            a: "Rays of light turning behind the guard",
+            b: "A golden gleam that sweeps the blade",
+            c: "A trail of white light on the swing"
+          },
+          weapon_mago_abismo: {
+            a: "A giant pulsing crystal",
+            b: "Arcane particles orbiting the tip",
+            c: "A purple bolt with a glowing tail"
+          },
+          weapon_mago_alma: {
+            a: "A green soul thrashing inside the skull",
+            b: "Ghostly flames from its eyes",
+            c: "Spirits orbiting the head of the staff"
+          },
+          weapon_mago_tempestade: {
+            a: "Living lightning crackling in the sphere",
+            b: "Storm clouds around the head",
+            c: "An electric bolt with a tail of light"
+          },
+          weapon_arqueiro_chifre: {
+            a: "A flickering string of fire",
+            b: "Smouldering horn tips",
+            c: "A burning arrow that leaves a trail of embers"
+          },
+          weapon_arqueiro_muralhas: {
+            a: "Detailed gears and siege arms",
+            b: "A lance-sized bolt with a smouldering tip",
+            c: "A heavy recoil on every shot"
+          },
+          weapon_arqueiro_aurora: {
+            a: "Translucent ice glowing from within",
+            b: "An aurora rippling between the tips",
+            c: "An arrow of light with a trail of snow"
+          }
+        }
+      },
       peek: {
         title: "How it looks in a match",
         ownPortrait: "A portrait of its own, drawn only for this look",
@@ -196,7 +301,8 @@ export const SHOP_TEXTS = {
           COMMON: "stone rim and gems",
           RARE: "blue rim and gems",
           EPIC: "purple rim and gems",
-          LEGENDARY: "gold gems and a rim in the aura's colour"
+          LEGENDARY: "gold gems and a rim in the aura's colour",
+          MYTHIC: "crimson gems and a gold rim"
         },
         sheen: "A gleam crosses the portrait, the rim breathes light and the corner gems glint",
         particles: "Its own light turning behind the portrait and particles around it",

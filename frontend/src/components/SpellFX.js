@@ -31,7 +31,7 @@ const THEMES = {
 }
 
 /** How much of everything each rarity gets. */
-const TIER = { COMMON: 0.7, RARE: 1, EPIC: 1.3, LEGENDARY: 1.7 }
+const TIER = { COMMON: 0.7, RARE: 1, EPIC: 1.3, LEGENDARY: 1.7, MYTHIC: 1.7 }
 const FULL = { reach: 1, light: 1, amount: 1 }
 /** Pieces that point where they go. */
 const AIMED = ['streak', 'wisp']

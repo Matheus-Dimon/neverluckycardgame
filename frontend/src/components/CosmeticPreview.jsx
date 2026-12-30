@@ -10,6 +10,7 @@ import { skinPortrait } from '../utils/cosmeticLook.js'
 import EmoteEmblem from './EmoteEmblem.jsx'
 import { HoloSpot, holograms } from '../holograms/index.js'
 import { DANCES } from '../holograms/dances.js'
+import { WEAPONS } from '../holograms/weapons.js'
 import '../styles/emotes.css'
 import { useLanguage } from '../context/LanguageContext'
 
@@ -34,6 +35,23 @@ function EmotePreview({ id, live }) {
     <div className={`preview-emote ${standing ? 'is-shown' : ''}`}>
       <EmoteEmblem id={id} />
       {live && <HoloSpot portrait="guerreiro" name={EMOTE_HERO} z={120} />}
+    </div>
+  )
+}
+
+/** The hero holding the weapon: a strip of frames, downloaded only when its card comes near the screen. */
+function WeaponPreview({ id }) {
+  const box = React.useRef(null)
+  const [near, setNear] = React.useState(typeof IntersectionObserver === 'undefined')
+  React.useEffect(() => {
+    if (near || !box.current) return
+    const seen = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNear(true) }, { rootMargin: '200px' })
+    seen.observe(box.current)
+    return () => seen.disconnect()
+  }, [near])
+  return (
+    <div ref={box} className="preview-weapon" style={{ '--weapon': WEAPONS[id]?.color }} aria-hidden="true">
+      <span className="weapon-strip" style={near ? { backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/weapons/${id}.webp)` } : undefined} />
     </div>
   )
 }
@@ -66,6 +84,8 @@ export default function CosmeticPreview({ item, live = false }) {
         </div>
       )
     }
+    case 'HERO_WEAPON':
+      return <WeaponPreview id={item.id} />
     case 'BOARD':
       return (
         <div className="preview-board" data-board={item.id}>

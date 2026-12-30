@@ -2,12 +2,12 @@ import { presetsAPI } from './api.js'
 import { cosmetics } from './cosmetics.js'
 
 /*
- * The look kept with a saved deck: the skin of the deck's hero and what is worn in every match.
+ * The look kept with a saved deck: the skin and weapon of the deck's hero and what is worn in every match.
  * The server keeps only what the account owns (PresetService.keptLook) and puts it on when the deck
  * is played (PresetService.wear). Emotes are not part of it: all of them are always at hand.
  */
 export const LOOK_TYPES = ['CARD_FRAME', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION']
-export const lookPlaces = (heroId) => [`HERO_SKIN:${heroId}`, ...LOOK_TYPES]
+export const lookPlaces = (heroId) => [`HERO_SKIN:${heroId}`, `HERO_WEAPON:${heroId}`, ...LOOK_TYPES]
 
 /** What is worn now, in the places of a deck with this hero: "SLOT=item". */
 export const currentLook = (equipped = {}, heroId) =>

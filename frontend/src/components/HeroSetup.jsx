@@ -17,12 +17,35 @@ import Tile from './Tile.jsx'
 import '../styles/heroes.css'
 import '../styles/cosmetic-fx.css' // the palette of each skin on the portrait
 
+/** One thing worn by a hero (skin or weapon): the usual one and what the account has for it. */
+function HeroLookRow({ label, usual, items, worn, onWear }) {
+  const { language } = useLanguage()
+  if (!items.length) return null
+  return (
+    <div className="hero-card-skins" role="group" aria-label={label} onKeyDown={e => e.stopPropagation()}>
+      <small>{label}</small>
+      {[null, ...items].map(item => {
+        const id = item?.id || null
+        return (
+          <button key={id || 'default'} type="button"
+            className={`btn btn-small ${id === worn ? 'is-on' : ''}`}
+            aria-pressed={id === worn}
+            onClick={e => { e.stopPropagation(); if (id !== worn) onWear(id) }}>
+            {item ? (item.name[language] || item.name.pt) : usual}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** The first step of the setup: who the player is and the power that comes with it. */
 export default function HeroSetup() {
   const { state, dispatch } = useContext(GameContext)
-  const { t, tr, language } = useLanguage()
+  const { t, tr } = useLanguage()
   const step = useSetupStep('Hero')
-  // The look of each hero: one skin per hero, kept in the account (the slot HERO_SKIN:<hero> of the server)
+  // The look of each hero: one skin and one weapon per hero, kept in the account
+  // (the slots HERO_SKIN:<hero> and HERO_WEAPON:<hero> of the server)
   const { catalog, owned, equipped, trials } = useCosmetics()
   const [lookError, setLookError] = useState(false)
   useEffect(() => {
@@ -30,13 +53,13 @@ export default function HeroSetup() {
     cosmetics.loadMine().catch(() => {}) // offline or logged out: every hero as drawn
   }, [])
   const wearable = new Set([...owned.map(o => o.itemId), ...trials.filter(x => Date.parse(x.expiresAt) > Date.now()).map(x => x.itemId)])
-  const skinsOf = (heroId) => catalog.filter(item => item.type === 'HERO_SKIN' && item.hero === heroId && (wearable.has(item.id) || item.origin === 'FREE'))
-  const wear = async (heroId, skinId) => {
+  const itemsOf = (type, heroId) => catalog.filter(item => item.type === type && item.hero === heroId && (wearable.has(item.id) || item.origin === 'FREE'))
+  const wear = async (slot, itemId) => {
     setLookError(false)
     try {
-      if (skinId) await cosmetics.equip(skinId)
-      else await cosmetics.unequip(`HERO_SKIN:${heroId}`)
-      sfx.play(skinId ? 'equip' : 'deselect')
+      if (itemId) await cosmetics.equip(itemId)
+      else await cosmetics.unequip(slot)
+      sfx.play(itemId ? 'equip' : 'deselect')
     } catch {
       setLookError(true)
     }
@@ -76,7 +99,6 @@ export default function HeroSetup() {
           const selected = hero.id === selectedHero
           const build = builds[hero.id] || {}
           const power = signaturePower(hero.id, build) || hero.power
-          const skins = skinsOf(hero.id)
           const skin = equipped[`HERO_SKIN:${hero.id}`] || null
           return (
             <Tile
@@ -105,19 +127,10 @@ export default function HeroSetup() {
                 <strong><Icon name="shield" /> {tr(hero.passive.name)}</strong>
                 <p>{tr(hero.passive.description)}</p>
               </div>
-              {skins.length > 0 && (
-                <div className="hero-card-skins" role="group" aria-label={t('setup.heroLook')} onKeyDown={e => e.stopPropagation()}>
-                  <small>{t('setup.heroLook')}</small>
-                  {[null, ...skins].map(item => (
-                    <button key={item?.id || 'default'} type="button"
-                      className={`btn btn-small ${(item?.id || null) === skin ? 'is-on' : ''}`}
-                      aria-pressed={(item?.id || null) === skin}
-                      onClick={e => { e.stopPropagation(); if ((item?.id || null) !== skin) wear(hero.id, item?.id || null) }}>
-                      {item ? (item.name[language] || item.name.pt) : t('setup.heroLookDefault')}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <HeroLookRow label={t('setup.heroLook')} usual={t('setup.heroLookDefault')} items={itemsOf('HERO_SKIN', hero.id)}
+                worn={skin} onWear={id => wear(`HERO_SKIN:${hero.id}`, id)} />
+              <HeroLookRow label={t('setup.heroWeapon')} usual={t('setup.heroWeaponDefault')} items={itemsOf('HERO_WEAPON', hero.id)}
+                worn={equipped[`HERO_WEAPON:${hero.id}`] || null} onWear={id => wear(`HERO_WEAPON:${hero.id}`, id)} />
               <button
                 type="button"
                 className="btn btn-small hero-card-talents"

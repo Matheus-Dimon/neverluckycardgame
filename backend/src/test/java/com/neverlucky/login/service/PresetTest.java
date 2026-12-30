@@ -104,18 +104,19 @@ class PresetTest {
         cosmetics.grant(ana, "skin_arqueiro_ouro", gift);
         cosmetics.grant(ana, "frame_solar", gift);
         cosmetics.grant(ana, "board_cripta", gift);
-        List<String> look = List.of("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "CARD_FRAME=frame_solar",
+        cosmetics.grant(ana, "weapon_arqueiro_chifre", gift);
+        List<String> look = List.of("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "HERO_WEAPON:ARCHER=weapon_arqueiro_chifre", "CARD_FRAME=frame_solar",
                 "BOARD=board_solar",                       // not hers: left out
                 "HERO_SKIN:MAGE=skin_mago_sombra",         // another hero's place: left out
                 "CARD_FRAME=frame_bronze");                // the place is already taken
         PresetDTO saved = presets.save(ana, 1, new PresetRequest("Ouro", Hero.ARCHER, PASSIVES, DECK, POWERS, look));
-        assertThat(saved.looks()).containsExactly("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "CARD_FRAME=frame_solar");
+        assertThat(saved.looks()).containsExactly("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "HERO_WEAPON:ARCHER=weapon_arqueiro_chifre", "CARD_FRAME=frame_solar");
 
         // Saving again without a look keeps the one it had
-        assertThat(presets.save(ana, 1, request("Ouro", DECK)).looks()).hasSize(2);
+        assertThat(presets.save(ana, 1, request("Ouro", DECK)).looks()).hasSize(3);
 
         cosmetics.equip(ana, "board_cripta");
-        assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:ARCHER", "skin_arqueiro_ouro")
+        assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:ARCHER", "skin_arqueiro_ouro").containsEntry("HERO_WEAPON:ARCHER", "weapon_arqueiro_chifre")
                 .containsEntry("CARD_FRAME", "frame_solar").doesNotContainKey("BOARD");
 
         // A deck with no look changes nothing

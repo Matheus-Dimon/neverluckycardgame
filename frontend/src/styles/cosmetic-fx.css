@@ -1257,6 +1257,8 @@
 .shop-item.rarity-rare, .skin-peek.rarity-rare { --ring-a: #5aa0e8; --ring-b: #e0f2ff; --ring-speed: 5s; --ring-glow: rgba(90, 160, 232, 0.35); }
 .shop-item.rarity-epic, .skin-peek.rarity-epic { --ring-a: #a66ae0; --ring-b: #ffe0ff; --ring-speed: 4s; --ring-glow: rgba(166, 106, 224, 0.5); }
 .shop-item.rarity-legendary, .skin-peek.rarity-legendary, .founder-pack { --ring-a: #f0bc3a; --ring-b: #ffffff; --ring-speed: 3s; --ring-glow: rgba(240, 188, 58, 0.55); }
+/* Mythic: a step above legendary, from deep crimson to old gold */
+.shop-item.rarity-mythic, .skin-peek.rarity-mythic { --ring-a: #b8262f; --ring-b: #ffd27a; --ring-speed: 2.4s; --ring-glow: rgba(176, 30, 40, 0.7); }
 .supporter-pack { --ring-a: #e2513d; --ring-b: #ffd2b8; --ring-speed: 4s; --ring-glow: rgba(226, 81, 61, 0.45); }
 
 /* A luz que corre pela moldura de pedra */
@@ -1281,7 +1283,7 @@
   --cone: conic-gradient(transparent 0 50%, var(--ring-a) 68%, var(--ring-b) 75%, var(--ring-a) 82%, transparent 100%);
   --turn: var(--ring-speed);
 }
-:is(.shop-item.rarity-legendary, .founder-pack, .skin-peek.rarity-legendary) > .fx-rim {
+:is(.shop-item.rarity-legendary, .shop-item.rarity-mythic, .founder-pack, .skin-peek.rarity-legendary, .skin-peek.rarity-mythic) > .fx-rim {
   padding: 5px;
   --cone: conic-gradient(transparent 0 16%, var(--ring-a) 30%, var(--ring-b) 36%, var(--ring-a) 42%, transparent 54% 66%, var(--ring-a) 80%, var(--ring-b) 86%, var(--ring-a) 92%, transparent);
 }
@@ -1303,13 +1305,16 @@
 :is(.shop-item.rarity-legendary, .founder-pack, .skin-peek.rarity-legendary) {
   --tex: repeating-linear-gradient(45deg, rgba(255, 220, 120, 0.4) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(255, 220, 120, 0.4) 0 1px, transparent 1px 5px), linear-gradient(rgba(200, 150, 40, 0.35), rgba(200, 150, 40, 0.35));
 }
+:is(.shop-item.rarity-mythic, .skin-peek.rarity-mythic) {
+  --tex: repeating-linear-gradient(45deg, rgba(255, 200, 110, 0.45) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(200, 40, 50, 0.6) 0 2px, transparent 2px 5px), linear-gradient(rgba(120, 16, 28, 0.55), rgba(120, 16, 28, 0.55));
+}
 .supporter-pack { --tex: repeating-linear-gradient(0deg, rgba(255, 120, 80, 0.22) 0 1px, transparent 1px 5px), linear-gradient(rgba(140, 30, 20, 0.3), rgba(140, 30, 20, 0.3)); }
 
 /* Brilho de fora, que respira nas épicas e lendárias: a sombra menor fica, a maior vem e vai (.fx-glow) */
-:is(.shop-item, .skin-peek):is(.rarity-rare, .rarity-epic, .rarity-legendary), .founder-pack {
+:is(.shop-item, .skin-peek):is(.rarity-rare, .rarity-epic, .rarity-legendary, .rarity-mythic), .founder-pack {
   box-shadow: inset 0 0 0 1px #000, inset 0 7px 16px rgba(0, 0, 0, 0.9), 0 0 0 1px #000, 0 0 10px 1px var(--ring-glow), 0 14px 34px rgba(0, 0, 0, 0.75);
 }
-:is(.shop-item, .skin-peek):is(.rarity-rare, .rarity-epic, .rarity-legendary) > .fx-glow, .founder-pack > .fx-glow {
+:is(.shop-item, .skin-peek):is(.rarity-rare, .rarity-epic, .rarity-legendary, .rarity-mythic) > .fx-glow, .founder-pack > .fx-glow {
   display: block;
   box-shadow: 0 0 26px 6px var(--ring-glow);
 }
@@ -1324,6 +1329,7 @@
 .shop-item.rarity-rare .shop-rarity { color: #8cc4ff; text-shadow: 0 0 8px rgba(90, 160, 232, 0.7); }
 .shop-item.rarity-epic .shop-rarity { color: #d4a4ff; text-shadow: 0 0 8px rgba(166, 106, 224, 0.8); }
 .shop-item.rarity-legendary .shop-rarity { color: #ffd25a; text-shadow: 0 0 10px rgba(240, 188, 58, 0.9); }
+.shop-item.rarity-mythic .shop-rarity { color: #ff8a6a; text-shadow: 0 0 10px rgba(190, 34, 44, 0.95); }
 .shop-item.rarity-legendary .shop-item-text h4,
 .founder-text h3 {
   background: linear-gradient(100deg, #c9932a 0 35%, #fff6d0 45%, #ffd25a 52%, #c9932a 65%) 0 0 / 250% 100%;
@@ -1334,6 +1340,14 @@
   animation: fx-gold-text 3.2s linear infinite;
 }
 .shop-item.rarity-epic .shop-item-text h4 { color: #ecd4ff; text-shadow: 0 0 10px rgba(166, 106, 224, 0.6); }
+.shop-item.rarity-mythic .shop-item-text h4 {
+  background: linear-gradient(100deg, #d2473f 0 30%, #ffd27a 44%, #fff0c8 50%, #e8a83c 56%, #d2473f 70%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(176, 30, 40, 0.75));
+  animation: fx-gold-text 2.8s linear infinite;
+}
 @keyframes fx-gold-text { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 
 /* A vitrine: luz de palco, raios nas lendárias e partículas da raridade */
@@ -1343,6 +1357,7 @@
 .rarity-fx[data-rarity-fx="RARE"]      { --fx-a: #6ab8ff; --fx-b: #e0f2ff; }
 .rarity-fx[data-rarity-fx="EPIC"]      { --fx-a: #c48af6; --fx-b: #ffd8ff; }
 .rarity-fx[data-rarity-fx="LEGENDARY"] { --fx-a: #ffd25a; --fx-b: #fff3c0; }
+.rarity-fx[data-rarity-fx="MYTHIC"]    { --fx-a: #d8363c; --fx-b: #ffd27a; opacity: 0.95; }
 .rarity-fx > .rarity-fx-glow, .rarity-fx > .rarity-fx-rays { position: absolute; }
 .rarity-fx-glow {
   inset: -10% 5%;
@@ -1360,6 +1375,9 @@
   -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 70%);
   mask: radial-gradient(closest-side, #000 15%, transparent 70%);
   animation: fx-turn 22s linear infinite;
+}
+.rarity-fx[data-rarity-fx="MYTHIC"] .rarity-fx-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(200, 40, 48, 0.4) 0 7deg, transparent 7deg 12deg, rgba(255, 200, 110, 0.24) 12deg 15deg, transparent 15deg 24deg);
 }
 
 /* ============================================================

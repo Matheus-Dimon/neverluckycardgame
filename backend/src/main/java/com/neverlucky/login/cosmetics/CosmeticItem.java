@@ -3,7 +3,7 @@ package com.neverlucky.login.cosmetics;
 import com.neverlucky.login.model.Hero;
 
 /**
- * One item of the catalog. Prices are in cents. hero: for a skin, the hero it dresses.
+ * One item of the catalog. Prices are in cents. hero: for a skin or a weapon, the hero it is for.
  * origin: where it comes from (SHOP items are sold alone; the others come with a pack, the pass,
  * the supporter plan or an event; FREE ones are everyone's). active: false takes it out of the shop, never from its owners.
  */
@@ -22,7 +22,7 @@ public record CosmeticItem(
 
     /** Where it is equipped. */
     public String slot() {
-        return type == CosmeticType.HERO_SKIN ? "HERO_SKIN:" + hero : type.name();
+        return type == CosmeticType.HERO_SKIN || type == CosmeticType.HERO_WEAPON ? type.name() + ":" + hero : type.name();
     }
 
     public boolean soldAlone() {

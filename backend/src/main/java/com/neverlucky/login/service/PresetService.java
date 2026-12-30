@@ -58,7 +58,7 @@ public class PresetService {
 
     /** The places a deck's look covers: what is worn in every match, and the skin of the deck's hero. */
     static List<String> lookSlots(Hero hero) {
-        return List.of("HERO_SKIN:" + hero, "CARD_FRAME", "BOARD", "TITLE", "BADGE", "VICTORY_ANIMATION");
+        return List.of("HERO_SKIN:" + hero, "HERO_WEAPON:" + hero, "CARD_FRAME", "BOARD", "TITLE", "BADGE", "VICTORY_ANIMATION");
     }
 
     /**

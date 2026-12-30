@@ -70,6 +70,7 @@
 .shop-item.rarity-rare { border-color: #b9b4a8; }
 .shop-item.rarity-epic { border-color: #a13c2f; }
 .shop-item.rarity-legendary { border-color: #d8a945; }
+.shop-item.rarity-mythic { border-color: #b8323a; }
 .shop-item-text h4 { margin: 0; color: var(--parchment); font: 700 17px var(--carved-font); }
 .shop-item-text p { margin: 6px 0 0; color: var(--parchment-dim); font-size: 14px; line-height: 1.4; }
 .shop-rarity { color: var(--gold); font: 700 11px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -92,6 +93,17 @@
 .preview-title .hero-title { font-size: 15px; }
 .preview-badge .hero-badge { font-size: 46px; margin: 0; }
 
+/* Giant weapon: 16 frames side by side (176x208 each), over a glow of the weapon's colour */
+.preview-weapon { display: grid; place-items: center; width: 100%; height: 100%; background: radial-gradient(45% 55% at 50% 55%, color-mix(in srgb, var(--weapon) 38%, transparent), transparent); }
+.weapon-strip { display: block; height: 144px; aspect-ratio: 176 / 208; background: 0 0 / 1600% 100% no-repeat; image-rendering: pixelated; animation: weapon-strip 1.6s steps(16, jump-none) infinite; }
+@keyframes weapon-strip { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .weapon-strip { animation: none; }
+}
+@media (max-width: 600px) {
+  .weapon-strip { height: 124px; }
+}
+
 @media (max-width: 600px) {
   .shop-grid { grid-template-columns: 1fr; }
   .shop-preview { height: 130px; }
@@ -113,6 +125,7 @@
 .skin-peek.rarity-rare { border-color: #5aa0e8; }
 .skin-peek.rarity-epic { border-color: #a66ae0; }
 .skin-peek.rarity-legendary { border-color: #d8a945; }
+.skin-peek.rarity-mythic { border-color: #b8323a; }
 .skin-peek-title { margin: 0; color: var(--gold-light); font: 700 15px var(--carved-font); text-align: center; }
 /* À esquerda o holograma do herói, de corpo inteiro no altar; à direita a cena do golpe */
 .skin-peek-scene { display: grid; grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr); gap: 10px; }
@@ -130,6 +143,7 @@
 /* O mesmo herói em desenho: espera o holograma ficar de pé, ou fica no lugar dele se estiver desligado */
 .skin-peek-holo .hero-stage-picture { transition: opacity 0.35s ease; }
 .skin-peek-holo.is-standing .hero-stage-picture { opacity: 0; }
+.skin-peek-holo .weapon-strip { width: 118%; height: auto; aspect-ratio: 176 / 208; background-size: 1600% 100%; }
 /* Um pedaço do tabuleiro: a unidade inimiga em cima, o herói embaixo */
 .skin-peek-stage {
   position: relative;
@@ -328,12 +342,13 @@
  *   move sem repintar) e pela metade; os brilhos que repintam (sombras pulsando, reflexos que
  *   correm, anéis com sombra) ficam parados;
  * - com o ponteiro em cima (ou o foco): tudo, como era.
+ * The giant weapon's strip is the picture of the item itself: it moves whenever on screen (touch too).
  */
 .shop-page .shop-item, .shop-page .founder-pack, .shop-page .supporter-pack { content-visibility: auto; contain-intrinsic-size: auto 340px; }
 .shop-page .fx-idle, .shop-page .fx-idle *, .shop-page .fx-idle *::before, .shop-page .fx-idle *::after { animation-play-state: paused !important; }
 .shop-page .fx-idle .fx-p { display: none; }
 .shop-page .shop-item:not(:hover):not(:focus-within),
-.shop-page .shop-item:not(:hover):not(:focus-within) *:not(.fx-p):not(.fx-p > i),
+.shop-page .shop-item:not(:hover):not(:focus-within) *:not(.fx-p):not(.fx-p > i):not(.weapon-strip),
 .shop-page .shop-item:not(:hover):not(:focus-within) *::before,
 .shop-page .shop-item:not(:hover):not(:focus-within) *::after { animation-play-state: paused; }
 .shop-page .shop-item:not(:hover):not(:focus-within) .fx-p > i:nth-child(2n) { display: none; }

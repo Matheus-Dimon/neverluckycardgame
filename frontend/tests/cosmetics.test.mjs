@@ -7,6 +7,7 @@ const equipped = {
   CARD_FRAME: 'frame_bronze',
   BOARD: 'board_forja',
   'HERO_SKIN:MAGE': 'skin_mago_sombra',
+  'HERO_WEAPON:MAGE': 'weapon_mago_alma',
   TITLE: 'title_sem_sorte',
   BADGE: 'badge_fundador',
 }
@@ -14,13 +15,14 @@ const equipped = {
 test('the look of a player has each slot, and the skin only of the hero played', () => {
   assert.deepEqual(lookOf(equipped, 'MAGE'), {
     frame: 'frame_bronze', board: 'board_forja',
-    skin: 'skin_mago_sombra', title: 'title_sem_sorte', badge: 'badge_fundador',
+    skin: 'skin_mago_sombra', weapon: 'weapon_mago_alma', title: 'title_sem_sorte', badge: 'badge_fundador',
   })
   assert.equal(lookOf(equipped, 'WARRIOR').skin, null)
+  assert.equal(lookOf(equipped, 'WARRIOR').weapon, null)
 })
 
 test('nothing worn is the common look', () => {
-  assert.deepEqual(lookOf(undefined, 'MAGE'), { frame: null, board: null, skin: null, title: null, badge: null })
+  assert.deepEqual(lookOf(undefined, 'MAGE'), { frame: null, board: null, skin: null, weapon: null, title: null, badge: null })
 })
 
 test('the price is the one in reais, whatever the language', () => {

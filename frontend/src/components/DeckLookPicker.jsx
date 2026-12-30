@@ -6,12 +6,15 @@ import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
 import { lookItems, lookPlaces } from '../utils/deckLook.js'
 import '../styles/presets.css'
 
+// Worn hero by hero: the place names whose it is
+const PER_HERO = ['HERO_SKIN', 'HERO_WEAPON']
+
 /** The type of item each place of a deck's look takes. */
 const typeOf = (place) => place.split(':')[0]
 
 /**
- * The look of a deck, chosen place by place while the deck is edited: the skin of its hero, the
- * frame, the board, the title, the seal and the victory. Only what the account owns (or is free) is
+ * The look of a deck, chosen place by place while the deck is edited: the skin and weapon of its
+ * hero, the frame, the board, the title, the seal and the victory. Only what the account owns (or is free) is
  * offered, since the server keeps nothing else (PresetService.keptLook). `value` is the list
  * "SLOT=item"; onChange gets the new one.
  */
@@ -25,7 +28,7 @@ export default function DeckLookPicker({ heroId, value, onChange }) {
 
   const mine = new Set(owned.map(o => o.itemId))
   const chosen = lookItems(value)
-  const optionsOf = (place) => catalog.filter(item => `${item.type}${item.type === 'HERO_SKIN' ? `:${item.hero}` : ''}` === place
+  const optionsOf = (place) => catalog.filter(item => `${item.type}${PER_HERO.includes(item.type) ? `:${item.hero}` : ''}` === place
     && (mine.has(item.id) || item.origin === 'FREE'))
   const pick = (place, itemId) => {
     const next = { ...chosen, [place]: itemId }

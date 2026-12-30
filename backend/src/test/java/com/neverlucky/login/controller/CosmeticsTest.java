@@ -108,6 +108,29 @@ class CosmeticsTest {
         mine(player).andExpect(jsonPath("$.equipped.CARD_FRAME").value("frame_bronze"));
     }
 
+    @Test
+    void eachHeroHasThreeWeaponsInItsOwnPlaceAndNoneIsSoldBeforeItsPriceIsSet() throws Exception {
+        List<CosmeticItem> weapons = catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_WEAPON).toList();
+        for (com.neverlucky.login.model.Hero hero : com.neverlucky.login.model.Hero.values())
+            assertThat(weapons.stream().filter(i -> i.hero() == hero).map(CosmeticItem::rarity)).as(hero.name()).containsExactly("EPIC", "LEGENDARY", "MYTHIC");
+        assertThat(weapons).hasSize(9).allMatch(i -> i.active() && i.wearable() && !i.soldAlone() && i.priceBrlCents() == 0);
+
+        String player = register("armed");
+        equip(player, "weapon_mago_abismo").andExpect(status().isForbidden());
+        grant(player, "weapon_mago_abismo", "test");
+        grant(player, "weapon_guerreiro_juizo", "test");
+        grant(player, "skin_mago_sombra", "test");
+        equip(player, "skin_mago_sombra").andExpect(status().isOk());
+        equip(player, "weapon_mago_abismo").andExpect(status().isOk());
+        equip(player, "weapon_guerreiro_juizo").andExpect(status().isOk())
+                .andExpect(jsonPath("$['HERO_SKIN:MAGE']").value("skin_mago_sombra"))
+                .andExpect(jsonPath("$['HERO_WEAPON:MAGE']").value("weapon_mago_abismo"))
+                .andExpect(jsonPath("$['HERO_WEAPON:WARRIOR']").value("weapon_guerreiro_juizo"));
+        http.perform(delete("/api/cosmetics/equip/HERO_WEAPON:MAGE").header("Authorization", bearer(player)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['HERO_WEAPON:MAGE']").doesNotExist())
+                .andExpect(jsonPath("$['HERO_SKIN:MAGE']").value("skin_mago_sombra"));
+    }
+
     // ── owning ──────────────────────────────────────────────────────────────
 
     @Test
