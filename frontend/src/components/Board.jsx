@@ -44,6 +44,7 @@ import NextDraws from './NextDraws.jsx'
 import { BACK_PRIORITY, useBackHandler } from '../native/backButton.js'
 import '../styles/board.css'
 import '../styles/combat.css'
+import '../styles/board-phone.css' // (the last: it has the final word on a small screen)
 
 // Campo (1200px centralizado) + 320px de log de cada lado: abaixo disso o log
 // aberto cobriria as lanes, então ele começa fechado.

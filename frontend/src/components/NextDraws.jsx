@@ -15,7 +15,7 @@ function startsOpen() {
     const saved = localStorage.getItem(KEY)
     if (saved != null) return saved === '1'
   } catch {}
-  return window.innerWidth >= 900 // on a phone it starts closed, over the field it would hide cards
+  return window.innerWidth >= 900 && window.innerHeight > 560 // on a phone, also lying down, it starts closed: over the field it would hide cards
 }
 
 function Row({ card, index }) {

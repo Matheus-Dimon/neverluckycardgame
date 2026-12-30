@@ -1,0 +1,131 @@
+/* ============================================================
+   O CAMPO NO CELULAR, de pé e deitado (30 de dezembro de 2026)
+   Nada por cima de nada: a vida de cada alvo sempre à vista e todo botão com espaço para o dedo.
+   Quem confere: scripts/campo/overlaps.mjs e tests/engine.test.mjs. As medidas do campo em si
+   estão em src/engine/layout.js. Por último entre os estilos do tabuleiro (components/Board.jsx).
+   ============================================================ */
+
+/* Um dedo cobre uns 40px: vale também para o tablet */
+@media (pointer: coarse) and (max-width: 1100px) {
+  .board-tools .btn { min-width: 40px; min-height: 40px; }
+  .end-turn, .targeting-message .btn { min-height: 40px; }
+  .next-draws-head { min-height: 40px; }
+}
+/* No tablet a coluna do herói é estreita mas alta: os quatro poderes, de dois em dois */
+@media (pointer: coarse) and (max-width: 1100px) and (min-width: 601px) and (min-height: 561px) {
+  .board-root .hero-stats { flex-wrap: wrap; row-gap: 3px; } /* (as pilhas saíam do painel, por cima do herói) */
+  .board-root .many { flex-wrap: wrap; }
+  .board-root .many .hero-power { flex: 1 1 calc(50% - 4px); min-height: 42px; }
+}
+
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 560px) {
+  .board-container {
+    padding: max(3px, env(safe-area-inset-top, 0px)) max(3px, env(safe-area-inset-right, 0px)) max(3px, env(safe-area-inset-bottom, 0px)) max(3px, env(safe-area-inset-left, 0px));
+  }
+
+  /* O painel do herói: o nome e as pilhas numa linha; a vida, a maior de todas, e a armadura na outra */
+  .board-root .hero-info { align-content: center; gap: 1px 7px; }
+  .board-root .hero-info::after { content: ''; order: 2; flex: 0 0 100%; height: 0; }
+  .board-root .hero-stats { display: contents; }
+  .board-root .hero-name { order: 0; flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  .board-root .stat-pile { display: flex; order: 1; gap: 2px; font: 700 11px var(--carved-font); }
+  .board-root .stat-pile .card-back--tiny { width: 10px; }
+  .board-root :is(.stat-hp, .stat-armor) { display: flex; align-items: center; order: 3; gap: 3px; font: 900 19px/1 var(--carved-font); text-shadow: 0 1px 2px #000; }
+  .board-root .stat-armor { font-size: 15px; }
+  /* A mana é uma gema no canto do retrato */
+  .board-root .hero .hero-frame { --hero-size: 38px; }
+  .board-root .hero-resources { position: absolute; z-index: 3; left: 27px; bottom: 1px; }
+  .board-root .hero-mana { width: 21px; height: 21px; font-size: 12px; }
+  /* A placa do título, pequena e dentro do painel: pendurada na borda, cobria a vida da fileira de cima */
+  .board-root .hero .hero-info .hero-title { position: static; order: 4; flex: 0 0 100%; margin: 0; padding: 0; font-size: clamp(6px, 1.65vmin, 8px); text-align: left; white-space: nowrap; }
+
+  .board-tools { gap: 4px; }
+  .board-tools .btn { --px: 4px; }
+  .board-tool-surrender span { display: none; }
+  .controls .end-turn { --py: 4px; --px: 8px; font-size: 12px; line-height: 1.15; letter-spacing: 0.03em; white-space: normal; }
+
+  .controls .end-turn:disabled { font-size: 10.5px; } /* "Vez de" e o nome do rival, que pode ser comprido */
+
+  .targeting-message, .online-notice, .claim-victory { border: 2px solid #4a3f33; border-image: none; }
+  .online-notice, .claim-victory { padding: 4px 12px; font-size: 13px; }
+  .targeting-message { gap: 10px; padding: 4px 8px; font-size: 14px; line-height: 1.2; }
+  .targeting-message .btn { --px: 12px; flex: 0 0 auto; }
+}
+
+/* ── De pé ── */
+@media (orientation: portrait) and (max-width: 600px) {
+  .board-root .many { gap: 3px; }
+  .board-root .many .hero-power { flex-direction: column; gap: 0; width: clamp(40px, 11.6vw, 48px); padding: 1px; }
+  /* (os do rival só se olham: mais estreitos, deixam lugar para o nome) */
+  .board-root .board-top .many .hero-power { width: 31px; }
+  .hero-area > .passive-skills-list { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 3px; line-height: 1; }
+  /* A aba das próximas compras cabe na coluna vazia sem tocar na fileira ao lado */
+  .board-root.field-tight .next-draws:not(.is-open) .next-draws-head { width: 40px; padding: 5px 0; }
+  .board-root.field-tight .next-draws:not(.is-open) .next-draws-count { padding: 0 3px; }
+  /* O relógio é um fio por cima dos comandos, e o botão do turno fica com o que as ferramentas deixam */
+  .controls { flex-wrap: wrap; gap: 4px; }
+  .controls .turn-timer { flex: 0 0 100%; height: 13px; font-size: 12px; }
+  .controls .end-turn { flex: 1 1 0; }
+  /* Os recados ficam sobre a mão, acima dos comandos; os que descem do alto, abaixo da vida do rival */
+  .targeting-overlay { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .online-notice, .claim-victory { top: calc(76px + env(safe-area-inset-top, 0px)); }
+}
+
+/* Ao lado de quatro poderes não cabe tudo do meu herói: sai o nome, que eu sei, e a armadura desce para a linha da pilha */
+@media (orientation: portrait) and (max-width: 430px) {
+  .board-root .board-bottom .hero { gap: 4px; padding-inline: 3px; }
+  .board-root .board-bottom .hero-name { display: none; }
+  .board-root .board-bottom .stat-hp { order: 1; }
+  .board-root .board-bottom .stat-pile { order: 3; }
+  .board-root .board-bottom .hero-resources { left: 24px; bottom: 13px; }
+  .board-root .board-bottom .hero-info .hero-title { margin-left: -9px; }
+}
+
+/* De pé e baixo: com mais de cinco cartas, todas numa linha só, e a altura da segunda vai para o campo */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 720px) {
+  .hand { --gap: 4px; padding: 4px; }
+  .hand:has(> :nth-child(6)) .card.card-hand { --card-h: min(11dvh, (100cqw - 7 * var(--gap)) / 8 * 176 / 122); }
+}
+
+/* ── Deitado: os comandos numa coluna à direita, e a altura que tomavam da mão vai para o campo ── */
+@media (orientation: landscape) and (max-height: 560px) {
+  .board-root { --tools: 88px; padding: 5px calc(var(--tools) + 11px) 5px 5px; }
+  .hero-area { flex-flow: row wrap; align-content: center; align-items: stretch; gap: 3px; width: clamp(142px, 18vw, 170px); }
+  .hero-area > .hero { flex: 0 0 100%; padding: 1px 3px; }
+  .board-root .hero-info { column-gap: 5px; }
+  .board-root .stat-hp { font-size: 18px; }
+  .board-root .stat-armor { gap: 2px; font-size: 13px; }
+  .board-root :is(.stat-hp, .stat-armor) .icon { width: 1em; height: 1em; }
+  .board-root .hero-resources { left: 25px; }
+  .hero-area > .hero-powers-container { flex: 1 1 0; flex-wrap: wrap; gap: 3px; min-width: 0; }
+  .board-root .hero-area > .passive-skills-list { display: flex; flex-direction: column; justify-content: center; gap: 2px; font-size: 14px; line-height: 1.1; }
+  .hero-area .passive-skill-name { display: none; }
+  /* Os meus poderes, de dois em dois, do tamanho de um dedo; os do rival só se olham: numa linha só, mais baixos */
+  .board-root .board-bottom .hero-power { flex: 1 1 calc(50% - 3px); flex-direction: row; min-height: 40px; }
+  .board-root .board-top .hero-power { flex: 1 1 0; min-height: 28px; padding: 0 1px; }
+  .hand { padding-block: 4px; }
+  .controls { position: absolute; z-index: 2; top: 5px; right: 5px; bottom: 5px; order: 0; justify-content: flex-start; gap: 5px; width: var(--tools); }
+  .controls.tutorial-highlight { position: absolute !important; } /* (o tutorial a poria no meio da mão) */
+  .next-draws ~ .hand-row .controls { padding-top: 49px; }
+  .board-tools { display: grid; grid-template-columns: 1fr 1fr; order: 1; width: 100%; }
+  .board-tools .board-tool-surrender { grid-column: 1 / -1; }
+  .controls .turn-timer { order: 2; }
+  .controls .end-turn { order: 3; flex: 0 1 64px; width: 100%; margin-top: auto; }
+  /* As próximas compras, dobradas, são a primeira da coluna; abertas, saem para o lado e não cobrem nenhum botão */
+  .board-root .next-draws { top: calc(11px + env(safe-area-inset-top, 0px)); right: calc(11px + env(safe-area-inset-right, 0px)); transform: none; border: 2px solid #4a3f33; border-image: none; }
+  .board-root .next-draws:not(.is-open) { width: var(--tools); box-sizing: border-box; }
+  .board-root .next-draws.is-open { right: calc(17px + var(--tools) + env(safe-area-inset-right, 0px)); max-height: calc(100dvh - 22px); overflow-y: auto; }
+  .targeting-overlay { padding: 0 calc(var(--tools) + 14px) calc(9px + env(safe-area-inset-bottom, 0px)) 8px; }
+
+  /* Desenhado pela engine, o campo não precisa do sulco do meio: a parte do rival, sem botões, deixa altura para a minha */
+  .board-root[data-field="engine"] { gap: 0; }
+  .board-root[data-field="engine"] .board-divider { height: 0; }
+  .board-root[data-field="engine"] .board-section { padding: 0 3px; }
+  .board-root[data-field="engine"] .board-top { flex-grow: 0.76; }
+  .board-root[data-field="engine"] .board-bottom { flex-grow: 1.24; }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .hand { padding-block: 2px; }
+  .hand::before { height: 56px; }
+  .card.card-hand { --card-h: min(56px, (100cqw - (var(--n, 1) - 1) * var(--gap)) / var(--n, 1) * 176 / 122); }
+}

@@ -27,11 +27,18 @@ const SCREENS = {
   '1366x768': { width: 1185, height: 565, area: { x: 258, y: 13, width: 808, height: 544 } },
   '1366x768, panel of the draws closed': { width: 1185, height: 565, area: { x: 258, y: 13, width: 907, height: 544 } },
   '1920x1080': { width: 1177, height: 822, area: { x: 264, y: 14, width: 888, height: 799 } },
-  '768x1024': { width: 733, height: 797, area: { x: 152, y: 17, width: 561, height: 769 } },
-  '844x390': { width: 832, height: 283, area: { x: 151, y: 8, width: 557, height: 268 } },
-  '390x844': { width: 358, height: 565, area: { x: 10, y: 60, width: 338, height: 435 } },
-  '360x640': { width: 332, height: 401, area: { x: 7, y: 65, width: 317, height: 274 } },
+  '768x1024': { width: 733, height: 773, area: { x: 153, y: 17, width: 561, height: 747 } },
+  // Phones, with the panels as board-phone.css has them (as printed by scripts/campo/overlaps.mjs)
+  '844x390': { width: 832, height: 297, area: { x: 168, y: 5, width: 562, height: 288 } },
+  '915x412': { width: 903, height: 315, area: { x: 181, y: 5, width: 620, height: 306 } },
+  '640x360': { width: 628, height: 272, area: { x: 158, y: 5, width: 368, height: 263 } },
+  '568x320': { width: 556, height: 245, area: { x: 158, y: 5, width: 296, height: 236 } },
+  '412x915': { width: 391, height: 631, area: { x: 11, y: 69, width: 369, height: 500 } },
+  '390x844': { width: 369, height: 573, area: { x: 10, y: 68, width: 349, height: 443 } },
+  '360x640': { width: 339, height: 485, area: { x: 8, y: 66, width: 324, height: 357 } },
+  '360x560': { width: 339, height: 415, area: { x: 7, y: 65, width: 326, height: 289 } },
 }
+const PHONES = ['844x390', '915x412', '640x360', '568x320', '412x915', '390x844', '360x640', '360x560']
 
 /** Every number of a full field, as boxes on the canvas, with the head of its unit. */
 function fullField(view) {
@@ -39,9 +46,9 @@ function fullField(view) {
   const at = (point) => L.project(camera, point, view.width, view.height)
   const rows = L.ROWS.map(row => Array.from({ length: L.SLOTS }, (_, i) => {
     const slot = L.slotOf(a, row, i, L.SLOTS)
-    const height = L.plateHeight(L.pixelsPerUnit(camera, slot, view.width, view.height)), width = L.plateWidth(height)
-    const box = (which) => { const p = at(L.plateAt(a, slot, which)); return { left: p.x - width / 2, right: p.x + width / 2, top: p.y - height / 2, bottom: p.y + height / 2 } }
-    return { slot, attack: box('left'), life: box('right'), head: at(L.headOf(a, slot)), foot: at({ ...slot, y: 0 }) }
+    const plates = L.platesOf(a, L.pixelsPerUnit(camera, slot, view.width, view.height)), front = at({ x: slot.x, y: 0.04, z: slot.z + a.front })
+    const box = ({ x, width, height }) => ({ left: front.x + x - width / 2, right: front.x + x + width / 2, top: front.y - height / 2, bottom: front.y + height / 2 })
+    return { slot, attack: box(plates.attack), life: box(plates.life), head: at(L.headOf(a, slot)), foot: at({ ...slot, y: 0 }) }
   }))
   return { a, camera, at, rows }
 }
@@ -64,7 +71,8 @@ for (const [name, view] of Object.entries(SCREENS)) {
     for (const row of rows) row.forEach((unit, i) => {
       assert.ok(unit.attack.right <= unit.life.left + 1, 'the two numbers of a unit overlap')
       if (row[i + 1]) assert.ok(unit.life.right <= row[i + 1].attack.left + 0.5, 'the numbers of two units overlap')
-      assert.ok(unit.attack.bottom - unit.attack.top >= 17.99, 'too small to read at 1×')
+      const tall = ({ top, bottom }) => bottom - top + 0.01
+      assert.ok(tall(unit.attack) >= 17 && tall(unit.life) >= (PHONES.includes(name) ? 20 : 18), 'too small to read at 1×')
     })
     // The head of a near unit may touch the numbers behind it (they are drawn over it), not hide behind them
     for (let r = 1; r < rows.length; r++) {
@@ -73,6 +81,31 @@ for (const [name, view] of Object.entries(SCREENS)) {
     }
   })
 }
+
+test('on a phone the life of each hero is at their feet, and on nobody\'s numbers', () => {
+  for (const [name, view] of Object.entries(SCREENS)) {
+    const { a, at, rows } = fullField(view)
+    assert.equal(!!a.phone, PHONES.includes(name), name)
+    if (!a.phone) continue
+    for (const side of ['theirs', 'mine']) {
+      const p = at(L.lifeAt(side, L.heroOfSide(a, side))), life = { left: p.x - 12.5, right: p.x + 12.5, top: p.y - 12, bottom: p.y + 12 }
+      assert.ok(life.left >= view.area.x && life.right <= view.area.x + view.area.width, `${name}: the life of ${side} leaves the area`)
+      for (const box of rows.flat().flatMap(unit => [unit.attack, unit.life])) assert.ok(box.left >= life.right || box.right <= life.left || box.top >= life.bottom || box.bottom <= life.top, `${name}: the life of ${side} is on a number`)
+    }
+  }
+})
+
+test('only a phone changes the numbers: on a desktop they stay as far apart as the arrangement says, and of one size', () => {
+  for (const [name, view] of Object.entries(SCREENS)) {
+    if (PHONES.includes(name)) continue
+    const { a, camera } = fullField(view)
+    for (const row of L.ROWS) {
+      const per = L.pixelsPerUnit(camera, L.slotOf(a, row, 3, L.SLOTS), view.width, view.height), { attack, life } = L.platesOf(a, per)
+      assert.ok(Math.abs(life.x - attack.x - 2 * a.plates * per) < 1e-9, name)
+      assert.deepEqual([life.width, life.height], [attack.width, attack.height])
+    }
+  }
+})
 
 /* ── A lord behind their guard, and mine across from them ── */
 /** A hero as they are seen: where they stand, their head, their feet and how much of the canvas is theirs across. */
@@ -148,8 +181,8 @@ test('whoever goes to a hero stops on the side of the middle; a hero crosses the
 })
 
 test('with no room beside the rows, the tab of the next draws lies where nobody ever stands', () => {
-  const TAB = { width: 52, height: 54 } // folded, as engine.css has it on a tight field
-  for (const name of ['768x1024', '390x844', '360x640']) {
+  for (const name of ['768x1024', '412x915', '390x844', '360x640', '360x560']) {
+    const TAB = { width: PHONES.includes(name) ? 44 : 52, height: 54 } // folded, as engine.css and board-phone.css have it on a tight field
     const view = SCREENS[name], a = L.arrangement(view.area.width, view.area.height), camera = L.fitCamera(a, view), { x, y } = L.nookOf(view)
     const tab = { left: x, right: x + TAB.width, top: y - TAB.height / 2, bottom: y + TAB.height / 2 }
     for (let n = 1; n <= L.SLOTS; n++) {
@@ -176,7 +209,7 @@ test('the camera slides with the pointer: a few px, the far row one way and the 
     const { a, camera, at, rows } = fullField(view), rig = new Rig(camera)
     rig.settle(new Vector3(0, 0, 0))
     assert.equal(rig.update(0.1), false, 'without a pointer nothing moves')
-    const seen = () => rows.map(row => row.map(({ slot }) => [at(L.plateAt(a, slot, 'left')), at(L.plateAt(a, slot, 'right'))]).flat())
+    const seen = () => rows.map(row => row.map(({ slot }) => [at({ x: slot.x, y: 0.04, z: slot.z + a.front }), at({ x: slot.x + a.plates, y: 0.04, z: slot.z + a.front })]).flat())
     const rest = seen()
     for (const [x, y] of [[1, 1], [-1, -1], [5, -5]]) {
       rig.look(x, y)
