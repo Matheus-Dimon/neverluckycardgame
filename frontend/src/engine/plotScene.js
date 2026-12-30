@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LIGHT } from './light.js'
 import { REACH, plotOf } from './plots.js'
 import { SOLID } from './props.js'
+import { WIND } from './wind.js'
 
 const SIDES = ['mine', 'theirs']
 const PUFFS = 12, SPARKS = 16, BOLTS = 5, MOONS = 3 // of each hero; how many of the first two are drawn follows the level
@@ -193,7 +194,7 @@ function standing(look, { x, z, scale, wide, long }) {
 /* ── What is in its air ── */
 
 const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8 }
-const AIR_VERT = `
+const AIR_VERT = `${WIND}
 attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
 attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
 attribute vec3 iColor;
@@ -222,6 +223,7 @@ void main() {
     float life = fract(uTime * (kind == 1 ? 0.24 : 0.13) * (0.7 + 0.6 * fract(own * 9.0)) + own), far = 0.35 + 0.65 * fract(own * 6.1);
     float high = kind == 1 ? life : 1.0 - life;
     mid += vec3(cos(turn * 3.0) * iKind.z * far + sin(life * 6.0 + turn) * 0.05 * s, high * 0.75 * s, sin(turn * 3.0) * iKind.w * far);
+    mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * (kind == 1 ? life : 1.0) * 0.45 * s; // the wind of the hall takes them
     size *= kind == 1 ? 0.75 : 0.95;
     seen = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.6, life);
   } else if (kind == 3) {
@@ -247,6 +249,7 @@ void main() {
     vec4 from = uMouth[int(iKind.z + 0.5)], way = uSigh[int(iKind.z + 0.5)];
     float age = (uTime - from.w) / (0.85 + 0.45 * way.w), late = age - 0.09 * fract(own * 3.0), left = 1.0 - clamp(late, 0.0, 1.0), gone = 1.0 - left * left;
     mid = from.xyz + (way.xyz * (0.05 + (0.15 + 0.2 * way.w) * gone * (0.75 + 0.5 * fract(own * 5.0))) + vec3(0.05 * sin(turn), 0.09 + 0.05 * sin(turn * 2.0), 0.0) * gone) * s;
+    mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * gone * gone * 0.3 * s;
     size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
     seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
   } else {

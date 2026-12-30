@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { windAt, WIND, WAY, CALM, feel, unitBreath, unitRise, Breath, ROSTER, cardById, Figures, Miniature, budgetOf, lightUniforms, build, BONE, modelUniforms } = await load(`
+const { motes, windAt, carriedAt, WIND, CARRIED, WAY, CALM, feel, unitBreath, unitRise, Breath, ROSTER, cardById, Figures, Miniature, budgetOf, lightUniforms, build, BONE, modelUniforms } = await load(`
 export * from './engine/wind.js'
+export { motes } from './engine/motes.js'
 export { Breath, unitBreath, unitRise } from './engine/breath.js'
 export { ROSTER } from './holograms/model/roster.js'
 export { cardById } from './holograms/figures.js'
@@ -101,4 +102,30 @@ test('capes and skirts are there to be blown, and the holograms of the cards, wi
   assert.ok(capes > 30 && skirts > 60, `${capes} capes, ${skirts} skirts`)
   const { uWind } = modelUniforms({}, {}, build.buildBody(build.specOf(cards[0]), 1), null, '#fff')
   assert.equal(uWind.value.z, 0) // (its strength)
+})
+
+test('what the wind carries always goes on, quicker in a gust, and the graphics card knows how far', () => {
+  let last = carriedAt(0), slow = 9, quick = 0
+  for (let t = 0.1; t < 600; t += 0.1) {
+    const now = carriedAt(t), step = (now - last) / 0.1
+    assert.ok(step > 0.02, `it stops or goes back at ${t}: ${step}`)
+    slow = Math.min(slow, step); quick = Math.max(quick, step); last = now
+  }
+  assert.ok(quick > slow * 2)
+  const js = new Function('t', 'nlWind', 'vec2', CARRIED.slice(CARRIED.indexOf('{') + 1, CARRIED.lastIndexOf('}')))
+  for (const t of [0, 12.3, 77]) assert.ok(Math.abs(js(t, (h) => windAt(h), () => 0) - carriedAt(t)) < 1e-9)
+})
+
+test('what floats is weather and not news: few, dim and dull, fewer at each level, and none where nothing moves', () => {
+  const fires = [{ x: -4, y: 1, z: 0, colors: ['#ffc24d', '#f27821'] }, { x: 4, y: 1, z: 0, colors: ['#ffc24d', '#f27821'] }]
+  const air = motes(fires, [], { value: 0 }, { x: -6, y: -4, width: 12, height: 8 }), { aSeed, aColor } = air.geometry.attributes
+  const kinds = {}
+  for (let i = 0; i < aSeed.count; i++) {
+    const kind = aSeed.getW(i), light = Math.max(aColor.getX(i), aColor.getY(i), aColor.getZ(i)), dull = light - Math.min(aColor.getX(i), aColor.getY(i), aColor.getZ(i))
+    kinds[kind] = (kinds[kind] || 0) + 1
+    if (kind === 5 || kind === 6) assert.ok(light < 0.55 && dull < 0.2, 'dust with a colour that says something')
+  }
+  assert.ok(kinds[5] > 20 && kinds[6] > 8 && kinds[7] === 6 && aSeed.count < 120, JSON.stringify(kinds))
+  const drawn = [0, 1, 2].map(level => { air.userData.set(budgetOf(level).motes, 1); return air.visible ? air.geometry.drawRange.count : 0 })
+  assert.ok(drawn[0] > drawn[1] && drawn[1] > drawn[2] && drawn[2] === 0, drawn.join())
 })

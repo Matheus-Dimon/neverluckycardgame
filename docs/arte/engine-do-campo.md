@@ -383,3 +383,15 @@ Na qualidade baixa há um custo novo: parado, o campo antes não desenhava nada;
 - **Parado** (movimento reduzido, qualidade baixa, unidade congelada): o pano fica caído, sem se mexer.
 
 Medição de 29/12/2026 (1366×768, fase 1 contra fase 2, duas rodadas alternadas): **inválida**, porque outros programas usavam de 11% a 45% do processador. Sem valor de prova, os números foram 75 quadros por segundo parado nos dois e, no ataque, 71,4 e 74,1 antes contra 68,4 e 73,9 depois. O que não depende da máquina: 73 chamadas de desenho nos dois e 1 KB a mais de JavaScript (776,9 para 777,9 KB, gzip, na build de teste).
+
+## Poeira, cinza, brasas e neblina
+
+- **Tudo no mesmo vento** (`engine/wind.js`): chamas, capas, faíscas, brasas, poeira, cinza, neblina e o bafo dos heróis se inclinam para o mesmo lado e na mesma rajada. O que só flutua anda por uma distância que nunca volta atrás (`carriedAt`), então nada recua quando a rajada passa.
+- **Partículas** (`engine/motes.js`): poeira perto do chão, cinza no alto e algumas brasas que escapam do fogo, tudo numa única chamada de desenho. Poeira e cinza são foscas, da cor da pedra, para não parecerem alvo, dano ou efeito de carta. Os números do campo são desenhados por cima.
+- **Neblina baixa** (`engine/arena.js`): fiapos rentes ao chão, atrás das figuras. A primeira versão acinzentava o piso inteiro e foi trocada.
+- **Faíscas** de fogueira continuam só nas fogueiras, e as de golpe só no impacto.
+- **Qualidade e pausa**: a quantidade segue o nível (`budget.js`); no mais leve não há nenhuma. Movimento reduzido mostra a cena parada e completa. Com a aba escondida, a engine não desenha.
+
+Medição de 29/12/2026 (1366×768, fase 2 contra fase 3, uma rodada cada): **inválida**, porque outros programas usavam de 85% a 88% do processador antes de começar. Sem valor de prova: parado, 66,2 antes e 66,4 depois; no ataque, 37,8 antes e 49,4 depois. O que não depende da máquina: 73 chamadas de desenho antes e 74 depois, com a cena parada.
+
+No teste da partida (`scripts/perf/match.mjs`) mudaram duas esperas, não o que é exigido. A do canvas dos efeitos das cartas, depois de derrubar a engine, passou de 20 para 60 segundos: com a máquina ocupada ele demorou de 13 a 23 segundos, e uma vez mais de 60, tanto na fase 2 quanto na 3. A do tabuleiro de cartas com a engine desligada era um tempo fixo de 2,5 segundos e agora espera as 28 cartas. Com isso: 25 de 25 no computador (rodada anterior à segunda mudança) e 24 de 24 no celular.

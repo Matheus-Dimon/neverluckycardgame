@@ -29,6 +29,16 @@ float nlWind(float t, vec2 at) {
   return ${CALM} + 0.09 * sin(k * 0.71) + 0.05 * sin(k * 1.93 + 1.3) + ${GUST.much} * g * g * (3.0 - 2.0 * g);
 }`
 
+/*
+ * How far the wind has carried, by that hour, what it takes along (units of the world). It never goes back: a gust
+ * pushes it on, and what comes after the gust is only slower.
+ */
+const DRIFT = { always: 0.42, gust: 0.4 }
+export const carriedAt = (t) => t * DRIFT.always + windAt(t) * DRIFT.gust
+/** The same, for the graphics card (after WIND): float nlCarried(float t). */
+export const CARRIED = `
+float nlCarried(float t) { return t * ${DRIFT.always} + nlWind(t, vec2(0.0)) * ${DRIFT.gust}; }`
+
 /** Written into `into` (uWind, holograms/model/material.js), as felt by a figure turned `yaw`: which way it goes in the figure's own x and z, how strong, and the hour its waves are at. */
 export function feel(into, yaw, strength, hour) {
   const c = cos(yaw), s = sin(yaw)
