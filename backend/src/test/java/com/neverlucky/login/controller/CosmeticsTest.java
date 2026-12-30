@@ -42,6 +42,7 @@ class CosmeticsTest {
     @Autowired private UserService users;
     @Autowired private JwtUtil jwt;
     @Autowired private CosmeticCatalog catalog;
+    @Autowired private com.neverlucky.login.payments.ProductCatalog products;
     @Autowired private CosmeticService cosmetics;
     @Autowired private UserCosmeticRepository owned;
     @Autowired private CosmeticAuditRepository audit;
@@ -109,11 +110,17 @@ class CosmeticsTest {
     }
 
     @Test
-    void eachHeroHasThreeWeaponsInItsOwnPlaceAndNoneIsSoldBeforeItsPriceIsSet() throws Exception {
+    void eachHeroHasThreeWeaponsInItsOwnPlaceSoldOneByOneAndInNoPack() throws Exception {
         List<CosmeticItem> weapons = catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_WEAPON).toList();
         for (com.neverlucky.login.model.Hero hero : com.neverlucky.login.model.Hero.values())
             assertThat(weapons.stream().filter(i -> i.hero() == hero).map(CosmeticItem::rarity)).as(hero.name()).containsExactly("EPIC", "LEGENDARY", "MYTHIC");
-        assertThat(weapons).hasSize(9).allMatch(i -> i.active() && i.wearable() && !i.soldAlone() && i.priceBrlCents() == 0);
+        assertThat(weapons).hasSize(9).allMatch(i -> i.active() && i.wearable() && i.soldAlone());
+        Map<String, Integer> prices = Map.of("EPIC", 490, "LEGENDARY", 790, "MYTHIC", 990);
+        assertThat(weapons).allMatch(i -> i.priceBrlCents() == prices.get(i.rarity()));
+        for (var product : products.all()) {
+            List<String> inside = product.items().stream().filter(id -> id.startsWith("weapon_")).toList();
+            if (!inside.isEmpty()) assertThat(product.items()).as(product.id()).hasSize(1);
+        }
 
         String player = register("armed");
         equip(player, "weapon_mago_abismo").andExpect(status().isForbidden());

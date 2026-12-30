@@ -27,8 +27,9 @@ test('every weapon of the server is drawn, for the same hero, with its name and 
   for (const hero of Object.keys(FAMILY)) assert.deepEqual(server.filter(w => w.hero === hero).map(w => w.rarity), ['EPIC', 'LEGENDARY', 'MYTHIC'])
 })
 
-test('no weapon has a price yet: the shop says so and sells none', () => {
-  for (const weapon of server) assert.deepEqual([weapon.brl, weapon.usd, weapon.origin], ['0', '0', 'SHOP'], weapon.id)
+test('each weapon is sold at the price of its rarity, and one with no price would say so', () => {
+  const PRICE = { EPIC: '490', LEGENDARY: '790', MYTHIC: '990' }
+  for (const weapon of server) assert.deepEqual([weapon.brl, weapon.usd, weapon.origin], [PRICE[weapon.rarity], PRICE[weapon.rarity], 'SHOP'], weapon.id)
   assert.ok(SHOP_TEXTS.pt.shop.priceUnset && SHOP_TEXTS.en.shop.priceUnset)
   assert.ok(read('../src/screens/ShopPage.jsx').includes("t('shop.priceUnset')"))
 })

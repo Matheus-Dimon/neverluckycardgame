@@ -85,7 +85,9 @@ Para uma só, em outra pasta: `node scripts/arte/weapons.mjs weapon_mago_alma --
 
 ## Preço e publicação
 
-- Os preços estão **a definir**: o catálogo tem `0`, a loja mostra "Preço a definir" e nenhuma arma é vendida. Nenhum valor foi inventado, e a cobrança continua desligada.
+- Preços simbólicos, a pedido do dono: Épica R$ 4,90, Lendária R$ 7,90 e Mítica R$ 9,90, abaixo dos visuais de herói (R$ 14,90 a R$ 24,90). Mudam em `CosmeticCatalog.java`. Uma arma com preço `0` volta a mostrar "Preço a definir" e não é vendida.
+- Cada arma é vendida sozinha, fora dos conjuntos e do pacote de fundador. A cobrança continua desligada.
+- Também aparecem no visual do deck, na edição: as que a conta tem podem ser escolhidas, e as outras mostram o preço.
 - O catálogo mora no servidor. Publique a nova versão do servidor **junto** com o front.
 
 ## Capturas
