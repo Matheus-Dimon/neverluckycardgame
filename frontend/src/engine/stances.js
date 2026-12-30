@@ -11,6 +11,8 @@
  * bend, twist: the trunk; dip: how far the knees give; split: how far apart the feet are; nod: the head;
  * hop: off the floor, in its own height; orb, bolt: how much magic is in the free hand and on the staff;
  * drawn: 1 with the sword in the hand, 0 with it on the back (it changes at once, at that moment).
+ *
+ * spent: how that guard is when they can hardly keep it up. How far down it has come, breath.js says.
  */
 
 const { sin, PI, max } = Math
@@ -26,6 +28,7 @@ const BACK = [2.55, 0.3, 2.25] // the hand over the shoulder, on the hilt
 const SWORD = {
   lead: -1, // the left foot in front, behind the shield
   loop: 13,
+  spent: { l: [0.3, 0.16, 0.5], r: [0.1, 0.24, 0.12], bend: 0.36, twist: 0.06, dip: 0.09, split: 0.6, nod: 0.24 }, // the shield hangs, and the point of the sword goes down
   keys: [
     [0, { l: [0.6, 0.08, 0.8], r: [0.3, 0.42, 0.72], bend: 0.1, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
     [2.2, {}],
@@ -52,6 +55,7 @@ const AIM = { l: [1.5, 0.3, 0.02], r: [0.3, 1.25, 1.75], bend: -0.05, twist: 0.4
 const BOW = {
   lead: -1,
   loop: 11,
+  spent: { l: [0.3, 0.2, 0.4], r: [0.3, 0.12, 0.75], bend: 0.34, twist: 0.08, dip: 0.08, split: 0.42, nod: 0.24 },
   keys: [
     [0, { l: [0.62, 0.2, 0.75], r: [0.2, 0.3, 0.9], bend: 0.08, twist: 0.12, dip: 0.03, split: 0.34, nod: 0.03 }],
     [2.7, {}],
@@ -69,6 +73,7 @@ const BOW = {
 const STAFF = {
   lead: -1,
   loop: 11,
+  spent: { l: [0.22, 0.2, 0.4], r: [0.72, 0.2, 0.46], bend: 0.34, twist: -0.06, dip: 0.06, split: 0.42, nod: 0.26, orb: 0.12 }, // all of their weight on the staff, which stays upright
   keys: [
     [0, { l: [0.95, 0.3, 0.95], r: [0.42, 0.34, 0.62], bend: 0.08, twist: -0.1, dip: 0.03, split: 0.5, nod: 0.03, orb: 0.55 }],
     [1.2, { l: [0.7, 0.35, 1.55], orb: 0.8 }], // an orb grows over the palm
@@ -89,6 +94,7 @@ const STAFF = {
 const CAST = {
   lead: -1,
   loop: 10,
+  spent: { l: [0.36, 0.24, 0.55], r: [0.28, 0.24, 0.6], bend: 0.32, twist: 0.04, dip: 0.08, split: 0.45, nod: 0.24, orb: 0.12 },
   keys: [
     [0, { l: [0.95, 0.15, 0.9], r: [0.45, 0.35, 1.35], bend: 0.09, twist: 0.12, dip: 0.04, split: 0.45, nod: 0.04, orb: 0.55 }],
     [1.6, { l: [0.7, 0, 1.35], r: [0.7, 0, 1.35], twist: 0, orb: 0.9 }], // gathered between the hands
@@ -104,6 +110,7 @@ const CAST = {
 const SPEAR = {
   lead: -1,
   loop: 9,
+  spent: { l: [0.26, 0.16, 0.45], r: [0.62, 0.22, 0.38], bend: 0.34, twist: 0.06, dip: 0.07, split: 0.5, nod: 0.24 },
   keys: [
     [0, { l: [0.6, 0.08, 0.8], r: [0.4, 0.3, 0.4], bend: 0.12, twist: 0.1, dip: 0.06, split: 0.55, nod: 0.04 }],
     [2, {}],
@@ -118,6 +125,7 @@ const SPEAR = {
 const FISTS = {
   lead: -1,
   loop: 9,
+  spent: { l: [0.42, 0.16, 0.42], r: [0.38, 0.18, 0.46], bend: 0.4, twist: 0.05, dip: 0.1, split: 0.5, nod: 0.18 }, // the hands look for the knees
   keys: [
     [0, { l: [0.95, 0.02, 1.35], r: [0.6, 0.12, 1.75], bend: 0.14, twist: 0.18, dip: 0.05, split: 0.5, nod: 0.08 }],
     [2.6, {}],
@@ -135,6 +143,7 @@ const FISTS = {
 const BEAST = {
   lead: -1,
   loop: 8,
+  spent: { l: [0.3, 0.3, 0.45], r: [0.3, 0.3, 0.45], bend: 0.32, dip: 0.09, split: 0.35, nod: 0.16 },
   keys: [
     [0, { l: [0.55, 0.4, 0.75], r: [0.55, 0.4, 0.75], bend: 0.1, twist: 0, dip: 0.04, split: 0.35 }],
     [1.8, { twist: 0.16 }],
@@ -153,6 +162,7 @@ for (const stance of Object.values(STANCES)) {
   let last = { ...REST }
   stance.at = stance.keys.map(([time, change]) => ({ time, ...(last = { ...last, ...change }) }))
   stance.at.push({ ...stance.at[0], time: stance.loop })
+  stance.spent = { ...REST, ...stance.spent }
 }
 
 /** The first word of a portrait: the hero, whatever they wear ('guerreiro-solar' → 'guerreiro'). */
@@ -207,6 +217,14 @@ export function wait(kind, t, w = waiting()) {
     w.twist += 0.05 * sin((now - from) * 3.1) * much
     w.l[0] += 0.035 * sin((now - from) * 4.3) * much
   }
+  return w
+}
+/** That moment, as who can hardly stand makes it: `much` (0 to 1) of the way to their arms hanging and their trunk over their knees. */
+export function tire(kind, w, much) {
+  const { spent } = STANCES[kind]
+  for (const part of PARTS) w[part] = mix(w[part], spent[part], much)
+  for (let j = 0; j < 3; j++) { w.l[j] = mix(w.l[j], spent.l[j], much); w.r[j] = mix(w.r[j], spent.r[j], much) }
+  w.hop *= 1 - much
   return w
 }
 /** How long a stance's loop is, in seconds. */

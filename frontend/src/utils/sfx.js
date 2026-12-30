@@ -375,6 +375,9 @@ export const sfx = {
   /** Brings the recordings of these lines before they are needed (the cards of the match). */
   preload(urls) { urls.forEach(url => fetched(url)) },
 
+  /** Whether a sound asked for now would be heard: the player has touched the page, and it woke up. */
+  get ready() { return ctx?.state === 'running' },
+
   has: (name) => name in RECIPES,
   get names() { return Object.keys(RECIPES) },
 

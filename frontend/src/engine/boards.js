@@ -8,7 +8,7 @@ import astral from '../assets/cosmetics/board-astral.svg'
 import flake from '../assets/cosmetics/flake.svg'
 import orrery from '../assets/cosmetics/orrery.svg'
 import sun from '../assets/cosmetics/sun.svg'
-import { SLOTS, rowsCentre } from './layout.js'
+import { SLOTS, rowCentre } from './layout.js'
 import { FIRE } from './light.js'
 
 const TAU = Math.PI * 2
@@ -160,7 +160,7 @@ export function halvesOf(a, region) {
   const half = (side) => {
     const melee = a.z[`${side}.melee`], ranged = a.z[`${side}.ranged`], mine = side === 'mine'
     return {
-      side, x: rowsCentre(a), z: (melee + ranged) / 2, wide: SLOTS * a.spacing, out: mine ? 1 : -1,
+      side, x: (rowCentre(a, `${side}.melee`) + rowCentre(a, `${side}.ranged`)) / 2, z: (melee + ranged) / 2, wide: SLOTS * a.spacing, out: mine ? 1 : -1,
       x0: region.x, x1: region.x + region.width, z0: mine ? a.middle : region.y, z1: mine ? region.y + region.height : a.middle,
     }
   }

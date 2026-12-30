@@ -43,7 +43,6 @@ import { wards } from './wards.js'
 THREE.ColorManagement.enabled = false
 
 const MOST_UNITS = 32, MOST_PLATES = 160
-const REST_FRAME = 1000 / 30 // at rest they only breathe: half the frames are enough
 const PICTURES_MS = 2500 // how long the first field waits for the pictures of its figures
 const COMPILE_MS = 6000 // how long the shaders have to compile aside; after that they are waited for as they are used
 const BACK_MS = 4000 // how long a lost context has to come back, with the page in sight
@@ -138,8 +137,15 @@ export class Engine {
     })
   }
 
-  /** Nothing moves while nobody acts: the lightest level, or the player's own choice. */
+  /** Nothing moves while nobody acts, but for the heroes' breath: the lightest level, or the player's own choice. */
   get still() { return this.calm || budgetOf(this.level).still }
+  /** How deeply the heroes breathe (budget.js): not at all when the player asked for reduced motion. */
+  get breath() { return this.calm ? 0 : budgetOf(this.level).breath }
+  /** ms from one frame to the next while nobody acts; Infinity: nothing would change, and it sleeps. */
+  get rest() {
+    const { still, rest } = budgetOf(this.level)
+    return this.calm || (still && !this.field?.heroes.length) ? Infinity : 1000 / rest
+  }
 
   setCalm(calm) {
     if (calm === this.calm) return
@@ -387,7 +393,7 @@ export class Engine {
   /** The ground each hero fights from (plots.js), where they stand. */
   stage(heroes) {
     const { arrangement: a } = this
-    this.plots.set(heroes, hero => heroOfSide(a, hero.side), a.heroScale, a.heroColumn / 2 + 0.2)
+    this.plots.set(heroes, hero => heroOfSide(a, hero.side), a.heroColumn / 2 + 0.2)
     this.plots.setLevel(budgetOf(this.level).motes)
   }
 
@@ -401,8 +407,9 @@ export class Engine {
     this.stage(field.heroes)
     for (const hero of field.heroes) {
       const mini = this.minis.get(hero.id)
+      const spot = heroOfSide(a, hero.side)
       this.tell(mini, hero)
-      mini.stand(heroOfSide(a, hero.side), a.heroScale)
+      mini.stand(spot, spot.scale)
     }
     // From the far row to the near one: a number of a near row is drawn over the ones behind
     for (const unit of [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])) {
@@ -543,7 +550,7 @@ export class Engine {
     this.wake()
   }
 
-  /* ── The loop: every frame while something moves, half of them at rest, none when nothing would change ── */
+  /* ── The loop: every frame while something moves, some of them at rest (budget.js), none when nothing would change ── */
 
   wake() { this.dirty = true; this.start() }
 
@@ -565,7 +572,8 @@ export class Engine {
     this.frame = 0
     if (this.fresh) { this.shown = now - 1000 / 60; this.fresh = false } // the time asleep is not a step
     let cost = 0
-    if (!this.idle || (!this.still && now - this.shown >= REST_FRAME - 3)) {
+    const { rest } = this
+    if (!this.idle || now - this.shown >= rest - 3) {
       const from = performance.now()
       if (!this.attempt(() => this.draw(now))) return
       cost = performance.now() - from
@@ -573,13 +581,13 @@ export class Engine {
     const level = this.pace.frame(now, cost)
     if (this.frames <= 1) this.pace.pause() // the first one makes the programs: it says nothing of the others
     if (level !== null && !this.attempt(() => this.setLevel(level))) return
-    if (this.still && this.idle && !this.pace.climbing) { this.pace.pause(); return } // until wake()
+    if (rest === Infinity && this.idle && !this.pace.climbing) { this.pace.pause(); return } // until wake()
     this.frame ||= requestAnimationFrame(this.tick)
   }
 
   draw(now) {
     if (!this.arena || !this.field || this.lost) return
-    const seconds = Math.max(0, now - this.shown) / 1000, time = now / 1000, clock = performance.now(), { still, minis } = this
+    const seconds = Math.max(0, now - this.shown) / 1000, time = now / 1000, clock = performance.now(), { still, breath, minis } = this
     this.shown = now
     this.dirty = false
     if (this.fight.step(clock)) this.show(this.asked)
@@ -589,8 +597,8 @@ export class Engine {
       if (mini.go(seconds, this.calm)) moved = true
       if (mini.moving) this.moving = true
       if (mini.actor) acting = true
-      mini.update(time, still, clock, seconds)
-      if (mini.hero) { const { hand, orb, staff, bolt } = mini.magic; this.plots.magic(mini.unit.side, hand, orb, staff, bolt); this.plots.stands(mini.unit.side, mini.point(0, 0, 0)) }
+      mini.update(time, still, clock, seconds, breath)
+      if (mini.hero) this.aura(mini, still ? null : time)
     }
     if (acting) this.standing = null // (whoever asks where somebody is wants to know it now)
     const slid = this.rig.update(seconds, still)
@@ -606,6 +614,14 @@ export class Engine {
     this.forget()
     this.frames++
     if (this.broken) throw new Error(this.broken)
+  }
+
+  /** What a hero gives the air of their ground: the magic they are trying, and the breath that leaves them, at that time (seconds; null: it is not seen). */
+  aura(mini, time) {
+    const { plots } = this, { unit: { side }, breath, actor } = mini, { hand, orb, staff, bolt } = mini.magic
+    plots.magic(side, hand, orb, staff, bolt)
+    plots.stands(side, mini.point(0, 0, 0))
+    if (breath.exhales && breath.way.mist && time !== null && (!actor?.busy || actor.lies)) plots.breathes(side, mini.mouth, 0.35 + 0.65 * breath.pant, time)
   }
 
   /* ── When it cannot go on ── */

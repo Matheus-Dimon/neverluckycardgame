@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import resample_poly
+from scipy.signal import fftconvolve, resample_poly
 
 HERE = Path(__file__).resolve().parent
 FRONTEND = HERE.parent.parent
@@ -55,6 +55,20 @@ def character(audio, pitch, echo, drive):
             out[d:d + len(audio)] += audio * gain
         audio = out
     return audio
+
+
+def hall(audio, much, seconds=1.9):
+    """The voice in a great hall of stone: the same one for every line (a fixed seed), with its highs gone first."""
+    noise = np.random.default_rng(7).standard_normal(int(RATE * seconds))
+    t = np.arange(len(noise)) / RATE
+    dark = np.convolve(noise, np.ones(9) / 9, mode='same')
+    walls = np.where(t < 0.3, noise * 0.35 + dark, dark) * np.exp(-t * 3.4)
+    walls[:int(RATE * 0.028)] = 0  # the time the walls take to answer
+    walls /= np.sqrt(np.sum(walls ** 2))
+    wet = fftconvolve(audio, walls)
+    out = wet * much
+    out[:len(audio)] += audio
+    return out
 
 
 def breathe(audio, text, extra=0.32, floor_db=-38, least=0.06):
@@ -93,7 +107,7 @@ def even(audio, rms_db=-17, peak_db=-1):
 
 
 def signature(line):
-    keys = ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs') + (('second', 'secondPitch') if line.get('second') else ()) + (('phonemes',) if line.get('phonemes') else ())
+    keys = ('text', 'voice', 'pitch', 'speed', 'echo', 'drive', 'longestMs') + (('second', 'secondPitch') if line.get('second') else ()) + (('hall',) if line.get('hall') else ()) + (('phonemes',) if line.get('phonemes') else ())
     return 'pauses|' + '|'.join(str(line[k]) for k in keys)
 
 
@@ -118,8 +132,8 @@ def main():
     model = KModel(repo_id='hexgrad/Kokoro-82M').eval()
     pipelines = {}
 
-    def speak(text, voice, speed):
-        code = LANG_CODE[voice[0]]
+    def speak(text, voice, speed, code=None):
+        code = code or LANG_CODE[voice[0]]
         if code not in pipelines:
             pipelines[code] = KPipeline(lang_code=code, repo_id='hexgrad/Kokoro-82M', model=model)
         parts = [audio.numpy() if hasattr(audio, 'numpy') else np.asarray(audio) for _, _, audio in pipelines[code](text, voice=voice.replace('+', ','), speed=speed) if audio is not None]
@@ -144,6 +158,15 @@ def main():
             return grunt(line, speed)
         echo = line['echo'] or 0
         if not line.get('second'):
+            if line.get('hall'):
+                # A few words at a time, with the silence in which the hall is heard between them; the
+                # name of the game is English in both languages, and said by the same voice
+                pitch, parts = line['pitch'] or 0, []
+                for words in re.split(r'(?<=[.?!,])\s+', line['text']):
+                    name = words.startswith('NeverLucky')
+                    base = speak('Never Lucky.' if name else words, line['voice'], min(2.0, max(0.5, speed / 2 ** (pitch / 12))), 'a' if name else None)
+                    parts += [even(character(trim(base), pitch, echo, line['drive'] or 0)), np.zeros(int(RATE * 0.5))]
+                return hall(np.concatenate(parts[:-1]), line['hall'])
             return said(line['text'], line['voice'], line['pitch'] or 0, echo)
         turns = [(line['voice'], line['pitch'] or 0), (line['second'], line['secondPitch'] or 0)]
         gap, parts = np.zeros(int(RATE * 0.22)), []

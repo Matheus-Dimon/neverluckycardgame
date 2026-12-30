@@ -11,6 +11,7 @@ import { LIGHT, TORCHES } from './light.js'
 import { drawMarks } from './marks.js'
 import { motes } from './motes.js'
 import { FLOOR, TILES, WALL, paint } from './stone.js'
+import { CARRIED, WIND } from './wind.js'
 import { flameOnBrazier, flameOnPillar, hall } from './props.js'
 
 const TURN = 0.75 // seconds the light of a new turn takes to run along its half
@@ -36,7 +37,8 @@ void main() {
   vec3 c = stone.rgb * mix(NL_COLD * 0.55, NL_WARM * 1.12, pool);
   c += stone.rgb * nlSteps(nlTorches(vWorld, vec3(0.0, 1.0, 0.0)), 9.0) * 2.1;
   float mine = step(uField.w, vWorld.z);
-  float own = 1.0 - abs(uSweep.y - mine), ran = mix(1.0, smoothstep(uSweep.x, uSweep.x - 0.8, vWorld.x), own);
+  // From their hero to the other end of their rows: mine from the left, theirs from the right
+  float own = 1.0 - abs(uSweep.y - mine), ran = mix(1.0, smoothstep(0.0, 0.8, (uSweep.x - vWorld.x) * (uSweep.y * 2.0 - 1.0)), own);
   float head = own * uSweep.z * exp(-abs(vWorld.x - uSweep.x) * 1.5);
   float lit = 0.34 + 0.5 * mix(uTurn.x, uTurn.y, mine) * ran + head * 1.5;
   c += stone.rgb * mix(uBlood, uGold, mine) * head * smoothstep(0.0, 0.7, abs(vWorld.z - uField.w)) * pool * 1.5; // and the stone under it answers
@@ -56,10 +58,11 @@ void main() {
 }`
 
 /* The flames: tongues of fire in four flat colours, redrawn twelve times a second like the sprites */
-const FLAME_VERT = `
+const FLAME_VERT = `${WIND}
 attribute vec4 iFlame; // place, size
 attribute vec2 iOwn; // its own beat; whose it is: 0 theirs, 1 mine
 uniform vec3 uRight;
+uniform float uTime;
 varying vec2 vAt;
 varying float vSeed;
 varying float vWhose;
@@ -68,6 +71,10 @@ void main() {
   vSeed = iOwn.x;
   vWhose = iOwn.y;
   vec3 world = iFlame.xyz + (uRight * position.x + vec3(0.0, position.y, 0.0)) * iFlame.w;
+  // The wind of the hall lays it over: its foot stays, its tip goes, twelve times a second like the rest of it
+  float tip = clamp(position.y, 0.0, 1.0), blown = nlWind(floor(uTime * 12.0) / 12.0, iFlame.xz);
+  world.xz += NL_WAY * blown * tip * tip * 0.42 * iFlame.w;
+  world.y -= blown * tip * tip * 0.1 * iFlame.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }`
 const FLAME_FRAG = `
@@ -104,15 +111,17 @@ void main() {
   gl_FragColor = vec4(uGlow[int(vWhose + 0.5)] * k * 0.36, 1.0);
 }`
 
-const FOG_FRAG = `
+const FOG_FRAG = `${WIND}${CARRIED}
 uniform sampler2D uMist;
-uniform float uTime, uMuch;
+uniform float uTime, uMuch, uFlat; // uFlat: 1 for the one that lies on the floor
 uniform vec2 uTiles;
 uniform vec3 uColor;
 varying vec2 vUv;
 void main() {
-  float a = texture2D(uMist, vUv * uTiles + vec2(uTime * 0.008, 0.0)).a * texture2D(uMist, vUv * uTiles * 0.6 - vec2(uTime * 0.005, 0.3)).a;
-  float in_ = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x) * smoothstep(0.0, 0.18, vUv.y) * pow(1.0 - vUv.y, 1.4);
+  float gone = nlCarried(uTime);
+  float a = texture2D(uMist, vUv * uTiles - vec2(gone * 0.05, 0.0)).a * texture2D(uMist, vUv * uTiles * 0.6 - vec2(gone * 0.028, 0.3)).a;
+  float in_ = uFlat > 0.5 ? smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.7, vUv.y) : smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x) * smoothstep(0.0, 0.18, vUv.y) * pow(1.0 - vUv.y, 1.4);
+  if (uFlat > 0.5) a = smoothstep(0.14, 0.62, a) * 0.55; // in wisps, with the stone clear between them
   gl_FragColor = vec4(uColor, a * in_ * uMuch);
 }`
 
@@ -153,13 +162,13 @@ export class Arena {
     const width = widthOf(a), middle = rowsCentre(a), half = (SLOTS * a.spacing) / 2
     const far = a.z['theirs.ranged'] - 1.15, near = a.z['mine.ranged'] + 2.2
     const left = -width / 2, right = width / 2
-    const pillars = [left - 0.72, right + 0.62]
+    const pillars = [left - 0.62, right + 0.72] // (the niche of their hero is by the right one)
     const braziers = [{ x: left - 0.62, z: a.middle }, { x: right + 0.52, z: a.middle }]
     this.time = { value: 0 }
     this.right = { value: new THREE.Vector3(1, 0, 0) }
     this.turn = new THREE.Vector2(0, 1)
     this.sweep = new THREE.Vector3(0, 1, 0)
-    this.ends = [left - 1, right + 1.6] // from the heroes to the last slot
+    this.ends = { mine: [left - 1, right + 1.6], theirs: [right + 1, left - 1.6] } // from each hero to the last slot of their rows
     this.wall = far
 
     // The floor
@@ -217,16 +226,30 @@ export class Arena {
       g.translate(region.x + region.width / 2, sheet.tall / 2, sheet.z)
       const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
         vertexShader: PLAIN, fragmentShader: FOG_FRAG, transparent: true, depthWrite: false,
-        uniforms: { uMist: { value: mist }, uTime: this.time, uMuch: { value: sheet.much }, uTiles: { value: new THREE.Vector2(3, 0.6) }, uColor: { value: new THREE.Color(...air(0.36, 0.35, 0.42)) } },
+        uniforms: { uMist: { value: mist }, uTime: this.time, uMuch: { value: sheet.much }, uFlat: { value: 0 }, uTiles: { value: new THREE.Vector2(3, 0.6) }, uColor: { value: new THREE.Color(...air(0.36, 0.35, 0.42)) } },
       }))
       mesh.renderOrder = 1
       this.mists.push(mesh)
       this.group.add(mesh)
     }
 
+    // And a thin one on the floor itself, between the rows: under the figures, their marks and their numbers
+    if (mist) {
+      const from = a.z['theirs.ranged'] - 0.4, to = a.z['mine.ranged'] + 0.7, g = new THREE.PlaneGeometry(region.width, to - from)
+      g.rotateX(-Math.PI / 2)
+      g.translate(region.x + region.width / 2, 0.008, (from + to) / 2)
+      const [r, green, b] = air(0.4, 0.38, 0.43)
+      this.low = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        vertexShader: PLAIN, fragmentShader: FOG_FRAG, transparent: true, depthWrite: false,
+        uniforms: { uMist: { value: mist }, uTime: this.time, uMuch: { value: 0.62 }, uFlat: { value: 1 }, uTiles: { value: new THREE.Vector2(1.1, 0.8) }, uColor: { value: new THREE.Color(r, green, b) } },
+      }))
+      this.low.renderOrder = 1
+      this.group.add(this.low)
+    }
+
     // What floats: the sparks of the fires, and the air of each board
     const halves = Object.values(halvesOf(a, region)).filter(h => worn[h.side].air).map(h => ({ ...h, air: worn[h.side].air }))
-    this.air = motes(this.fires.map(f => ({ ...f, colors: worn[f.side].flame.slice(1, 3) })), halves, this.time)
+    this.air = motes(this.fires.map(f => ({ ...f, colors: worn[f.side].flame.slice(1, 3) })), halves, this.time, region)
     this.group.add(this.air)
     this.setLevel(budget, 1)
     this.update(0, true)
@@ -237,6 +260,7 @@ export class Arena {
     this.lit = budget.torches
     this.much = budget.motes
     this.mists.forEach((mesh, i) => { mesh.visible = i < budget.fog })
+    if (this.low) this.low.visible = budget.fog > 0
     this.air.userData.set(budget.motes, ratio)
   }
 
@@ -252,9 +276,9 @@ export class Arena {
   get turning() { return this.passed < 1 }
 
   shine(k) {
-    const { mine, ends: [from, to] } = this, fading = 1 - Math.min(1, k * 2)
+    const { mine } = this, [from, to] = this.ends[mine ? 'mine' : 'theirs'], fading = 1 - Math.min(1, k * 2)
     this.turn.set(mine ? fading : 1, mine ? 1 : fading)
-    this.sweep.set(k < 1 ? from + (to - from) * k : 1e3, mine ? 1 : 0, 0.9 * Math.sin(k * Math.PI))
+    this.sweep.set(k < 1 ? from + (to - from) * k : Math.sign(to - from) * 1e3, mine ? 1 : 0, 0.9 * Math.sin(k * Math.PI))
   }
 
   /** time: in seconds; still: nothing moves (reduced motion, or the low level); seconds: since the last time. */

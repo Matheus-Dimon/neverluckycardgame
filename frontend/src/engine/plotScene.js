@@ -1,18 +1,21 @@
 /*
  * Draws the ground of the heroes (plots.js): the earth, laid flat over the floor and worn away at its
  * edge; what stands in it, solid and lit as the rest of the hall; and what is in its air, which is mist,
- * sparks and the magic of whoever practises it (the orb over a hand, the small bolts of a staff). Three
- * draws for both heroes. The graphics card moves all of it from the hour: at rest it costs no work of
- * its own, and with nothing moving (reduced motion, the lightest level) it is a still picture.
+ * sparks, the magic of whoever practises it (the orb over a hand, the small bolts of a staff) and the breath
+ * of who stands there. Three draws for both heroes. The graphics card moves all of it from the hour: at rest
+ * it costs no work of its own, and with nothing moving (reduced motion, the lightest level) it is a still picture.
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { LIGHT } from './light.js'
 import { REACH, plotOf } from './plots.js'
 import { SOLID } from './props.js'
+import { WIND } from './wind.js'
 
 const SIDES = ['mine', 'theirs']
 const PUFFS = 12, SPARKS = 16, BOLTS = 5, MOONS = 3 // of each hero; how many of the first two are drawn follows the level
+const SIGHS = 2, WISPS = 3 // a hero's last breaths that can still be seen, and what each one is made of
+const VAPOUR = '#cfc8ba' // of no school and of no side: it is nothing that anybody does
 const STILL = 2.4 // the moment shown when nothing moves
 
 /* ── The earth ── */
@@ -190,8 +193,8 @@ function standing(look, { x, z, scale, wide, long }) {
 
 /* ── What is in its air ── */
 
-const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7 }
-const AIR_VERT = `
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8 }
+const AIR_VERT = `${WIND}
 attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
 attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
 attribute vec3 iColor;
@@ -199,6 +202,8 @@ uniform float uTime;
 uniform vec3 uRight, uUp;
 uniform vec4 uHand[2]; // where the free hand is, and how much magic is in it
 uniform vec4 uStaff[2]; // the same of the end of the staff, or of the other hand
+uniform vec4 uMouth[${2 * SIGHS}]; // each breath let out: where from, and when
+uniform vec4 uSigh[${2 * SIGHS}]; // which way it went, and how hard they were breathing
 varying vec2 vAt;
 varying vec3 vColor;
 varying vec4 vWhat; // what it is, its number, how much of it is seen, its shape
@@ -218,6 +223,7 @@ void main() {
     float life = fract(uTime * (kind == 1 ? 0.24 : 0.13) * (0.7 + 0.6 * fract(own * 9.0)) + own), far = 0.35 + 0.65 * fract(own * 6.1);
     float high = kind == 1 ? life : 1.0 - life;
     mid += vec3(cos(turn * 3.0) * iKind.z * far + sin(life * 6.0 + turn) * 0.05 * s, high * 0.75 * s, sin(turn * 3.0) * iKind.w * far);
+    mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * (kind == 1 ? life : 1.0) * 0.45 * s; // the wind of the hall takes them
     size *= kind == 1 ? 0.75 : 0.95;
     seen = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.6, life);
   } else if (kind == 3) {
@@ -238,6 +244,14 @@ void main() {
     mid = hand.xyz + vec3(cos(a) * 0.12, sin(a * 1.3) * 0.06, sin(a) * 0.12) * s;
     size *= 0.9;
     seen = smoothstep(0.35, 0.8, hand.w);
+  } else if (kind == 8) {
+    // The breath they let out: quick as it leaves the mouth, then it hangs, opens, rises a little and is gone
+    vec4 from = uMouth[int(iKind.z + 0.5)], way = uSigh[int(iKind.z + 0.5)];
+    float age = (uTime - from.w) / (0.85 + 0.45 * way.w), late = age - 0.09 * fract(own * 3.0), left = 1.0 - clamp(late, 0.0, 1.0), gone = 1.0 - left * left;
+    mid = from.xyz + (way.xyz * (0.05 + (0.15 + 0.2 * way.w) * gone * (0.75 + 0.5 * fract(own * 5.0))) + vec3(0.05 * sin(turn), 0.09 + 0.05 * sin(turn * 2.0), 0.0) * gone) * s;
+    mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * gone * gone * 0.3 * s;
+    size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
+    seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
   } else {
     // A small bolt: from the staff to somewhere near it, another every little while
     float beat = floor(uTime * 9.0 + own * 5.0), n = fract(sin(beat * 12.9 + own * 78.2) * 43758.5), a = n * 6.28318;
@@ -271,7 +285,13 @@ float noise(vec2 p) {
 void main() {
   int kind = int(vWhat.x + 0.5);
   float seen = vWhat.z;
-  if (kind == 0) {
+  if (kind == 8) {
+    vec2 p = floor(vAt * 6.0 + 0.5) / 6.0;
+    float body = (1.0 - dot(p, p)) * (0.6 + 0.8 * noise(p * 2.6 + vWhat.y * 40.0));
+    float a = floor(clamp(body, 0.0, 1.0) * 4.0) / 4.0 * 0.3 * seen;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor * a, a);
+  } else if (kind == 0) {
     vec2 p = floor(vAt * vec2(18.0, 9.0) + 0.5) / vec2(18.0, 9.0);
     float body = (1.0 - dot(p, p)) * (0.45 + 0.9 * noise(p * vec2(3.4, 2.2) + vWhat.y * 40.0 + vWhat.w * 0.03));
     float a = floor(clamp(body, 0.0, 1.0) * 5.0) / 5.0 * 0.42 * seen;
@@ -318,6 +338,9 @@ export class PlotScene {
     this.feet = [new THREE.Vector2(99, 99), new THREE.Vector2(99, 99)] // mine, theirs
     this.hands = { value: SIDES.map(() => new THREE.Vector4()) }
     this.staffs = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.mouths = { value: Array.from({ length: 2 * SIGHS }, () => new THREE.Vector4(0, 0, 0, -99)) }
+    this.sighs = { value: this.mouths.value.map(() => new THREE.Vector4()) }
+    this.next = [0, 0] // the one of its breaths that the next takes the place of, by side
     this.of = {} // by side: what is there, and where
     this.group = new THREE.Group()
     this.earth = many([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1], 2, { iPlace: 4, iDark: 3, iMid: 3, iLight: 3, iGlow: 3, iCover: 4, iMore: 4, iGrass: 1 }, {
@@ -327,8 +350,8 @@ export class PlotScene {
     this.solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, uniforms: { ...light, uTime: this.time }, side: THREE.DoubleSide }))
     this.solid.frustumCulled = false
     this.solid.renderOrder = 4
-    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1), { iPlace: 4, iKind: 4, iColor: 3 }, {
-      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs },
+    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1 + SIGHS * WISPS), { iPlace: 4, iKind: 4, iColor: 3 }, {
+      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs, uMouth: this.mouths, uSigh: this.sighs },
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     })
     this.air.renderOrder = 6
@@ -337,13 +360,13 @@ export class PlotScene {
   }
 
   /**
-   * The heroes that are there, each at `placeOf(hero)`: { x, z }, that big; room: how far across it may go.
+   * The heroes that are there, each at `placeOf(hero)`: { x, z, scale }; room: how far across their ground may go.
    * One who has fallen leaves the ground as it was.
    */
-  set(heroes, placeOf, scale, room = Infinity) {
+  set(heroes, placeOf, room = Infinity) {
     let changed = false
     for (const hero of heroes) {
-      const { x, z } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
+      const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
       this.of[hero.side] = { key, look: plotOf(hero), spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
@@ -374,6 +397,7 @@ export class PlotScene {
       for (let i = 0; i < puffs; i++) add(i % 2 ? spare : always, 'puff', (i * 0.618034) % 1, look.magic, 0.72)
       add(always, 'orb', 0, look.magic)
       for (let i = 0; i < BOLTS; i++) add(always, 'bolt', (i * 0.618034) % 1, look.magic)
+      for (let i = 0; i < SIGHS * WISPS; i++) always.push({ iPlace: place, iKind: [AIR.sigh, (i * 0.618034 + 0.2) % 1, who * SIGHS + (i % SIGHS), 0], iColor: rgb(VAPOUR) })
       for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
       for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
     }
@@ -396,6 +420,14 @@ export class PlotScene {
     const who = SIDES.indexOf(side)
     this.hands.value[who].set(hand.x, hand.y, hand.z, orb)
     this.staffs.value[who].set(staff.x, staff.y, staff.z, bolt)
+  }
+
+  /** The hero of that side lets their breath out at that time (seconds): `at` the mouth, that `way` ({ x, y, z } both), as `hard` (0 to 1) as they breathe. */
+  breathes(side, { at, way }, hard, time) {
+    const who = SIDES.indexOf(side), i = who * SIGHS + this.next[who]
+    this.next[who] = (this.next[who] + 1) % SIGHS
+    this.mouths.value[i].set(at.x, at.y, at.z, time)
+    this.sighs.value[i].set(way.x, way.y, way.z, hard)
   }
 
   /** Where the hero of that side stands now, on their ground or away from it. */

@@ -74,6 +74,93 @@ for (const [name, view] of Object.entries(SCREENS)) {
   })
 }
 
+/* ── A lord behind their guard, and mine across from them ── */
+/** A hero as they are seen: where they stand, their head, their feet and how much of the canvas is theirs across. */
+const standing = ({ a, camera, at }, view, side) => {
+  const spot = L.heroOfSide(a, side), head = at(L.heroHeadOf(a, spot)), foot = at({ ...spot, y: 0 }), half = (L.pixelsPerUnit(camera, spot, view.width, view.height) * a.heroColumn) / 2
+  return { ...spot, head, foot, tall: foot.y - head.y, left: foot.x - half, right: foot.x + half }
+}
+for (const [name, view] of Object.entries(SCREENS)) {
+  test(`the rival's hero at the right, further back and smaller, and mine at the left, both whole: ${name}`, () => {
+    const field = fullField(view), { a } = field, { area } = view, lord = standing(field, view, 'theirs'), mine = standing(field, view, 'mine')
+    assert.ok(lord.x > 0 && Math.abs(lord.x + mine.x) < 1e-9, 'they do not stand across from each other')
+    assert.ok(a.middle - lord.z > (mine.z - a.middle) * 1.25, 'no further back than mine')
+    assert.ok(lord.z > a.z['theirs.ranged'] && lord.z < a.z['theirs.melee'], 'out of their own rows')
+    assert.ok(lord.scale < mine.scale && lord.tall < mine.tall * 0.9, `${lord.tall.toFixed(0)} px, and mine ${mine.tall.toFixed(0)}`)
+    for (const hero of [lord, mine]) assert.ok(hero.left >= area.x - 1 && hero.right <= area.x + area.width + 1 && hero.head.y >= area.y, 'cut by the edge of the free area')
+  })
+
+  test(`with 28 on the field nobody is on a hero, and their guard leaves their lord in sight: ${name}`, () => {
+    const field = fullField(view), { a, rows } = field, lord = standing(field, view, 'theirs'), [far, front] = rows
+    for (const side of ['theirs', 'mine']) for (const { slot } of rows.flat()) {
+      const hero = L.heroOfSide(a, side), apart = Math.hypot(slot.x - hero.x, slot.z - hero.z)
+      assert.ok(apart >= L.PLOT.radius + 0.35, `a unit at ${apart.toFixed(2)} of the hero of ${side}`)
+    }
+    assert.ok(far.at(-1).life.right <= lord.left, 'the hero is on the numbers beside them')
+    const under = lord.foot.y - Math.min(...front.map(one => one.head.y))
+    assert.ok(under <= lord.tall / 6, `${under.toFixed(0)} px of the ${lord.tall.toFixed(0)} of the hero behind the heads of their guard`)
+  })
+}
+
+test('the fewer the rival has, the nearer to their hero they gather, in their order; mine stay in the middle of their rows', () => {
+  for (const { area } of Object.values(SCREENS)) {
+    const a = L.arrangement(area.width, area.height), lord = L.heroOfSide(a, 'theirs')
+    for (const row of ['theirs.ranged', 'theirs.melee']) {
+      const xsOf = (n) => Array.from({ length: n }, (_, i) => L.slotOf(a, row, i, n).x), full = xsOf(L.SLOTS), middle = (xs) => (xs[0] + xs.at(-1)) / 2
+      let before = -Infinity
+      for (let n = L.SLOTS; n >= 1; n--) {
+        const xs = xsOf(n)
+        xs.slice(1).forEach((x, i) => assert.ok(Math.abs(x - xs[i] - a.spacing) < 1e-9, 'not a slot apart'))
+        assert.ok(xs.at(-1) <= full.at(-1) + 1e-9, `${n} in ${row}: past the end of the row, where their hero stands`)
+        assert.ok(middle(xs) >= before - 1e-9 && middle(xs) < lord.x, `${n} in ${row}: further from their hero than when they were more`)
+        before = middle(xs)
+      }
+      assert.ok(middle(xsOf(1)) > middle(full) + a.spacing, 'the last one left guards nobody')
+    }
+  }
+})
+
+test('whoever goes to a hero stops on the side of the middle; a hero crosses the rows between two of who is there, never through them', () => {
+  for (const [name, { area }] of Object.entries(SCREENS)) {
+    const a = L.arrangement(area.width, area.height), [lord, mine] = ['theirs', 'mine'].map(side => L.heroOfSide(a, side))
+    const row = (id, n = L.SLOTS) => Array.from({ length: n }, (_, i) => L.slotOf(a, id, i, n))
+    for (const [hero, from] of [[lord, mine], [mine, lord]]) {
+      const at = L.strikeFrom(a, from, hero, { plot: true, hero: true })
+      assert.ok(Math.abs(at.x) < Math.abs(hero.x) && Math.sign(at.x) === Math.sign(hero.x), `${name}: outside the hall`)
+      assert.ok(Math.hypot(at.x - hero.x, at.z - hero.z) >= L.PLOT.radius, 'on their ground')
+    }
+    // From each hero to the other, and to each one behind the front row of the rival, with both front rows full, half full or with one left
+    for (const n of [7, 4, 1]) {
+      const fronts = ['theirs.melee', 'mine.melee'].map(id => ({ z: a.z[id], xs: row(id, n).map(slot => slot.x) }))
+      const goals = [[mine, lord, true], [lord, mine, true], ...row('theirs.ranged').map(slot => [mine, slot, false]), ...row('mine.ranged').map(slot => [lord, slot, false])]
+      for (const [from, target, plot] of goals) {
+        const to = L.strikeFrom(a, from, target, { plot, hero: true }), way = L.runBetween(a, from, to, { plot, through: fronts })
+        assert.ok(Math.hypot(way(0).x - from.x, way(0).z - from.z) < 1e-9 && Math.hypot(way(1).x - to.x, way(1).z - to.z) < 1e-9, 'it does not go from the one to the other')
+        for (const { z, xs } of fronts) for (let k = 0; k < 1; k += 0.004) {
+          const one = way(k), next = way(k + 0.004)
+          if ((one.z - z) * (next.z - z) > 0) continue
+          const apart = Math.min(...xs.map(x => Math.abs(x - one.x)))
+          assert.ok(apart > a.spacing * 0.44, `${name}: ${n} in front, a hero goes through one of them, at ${apart.toFixed(2)}`)
+        }
+      }
+    }
+  }
+})
+
+test('with no room beside the rows, the tab of the next draws lies where nobody ever stands', () => {
+  const TAB = { width: 52, height: 54 } // folded, as engine.css has it on a tight field
+  for (const name of ['768x1024', '390x844', '360x640']) {
+    const view = SCREENS[name], a = L.arrangement(view.area.width, view.area.height), camera = L.fitCamera(a, view), { x, y } = L.nookOf(view)
+    const tab = { left: x, right: x + TAB.width, top: y - TAB.height / 2, bottom: y + TAB.height / 2 }
+    for (let n = 1; n <= L.SLOTS; n++) {
+      const units = L.ROWS.flatMap(row => Array.from({ length: n }, (_, index) => ({ id: `${row}.${index}`, row, index, count: n })))
+      for (const { id, figure, numbers } of L.boxesOf(a, camera, view, { units, heroes: ['theirs', 'mine'].map(side => ({ id: side, side })) })) for (const box of [figure, numbers].filter(Boolean)) {
+        assert.ok(box.left >= tab.right || box.right <= tab.left || box.top >= tab.bottom || box.bottom <= tab.top, `${name}, ${n} in each row: on ${id}`)
+      }
+    }
+  }
+})
+
 test('the figures are bigger than the cards had them, and the heroes bigger than the units', () => {
   const today = { '1366x768': 92, '390x844': 58 } // from the pictures of docs/arte/baseline/engine/antes-*
   for (const [name, before] of Object.entries(today)) {
@@ -110,7 +197,7 @@ test('the camera slides with the pointer: a few px, the far row one way and the 
   }
 })
 
-test('fewer units stay centred in their row, in the order of the lane', () => {
+test('fewer of mine stay centred in their row, in the order of the lane', () => {
   const a = L.arrangement(808, 544)
   for (let n = 1; n <= L.SLOTS; n++) {
     const xs = Array.from({ length: n }, (_, i) => L.slotOf(a, 'mine.melee', i, n).x)
@@ -377,7 +464,7 @@ test('every board on sale has its hall: a floor that exists, four flames, a ligh
 /* ── Who may load it ── */
 const files = (dir) => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.jsx?$/.test(name) ? [path] : [] })
 
-test('the engine draws the matches unless it is told not to, the answer holds, and only the studio and the match load it', () => {
+test('the engine draws the matches unless it is told not to, the answer holds, and only the studio, the match and the heroes of the menu load it', () => {
   assert.equal(ENGINE, false)
   assert.equal(MATCH_ENGINE, false)
   const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
@@ -394,7 +481,10 @@ test('the engine draws the matches unless it is told not to, the answer holds, a
       if (to.startsWith('engine/')) users.push(from)
     }
   }
-  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  // The menu takes only its three heroes, and once it is on screen: never with itself
+  const hall = readFileSync(join(src, 'menu/MenuHeroes.jsx'), 'utf8')
+  assert.ok(/import\('\.\.\/engine\/menuStage\.js'\)/.test(hall) && !/from '\.\.\/engine\//.test(hall))
   // The match downloads it only while it is on: never with the board, and never with the portal
   const edge = readFileSync(join(src, 'components/EngineField.jsx'), 'utf8')
   assert.ok(/import\('\.\.\/engine\/Battlefield\.jsx'\)/.test(edge) && !/from '\.\.\/engine\/(?!flag)/.test(edge))

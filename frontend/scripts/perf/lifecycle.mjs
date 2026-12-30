@@ -148,16 +148,16 @@ async function main() {
       /* ── Levels, reduced motion and a page out of sight ── */
       const full = await diagnostics()
       const plates = await engine('e.tags.length')
+      const drawn = async (ms) => { const from = (await diagnostics()).frames; await sleep(ms); return (await diagnostics()).frames - from }
       for (const [name, level] of [['baixo', 'low'], ['médio', 'medium'], ['alto', 'high']]) {
         await run(`window.__nlCheck.press('${name}')`)
         await until(async () => (await diagnostics()).level === level, 5000, `the level ${level}`).catch(() => null)
         await sleep(700)
         const d = await diagnostics()
         check(`${level}: everybody and every number stays`, d.level === level && d.figures === full.figures && await engine('e.tags.length') === plates, `${d.calls} calls, ${Math.round(d.triangles / 1000)}k triangles, ${d.canvas}${d.asleep ? ', asleep' : ''}`)
-        if (level === 'low') check('and at rest it draws nothing', d.asleep)
+        if (level === 'low') { const n = await drawn(1000); check('and at rest it draws only the breath of the heroes', n > 0 && n <= 15, `${n} frames in 1 s`) }
       }
       const media = (value) => cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
-      const drawn = async (ms) => { const from = (await diagnostics()).frames; await sleep(ms); return (await diagnostics()).frames - from }
       await media('reduce'); await sleep(500)
       check('reduced motion, asked for with the scene open: nothing moves', await engine('e.calm && e.still') && await drawn(700) === 0)
       await media('no-preference'); await sleep(300)

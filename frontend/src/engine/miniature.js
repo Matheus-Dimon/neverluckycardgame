@@ -12,12 +12,14 @@ import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
 import { Actor } from './actors.js'
+import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
-import { STAFF_MADE, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, wait, waiting } from './stances.js'
+import { STAFF_MADE, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, tire, wait, waiting } from './stances.js'
+import { CALM, feel, windAt } from './wind.js'
 
-/* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; the heroes, at the left of their rows, toward the middle of the field */
-const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: 0.92 } }
+/* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; my hero, at the left of my rows, toward the rival's, who faces whoever is playing */
+const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: -0.42 } }
 /* The looks that live in the figure itself (the same numbers as the shader's uMode) */
 const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
 const SHADE = [0.02, 0.016, 0.03, 0.5]
@@ -32,13 +34,23 @@ const KNEEL = 0.11, RISE = 0.045 // to its knee, and up from it when it has to a
 const SUNK = -0.16 // how far under the floor the base of who comes in, or has left, is
 const NEAR = 0.0015 // too little to be seen
 const POISE = 0.07 // seconds: how soon a hero is back on guard, whatever they were at
-const HELD = 0.35 // how much of the swing of an arm at rest is left in one on guard
 const SPLIT = Math.PI / 2 // the phase of a stride with a foot in front and the other behind
 const HERE = { x: 0, y: 0, z: 0 }
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0)
 
 const lineOf = ({ aim, picked, selected, side }, over, victim) => (
   picked ? LINE.picked : aim === 'target' ? (side === 'mine' ? (over ? LINE.chosen : LINE.helped) : over ? LINE.aimed : LINE.target) : selected ? LINE.acts : victim ? LINE.victim : aim === 'barred' ? (over ? LINE.refused : LINE.plain) : over ? LINE.over : LINE.plain
 )
+
+/** Where the mouth of a figure is, as it was made: [height, how far to the front]. */
+function lipsOf({ position, data, surface, neck }) {
+  const high = neck + 0.05
+  let front = 0.08
+  for (let v = 0; v < surface; v++) {
+    if (Math.round(data[v * 4]) === 1 && Math.abs(position[v * 3 + 1] - high) < 0.04 && Math.abs(position[v * 3]) < 0.06) front = Math.max(front, position[v * 3 + 2])
+  }
+  return [high, front]
+}
 
 const hash = (text) => { let h = 7; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973 }
 
@@ -105,6 +117,8 @@ export class Miniature {
       this.asked = waiting()
       this.waited = unit.side === 'mine' ? 0 : loopOf(this.stance) * 0.45 // seconds into their loop: the two never do the same at once
       this.lifted = 0
+      this.breath = new Breath(unit.card, unit.id)
+      this.puff = { at: new THREE.Vector3(), way: new THREE.Vector3() } // (mouth)
     }
     this.tint = new THREE.Color(theme.tint)
     this.actor = null // while it has something to do (actors.js)
@@ -112,7 +126,7 @@ export class Miniature {
     this.uniforms = modelUniforms({
       uTint: { value: this.tint.clone() }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: { value: 0 },
       uScan: { value: 1 }, uReveal: { value: 1 }, uDissolve: { value: 0 }, uBase: { value: 0 }, uHeight: { value: 10 }, uMode: { value: MODE[theme.particles] || 0 },
-      uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: 1 }, uTop: { value: body.height },
+      uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() }, uExtrude: { value: 1 }, uTop: { value: body.height },
       uHip: { value: body.hip }, uDrift: { value: this.phase }, uLimp: { value: gait.sway }, uWag: { value: gait.wag },
       uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() }, uLegs: { value: new THREE.Vector2() },
       uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() }, uOutline: { value: LINE.plain[0] }, uInk: { value: new THREE.Vector4() }, uDim: { value: 0 },
@@ -135,8 +149,6 @@ export class Miniature {
     this.yaw.rotation.y = this.facing
     const mesh = new THREE.Mesh(this.shared.geometry, sceneMaterial(this.uniforms, LIGHT))
     mesh.rotation.y = body.yaw || 0
-    // The rival's archer is seen from the front: with the bow in the other hand, the arm that aims is not hidden by them
-    if (this.stance === 'bow' && unit.side === 'theirs') mesh.scale.x = -1
     mesh.frustumCulled = false
     mesh.renderOrder = 5
     this.mesh = mesh
@@ -184,6 +196,7 @@ export class Miniature {
   /** The state of the match changed, or what the pointer is on: over, it; victim, one whose last words would hit it. */
   set(unit, over = false, victim = false) {
     this.unit = unit
+    if (this.hero) this.breath.health = unit.health ?? 1
     const { goal, uniforms: u } = this
     goal.down = this.kneels ? 1 : 0
     goal.lift = unit.sinks ? SUNK : unit.selected && !this.hero ? RISEN : 0
@@ -247,16 +260,25 @@ export class Miniature {
     return true
   }
 
-  /** The pose of this moment: it breathes and shifts its weight, or rests on its knee, or does what it is doing. time and seconds (since the last one) in seconds, now in ms. */
-  update(time, still, now = 0, seconds = 0) {
+  /**
+   * The pose of this moment: it breathes and shifts its weight, or rests on its knee, or does what it is doing. time and
+   * seconds (since the last one) in seconds, now in ms; breath: how deeply a hero breathes, however still the rest is (budget.js).
+   */
+  update(time, still, now = 0, seconds = 0, breath = still ? 0 : 1) {
     if (this.unit.frozen) still = true // the ice holds it
     const t = still ? 0 : time, { uniforms: u, phase: ph } = this
     u.uTime.value = time
     u.uDrift.value = still ? ph : t * 1.7 + ph
-    u.uBreath.value = still ? 0 : 0.018 * Math.sin(t * 2.1 + ph)
-    u.uBend.value = still ? 0 : Math.sin(t * 1.3 + ph) * 0.02
-    standing(t, ph, this.pose)
-    if (this.hero) this.guard(seconds, still)
+    if (this.hero) this.guard(seconds, still, breath)
+    else {
+      const late = still ? null : unitRise(unitBreath(this.unit.card, ph, t), u.uChest.value)
+      if (still) u.uChest.value.set(0, 0, 0, 0)
+      u.uBend.value = still ? 0 : Math.sin(t * 0.57 + ph) * 0.012 + late.bend
+      standing(t, ph, this.pose, late?.arms)
+      if (late) this.pose.nod += late.nod
+    }
+    // The one wind of the hall, as it reaches it here and now
+    feel(u.uWind.value, this.yaw.rotation.y + this.mesh.rotation.y, still ? CALM : windAt(time, this.now.x, this.now.z), still ? ph : time)
     const { actor } = this
     if (!actor || !actor.play(now, seconds, this.pose)) {
       if (actor) this.settle()
@@ -273,21 +295,26 @@ export class Miniature {
   /** How its arms rest: what it was made holding, or a hero's guard of this moment. */
   get rests() { return this.hero ? this.poise : this.shared.body.rest }
 
-  /** Their loop goes on while they have nothing to do; anything the match asks of them begins from the guard. */
-  guard(seconds, still) {
-    const { actor, asked, poise, pose, uniforms: u, shared: { body } } = this, busy = !!actor?.busy
-    this.waited = still || busy ? 0 : this.waited + Math.min(0.1, seconds)
-    wait(this.stance, this.waited, asked)
+  /**
+   * Their loop goes on while they have nothing to do and the strength for it; anything the match asks of them begins from
+   * the guard. Under it they breathe (breath.js): the more tired, the harder, and the lower that guard has come.
+   */
+  guard(seconds, still, much) {
+    const { actor, asked, breath, poise, pose, uniforms: u, shared: { body } } = this, busy = !!actor?.busy
+    breath.step(seconds, much, busy, !!actor?.death)
+    this.waited = still || busy || breath.tired ? 0 : this.waited + Math.min(0.1, seconds)
+    tire(this.stance, wait(this.stance, this.waited, asked), breath.sag * breath.free)
     if (busy) {
       asked.orb = asked.bolt = 0
       if (actor.fall || actor.risen || actor.dance || actor.death) asked.bend = asked.twist = asked.split = asked.dip = asked.nod = 0
       else if (actor.runs) asked.split = 0
     }
     draw(poise, asked, still && !busy ? 1 : 1 - Math.exp(-Math.min(0.1, seconds) / POISE))
-    for (const arm of [pose.left, pose.right]) for (let i = 0; i < 3; i++) arm[i] *= HELD // (an arm on guard hardly swings)
+    breath.stand(pose)
+    breath.rise(u.uChest.value)
     pose.dip += poise.dip
     pose.nod += poise.nod
-    u.uBend.value += poise.bend
+    u.uBend.value = poise.bend + breath.bend
     u.uDrawn.value = poise.drawn
     this.split = poise.split * GAIT[body.gait].stride
     this.lifted = poise.hop - strideDrop(body.hip, SPLIT, this.split) // the feet stay on the floor, one in front of the other
@@ -318,12 +345,26 @@ export class Miniature {
       far = r.map((v, i) => v + up[i])
     } else near = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 0.05, (l[2] + r[2]) / 2 + 0.07]
     // The trunk bends and turns over the hips, and what hangs on it goes with it (material.js)
-    const h = (body.shoulder[1] - body.hip) / Math.max(body.height - body.hip, 0.1), b = poise.bend * h, w = poise.twist * h
+    const h = (body.shoulder[1] - body.hip) / Math.max(body.height - body.hip, 0.1), b = this.uniforms.uBend.value * h, w = poise.twist * h
     const at = ([x, y, z]) => {
-      const up = y - poise.dip - body.hip, y1 = up * Math.cos(b) - z * Math.sin(b), z1 = up * Math.sin(b) + z * Math.cos(b)
+      const up = y - this.pose.dip + this.uniforms.uChest.value.y - body.hip, y1 = up * Math.cos(b) - z * Math.sin(b), z1 = up * Math.sin(b) + z * Math.cos(b)
       return this.point(x * Math.cos(w) + z1 * Math.sin(w), body.hip + y1, -x * Math.sin(w) + z1 * Math.cos(w))
     }
     return { hand: at(near), orb, staff: at(far), bolt }
+  }
+
+  /** Where what they breathe out leaves them, and which way it goes, as they are drawn now: { at, way }, always the same two. */
+  get mouth() {
+    const { puff: { at, way }, uniforms: u, shared, mesh } = this, { body } = shared, [high, front] = shared.lips ||= lipsOf(body)
+    const nod = u.uPose.value.w, h = (body.neck - body.hip) / Math.max(body.height - body.hip, 0.1)
+    // The head nods over the neck; the trunk, which carries it, bends and turns over the hips (material.js)
+    at.set(0, high - body.neck, front).applyAxisAngle(X, nod)
+    at.y += body.neck - u.uPose.value.y + u.uChest.value.z - body.hip
+    at.applyAxisAngle(X, u.uBend.value * h).applyAxisAngle(Y, u.uTwist.value * h)
+    at.y += body.hip
+    mesh.localToWorld(at)
+    way.set(0, -0.2, 1).applyAxisAngle(X, nod + u.uBend.value * h).applyAxisAngle(Y, u.uTwist.value * h).transformDirection(mesh.matrixWorld)
+    return this.puff
   }
 
   dispose() {

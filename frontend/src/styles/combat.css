@@ -29,8 +29,8 @@
   border: 2px solid #3a2c1d;
   border-top: 0; border-left: 0;
 }
-.speech-balloon.tail-down::after { left: calc(50% - 5px); bottom: -6px; transform: rotate(45deg); }
-.speech-balloon.tail-up::after { left: calc(50% - 5px); top: -6px; transform: rotate(-135deg); }
+.speech-balloon.tail-down::after { left: calc(var(--tail-x, 50%) - 5px); bottom: -6px; transform: rotate(45deg); }
+.speech-balloon.tail-up::after { left: calc(var(--tail-x, 50%) - 5px); top: -6px; transform: rotate(-135deg); }
 .speech-balloon.tail-left::after { top: calc(50% - 5px); left: -6px; transform: rotate(135deg); }
 .speech-balloon.tail-right::after { top: calc(50% - 5px); right: -6px; transform: rotate(-45deg); }
 /* The last words are read over the end screen (game-over.css, 99999), at its top */

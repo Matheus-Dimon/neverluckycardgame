@@ -99,7 +99,10 @@ test('every line has its Portuguese and its English, of 2 to 7 words, and a lice
       assert.ok(words >= 2 && words <= 7, text)
     }
   }
-  assert.ok(VOICE_MANIFEST.every(line => HERO_LINES[line.speaker] || STORY_LINES[line.speaker]), 'only the heroes and the people of the Story speak')
+  // The announcer belongs to the menu (audio/welcome.js): one line, and none for a moment of the match
+  const [announcer, inMatch] = [true, false].map(yes => VOICE_MANIFEST.filter(line => (line.speaker === 'NARRATOR') === yes))
+  assert.ok(inMatch.every(line => HERO_LINES[line.speaker] || STORY_LINES[line.speaker]), 'only the heroes and the people of the Story speak')
+  assert.deepEqual([...new Set(announcer.map(line => line.trigger))], ['welcome'])
   // The heroes speak at five moments and at no other; the turns, heard the most, have more to say
   for (const [speaker, lines] of Object.entries(HERO_LINES)) {
     assert.deepEqual(Object.keys(lines).sort(), ['death', 'pass', 'start', 'turn', 'victory'], speaker)
