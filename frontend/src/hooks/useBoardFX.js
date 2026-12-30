@@ -196,7 +196,7 @@ function compare(state, before, now) {
       }
       if (effect === 'face' && hero && primary.includes('face') && !magic && !reducedMotion()) {
         const foe = places.hero(otherKey)
-        if (foe) combatFX.projectile(hero, foe, 'fireball', 380, null, { size: foe.h })
+        if (foe) combatFX.projectile(hero, foe, 'fireball', 380, null, { size: foe.h, weapon: holograms.weaponOf(key) })
       }
       if (effect === 'damage_all_enemies') {
         const sneezed = is.used.includes(SNEEZE_POWER) && !was.used.includes(SNEEZE_POWER) && !reducedMotion()
@@ -207,7 +207,10 @@ function compare(state, before, now) {
         const own = spent.find(power => effectsOf(power).includes('damage_all_enemies'))
         if (!sneezed && areaMagic(own?.id, struckHere, { box: places.lane(otherKey) })) { later(POWER_LANDS, () => combatFX.shake(11, Math.PI / 2)); continue }
         struckHere.forEach((place, i) => {
-          if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => combatFX.projectile(hero, place, 'spark', 450, null, { school: 'lightning', size: place.h }))
+          if (sneezed && hero) later(SNEEZE_AT / 1000 + i * 0.03, () => {
+            const weapon = holograms.weaponOf(key) // (a giant staff lets it go itself)
+            combatFX.projectile((weapon && holograms.cueOf(`hero:${key}`)?.hand) || hero, place, 'spark', 450, null, { school: 'lightning', size: place.h, weapon })
+          })
           combatFX.play('storm', place.x, place.y, { delay: start + i * 0.07, size: place.h })
           spellFX.impact(key, place.x, place.y, { scale: 0.6, delay: start + i * 0.07 })
         })

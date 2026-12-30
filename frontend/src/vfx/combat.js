@@ -7,6 +7,7 @@ import { arc, scaleOf, wake } from './kit.js'
 import {
   bolt, buff, calm, curse, dash, drain, element, gather, glint, heal, jaws, leap, legendary, loose, nock, puff, revive, rush, rushLines, seal, shaft, shield, soul, spring, strike, ward, zap,
 } from './effects.js'
+import { flares, lands, recoils, tail } from './weapons.js'
 
 /*
  * combatFX: what each thing that happens in a fight shows, asked for by name or by what it is: a blow
@@ -227,26 +228,29 @@ class CombatFX {
    * flight: ms in the air, for one that must land at an exact instant; else 62% of `duration`.
    * size: height of the target. over: how far above the straight way it goes (px), for one a hologram
    * shoots, at an even speed; plain: one arrow of a rain, that no bow lets go before our eyes.
+   * weapon: the giant weapon that lets it go (holograms/weapons.js): it has its tail, and bursts as it does.
    * With less motion asked for nothing flies: only the impact shows. Returns whether it is drawn.
    */
-  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0, school = null, size = 0, over = null, plain = false } = {}) {
+  projectile(from, to, kind = 'spark', duration = 800, caster = null, { flight = 0, school = null, size = 0, over = null, plain = false, weapon = null } = {}) {
     if (!this.ready || reducedMotion()) return false
     const solid = kind === 'arrow' || kind === 'stone', arrow = kind === 'arrow'
     if (!solid && !vfx.ready) return false
     const h = size || 100, s = scaleOf(h)
     // What is thrown goes over the board in a low arc; arrows and spells go straight
     const high = over ?? (kind === 'stone' ? 60 : kind === 'fireball' ? 26 : 0)
-    const head = solid ? this.painter.solid(kind, h) : null
+    const head = solid ? this.painter.solid(kind, weapon ? h * (weapon.heavy ? 1.7 : 1.3) : h) : null
     // The drawn arrow stops with its point in what it hits, not its middle
     const path = { high, short: arrow ? head.half * 0.5 : 0, plain, head }
     const way = this.painter.way?.(from, to, path) || wayOver(from, to, path)
-    let flying = null, trail = null
+    let flying = null, trail = null, own = null
     way.on(() => {
       if (vfx.ready && solid && !arrow) trail = wake(s, { ramp: 'dust', width: 15, last: 0.15, u: 0.3, add: 0.25, erode: 0.45 })
       if (vfx.ready && arrow) flying = shaft(h, way.at(0).heading, { plain, half: head.half })
       if (!solid) flying = bolt(school || BOLT[kind] || 'arcane', h)
+      if (vfx.ready && weapon) own = tail(weapon, h)
     })
     if (vfx.ready && arrow && !plain) vfx.about(from.x, from.y, () => loose(from.x, from.y, h, way.at(0).heading))
+    if (own && weapon.heavy) { vfx.about(from.x, from.y, () => recoils(weapon, from.x, from.y, h, way.at(0).heading)); this.shake(7, way.at(0).heading + Math.PI) }
 
     const gone = { t: 0 }
     let lit = 0, shed = 0
@@ -255,6 +259,7 @@ class CombatFX {
       const now = performance.now()
       if (head?.at(x, y, heading) === false) return
       trail?.push(x, y)
+      own?.at(x, y)
       flying?.step(x, y)
       if (kind === 'stone' && vfx.ready && now - shed > 45) { shed = now; puff(x, y, h * 0.45) }
       if (caster && !arrow) spellFX.trailAt(caster, x, y)
@@ -269,6 +274,7 @@ class CombatFX {
       onComplete: () => way.on(() => {
         trail?.stop()
         flying?.end()
+        if (own) { own.gone(); vfx.about(to.x, to.y, () => lands(weapon, to.x, to.y, h, { thin: arrow })) }
         if (!head) return
         const { x, y, heading } = way.at(1)
         if (arrow) head.stick(x, y, heading) // it stays in what it hit for a moment, still quivering
@@ -276,6 +282,22 @@ class CombatFX {
       }),
     })
     return true
+  }
+
+  /**
+   * The light a giant weapon lets go by itself, with a magic that comes from somewhere else (wonders.js): it
+   * gets to where that lands as it does, `flight` ms from now. to: null, it only flares.
+   */
+  streak(from, to, weapon, { flight = 300, size = 0 } = {}) {
+    if (!this.ready || !vfx.ready || reducedMotion()) return
+    const h = size || 100
+    vfx.about(from.x, from.y, () => flares(weapon, from.x, from.y, h))
+    if (!to) return
+    const way = this.painter.way?.(from, to, { high: 30 }) || wayOver(from, to, { high: 30 }), gone = { t: 0 }
+    let own = null
+    const place = () => way.on(() => { const { x, y } = way.at(gone.t); (own ||= tail(weapon, h)).at(x, y) })
+    place()
+    gsap.to(gone, { t: 1, duration: Math.max(0.15, flight / 1000), ease: 'power1.in', onUpdate: place, onComplete: () => way.on(() => { own.gone(); vfx.about(to.x, to.y, () => lands(weapon, to.x, to.y, h, { thin: true })) }) })
   }
 
   /* ── summons, deaths and the rest ──────────────────────────── */

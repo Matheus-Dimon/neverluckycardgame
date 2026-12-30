@@ -12,7 +12,11 @@ import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
 import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { useLanguage } from '../context/LanguageContext'
 import { HoloSpot, holograms, useHolograms } from '../holograms/index.js'
+import { WEAPONS } from '../holograms/weapons.js'
+import { lands } from '../vfx/weapons.js'
+import { vfx } from '../vfx/target.js'
 import { schoolOfPower } from '../utils/soundContext.js'
+import { useCosmetics } from '../utils/cosmetics.js'
 import '../styles/board.css'
 import '../styles/cosmetics.css'
 import '../styles/hero-stage.css'
@@ -33,12 +37,18 @@ const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
  * A hero look as it is in a match: the same niche the board draws (frame and gems of the rarity,
  * the gleam, the legendary aura, the portrait that comes in turning), playing the hero's power on
  * an enemy unit over and over, with the list of what changes. Beside it the hero's hologram, from
- * head to foot, in the light of the look, making the same gesture. Shown beside the item in the shop
+ * head to foot, in the light of the look, making the same gesture. A giant weapon is shown the
+ * same way, in the hands of the hero in whatever skin the player wears. Shown beside the item in the shop
  * while the pointer is over it (or after a tap, where there is no pointer).
  */
 export default function SkinPeek({ item, anchor }) {
   const { t, tr } = useLanguage()
   const hero = heroOf(item.hero)
+  const weapon = item.type === 'HERO_WEAPON' ? WEAPONS[item.id] : null
+  const { catalog, equipped } = useCosmetics()
+  // The skin on show: the item itself, or the one worn under the weapon
+  const skin = weapon ? equipped[`HERO_SKIN:${item.hero}`] || null : item.id
+  const skinRarity = weapon ? catalog.find(one => one.id === skin)?.rarity : item.rarity
   const box = useRef(null)
   const target = useRef(null)
   const arrow = useRef(null)
@@ -71,7 +81,7 @@ export default function SkinPeek({ item, anchor }) {
   // with the light of the look as it is in a match (drawn on the board's canvas, raised over this)
   useEffect(() => {
     if (!hero || reducedMotion()) return
-    spellFX.setLook(KEY, item.id, item.rarity)
+    spellFX.setLook(KEY, skin, skinRarity)
     combatFX.raise(true)
     const timers = []
     const centre = (el) => {
@@ -83,10 +93,14 @@ export default function SkinPeek({ item, anchor }) {
       if (!unit) return
       const rect = unit.getBoundingClientRect()
       const me = heroFrame(KEY)
-      holograms.cast({
-        key: KEY, school: schoolOfPower(hero.power.effect, hero.power.id), strike: hero.power.effect === 'strike',
-        to: [centre(unit)], duration: HIT_AT[hero.id] || 400, flies: true,
-      })
+      const school = schoolOfPower(hero.power.effect, hero.power.id), strike = hero.power.effect === 'strike', lasts = HIT_AT[hero.id] || 400
+      const to = centre(unit)
+      const leaves = holograms.cast({ key: KEY, school, strike, to: [to], duration: lasts, flies: !weapon })
+      // What a giant weapon lets go has its own tail, as in a match
+      if (weapon && !strike && leaves !== null) {
+        const hand = holograms.cueOf(`hero:${KEY}`)?.hand || holograms.bodyOf(`hero:${KEY}`)
+        if (hand) timers.push(setTimeout(() => combatFX.projectile(hand, to, hero.id === 'ARCHER' ? 'arrow' : 'spark', 0, null, { flight: lasts - leaves, school, size: rect.height, weapon }), leaves))
+      }
       if (me) { const { x, y } = centre(me); spellFX.cast(KEY, x, y) }
       if (hero.id === 'WARRIOR') headbutt(KEY, rect)
       else if (hero.id === 'ARCHER') drawBow(KEY, rect)
@@ -119,6 +133,7 @@ export default function SkinPeek({ item, anchor }) {
       unit.classList.add('is-hit')
       const { x, y } = centre(unit)
       spellFX.impact(KEY, x, y, hero.id === 'ARCHER' ? { thin: true, scale: 0.75 } : {})
+      if (weapon && hero.id === 'WARRIOR' && vfx.ready) lands(weapon, x, y, unit.offsetHeight)
     }
     timers.push(setTimeout(play, FIRST_GESTURE))
     const loop = setInterval(play, EVERY)
@@ -129,13 +144,16 @@ export default function SkinPeek({ item, anchor }) {
       spellFX.setLook(KEY, null)
       combatFX.raise(false)
     }
-  }, [hero, item.id, item.rarity])
+  }, [hero, item.id, weapon, skin, skinRarity])
 
   if (!hero) return null
 
   const rarity = item.rarity
-  const who = skinPortrait(item.id, hero.portrait)
-  const effects = [
+  const who = skinPortrait(skin, hero.portrait)
+  const effects = weapon ? [
+    ...['a', 'b', 'c'].map(line => t(`shop.weapon.fx.${item.id}.${line}`)),
+    t('shop.weapon.replaces'),
+  ] : [
     t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
     t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
     rarity !== 'COMMON' && t('shop.peek.sheen'),
@@ -153,10 +171,12 @@ export default function SkinPeek({ item, anchor }) {
       <FxRim />
       <h4 className="skin-peek-title">{t('shop.peek.title')}</h4>
       <div className="skin-peek-scene">
-        <div className={`skin-peek-holo ${standing ? 'is-standing' : ''}`} data-skin={item.id}>
+        <div className={`skin-peek-holo ${standing ? 'is-standing' : ''}`} data-skin={skin || undefined}>
           <span className="hero-altar" aria-hidden="true" />
-          <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />
-          <HoloSpot portrait={who} name={KEY} skin={item.id} side="mine" />
+          {weapon
+            ? <span className="hero-stage-picture weapon-strip" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/weapons/${item.id}.webp)` }} />
+            : <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />}
+          <HoloSpot portrait={who} name={KEY} skin={skin} weapon={weapon ? item.id : null} side="mine" />
         </div>
         <div ref={stage} className="skin-peek-stage">
           <div ref={target} className="skin-peek-target">
@@ -168,8 +188,8 @@ export default function SkinPeek({ item, anchor }) {
             name={tr(hero.name)}
             hp={30}
             mana={5}
-            look={{ skin: item.id }}
-            rarity={rarity}
+            look={{ skin }}
+            rarity={skinRarity}
             portrait={<Portrait who={who} face className="hero-img" />}
           />
         </div>

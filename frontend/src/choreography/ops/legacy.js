@@ -27,7 +27,7 @@ export function launch(entry, scene, run) {
   // The hero's hologram casts it: the gesture first, and the spell leaves the hand in time to land
   // when it would have landed anyway (the move has already gone: nothing waits for this)
   const leaves = animation.heroCast
-    ? holograms.cast({ key: animation.caster, ...animation.heroCast, to: ends, duration, heal: isHeal, damage })
+    ? holograms.cast({ key: animation.caster, ...animation.heroCast, to: ends, duration, heal: isHeal, damage, drawn: !own && !!projectile })
     : null
   let thrown = null
   // A unit with a hologram: the hologram walks, shoots or casts, and lands its blow on time
@@ -53,7 +53,8 @@ export function launch(entry, scene, run) {
   const proj = shown || own ? null : projectile
   const launchAt = Math.max(0, Math.min((animation.launchDelay || 0) / run.speed, duration - 150))
   const hand = cue?.hand || { x: sx, y: sy }
-  const fly = () => { for (const end of ends) combatFX.projectile(hand, end.at, proj, duration, caster, { flight: duration - launchAt, school, size: end.h }) }
+  const weapon = animation.heroCast ? holograms.weaponOf(animation.caster) : null // the giant one they wear: what it lets go has its tail
+  const fly = () => { const from = (weapon && cue?.hand) || hand; for (const end of ends) combatFX.projectile(from, end.at, proj, duration, caster, { flight: duration - launchAt, school, size: end.h, weapon }) }
   const launched = proj && launchAt > 0 ? setTimeout(fly, launchAt) : null
   if (proj && !launched) fly()
   // Anticipation: the bow is drawn, the element gathers in the hand, or the lunge (and the jaws) comes before the hit

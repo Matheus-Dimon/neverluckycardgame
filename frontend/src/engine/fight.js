@@ -38,6 +38,7 @@ export class Fight {
      *   stays(id)              ms who has just left takes to die
      *   lands(unit, ms)        that one touches the ground `ms` from now
      *   breaks(mini, kind)     the figure has just come apart
+     *   swings(mini, act, target) that hero strikes with the giant weapon they wear
      *   answered(id, value, ms) who struck falls to the answer, which lands `ms` from now
      */
     this.scores = null
@@ -149,6 +150,7 @@ export class Fight {
       steps,
       blade: this.page(at.x, tall * Math.cos(LEAN), at.z - tall * Math.sin(LEAN)),
     } }
+    if (mini.weapon) this.scores?.swings?.(mini, act, target)
     engine.wake()
     return act
   }
@@ -156,10 +158,12 @@ export class Fight {
   /** It lets something go at `to` (a place of the hall); it lands D ms from now. style: see holograms/figures.js. */
   shoots(mini, to, D, flight, { style, shot, over, onRelease, school = null }) {
     this.acting(mini)
-    const now = performance.now(), actor = mini.acts(now), hand = this.handOf(mini, style)
-    const act = actor.begin(shotOf(style, D, flight, { hero: mini.hero, floats: mini.shared.body.float > 0 }), { to, start: now, school, onRelease: onRelease && ((late) => onRelease(hand, Math.max(60, flight - late))) })
+    const now = performance.now(), actor = mini.acts(now), rest = this.handOf(mini, style)
+    // A giant weapon lets it go itself, from where it is by then
+    const out = () => { const { blade } = mini; return blade ? this.page(blade.hub.x, blade.hub.y, blade.hub.z) : rest }
+    const act = actor.begin(shotOf(style, D, flight, { hero: mini.hero, floats: mini.shared.body.float > 0, heavy: !!mini.weapon?.heavy }), { to, start: now, school, onRelease: onRelease && ((late) => onRelease(out(), Math.max(60, flight - late))) })
     actor.colour(school)
-    act.cue = { release: act.release, hand, over, shot }
+    act.cue = { release: act.release, get hand() { return out() }, over, shot }
     this.engine.wake()
     return act
   }
@@ -194,7 +198,7 @@ export class Fight {
 
   /**
    * A hero casts (holograms.cast): `to`: who or what it is for, on the page; strike: they go in person;
-   * throws({ from, to, flight }): draws what flies, for a spell nobody else draws. Returns when it leaves
+   * throws({ from, to, flight }): draws what flies, for a spell nobody else draws (to: null, for one that is for nobody). Returns when it leaves
    * the hand, in ms, or null when nobody is seen casting it.
    */
   cast({ key, school = 'arcane', to = [], duration = 500, strike = false, damage = 0, throws = null }) {
@@ -208,7 +212,7 @@ export class Fight {
     }
     const flight = clamp(D * 0.55, 80, 460), at = to[0] ? engine.floorAt(to[0]) : { x: mini.now.x - Math.sign(mini.now.x) * 2.4, z: mini.unit.side === 'mine' ? mini.now.z - 3 : mini.now.z + 3 }
     const from = this.seenAt(mini), over = to[0] ? Math.min(80, Math.hypot(to[0].x - from.x, to[0].y - from.y) * 0.08) : 0
-    this.shoots(mini, at, D, flight, { style: plan(mini.unit.card).style, shot: null, over, school, onRelease: throws && ((hand, left) => to.slice(0, 3).forEach(place => throws({ from: hand, to: place, flight: left }))) })
+    this.shoots(mini, at, D, flight, { style: plan(mini.unit.card).style, shot: null, over, school, onRelease: throws && ((hand, left) => (to.length ? to.slice(0, 3) : [null]).forEach(place => throws({ from: hand, to: place, flight: left }))) })
     return D - flight
   }
 

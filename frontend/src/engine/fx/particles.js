@@ -284,6 +284,7 @@ export class Pool {
 }
 
 const RIBBON = 11
+const EDGE = 0.84 // how far along a blade its light is hottest
 /** The ribbons of one frame (blades, wakes, bolts, pillars of light), written as triangles that face the camera. */
 export class Strips {
   constructor(room, material, order) {
@@ -306,8 +307,13 @@ export class Strips {
   }
 
   vertex(x, y, s, side, u, a) {
-    const { spot, style, point } = this, d = this.buffer.array, i = this.count++ * RIBBON
-    spot.lens.lift(x, y, spot.at(x, y), point)
+    const { spot, point } = this
+    this.corner(spot.lens.lift(x, y, spot.at(x, y), point) || point, s, side, u, a)
+  }
+
+  /** One corner, at a point of the hall. */
+  corner(point, s, side, u, a) {
+    const { style } = this, d = this.buffer.array, i = this.count++ * RIBBON
     d[i] = point.x; d[i + 1] = point.y; d[i + 2] = point.z
     d[i + 3] = s; d[i + 4] = side; d[i + 5] = u; d[i + 6] = a
     d[i + 7] = style.row; d[i + 8] = style.add; d[i + 9] = style.erode; d[i + 10] = style.seed
@@ -331,6 +337,29 @@ export class Strips {
         this.vertex(rx, ry, p.s, 1, p.u, p.a)
       }
       q = p; qlx = lx; qly = ly; qrx = rx; qry = ry
+    }
+  }
+
+  /**
+   * The sheet a blade sweeps through the hall (engine/trail.js): rows of { inner, outer (points of the hall),
+   * age (0 to 1), lit }, oldest first. Hottest along the outer edge, soft beyond it and long gone at the inner one.
+   */
+  sheet(rows, ramp) {
+    const n = rows.length
+    if (n < 2 || this.count + (n - 1) * 12 > this.room) return
+    Object.assign(this.style, { row: rampRow(ramp), add: 1, erode: 0.12, seed: 0.3 })
+    const { point } = this
+    const put = ({ inner, outer, age, lit }, i, far) => { // far: how far along the blade; -1, 0 and 1 across the light
+      point.set(inner.x + (outer.x - inner.x) * far, inner.y + (outer.y - inner.y) * far, inner.z + (outer.z - inner.z) * far)
+      this.corner(point, i / 14, far === EDGE ? 0 : far ? 1 : -1, 0.05 + age * 0.75, lit * (1 - age) ** 1.4)
+    }
+    for (let i = 1; i < n; i++) {
+      const a = rows[i - 1], b = rows[i]
+      if (a.lit + b.lit < 0.02) continue
+      for (const [near, far] of [[0, EDGE], [EDGE, 1.08]]) {
+        put(a, i - 1, near); put(a, i - 1, far); put(b, i, near)
+        put(b, i, near); put(a, i - 1, far); put(b, i, far)
+      }
     }
   }
 

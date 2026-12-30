@@ -17,6 +17,7 @@ import { debris, embers, flash, mark, ring, scaleOf, smoke, sparks } from '../vf
 import { vfx } from '../vfx/target.js'
 import { cardById } from '../holograms/figures.js'
 import { BOUNCE, BUCKLE, DROP } from './poses.js'
+import { swings } from './trail.js'
 import { plotOf } from './plots.js'
 import { BASE, LEAN, LIFT, SLOTS, heroOfSide, rowCentre, rowsCentre, slotOf } from './layout.js'
 
@@ -89,15 +90,19 @@ export function present(engine) {
     has: (id) => drawn() && id != null && !!fight.who(id),
     act: (move) => (drawn() ? fight.act(move) : false),
     cueOf: (id) => fight.cueOf(id),
+    weaponOf: (key) => (drawn() && fight.who(`hero:${key}`)?.weapon) || null,
     bodyOf(key) {
       const body = key && drawn() ? bodyOf(key) : null
       return body && { x: body.x, y: body.y }
     },
     stir() {}, // (who must kneel or rise reads it in the field)
-    cast({ flies, ...spell }) {
+    cast({ flies, drawn: seen, ...spell }) {
       if (!drawn()) return null
+      const weapon = figures.weaponOf(spell.key), sizeOf = (to) => Math.min(150, to?.h || 110)
       // One that no effect of the board draws on its way: a bolt of its school to each row it falls on
-      const throws = flies ? ({ from, to, flight }) => combatFX.projectile(from, to, 'spark', flight, null, { flight, over: 0, school: spell.school, size: Math.min(150, to.h || 110) }) : null
+      const throws = flies ? ({ from, to, flight }) => to && combatFX.projectile(from, to, 'spark', flight, null, { flight, over: 0, school: spell.school, size: sizeOf(to), weapon })
+        // One that comes from the sky or out of the floor: what is seen to leave a giant weapon is its own light
+        : weapon && !seen ? ({ from, to, flight }) => combatFX.streak(from, to, weapon, { flight, size: sizeOf(to) }) : null
       return fight.cast({ ...spell, throws })
     },
     dance: (key, id) => drawn() && fight.dance(key, id, ({ x, y }, look) => {
@@ -164,7 +169,8 @@ export function present(engine) {
    * grunt, the knees raise the dust, and where the back strikes the ground of theirs (plots.js) flies up.
    */
   const reels = ({ id, side }, level, ms) => {
-    const key = id.slice(5), own = side === 'mine', hall = () => places.hero(key)
+    const key = id.slice(5), own = side === 'mine'
+    const hall = () => (fight.who(id)?.actor?.away && bodyOf(id)) || places.hero(key) // (who went to strike is hurt where they are)
     soon(ms, () => {
       const at = hall()
       if (!at) return
@@ -242,6 +248,7 @@ export function present(engine) {
       if (place) combatFX.arrive(place, { mana: card?.mana || 0, legendary: card?.rarity === 'Legendary', faction: side === 'mine' || id.startsWith('p1_') ? 'luz' : 'trevas', delay: ms / 1000 })
     },
     breaks,
+    swings: (mini, act, target) => { if (!reducedMotion()) swings(engine, mini, act, target) },
     answered: (id, value, ms) => {
       const place = places.unit(id)
       if (place) combatFX.floatNumber(place.x, place.y, value, 'damage', { key: `card:${id}`, delay: ms / 1000 })

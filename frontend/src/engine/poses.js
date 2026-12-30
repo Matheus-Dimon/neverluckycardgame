@@ -88,12 +88,12 @@ export function blow(a, e, b, p, joints, stride) {
 /* How tall and how wide it is with all of it gathered, before it lets go */
 const HELD = { bow: [0.95, 1], slam: [1.1, 0.94], cast: [1.06, 0.96], floats: [0.9, 1.08] }
 
-/** What it lets go lands D ms from now, after `flight` ms in the air. floats: it stands on nothing. */
-export const shotOf = (style, D, flight, { hero = false, floats = false } = {}) => ({ style, D, release: D - flight, ends: D + (hero ? HERO_TAIL : TAIL), hero, floats })
+/** What it lets go lands D ms from now, after `flight` ms in the air. floats: it stands on nothing; heavy: what lets it go kicks. */
+export const shotOf = (style, D, flight, { hero = false, floats = false, heavy = false } = {}) => ({ style, D, release: D - flight, ends: D + (hero ? HERO_TAIL : TAIL), hero, floats, heavy })
 
 /** The bow is drawn, or the spell gathered; it goes, and the body answers. a: see shotOf. */
 export function shot(a, e, b, p, joints) {
-  const { style, release, ends, hero, floats } = a, [tall, wide] = HELD[floats ? 'floats' : style] || HELD.cast
+  const { style, release, ends, hero, floats, heavy } = a, [tall, wide] = HELD[floats ? 'floats' : style] || HELD.cast
   b.to = 'target'
   if (e < release) {
     const k = ease(e / max(1, release))
@@ -114,6 +114,11 @@ export function shot(a, e, b, p, joints) {
     b.bend = lerp(-0.44, 0.42, snap) * left; b.twist = lerp(-0.25, 0.3, snap) * left; b.hop = 0.2 * (1 - snap); b.charge = left
     b.sy = 1 - 0.16 * down; b.sx = 1 + 0.1 * down
   } else { b.bend = lerp(-0.32, 0.38, snap) * left; b.hop = 0.14 * left; b.charge = 1 - snap; b.sy = 1 + 0.12 * (1 - snap) }
+  if (heavy) { // it kicks: they are thrown back over their heels, sink under it and take it
+    const kick = snap * (1 - ease(k * 1.5)), sunk = sin(min(1, k * 2.2) * PI)
+    b.bend -= 0.36 * kick; b.twist += 0.3 * kick; b.hop += 0.05 * sin(min(1, k * 5) * PI)
+    b.sy = 1 - 0.1 * sunk; b.sx = 1 + 0.07 * sunk
+  }
   if (floats) { b.bend = lerp(-0.4, 0.45, snap) * left; b.sx = 1 - 0.08 * (1 - snap); b.sy = 1 + 0.12 * (1 - snap) }
   const free = ease((e - release) / SPRING)
   b.sy = lerp(tall, b.sy, free); b.sx = lerp(wide, b.sx, free)
