@@ -21,7 +21,7 @@ import { afterSomeBlows, choosing, withStates } from './engineScenes.js'
  * of today comes back with one button, in the middle of the match. The tools that take the pictures talk
  * to window.__nlEngine, and set the scene there (set) or by the address:
  *   &q=0|1|2 the level · &boards=mine,theirs the halls (board_solar,board_astral)
- *   &weapons=mine,theirs the giant weapons (weapon_mago_abismo, or - for none): each brings its hero
+ *   &weapons=mine,theirs the giant weapons (weapon_mago_abismo, or - for none): each brings its hero; mago, the hero with the weapon of always
  * and these, which show a copy of the match that takes no move:
  *   &spent some have struck · &states guarded, frozen and just come · &aim=attack|heal|spell somebody is
  *   choosing a target
@@ -32,6 +32,7 @@ const HOLO_KEY = 'neverlucky.holograms'
 const asked = new URLSearchParams(window.location.search)
 
 /** Who is picked here is clicked on the board of the match. */
+const HEROES = { guerreiro: 'guerreiro', mago: 'mago', arqueiro: 'arqueiro' }
 const press = ({ card, hero }) => (hero ? document.querySelector(`[data-hero-stage="${hero}"]`) : laneCard(card.id)?.querySelector('[data-card-id]'))?.click()
 
 /** The room the match's own page leaves the proof: the board, once it is there and full. */
@@ -132,8 +133,8 @@ function Proof() {
     return { mine: { ...own.mine, board: boards.mine || null, weapon: weapons.mine || null }, theirs: { ...own.theirs, board: boards.theirs || null, weapon: weapons.theirs || null } }
   }, [boards, weapons, game])
   const portraits = state && {
-    mine: WEAPONS[weapons.mine]?.of || skinPortrait(looks.mine.skin, heroOf(state.player1.hero)?.portrait || 'guerreiro'),
-    theirs: WEAPONS[weapons.theirs]?.of || skinPortrait(looks.theirs.skin, heroOf(state.player2.hero)?.portrait || 'necromante'),
+    mine: WEAPONS[weapons.mine]?.of || HEROES[weapons.mine] || skinPortrait(looks.mine.skin, heroOf(state.player1.hero)?.portrait || 'guerreiro'),
+    theirs: WEAPONS[weapons.theirs]?.of || HEROES[weapons.theirs] || skinPortrait(looks.theirs.skin, heroOf(state.player2.hero)?.portrait || 'necromante'),
   }
 
   const pick = (who) => {

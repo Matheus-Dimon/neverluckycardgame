@@ -46,18 +46,18 @@ function grip(add, from, to, r, o = LEATHER) {
 
 /** A slab of black stone, chipped, with lava alive in its cracks. */
 function lava(m, side, angles) {
-  const add = bench(m, side, angles, 'weapon_guerreiro_lava', 1.15)
-  const edge = [[0.082, 0.17], [0.098, 0.3], [0.086, 0.36], [0.104, 0.5], [0.092, 0.6], [0.108, 0.72], [0.094, 0.84], [0.1, 0.93], [0.04, 1.06]]
+  const add = bench(m, side, angles, 'weapon_guerreiro_lava', 1.15), WIDE = 1.5
+  const edge = [[0.082, 0.17], [0.098, 0.3], [0.086, 0.36], [0.104, 0.5], [0.092, 0.6], [0.108, 0.72], [0.094, 0.84], [0.1, 0.93], [0.04, 1.06]].map(([x, y]) => [x * WIDE, y]) // wider than the shields of the field
   const shape = [...edge, [0.004, 1.14], ...[...edge].reverse().map(([x, y], i) => [-x * (i % 2 ? 0.94 : 1.03), y - 0.012])]
   add(prism(shape, 0.05), BLACK)
   add(prism(shape.map(([x, y]) => [x * 0.72, 0.2 + (y - 0.17) * 0.92]), 0.066), { ...BLACK, ramp: 'night', line: 0 })
   // The core shows all along the middle, and breaks out to both edges
-  crack(add, [[0.0, 0.18], [0.014, 0.3], [-0.016, 0.42], [0.012, 0.56], [-0.012, 0.7], [0.01, 0.84], [0, 1.05]], 0.034, 0.03, 'fire')
+  crack(add, [[0.0, 0.18], [0.014, 0.3], [-0.016, 0.42], [0.012, 0.56], [-0.012, 0.7], [0.01, 0.84], [0, 1.05]], 0.04, 0.03, 'fire')
   for (const [x0, y0, x1, y1, x2, y2] of [[0.012, 0.3, 0.05, 0.35, 0.09, 0.34], [-0.014, 0.42, -0.05, 0.4, -0.094, 0.47], [0.01, 0.56, 0.052, 0.64, 0.088, 0.63], [-0.01, 0.7, -0.05, 0.76, -0.1, 0.74], [0.01, 0.84, 0.045, 0.86, 0.09, 0.93], [-0.012, 0.6, -0.04, 0.55, -0.07, 0.58]]) {
-    crack(add, [[x0, y0], [x1, y1], [x2, y2]], 0.019, 0.031, 'fire')
+    crack(add, [[x0, y0], [x1 * WIDE, y1], [x2 * WIDE, y2]], 0.022, 0.031, 'fire')
   }
   // The guard: two horns of the same stone, round an ember
-  for (const s of [-1, 1]) add(tube([[0, 0.12, 0], [s * 0.1, 0.12, 0], [s * 0.17, 0.16, 0], [s * 0.2, 0.25, 0]], [0.036, 0.034, 0.024, 0.002], { seg: 6 }), BLACK)
+  for (const s of [-1, 1]) add(tube([[0, 0.12, 0], [s * 0.12, 0.12, 0], [s * 0.21, 0.16, 0], [s * 0.25, 0.27, 0]], [0.036, 0.034, 0.024, 0.002], { seg: 6 }), BLACK)
   add(move(ball(0.042, 0.042, 0.05, { seg: 10, rows: 6 }), 0, 0.13, 0), alive('fire', 0.6))
   grip(add, -0.15, 0.1, 0.02)
   add(move(ball(0.036, 0.036, 0.036, { seg: 8, rows: 5 }), 0, -0.17, 0), BLACK)
@@ -92,9 +92,9 @@ function judgement(m, side, angles) {
 function dawn(m, side, angles) {
   const add = bench(m, side, angles, 'weapon_guerreiro_amanhecer', 1.15)
   const blade = (k, tip) => [[-0.052 * k, 0.17], [0.052 * k, 0.17], [0.072 * k, 0.32], [0.056 * k, 0.6], [0.066 * k, 0.96], [0, tip], [-0.066 * k, 0.96], [-0.056 * k, 0.6], [-0.072 * k, 0.32]]
-  add(prism(blade(1.12, 1.2), 0.026), { ...GOLD, line: 0.8 })
-  add(prism(blade(0.9, 1.17), 0.036), alive('sun'))
-  add(prism([[-0.014, 0.18], [0.014, 0.18], [0.02, 0.9], [0, 1.1], [-0.02, 0.9]], 0.05), { ramp: 'silver', mat: MAT.glow, line: 0 })
+  add(prism(blade(1.55, 1.2), 0.026), { ...GOLD, line: 0.8 })
+  add(prism(blade(1.28, 1.17), 0.036), alive('sun'))
+  add(prism([[-0.018, 0.18], [0.018, 0.18], [0.028, 0.9], [0, 1.1], [-0.028, 0.9]], 0.05), { ramp: 'silver', mat: MAT.glow, line: 0 })
   // The guard is a pair of wings, open
   for (const s of [-1, 1]) for (const [i, [len, a]] of [[0.25, 0.42], [0.21, 0.12], [0.165, -0.2], [0.115, -0.55]].entries()) {
     add(move(turn(prism([[0, -0.02], [len * 0.62, -0.026], [len, 0.004], [len * 0.6, 0.02], [0, 0.02]].map(([x, y]) => [s * x, y]), 0.022 - i * 0.003), 'z', s * a), s * 0.03, 0.13 - i * 0.012, 0), i % 2 ? { ramp: 'silver', mat: MAT.metal, line: 0.7 } : GOLD)

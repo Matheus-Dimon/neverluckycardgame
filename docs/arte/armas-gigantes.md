@@ -90,4 +90,19 @@ Para uma só, em outra pasta: `node scripts/arte/weapons.mjs weapon_mago_alma --
 
 ## Capturas
 
-As imagens ficam em `docs/arte/baseline/skins-armas/`.
+As imagens ficam em `docs/arte/baseline/skins-armas/`: cada arma ao lado da original (`antes`), ampliada, com o herói a 75 px e no campo cheio, no computador e no celular, mais os golpes e a loja.
+
+Para ver no estúdio o herói com a arma de sempre, use o nome dele no lugar da arma: `&weapons=guerreiro,mago`.
+
+## Medição
+
+Campo cheio no estúdio, alternando com e sem armas dos dois lados (30/12/2026, navegador oculto numa máquina 50 a 65% ocupada, então só os números que não dependem dela valem como prova):
+
+| | Sem armas | Amanhecer e Aurora |
+| --- | --- | --- |
+| Chamadas de desenho, computador | 76 | 76 |
+| Triângulos, computador | 199.488 | 202.986 |
+| Chamadas de desenho, celular na qualidade baixa | 41 | 41 |
+| Triângulos, celular na qualidade baixa | 98.860 | 100.314 |
+
+Com movimento reduzido a engine desenha zero quadros com o campo parado.
