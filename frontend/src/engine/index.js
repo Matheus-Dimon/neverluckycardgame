@@ -621,7 +621,9 @@ export class Engine {
     const { plots } = this, { unit: { side }, breath, actor } = mini, { hand, orb, staff, bolt } = mini.magic
     plots.magic(side, hand, orb, staff, bolt)
     plots.stands(side, mini.point(0, 0, 0))
-    if (mini.weapon) plots.wields(side, mini.blade, mini.mesh.visible ? 1 - mini.uniforms.uDissolve.value : 0)
+    const seen = mini.mesh.visible ? 1 - mini.uniforms.uDissolve.value : 0
+    if (mini.weapon) plots.wields(side, mini.blade, seen)
+    if (mini.shield) plots.guards(side, mini.guarded, seen)
     if (breath.exhales && breath.way.mist && time !== null && (!actor?.busy || actor.lies)) plots.breathes(side, mini.mouth, 0.35 + 0.65 * breath.pant, time)
   }
 

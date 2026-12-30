@@ -13,14 +13,15 @@ export const SIDE_TINT = { mine: '#e0c078', theirs: '#c4483a' } // --gold-light,
  * tint: the colour the figure takes on. particles: what floats around it —
  * snow (falls), void (wisps that orbit), coins (spin and fall), embers (rise), smoke (rings that rise),
  * flames (fast red streaks), rays (sunbeams turning behind), stars (orbit), leaves (fall and turn).
+ * loud: how much of its effect the figure shows on the field (miniature.js), when it is more than the usual.
  */
 export const SKIN_THEME = {
   skin_guerreiro_inverno: { tint: '#9fe4ff', glow: '#ffffff', particles: 'snow' },
   skin_mago_sombra: { tint: '#b07aff', glow: '#f0d0ff', particles: 'void' },
   skin_arqueiro_ouro: { tint: '#ffd25a', glow: '#fff3c0', particles: 'coins' },
-  skin_guerreiro_cinzas: { tint: '#ff8a2a', glow: '#ffd27a', particles: 'embers' },
-  skin_mago_cinzas: { tint: '#b07aff', glow: '#ffb066', particles: 'smoke' },
-  skin_arqueiro_cinzas: { tint: '#ff4a2a', glow: '#ffe08a', particles: 'flames' },
+  skin_guerreiro_cinzas: { tint: '#ff8a2a', glow: '#ffd27a', particles: 'embers', loud: 0.85 },
+  skin_mago_cinzas: { tint: '#ff9a4a', glow: '#ffe0a0', particles: 'smoke', loud: 0.85 },
+  skin_arqueiro_cinzas: { tint: '#ff4a2a', glow: '#ffe08a', particles: 'flames', loud: 0.85 },
   skin_guerreiro_solar: { tint: '#ffd25a', glow: '#fff6c8', particles: 'rays' },
   skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars' },
   skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves' },
@@ -71,6 +72,7 @@ export function themeOf({ side = 'mine', skin = null, frame = null } = {}) {
     tint,
     glow: look?.glow || '#ffffff',
     particles: look?.particles || null,
+    loud: look?.loud || 0,
     ring: base?.ring || tint,
     ornament: base?.ornament || null,
   }

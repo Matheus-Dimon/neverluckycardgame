@@ -12,7 +12,7 @@ import { modelGeometry, modelTextures, modelUniforms, sceneMaterial, shadowMater
 import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
-import { weaponOf } from '../holograms/weapons.js'
+import { shieldOf, weaponOf } from '../holograms/weapons.js'
 import { Actor } from './actors.js'
 import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
@@ -68,7 +68,7 @@ export class Figures {
   /** fine: the closer cut (heroes); arms: what it carries to the field over what its portrait shows (holograms/weapons.js). */
   of(card, fine = false, arms = null) {
     const spec = this.models.specOf(card)
-    const id = `${spec}|${fine ? 0 : 1}|${arms ? arms.wears || 'arms' : ''}`
+    const id = `${spec}|${fine ? 0 : 1}|${arms ? arms.key || 'arms' : ''}`
     let shared = this.made.get(id)
     if (!shared) {
       const body = this.models.buildBody(spec, fine ? 0 : 1, arms)
@@ -107,7 +107,7 @@ export class Miniature {
     this.key = unit.id
     this.phase = hash(unit.id) * 10
     this.hero = !!unit.hero
-    this.shared = figures.of(unit.card, this.hero && budget.fine, this.hero ? armsOf(unit.card, unit.weapon) : null)
+    this.shared = figures.of(unit.card, this.hero && budget.fine, this.hero ? armsOf(unit.card, unit.weapon, unit.skin) : null)
     this.shared.users++
     const { body, spec } = this.shared
     const theme = themeOf(unit)
@@ -116,6 +116,7 @@ export class Miniature {
     this.ground = this.hero ? 0 : LIFT // how high it stands: a hero on the floor itself
     if (this.hero) {
       this.weapon = weaponOf(unit.card, unit.weapon) // the giant one, if they wear it
+      this.shield = shieldOf(unit.card, unit.weapon, unit.skin) // the one that gives light, if theirs does
       this.stance = stanceOf(unit.card, unit.weapon)
       this.poise = wait(this.stance, 0) // how they are now, and how they are asked to be
       this.asked = waiting()
@@ -134,7 +135,7 @@ export class Miniature {
       uHip: { value: body.hip }, uDrift: { value: this.phase }, uLimp: { value: gait.sway }, uWag: { value: gait.wag },
       uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() }, uLegs: { value: new THREE.Vector2() },
       uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() }, uOutline: { value: LINE.plain[0] }, uInk: { value: new THREE.Vector4() }, uDim: { value: 0 },
-      uQuiet: { value: this.hero ? 0.55 : 0.4 }, uPxAtOne: pixel, uShadowDir: { value: new THREE.Vector3(...SHADOW) }, uShadowFloor: { value: this.hero ? 0.012 : 0.006 }, uShade: { value: new THREE.Vector4(...SHADE) },
+      uQuiet: { value: this.hero ? theme.loud || 0.55 : 0.4 }, uPxAtOne: pixel, uShadowDir: { value: new THREE.Vector3(...SHADOW) }, uShadowFloor: { value: this.hero ? 0.012 : 0.006 }, uShade: { value: new THREE.Vector4(...SHADE) },
       ...downUniforms(), ...light,
     }, figures.textures, body, this.shared.skin, theme.ring)
     const knee = unit.side === 'mine' ? -1 : 1
@@ -374,6 +375,14 @@ export class Miniature {
     const u = carried([side * way[0] / long, way[1] / long, way[2] / long], side, arm, weapon.kind === 'staff' ? STAFF_MADE.arm : HOLD[weapon.kind === 'bow' ? 'bow' : 'sword'].angles)
     const at = (k) => this.held(hand.map((v, i) => v + u[i] * k))
     return { from: at(weapon.from), to: at(weapon.to), hub: at(weapon.hub) }
+  }
+
+  /** Where their shield is as it is drawn now, in the hall: its two ends and its middle, { from, to, hub } (bulwark.js); null: it gives no light. */
+  get guarded() {
+    if (!this.shield) return null
+    const arm = this.arm(-1), hand = handAt(this.shared.body.shoulder, -1, arm)
+    const at = (up) => { const on = carried([-0.045, 0.02 + up, 0.1], -1, arm, HOLD.shield.angles); return this.held(hand.map((v, i) => v + on[i])) }
+    return { from: at(-0.24), to: at(0.24), hub: at(0) }
   }
 
   /** Where what they breathe out leaves them, and which way it goes, as they are drawn now: { at, way }, always the same two. */

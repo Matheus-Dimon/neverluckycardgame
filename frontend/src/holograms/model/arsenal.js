@@ -5,7 +5,7 @@
  * MAT.pulse is alive: its light beats and runs along it (material.js).
  */
 import { aim, ball, box, loft, move, prism, stretch, tube, turn } from './loft.js'
-import { handAt, holder } from './gear.js'
+import { fist, handAt, holder } from './gear.js'
 import { MAT } from './palette.js'
 import { WEAPONS } from '../weapons.js'
 
@@ -24,9 +24,10 @@ const spike = (r, h, seg = 4) => solid([[0, r], [h, 0]], seg)
  * hero is seen from behind and the rival's from the front, and neither shows the edge of a blade.
  */
 const ROLL = 0.75
-function bench(m, side, angles, id, big = 1) {
+function bench(m, side, angles, id, big = 1, held = null) {
   const { way } = WEAPONS[id], add = holder(m, side, angles), h = handAt(m.d, side, angles)
   const u = unit([side * way[0], way[1], way[2]])
+  if (held) fist(add, h, u, side, held)
   return (g, o) => add(aim(turn(big === 1 ? g : stretch(g, big, big, big), 'y', side * ROLL), u, h), o)
 }
 
@@ -44,9 +45,11 @@ function grip(add, from, to, r, o = LEATHER) {
 
 /* ── Sir Godofredo ── */
 
+const SIZE = 0.72 // what one hand can swing beside a shield half as tall as he is
+
 /** A slab of black stone, chipped, with lava alive in its cracks. */
-function lava(m, side, angles) {
-  const add = bench(m, side, angles, 'weapon_guerreiro_lava', 1.15), WIDE = 1.5
+function lava(m, side, angles, { held } = {}) {
+  const add = bench(m, side, angles, 'weapon_guerreiro_lava', SIZE, held), WIDE = 1.5
   const edge = [[0.082, 0.17], [0.098, 0.3], [0.086, 0.36], [0.104, 0.5], [0.092, 0.6], [0.108, 0.72], [0.094, 0.84], [0.1, 0.93], [0.04, 1.06]].map(([x, y]) => [x * WIDE, y]) // wider than the shields of the field
   const shape = [...edge, [0.004, 1.14], ...[...edge].reverse().map(([x, y], i) => [-x * (i % 2 ? 0.94 : 1.03), y - 0.012])]
   add(prism(shape, 0.05), BLACK)
@@ -59,14 +62,14 @@ function lava(m, side, angles) {
   // The guard: two horns of the same stone, round an ember
   for (const s of [-1, 1]) add(tube([[0, 0.12, 0], [s * 0.12, 0.12, 0], [s * 0.21, 0.16, 0], [s * 0.25, 0.27, 0]], [0.036, 0.034, 0.024, 0.002], { seg: 6 }), BLACK)
   add(move(ball(0.042, 0.042, 0.05, { seg: 10, rows: 6 }), 0, 0.13, 0), alive('fire', 0.6))
-  grip(add, -0.15, 0.1, 0.02)
+  grip(add, -0.15, 0.1, 0.028)
   add(move(ball(0.036, 0.036, 0.036, { seg: 8, rows: 5 }), 0, -0.17, 0), BLACK)
   add(move(ball(0.02, 0.02, 0.042, { seg: 7, rows: 4 }), 0, -0.17, 0), alive('fire'))
 }
 
 /** A block of dungeon stone on a pole, with a fire shut in it that shows on every side. */
-function judgement(m, side, angles) {
-  const add = bench(m, side, angles, 'weapon_guerreiro_juizo', 1.14), y = 0.82, w = 0.21, h = 0.135, d = 0.125
+function judgement(m, side, angles, { held } = {}) {
+  const add = bench(m, side, angles, 'weapon_guerreiro_juizo', SIZE, held), y = 0.82, w = 0.21, h = 0.135, d = 0.125
   add(rod([0, -0.3, 0], [0, 0.7, 0], 0.021, 8), { ramp: 'soot', mat: MAT.metal })
   grip(add, -0.1, 0.12, 0.027)
   for (const at of [-0.28, 0.3, 0.6]) add(move(turn(ring(0.03, 0.012, 10), 'x', PI / 2), 0, at, 0), { ...GOLD, line: 0.5 })
@@ -89,8 +92,8 @@ function judgement(m, side, angles) {
 }
 
 /** A blade of solid light on a sun of gold. */
-function dawn(m, side, angles) {
-  const add = bench(m, side, angles, 'weapon_guerreiro_amanhecer', 1.15)
+function dawn(m, side, angles, { held } = {}) {
+  const add = bench(m, side, angles, 'weapon_guerreiro_amanhecer', SIZE, held)
   const blade = (k, tip) => [[-0.052 * k, 0.17], [0.052 * k, 0.17], [0.072 * k, 0.32], [0.056 * k, 0.6], [0.066 * k, 0.96], [0, tip], [-0.066 * k, 0.96], [-0.056 * k, 0.6], [-0.072 * k, 0.32]]
   add(prism(blade(1.55, 1.2), 0.026), { ...GOLD, line: 0.8 })
   add(prism(blade(1.28, 1.17), 0.036), alive('sun'))
@@ -103,7 +106,7 @@ function dawn(m, side, angles) {
   add(move(ring(0.092, 0.011, 20), 0, 0.13, 0), GOLD)
   for (let i = 0; i < 12; i++) add(move(turn(prism([[-0.012, 0.1], [0.012, 0.1], [0, i % 2 ? 0.15 : 0.185]], 0.012), 'z', (i / 12) * TAU), 0, 0.13, 0), alive('sun', 0.4))
   add(move(ball(0.046, 0.046, 0.05, { seg: 12, rows: 7 }), 0, 0.13, 0), alive('sun', 0.6))
-  grip(add, -0.14, 0.08, 0.019, { ramp: 'white', mat: MAT.leather })
+  grip(add, -0.15, 0.08, 0.027, { ramp: 'white', mat: MAT.leather })
   add(move(solid([[-0.035, 0], [0, 0.03], [0.03, 0]], 6), 0, -0.165, 0), GOLD)
 }
 

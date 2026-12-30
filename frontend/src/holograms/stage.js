@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { cardById, heroCard, plan, standIn } from './figures.js'
 import { danceOf } from './dances.js'
 import { SCHOOLS, themeOf } from './themes.js'
-import { armsOf, weaponOf } from './weapons.js'
+import { armsOf, weaponOf, wornBy } from './weapons.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
@@ -747,7 +747,7 @@ export class HologramStage {
       key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, down,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
       x: null, y: null, H: 80, phase: hash(key.length * 7 + key.charCodeAt(key.length - 1)) * 10, el: null,
-      ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant, weapon,
+      ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant, weapon, skin,
     }
     entry.ornament = this.ornament(entry, theme.ornament, ringColor, glow, basic)
     if (theme.particles && this.level < 2) entry.particles = this.particles(entry, theme.particles, tint, glow)
@@ -768,8 +768,10 @@ export class HologramStage {
       modelsReady.then(() => { if (entry.group && entry.step === step) this.dress(entry) })
       return
     }
-    const spec = models.specOf(entry.card), { weapon } = entry, arms = weapon && armsOf(entry.card, weapon.id)
-    if (spec) this.body(`${spec}|${step - 1}${weapon ? `|${weapon.id}` : ''}`, spec, step - 1, (shared) => this.wear(entry, step, shared), arms)
+    const spec = models.specOf(entry.card), { weapon, skin } = entry
+    // (with no giant weapon the hands stay as their picture has them)
+    const arms = weapon ? armsOf(entry.card, weapon.id, skin) : wornBy(entry.card, skin)
+    if (spec) this.body(`${spec}|${step - 1}${arms ? `|${arms.key}` : ''}`, spec, step - 1, (shared) => this.wear(entry, step, shared), arms)
   }
 
   /** A built figure goes onto its entry, and shows once its shaders are ready. */

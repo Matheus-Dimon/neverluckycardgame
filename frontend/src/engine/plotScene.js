@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { weaponOf } from '../holograms/weapons.js'
+import { shieldOf, weaponOf } from '../holograms/weapons.js'
 import { LIGHT } from './light.js'
 import { REACH, plotOf } from './plots.js'
 import { SOLID } from './props.js'
@@ -207,7 +207,13 @@ const ROUND = {
   storm: [['halo', 2, 0], ['arc', 3, 2], ['circle', 2, 4]],
   snow: [['halo', 2, 0], ['flake', 3, 9], ['fleck', 1, 3]],
 }
-const ROUND_MOST = 18 // of all that, at most, by hero
+/* And round a shield made of the same: less of it, over all of its face */
+const GUARD = {
+  ember: [['halo', 1, 0], ['cinder', 3, 7]],
+  spark: [['halo', 1, 0], ['fleck', 3, 5]],
+  snow: [['halo', 1, 0], ['flake', 3, 6], ['fleck', 1, 2]],
+}
+const ROUND_MOST = 30 // of all that, at most, by hero
 const AIR_VERT = `${WIND}
 attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
 attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
@@ -216,7 +222,7 @@ uniform float uTime;
 uniform vec3 uRight, uUp;
 uniform vec4 uHand[2]; // where the free hand is, and how much magic is in it
 uniform vec4 uStaff[2]; // the same of the end of the staff, or of the other hand
-uniform vec4 uArmFrom[2], uArmTo[2], uArmHub[2]; // where the giant weapon begins, ends and glows most; from.w: how much of it is seen
+uniform vec4 uArmFrom[4], uArmTo[4], uArmHub[4]; // where the giant weapon of each begins, ends and glows most, and then their shields (iKind.z: 1); from.w: how much of it is seen
 uniform vec4 uMouth[${2 * SIGHS}]; // each breath let out: where from, and when
 uniform vec4 uSigh[${2 * SIGHS}]; // which way it went, and how hard they were breathing
 varying vec2 vAt;
@@ -268,8 +274,10 @@ void main() {
     size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
     seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
   } else if (kind >= 9 && kind != 16) {
-    vec4 from = uArmFrom[who], to = uArmTo[who];
-    vec3 hub = uArmHub[who].xyz;
+    bool guard = iKind.z > 0.5;
+    int arm = guard ? who + 2 : who;
+    vec4 from = uArmFrom[arm], to = uArmTo[arm];
+    vec3 hub = uArmHub[arm].xyz;
     if (kind == 9 || kind == 11) {
       // An ember leaves it and goes up, or a flake of snow comes off it: each time from another place of it
       float age = uTime * (kind == 9 ? 0.5 : 0.34) * (0.7 + 0.6 * fract(own * 9.0)) + own, life = fract(age);
@@ -292,7 +300,7 @@ void main() {
     } else if (kind == 13) {
       // Its own light on the air, breathing with it
       mid = mix(from.xyz, to.xyz, 0.12 + 0.76 * own);
-      size = vec2(0.34);
+      size = vec2(guard ? 0.44 : 0.34);
       seen = 0.8 + 0.2 * sin(uTime * 1.9635);
     } else if (kind == 14) {
       mid = hub;
@@ -307,6 +315,7 @@ void main() {
       return;
     }
     seen *= from.w;
+    if (guard) mid += kind == 13 ? vec3(0.0) : uRight * (fract(own * 4.7) - 0.5) * 0.4 * s;
   } else {
     // A small bolt: from the staff to somewhere near it, another every little while; or out of a storm somebody carries
     float beat = floor(uTime * 9.0 + own * 5.0), n = fract(sin(beat * 12.9 + own * 78.2) * 43758.5), a = n * 6.28318;
@@ -421,9 +430,9 @@ export class PlotScene {
     this.feet = [new THREE.Vector2(99, 99), new THREE.Vector2(99, 99)] // mine, theirs
     this.hands = { value: SIDES.map(() => new THREE.Vector4()) }
     this.staffs = { value: SIDES.map(() => new THREE.Vector4()) }
-    this.armFrom = { value: SIDES.map(() => new THREE.Vector4()) }
-    this.armTo = { value: SIDES.map(() => new THREE.Vector4()) }
-    this.armHub = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.armFrom = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } // mine, theirs; and their shields
+    this.armTo = { value: this.armFrom.value.map(() => new THREE.Vector4()) }
+    this.armHub = { value: this.armFrom.value.map(() => new THREE.Vector4()) }
     this.mouths = { value: Array.from({ length: 2 * SIGHS }, () => new THREE.Vector4(0, 0, 0, -99)) }
     this.sighs = { value: this.mouths.value.map(() => new THREE.Vector4()) }
     this.next = [0, 0] // the one of its breaths that the next takes the place of, by side
@@ -454,7 +463,7 @@ export class PlotScene {
     for (const hero of heroes) {
       const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.weapon || ''}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
-      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), spot: { x, z, scale, wide, long: REACH.z * scale } }
+      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), shield: shieldOf(hero.card, hero.weapon, hero.skin), spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
     }
     if (changed) this.build()
@@ -476,7 +485,7 @@ export class PlotScene {
     parts.forEach(part => part.dispose())
     // What is in the air: first what is always seen, then what can be spared, a little of each hero at a time
     const always = [], spare = []
-    for (const { who, look, spot, weapon } of plots) {
+    for (const { who, look, spot, weapon, shield } of plots) {
       const place = [spot.x, spot.z, spot.scale, who]
       const add = (list, kind, own, hex, dim = 1) => list.push({ iPlace: place, iKind: [AIR[kind], own, spot.wide, spot.long], iColor: rgb(hex).map(v => v * dim) })
       const puffs = Math.round(PUFFS * look.mist)
@@ -486,10 +495,19 @@ export class PlotScene {
       for (let i = 0; i < SIGHS * WISPS; i++) always.push({ iPlace: place, iKind: [AIR.sigh, (i * 0.618034 + 0.2) % 1, who * SIGHS + (i % SIGHS), 0], iColor: rgb(VAPOUR) })
       for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
       for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
+      const round = (what, { color, core }, guard) => {
+        for (const [kind, held, more] of what) for (let i = 0; i < held + more; i++) {
+          const list = i < held ? always : spare
+          add(list, kind, kind === 'halo' ? (guard ? 0.5 : i) : (i * 0.618034 + 0.31) % 1, i % 3 === 2 || kind === 'arc' ? core : color)
+          list[list.length - 1].iKind[2] = guard
+        }
+      }
+      if (shield) round(GUARD[shield.air], shield, 1)
+      else this.armFrom.value[who + 2].w = 0
       if (!weapon) { this.armFrom.value[who].w = 0; continue }
-      for (const [kind, held, more] of ROUND[weapon.air]) for (let i = 0; i < held + more; i++) add(i < held ? always : spare, kind, kind === 'halo' ? i : (i * 0.618034 + 0.31) % 1, i % 3 === 2 || kind === 'arc' ? weapon.core : weapon.color)
-      if (weapon.rays) add(always, 'rays', 0, weapon.color)
-      if (weapon.aurora) add(always, 'aurora', 0, weapon.color)
+      round(ROUND[weapon.air], weapon, 0)
+      if (weapon.rays) { add(always, 'rays', 0, weapon.color); always[always.length - 1].iKind[2] = 0 }
+      if (weapon.aurora) { add(always, 'aurora', 0, weapon.color); always[always.length - 1].iKind[2] = 0 }
     }
     spare.sort((a, b) => a.iKind[1] - b.iKind[1])
     ;[...always, ...spare].forEach((one, i) => put(this.air, i, one))
@@ -513,8 +531,12 @@ export class PlotScene {
   }
 
   /** Where the giant weapon of a hero is now, { from, to, hub } (miniature.js, blade), and how much of it is seen (0 to 1). */
-  wields(side, { from, to, hub }, much) {
-    const who = SIDES.indexOf(side)
+  wields(side, arm, much) { this.holds(SIDES.indexOf(side), arm, much) }
+
+  /** The same of their shield (miniature.js, guarded). */
+  guards(side, arm, much) { this.holds(SIDES.indexOf(side) + 2, arm, much) }
+
+  holds(who, { from, to, hub }, much) {
     this.armFrom.value[who].set(from.x, from.y, from.z, much)
     this.armTo.value[who].set(to.x, to.y, to.z, 0)
     this.armHub.value[who].set(hub.x, hub.y, hub.z, 0)

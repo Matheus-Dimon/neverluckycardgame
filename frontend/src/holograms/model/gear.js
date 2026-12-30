@@ -6,6 +6,7 @@
  */
 import { aim, ball, box, loft, move, prism, sheet, tube, turn, warp } from './loft.js'
 import { BONE, armPose, armUnpose } from './rig.js'
+import { bulwark } from './bulwark.js'
 import { MAT } from './palette.js'
 import { matOf } from './parts.js'
 
@@ -104,8 +105,23 @@ function cloth(x0, x1, top, drop, z, { wave = 0.02, point = 0 } = {}) {
   }, 8, 5)
 }
 
+/**
+ * The hand closed round what it holds: four fingers across the front of it, the thumb over them and the back of the
+ * gauntlet behind. h: where the hand is; u: along what it holds. ramp: of what the gauntlet is made.
+ */
+export function fist(add, h, u, side, ramp = 'steel', r = 0.02) {
+  const o = { ramp, mat: matOf(ramp, MAT.metal) }, ahead = unit([-u[0] * u[2], -u[1] * u[2], 1 - u[2] * u[2]]), out = [u[1] * ahead[2] - u[2] * ahead[1], u[2] * ahead[0] - u[0] * ahead[2], u[0] * ahead[1] - u[1] * ahead[0]]
+  const spot = (a, far, up) => h.map((c, i) => c + (ahead[i] * Math.cos(a) + out[i] * side * Math.sin(a)) * far + u[i] * up)
+  for (let i = 0; i < 4; i++) {
+    const far = r + 0.017 - Math.abs(i - 1.3) * 0.0015, up = 0.039 - i * 0.026
+    add(tube([2.5, 1.7, 0.9, 0.1, -0.7, -1.5].map(a => spot(a, far, up)), [0.013, 0.0155, 0.0145, 0.0155, 0.014, 0.01], { seg: 6 }), { ...o, line: 0.6 })
+  }
+  add(tube([[-2.4, 0.024], [-1.3, 0.036], [-0.4, 0.044], [0.3, 0.046]].map(([a, up]) => spot(a, r + 0.021, up)), [0.018, 0.0165, 0.015, 0.009], { seg: 6 }), { ...o, line: 0.6 })
+  add(move(ball(0.04, 0.052, 0.036, { seg: 10, rows: 6 }), ...spot(2.7, 0.03, 0)), o)
+}
+
 /* ── Blades and polearms ── */
-function sword(m, side, angles, { blade = 'steel', guard = 'gold', grip = 'leather', len = 0.44, wide = 0.042, dir = [0.1, 1, 0.22], glow = false } = {}) {
+function sword(m, side, angles, { blade = 'steel', guard = 'gold', grip = 'leather', len = 0.44, wide = 0.042, dir = [0.1, 1, 0.22], glow = false, held = null } = {}) {
   const add = holder(m, side, angles)
   const h = handAt(m.d, side, angles), u = unit([side * dir[0], dir[1], dir[2]])
   const shape = [[-wide / 2, 0], [wide / 2, 0], [wide * 0.4, len * 0.84], [0, len], [-wide * 0.4, len * 0.84]]
@@ -113,6 +129,7 @@ function sword(m, side, angles, { blade = 'steel', guard = 'gold', grip = 'leath
   add(aim(box(wide * 2.9, 0.022, 0.034), u, at(h, u, 0.05)), { ramp: guard, mat: MAT.gold })
   add(rod(at(h, u, -0.055), at(h, u, 0.045), 0.015), { ramp: grip, mat: MAT.leather })
   add(move(ball(0.022, 0.022, 0.022, { seg: 8, rows: 4 }), ...at(h, u, -0.07)), { ramp: guard, mat: MAT.gold })
+  if (held) fist(add, h, u, side, held)
 }
 
 /* A long shaft through the hand from near the ground up to `top` */
@@ -224,6 +241,14 @@ function staff(m, side, angles, { wood = 'leather', head = 'orb', glow = 'glowVi
       add(move(turn(solid([[-0.05, 0], [0, 0.03], [0.075, 0]], 5), 'y', 0.4), ...c), { ramp: glow, mat: MAT.glow, line: 0.7 })
       for (const s of [-1, 1]) add(move(turn(solid([[-0.02, 0], [0, 0.016], [0.05, 0]], 4), 'z', -s * 0.7), c[0] + s * 0.035, c[1] - 0.012, c[2]), { ramp: glow, mat: MAT.glow, line: 0.5 })
     }
+  } else if (head === 'brazier') {
+    // A cage of iron with coals in it
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.3, x = Math.cos(a), z = Math.sin(a)
+      add(tube([[high[0], high[1] - 0.02, high[2]], [c[0] + x * 0.075, c[1] - 0.02, c[2] + z * 0.075], [c[0] + x * 0.088, c[1] + 0.05, c[2] + z * 0.088], [c[0] + x * 0.06, c[1] + 0.12, c[2] + z * 0.06]], [0.016, 0.013, 0.011, 0.002], { seg: 5 }), { ramp: 'soot', mat: MAT.metal })
+    }
+    add(move(ball(0.062, 0.045, 0.062, { seg: 9, rows: 6 }), c[0], c[1] + 0.012, c[2]), { ramp: glow, mat: MAT.pulse, line: 0.5 })
+    for (const [x, z, tall, r] of [[0, 0, 0.2, 0.045], [0.032, 0.012, 0.13, 0.03], [-0.032, 0.01, 0.15, 0.03], [0.004, -0.035, 0.12, 0.028]]) add(move(solid([[0, r * 0.6], [tall * 0.25, r], [tall * 0.6, r * 0.5], [tall, 0]], 7), c[0] + x, c[1] + 0.02, c[2] + z), { ramp: glow, mat: MAT.pulse, line: 0.4 })
   } else if (head === 'skull') {
     add(move(ball(0.05, 0.048, 0.046, { seg: 10, rows: 7 }), c[0], c[1], c[2]), { ramp: 'bone', mat: MAT.bone })
     add(move(ball(0.028, 0.02, 0.028, { seg: 8, rows: 4 }), c[0], c[1] - 0.046, c[2] + 0.014), { ramp: 'bone', mat: MAT.bone, shade: 0.8 })
@@ -246,7 +271,7 @@ function staff(m, side, angles, { wood = 'leather', head = 'orb', glow = 'glowVi
 }
 
 /* ── Bows and the like ── */
-function bow(m, side, angles, { wood = 'brown', len = 0.66, arrow = false } = {}) {
+function bow(m, side, angles, { wood = 'brown', string = 'bone', len = 0.66, arrow = false } = {}) {
   const add = holder(m, side, angles)
   const h = handAt(m.d, side, angles)
   const out = unit([side * 0.75, 0, 0.66])
@@ -257,7 +282,7 @@ function bow(m, side, angles, { wood = 'brown', len = 0.66, arrow = false } = {}
   }
   const pts = [-1, -0.82, -0.55, -0.25, 0, 0.25, 0.55, 0.82, 1].map(curve)
   add(tube(pts, [0.006, 0.011, 0.015, 0.018, 0.022, 0.018, 0.015, 0.011, 0.006], { seg: 6, flat: 0.8 }), { ramp: wood, mat: matOf(wood, MAT.wood) })
-  add(rod(curve(-0.96), curve(0.96), 0.004, 4), { ramp: 'bone', mat: MAT.plain, line: 0 })
+  add(rod(curve(-0.96), curve(0.96), string === 'bone' ? 0.004 : 0.007, 4), { ramp: string, mat: string === 'bone' ? MAT.plain : MAT.pulse, line: 0 })
   add(rod([h[0], h[1] - 0.04, h[2]], [h[0], h[1] + 0.04, h[2]], 0.025, 8), { ramp: 'leather', mat: MAT.leather })
   if (arrow) arrowAt(add, [h[0] - out[0] * 0.08, h[1] + 0.035, h[2] - out[2] * 0.08], unit([out[0], 0.02, out[2]]), 0.42)
 }
@@ -294,6 +319,8 @@ function crossbow(m, side, angles, { wood = 'brown', metal = 'iron' } = {}) {
 }
 
 /* ── Shields ── */
+const greatShield = (m, side, angles, { look = 'plain' } = {}) => bulwark(holder(m, side, angles), handAt(m.d, side, angles), side, look)
+
 const SHIELD_SHAPES = {
   kite: [[0, -0.24], [0.1, -0.08], [0.14, 0.1], [0.11, 0.18], [0.05, 0.2], [-0.05, 0.2], [-0.11, 0.18], [-0.14, 0.1], [-0.1, -0.08]],
   heater: [[0, -0.19], [0.09, -0.11], [0.13, 0.01], [0.135, 0.14], [-0.135, 0.14], [-0.13, 0.01], [-0.09, -0.11]],
@@ -754,6 +781,7 @@ export const ITEMS = {
   arrow: { hold: 'arrow', make: arrow },
   crossbow: { hold: 'crossbow', make: crossbow },
   shield: { hold: 'shield', make: shield },
+  bulwark: { hold: 'shield', make: greatShield },
   book: { hold: 'book', make: book },
   pot: { hold: 'pot', make: pot },
   chalice: { hold: 'chalice', make: chalice },

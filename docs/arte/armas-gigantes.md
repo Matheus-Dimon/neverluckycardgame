@@ -1,6 +1,6 @@
-# Armas gigantes
+# Armas, escudos e skins dos heróis
 
-Nove skins de arma, três por herói (Épica, Lendária e Mítica). São só visual: nenhuma regra lê a arma, e ela não muda número, alvo nem o momento em que um golpe acontece. Entram no mesmo sistema de cosméticos das skins de herói, num lugar próprio por herói (`HERO_WEAPON:<herói>`).
+Nove skins de arma (as "armas gigantes"), três por herói (Épica, Lendária e Mítica). São só visual: nenhuma regra lê a arma, e ela não muda número, alvo nem o momento em que um golpe acontece. Entram no mesmo sistema de cosméticos das skins de herói, num lugar próprio por herói (`HERO_WEAPON:<herói>`).
 
 ## O que existe
 
@@ -36,26 +36,37 @@ Caminhos a partir de `frontend/src/`, salvo o catálogo.
 | Coice do herói com a besta | `engine/poses.js` |
 | Partículas sobre os hologramas | `holograms/stage.js` (`PARTICLES`) |
 | Cartão da loja e prévia ampliada | `components/CosmeticPreview.jsx`, `components/SkinPeek.jsx` |
-| Escolha da arma (herói e deck) | `components/HeroSetup.jsx`, `components/DeckLookPicker.jsx` |
-| Tiras animadas da loja | `studio/weaponStrips.js`, `frontend/scripts/arte/weapons.mjs`, `frontend/public/holo/weapons/` |
+| Escolha da arma (só na edição do deck) | `components/DeckLookPicker.jsx`, aberto por `components/HeroPowerSetup.jsx` |
+| O que cada skin muda no corpo | `holograms/dress.js`, `holograms/model/dye.js`, `holograms/model/regalia.js` |
+| Grande escudo do Godofredo | `holograms/model/bulwark.js` |
+| Tiras animadas da loja | `studio/weaponStrips.js`, `frontend/scripts/arte/weapons.mjs`, `frontend/public/holo/weapons/`, `frontend/public/holo/skins/` |
 | Textos da loja (três linhas por arma) | `utils/translationsShop.js` (`shop.weapon.fx`) |
 
 ## Como a arma entra na figura
 
-- `armsOf(card, id)` troca a arma original pela gigante: nada da antiga fica nas costas ou na mão. O escudo de Godofredo continua.
+- `armsOf(card, id, skin)` troca a arma original pela da loja: nada da antiga fica nas costas ou na mão. O escudo de Godofredo muda junto (campo `shield` da arma).
 - Nos arcos, a flecha passa a ser a do arco novo (`<id>_arrow`). A besta é `heavy` e não leva flecha na outra mão.
 - A arma só vale para o herói dela (`weaponOf`), em qualquer skin desse herói. Unidades não usam.
 - Na História, o seu lado não usa skin nem arma, porque quem joga é John.
 
 ## Escala e leitura
 
-As armas são grandes de propósito. O que segura a leitura:
+As de Zebedelfo e Robinaldo são grandes de propósito. As de Godofredo encolheram a pedido do dono (30/12/2026): `SIZE = 0.72` em `arsenal.js`, contra 1,14 antes, para o escudo ser o que mais aparece nele. O que segura a leitura:
 
-- o espadão e o martelo saem inclinados para fora do ombro, para não cobrir rosto nem escudo (`SLANT` em `holograms/weapons.js`);
+- a arma sai reta do antebraço, com os dedos fechados no cabo (`fist` em `holograms/model/gear.js`); o que a afasta do rosto é a pose do braço (`engine/stances.js`), não a mão torta;
 - o campo `way`, `from`, `to` de cada arma diz para onde ela aponta e até onde vai, e o teste confere o modelo contra `to`;
 - cada modelo tem um teto de triângulos sobre a figura sem arma (`frontend/tests/weapons.test.mjs`).
 
 Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou pose, olhe o campo cheio no celular e no computador. A prova no estúdio aceita as armas no endereço: `?studio&engine&weapons=weapon_guerreiro_juizo,weapon_mago_alma` (a minha e a do rival; `-` para nenhuma). Para abrir o estúdio, ver `engine-do-campo.md`.
+
+## Skins: roupa, elmo e escudo
+
+Seis skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo, Cinzas do Zebedelfo, Cinzas e Dourado do Robinaldo. Astral, Esmeralda e Sombras seguem como eram.
+
+- **Tinta** (`dye`): a figura é esculpida do pixel art. Quem usa o retrato do herói é o mesmo desenho pintado de novo por classe (metal, pano, ouro); `keep` deixa o rosto como foi desenhado e `burn` abre brasas no escuro.
+- **Peças** (`wears`): elmos, mantos, barba em chamas, coroas e aljava em `REGALIA`. `off` esconde a parte do desenho que a peça substitui.
+- **Escudo:** cada skin do Godofredo e cada arma dele tem um `look` próprio em `bulwark.js`. Com as duas, manda a arma.
+- **Força do efeito:** `loud` em `holograms/themes.js` diz quanto do efeito aparece no campo.
 
 ## Orçamento, qualidade baixa e movimento reduzido
 
@@ -74,7 +85,7 @@ Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou
 
 ## Refazer as tiras da loja
 
-A loja não carrega a engine: mostra uma tira de 16 quadros por arma. Sempre que um modelo, cor ou efeito parado mudar:
+A loja e os decks não carregam a engine: mostram uma tira de 16 quadros por arma, por skin e por herói original. Sempre que um modelo, cor ou efeito parado mudar:
 
 ```
 cd frontend
@@ -87,7 +98,7 @@ Para uma só, em outra pasta: `node scripts/arte/weapons.mjs weapon_mago_alma --
 
 - Preços simbólicos, a pedido do dono: Épica R$ 4,90, Lendária R$ 7,90 e Mítica R$ 9,90, abaixo dos visuais de herói (R$ 14,90 a R$ 24,90). Mudam em `CosmeticCatalog.java`. Uma arma com preço `0` volta a mostrar "Preço a definir" e não é vendida.
 - Cada arma é vendida sozinha, fora dos conjuntos e do pacote de fundador. A cobrança continua desligada.
-- Também aparecem no visual do deck, na edição: as que a conta tem podem ser escolhidas, e as outras mostram o preço.
+- São escolhidas só na edição do deck: as que a conta tem (ou provou por um dia) podem ser escolhidas, e as outras mostram o preço.
 - O catálogo mora no servidor. Publique a nova versão do servidor **junto** com o front.
 
 ## Capturas
@@ -98,7 +109,7 @@ Para ver no estúdio o herói com a arma de sempre, use o nome dele no lugar da 
 
 ## Medição
 
-Campo cheio no estúdio, alternando com e sem armas dos dois lados (30/12/2026, navegador oculto numa máquina 50 a 65% ocupada, então só os números que não dependem dela valem como prova):
+Antes dos escudos e das roupas novas. Campo cheio no estúdio, alternando com e sem armas dos dois lados (30/12/2026, navegador oculto numa máquina 50 a 65% ocupada, então só os números que não dependem dela valem como prova):
 
 | | Sem armas | Amanhecer e Aurora |
 | --- | --- | --- |

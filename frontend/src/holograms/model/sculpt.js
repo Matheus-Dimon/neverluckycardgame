@@ -8,6 +8,7 @@
 import { ARSENAL } from './arsenal.js'
 import { BACK, HOLD, ITEMS } from './gear.js'
 import { MAT, RAMP_NAMES } from './palette.js'
+import { REGALIA } from './regalia.js'
 import { BONE, armUnpose } from './rig.js'
 import { ROSTER } from './roster.js'
 import { SCULPT } from './sculpted.js'
@@ -84,6 +85,9 @@ function decode(text) {
     return { bone, flags, ramp, rect: [rx, ry, rw, rh], n, stations, bend, curl }
   })
 }
+
+/** The parts of a figure, each with the place of its picture: { bone, rect } (dye.js). */
+export const partsOf = (key) => decode(SCULPT[key].p)
 
 /* The rings that matter: one is left out while those kept on either side draw its shape within
    `slack` pixels (the picture is stretched straight between them, as the rings are) */
@@ -210,7 +214,8 @@ function surface(fig, part, lod) {
  * Puts the parts of a figure into the Model. Returns the pose of its arms, as bodies.js does; the
  * joints it was drawn with go into m.rig and into m.d. arms: what is put in its hands (weapons.js)
  * in the place of what is drawn on its back or by its side (carried: which parts); with sheathes, those
- * are still seen while the sword is put away.
+ * are still seen while the sword is put away; off: parts that are not seen at all; adds: what a skin puts on
+ * them instead (regalia.js).
  */
 export function sculptBody(m, fig, lod, hero, arms = null) {
   const [sx, shoulder, ex, ey, lx, knee, hip, ankle, neck, , float] = fig.j
@@ -224,6 +229,7 @@ export function sculptBody(m, fig, lod, hero, arms = null) {
   if (!float && lowest > 0.005 && lowest < 0.04) for (const { g } of parts) for (const q of g.inner ? [g.p, g.inner.p] : [g.p]) for (let i = 1; i < q.length; i += 3) q[i] -= lowest
   for (const [i, { part, g }] of parts.entries()) {
     const carried = !!arms?.carried?.includes(i)
+    if (arms?.off?.includes(i)) { for (let k = 1; k < g.p.length; k += 3) top = Math.max(top, part.bone === BONE.head ? g.p[k] : 0); continue } // (as tall as ever, for who frames them)
     if (carried && !arms.sheathes) continue
     m.worn = carried ? -1 : 0
     const item = !!(part.flags & ITEM)
@@ -250,6 +256,7 @@ export function sculptBody(m, fig, lod, hero, arms = null) {
     BACK[arms.back.item](m, arms.back)
     m.worn = 0
   }
+  for (const name of arms?.adds || []) REGALIA[name](m)
   Object.assign(m.rig, {
     shoulder: [sx, shoulder, ex, ey], thigh: [lx, knee, hip - knee, ankle], hip, neck, float, gait: fig.g,
     top: top || tallest,

@@ -266,7 +266,7 @@ export function buildBody(key, lod = 0, arms = null) {
       plinth(m)
     } else pose = compose(m, spec, hero)
     const gait = m.rig.gait ?? (spec.arch === 'robed' ? 'robe' : spec.tail ? 'tailed' : 'legs')
-    return { ...m.finish(pose, spec), hero, gait, art: art ? key : null }
+    return { ...m.finish(pose, spec), hero, gait, art: art ? key : null, dye: (art && arms?.dye) || null }
   } finally {
     setDetail(1)
   }

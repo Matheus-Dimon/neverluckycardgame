@@ -33,7 +33,7 @@ const SWORD = {
   loop: 13,
   spent: { l: [0.3, 0.16, 0.5], r: [0.1, 0.24, 0.12], bend: 0.36, twist: 0.06, dip: 0.09, split: 0.6, nod: 0.24 }, // the shield hangs, and the point of the sword goes down
   keys: [
-    [0, { l: [0.6, 0.08, 0.8], r: [0.3, 0.42, 0.72], bend: 0.1, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
+    [0, { l: [0.6, 0.08, 0.8], r: [0.3, 0.34, 0.95], bend: 0.1, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
     [2.2, {}],
     [2.9, { l: [1.12, -0.06, 0.42], r: [0.05, 0.5, 0.95], bend: 0.16, twist: 0.3, dip: 0.1, nod: 0.12 }], // the shield goes up
     [3.9, {}],
@@ -54,15 +54,15 @@ const SWORD = {
   ],
 }
 /* One too big for any back: between two swings it rests on the shoulder, and never leaves the hand */
-const SHOULDER = [0.55, 0.28, 2.1]
+const SHOULDER = [0.5, 0.34, 2.05]
 const GREATSWORD = {
   lead: -1,
   loop: 13,
   spent: { l: [0.3, 0.16, 0.5], r: [0.2, 0.3, 0.3], bend: 0.34, twist: 0.06, dip: 0.09, split: 0.6, nod: 0.24 },
   keys: [
-    [0, { l: [0.6, 0.08, 0.8], r: [0.34, 0.62, 0.9], bend: 0.08, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
+    [0, { l: [0.6, 0.08, 0.8], r: [0.3, 0.34, 0.95], bend: 0.08, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
     [2.4, {}],
-    [3.2, { l: [1.12, -0.06, 0.42], r: [0.2, 0.62, 1.05], bend: 0.14, twist: 0.3, dip: 0.1, nod: 0.12 }], // the shield goes up
+    [3.2, { l: [1.12, -0.06, 0.42], r: [0.15, 0.4, 1.1], bend: 0.14, twist: 0.3, dip: 0.1, nod: 0.12 }], // the shield goes up
     [4.1, {}],
     [4.9, { l: [0.5, 0.35, 0.8], r: [1.9, 0.34, 0.6], bend: -0.12, twist: -0.25, dip: 0.02, nod: -0.06 }], // it is heavy: it goes up slowly
     [5.2, { r: [0.7, 0.05, 0.25], bend: 0.26, twist: 0.36, dip: 0.12 }], // and comes down by itself

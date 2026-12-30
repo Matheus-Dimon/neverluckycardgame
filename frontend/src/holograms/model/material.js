@@ -9,7 +9,9 @@ import * as THREE from 'three'
 import { TONES } from './palette.js'
 import { STRIDE } from '../body.js'
 import { DOWN_GLSL, downUniforms } from './pose.js'
-import { artImage } from './sculpt.js'
+import { DRESS } from '../dress.js'
+import { dyed } from './dye.js'
+import { artImage, partsOf } from './sculpt.js'
 
 const VERT = `
 attribute vec4 aData;
@@ -421,18 +423,30 @@ export function modelTextures({ ramps }) {
 
 /* The pictures of the sculpted figures, one texture each, filled when the image arrives */
 const arts = new Map()
-function artOf(key) {
-  let art = arts.get(key)
+
+/* A picture in the paint of a skin (dye.js) */
+function painted(image, key, skin) {
+  const { naturalWidth: width, naturalHeight: height } = image, canvas = Object.assign(document.createElement('canvas'), { width, height })
+  const g = canvas.getContext('2d', { willReadFrequently: true })
+  g.drawImage(image, 0, 0)
+  const picture = g.getImageData(0, 0, width, height)
+  dyed(picture, partsOf(key), DRESS[skin].dye)
+  return picture
+}
+
+function artOf({ art: key, dye }) {
+  const id = dye ? `${key}|${dye}` : key
+  let art = arts.get(id)
   if (art) return art
   const texture = new THREE.Texture()
   texture.flipY = false
   texture.magFilter = THREE.NearestFilter // crisp pixels up close, smooth when small
   texture.minFilter = THREE.LinearMipmapLinearFilter
   art = { texture: { value: texture }, ready: { value: 0 }, users: 0 }
-  arts.set(key, art)
+  arts.set(id, art)
   const image = artImage(key)
   image?.decode().then(() => {
-    texture.image = image
+    texture.image = dye ? painted(image, key, dye) : image
     texture.needsUpdate = true
     art.ready.value = 1
     window.dispatchEvent(new Event('scroll')) // a still board draws again (the stage listens for it)
@@ -453,7 +467,7 @@ export function modelGeometry(body) {
   g.setIndex(new THREE.BufferAttribute(body.index, 1))
   if (body.art) {
     // Its picture leaves the GPU with the last shape that wears it
-    const art = artOf(body.art)
+    const art = artOf(body)
     art.users++
     g.addEventListener('dispose', () => { if (--art.users === 0) art.texture.value.dispose() })
   }
@@ -465,7 +479,7 @@ export function modelGeometry(body) {
  * rest, the tint, the time...) over the defaults, and its own joints.
  */
 export function modelUniforms(shared, textures, body, skin, ring) {
-  const art = body.art && artOf(body.art)
+  const art = body.art && artOf(body)
   return {
     uArt: art ? art.texture : { value: null },
     uArtReady: art ? art.ready : { value: 0 },
