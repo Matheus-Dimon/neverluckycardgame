@@ -4,7 +4,9 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
 import { cardCost, showClassArt } from '../utils/helpers.js'
+import { groupCounts, hasGroup } from '../utils/effectGroups.js'
 import useSetupStep from '../hooks/useSetupStep.js'
+import DeckEffectFilter from './DeckEffectFilter.jsx'
 import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
@@ -33,6 +35,9 @@ const TABS = ['ALL', 'WARRIOR', 'ARCHER', 'CLERIC', 'SPELL']
 // The mana filter: every cost, or one of them
 const MANA_FILTERS = ['ALL', ...new Set(CARD_OPTIONS.P1.map(c => c.mana))].sort((a, b) => a === 'ALL' ? -1 : b === 'ALL' ? 1 : a - b)
 
+// The effects the cards of the pool have, with how many cards have each
+const EFFECT_CHOICES = groupCounts(CARD_OPTIONS.P1)
+
 // Cheapest first (or dearest first), then by name, so the grid reads as a mana curve
 const byMana = (direction) => (a, b) => direction * (a.mana - b.mana) || a.name.localeCompare(b.name)
 
@@ -42,10 +47,18 @@ export default function DeckSetup() {
   const pool = CARD_OPTIONS.P1
   const [tab, setTab] = useState('ALL')
   const [mana, setMana] = useState('ALL')
+  const [effect, setEffect] = useState('ALL')
+  const filtered = tab !== 'ALL' || mana !== 'ALL' || effect !== 'ALL'
+  const clearFilters = () => {
+    setTab('ALL')
+    setMana('ALL')
+    setEffect('ALL')
+  }
   const [ascending, setAscending] = useState(true)
   const shown = pool
     .filter(c => tab === 'ALL' || c.type === UNIT_TYPES[tab])
     .filter(c => mana === 'ALL' || c.mana === mana)
+    .filter(c => effect === 'ALL' || hasGroup(c, effect))
     .sort(byMana(ascending ? 1 : -1))
   const selected = state.selectedDeckCards || []
   const costOf = (card) => cardCost({ passiveSkills: state.selectedPassiveSkills }, card)
@@ -125,6 +138,13 @@ export default function DeckSetup() {
               {t(ascending ? 'setup.deckManaUp' : 'setup.deckManaDown')}
             </button>
           </div>
+          <DeckEffectFilter choices={EFFECT_CHOICES} value={effect} onChange={setEffect}>
+            {filtered && (
+              <button type="button" className="btn btn-small" data-sfx="deselect" onClick={clearFilters}>
+                {t('setup.deckFilterClear')}
+              </button>
+            )}
+          </DeckEffectFilter>
           <div className="deck-grid">
             {shown.length === 0 && <p className="empty-selection">{t('setup.deckManaNone')}</p>}
             {shown.map(c => {
