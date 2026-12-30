@@ -328,6 +328,9 @@ e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra 
 não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
 contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank dele.
 
+Em cada partida o bot veste um conjunto (skin, moldura e campo) sorteado entre os do herói dele: os da loja
+(`ProductCatalog.SETS`) e o das Cinzas (`BotService.PASS_SETS`). É só aparência, e nada entra na conta dele.
+
 Os números ficam no código: `GameService.TURN_TIME`, `DECK_CHOICE_TIME`, `TURN_CHOICE_TIME`,
 `MAX_IDLE_TURNS`, `MatchmakingService.BOT_AFTER`,
 `GameService.BOT_SETUP_STEP` e o tempo de pensar do bot em `BotBrain.BUDGET_NANOS`. Nada precisa ser ligado no Render.

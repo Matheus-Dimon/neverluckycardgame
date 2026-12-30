@@ -10,6 +10,8 @@ import com.neverlucky.login.cosmetics.CosmeticType;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.CosmeticAuditRepository;
 import com.neverlucky.login.repository.UserCosmeticRepository;
+import com.neverlucky.login.service.BotService;
+import com.neverlucky.login.service.GameService;
 import com.neverlucky.login.service.UserService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +49,8 @@ class CosmeticsTest {
     @Autowired private UserCosmeticRepository owned;
     @Autowired private CosmeticAuditRepository audit;
     @Autowired private ObjectMapper json;
+    @Autowired private BotService bots;
+    @Autowired private GameService games;
 
     private MockMvc http;
 
@@ -263,6 +267,21 @@ class CosmeticsTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$." + me + ".CARD_FRAME").value("frame_obsidiana"))
                 .andExpect(jsonPath("$." + them).isEmpty());
+    }
+
+    @Test
+    void aBotWearsTheSetDrawnForTheRankedMatchOfWhoAsks() throws Exception {
+        String me = register("facesbot"), outsider = register("nobot");
+        User bot = users.findById(bots.pick()).orElseThrow();
+        Long game = games.createQueueGame(users.findByUsername(me).getId(), bot.getId()).getId();
+
+        String body = http.perform(get("/api/cosmetics/equipped").param("users", bot.getUsername()).header("Authorization", bearer(me)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Map<?, ?> worn = json.convertValue(json.readTree(body).get(bot.getUsername()), Map.class);
+        assertThat(worn).hasSize(3).isEqualTo(bots.lookFor(bot.getUsername(), game));
+
+        http.perform(get("/api/cosmetics/equipped").param("users", bot.getUsername()).header("Authorization", bearer(outsider)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['" + bot.getUsername() + "']").isEmpty());
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────

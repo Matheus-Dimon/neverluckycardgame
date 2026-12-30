@@ -2,6 +2,8 @@ package com.neverlucky.login.cosmetics;
 
 import com.neverlucky.login.config.SignedInAccount;
 import com.neverlucky.login.model.User;
+import com.neverlucky.login.service.BotService;
+import com.neverlucky.login.service.RankedService;
 import com.neverlucky.login.service.UserService;
 import com.neverlucky.login.payments.PaymentGateway;
 import org.springframework.web.bind.annotation.*;
@@ -35,13 +37,17 @@ public class CosmeticController {
     private final CosmeticService cosmetics;
     private final UserService users;
     private final PaymentGateway gateway;
+    private final BotService bots;
+    private final RankedService ranked;
 
     public CosmeticController(CosmeticCatalog catalog, CosmeticService cosmetics, UserService users,
-                              PaymentGateway gateway) {
+                              PaymentGateway gateway, BotService bots, RankedService ranked) {
         this.catalog = catalog;
         this.cosmetics = cosmetics;
         this.users = users;
         this.gateway = gateway;
+        this.bots = bots;
+        this.ranked = ranked;
     }
 
     /** purchasesEnabled: the shop flag is on and a payment provider is set; otherwise "coming soon". */
@@ -66,20 +72,26 @@ public class CosmeticController {
         return cosmetics.unequip(current(auth).getId(), slot);
     }
 
-    /** public name -> slot -> item, for the players of a match. Asked once when it starts. */
+    /** public name -> slot -> item, for the players of a match. Asked once when it starts.
+     * A bot owns nothing: it wears the set drawn for the ranked match the caller is in (BotService.lookFor). */
     @GetMapping("/equipped")
     public Map<String, Map<String, String>> equipped(@RequestParam("users") String usernames, Authentication auth) {
-        current(auth);
+        User me = current(auth);
         Map<Long, String> names = new LinkedHashMap<>();
+        Set<Long> botIds = new HashSet<>();
         Arrays.stream(usernames.split(",")).map(String::trim).filter(n -> !n.isEmpty()).distinct()
                 .limit(MAX_PLAYERS_ASKED)
                 .forEach(name -> {
                     User user = users.findByPublicName(name);
-                    if (user != null && !user.isDeleted()) names.put(user.getId(), user.getPublicName());
+                    if (user == null || user.isDeleted()) return;
+                    names.put(user.getId(), user.getPublicName());
+                    if (user.isBot()) botIds.add(user.getId());
                 });
         Map<Long, Map<String, String>> byId = cosmetics.equippedOf(names.keySet());
         Map<String, Map<String, String>> result = new LinkedHashMap<>();
-        names.forEach((id, name) -> result.put(name, byId.getOrDefault(id, Map.of())));
+        Long game = botIds.isEmpty() ? null : ranked.activeGame(me.getId());
+        names.forEach((id, name) -> result.put(name, game != null && botIds.contains(id)
+                ? bots.lookFor(name, game) : byId.getOrDefault(id, Map.of())));
         return result;
     }
 

@@ -1,8 +1,11 @@
 package com.neverlucky.login.service;
 
+import com.neverlucky.login.cosmetics.CosmeticCatalog;
+import com.neverlucky.login.cosmetics.CosmeticItem;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.User;
+import com.neverlucky.login.payments.ProductCatalog;
 import com.neverlucky.login.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +17,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Stream;
 
 /**
  * The bots of the ranked queue: when nobody else is there to play (MatchmakingService.BOT_AFTER),
@@ -27,6 +32,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * Their decks are the ones saved in the owner's test account (admin.test-account.username), read
  * again at every match: a deck changed there is the bots' deck from the next match on. Without
  * that account, or with no ready deck in it, they play the decks of BotBrain.
+ *
+ * In each match they wear a matching set of their hero, drawn at random (lookFor). They own none of it.
  */
 @Service
 public class BotService {
@@ -43,10 +50,16 @@ public class BotService {
         ROSTER.put("Bot Elowen",  Hero.ARCHER);
         ROSTER.put("Bot Corvo",   Hero.MAGE);
     }
+    /** The set of the season's pass, which has a skin for every hero; the others are the shop's (ProductCatalog.SETS). */
+    private static final List<List<String>> PASS_SETS = List.of(
+            List.of("skin_guerreiro_cinzas", "frame_cinzas", "board_salao_cinzas"),
+            List.of("skin_mago_cinzas", "frame_cinzas", "board_salao_cinzas"),
+            List.of("skin_arqueiro_cinzas", "frame_cinzas", "board_salao_cinzas"));
     /** No password hashes to this, so nobody can log in as a bot. */
     private static final String NO_PASSWORD = "!bot-cannot-log-in";
 
     private final UserRepository users;
+    private final CosmeticCatalog cosmetics;
 
     // Optional: tests that build the services by hand have none, and the bots then play BotBrain's decks
     @Autowired(required = false)
@@ -56,8 +69,9 @@ public class BotService {
     @Value("${admin.test-account.username:admin}")
     private String deckOwner = "admin";
 
-    public BotService(UserRepository users) {
+    public BotService(UserRepository users, CosmeticCatalog cosmetics) {
         this.users = users;
+        this.cosmetics = cosmetics;
     }
 
     static Hero heroOf(String username) {
@@ -106,6 +120,27 @@ public class BotService {
             log.warn("The decks of '{}' could not be read for the bots: {}", deckOwner, e.toString());
         }
         return BotBrain.setup(hero, style);
+    }
+
+    /**
+     * What that bot wears in that match, slot -> item: one of the matching sets (skin, frame and board)
+     * of the hero it plays. The same match always gets the same set, so reloading the page changes nothing.
+     */
+    public Map<String, String> lookFor(String botName, Long gameId) {
+        List<List<CosmeticItem>> sets = setsOf(setupFor(botName, gameId).hero());
+        // SplittableRandom, because the first numbers of Random are alike for ids that follow each other
+        List<CosmeticItem> drawn = sets.get(new SplittableRandom(gameId).nextInt(sets.size()));
+        Map<String, String> look = new LinkedHashMap<>();
+        for (CosmeticItem item : drawn) look.put(item.slot(), item.id());
+        return look;
+    }
+
+    /** The matching sets whose skin dresses this hero. */
+    List<List<CosmeticItem>> setsOf(Hero hero) {
+        return Stream.concat(ProductCatalog.SETS.values().stream(), PASS_SETS.stream())
+                .map(ids -> ids.stream().map(id -> cosmetics.find(id).orElseThrow()).toList())
+                .filter(items -> items.stream().anyMatch(item -> item.hero() == hero))
+                .toList();
     }
 
     /** The ready decks of the owner's test account, in the order of its slots. */

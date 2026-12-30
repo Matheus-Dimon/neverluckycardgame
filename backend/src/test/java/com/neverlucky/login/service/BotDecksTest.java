@@ -8,7 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,6 +29,21 @@ class BotDecksTest {
     @Autowired private PresetService presets;
     @Autowired private TalentService talents;
     @Autowired private UserRepository users;
+
+    @Test
+    void theBotsWearAMatchingSetOfTheirHeroDrawnForEachMatch() {
+        for (String bot : BotService.ROSTER.keySet()) {
+            Set<Map<String, String>> seen = new HashSet<>();
+            for (long game = 1; game <= 60; game++) {
+                Hero hero = bots.setupFor(bot, game).hero();
+                Map<String, String> look = bots.lookFor(bot, game);
+                assertThat(look).containsOnlyKeys("HERO_SKIN:" + hero, "CARD_FRAME", "BOARD");
+                assertThat(bots.lookFor(bot, game)).as("the same match, the same look").isEqualTo(look);
+                seen.add(look);
+            }
+            assertThat(seen).as("every set of the hero of %s comes up", bot).hasSize(3);
+        }
+    }
 
     @Test
     void theBotsPlayTheOwnersDecksAndFollowItsChanges() {
