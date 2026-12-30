@@ -58,7 +58,7 @@ test('every unit of the game falls with something of its own kind: nobody is lef
     const [family, ...others] = manifest.events[name]
     assert.equal(others.length, 0, name)
     const { files, group } = manifest.families[family]
-    assert.equal(group, 'cry') // (never brought all together: sfx.ready)
+    assert.equal(group, 'cry') // (never brought all together: sfx.loadEvents)
     assert.equal(files.length, TAKES, family)
     for (const file of files) for (const kind of ['ogg', 'mp3']) assert.ok(existsSync(new URL(`${file}.${kind}`, folder)), file)
   }
@@ -166,7 +166,16 @@ test('nobody cries out over a hero who is speaking; what has no throat still cre
     const played = fallOf(unit('p1_010'), unit('p2_024'))
     assert.deepEqual(grunts(played), [])
     assert.ok(played.some(({ name }) => name === 'creak.stone'))
-    assert.equal(played.filter(({ name }) => /^death/.test(name)).length, 2)
+    assert.equal(played.filter(({ name }) => /^death(Legendary)?$/.test(name)).length, 2, played.map(({ name }) => name).join())
   } finally { voices.speaking = speaking }
   assert.equal(grunts(fallOf(unit('p1_010'))).length, 1)
+})
+
+test('the match can ask for the grunts of who is on the field, and no name of the sound is written twice', () => {
+  // (a second `ready`, from another branch, once took the place of the one that fetches them, and the match did not open)
+  assert.doesNotThrow(() => sfx.loadEvents('grunt.warrior', 'creak.stone', 'nobody'))
+  const source = readFileSync(new URL('../src/utils/sfx.js', import.meta.url), 'utf8').split('export const sfx = {')[1]
+  const names = [...source.matchAll(/^  (?:async |get )?(\w+)(?:\(|:|,$)/gm)].map(m => m[1])
+  assert.ok(names.length > 8)
+  assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), [])
 })

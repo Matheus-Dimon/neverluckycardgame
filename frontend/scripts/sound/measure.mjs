@@ -425,6 +425,7 @@ const { outputFiles } = await build({
     resolveDir: join(root, 'src'), loader: 'js',
   },
   bundle: true, write: false, format: 'iife', logLevel: 'error', nodePaths: [join(root, 'node_modules')],
+  loader: { '.jpg': 'empty', '.png': 'empty', '.webp': 'empty', '.svg': 'empty' }, // (what comes along and nobody looks at)
   jsx: 'automatic', define: { 'import.meta.env': '{"BASE_URL":"/","DEV":false,"PROD":true}', 'import.meta.glob': 'window.__glob', 'process.env.NODE_ENV': '"production"' },
   banner: { js: 'window.__glob = () => ({});' }, // (the cards' pictures, which nobody looks at here)
 })

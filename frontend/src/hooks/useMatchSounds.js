@@ -348,7 +348,7 @@ export default function useMatchSounds(state) {
     previous.current = now
     board = state
     // What each one on the field may fall with: a few KB each, and only theirs are fetched
-    sfx.ready(...[...unitsOf(player1), ...unitsOf(player2)].map(unit => cryOf(unit).name))
+    sfx.loadEvents(...[...unitsOf(player1), ...unitsOf(player2)].map(unit => cryOf(unit).name))
     if (!before || before.gameId !== gameId) {
       if (!gameOver) sfx.play('deal')
     } else {

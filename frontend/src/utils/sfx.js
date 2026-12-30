@@ -135,7 +135,7 @@ function load(...names) {
   })
 }
 
-const prepared = new Set() // the events asked for one by one (sfx.ready)
+const prepared = new Set() // the events asked for one by one (sfx.loadEvents)
 
 /*
  * The lines' recordings: their bytes, fetched ahead for the cards of the match (small: a few KB each),
@@ -323,7 +323,7 @@ export const sfx = {
   play: playSfx,
   load,
   /** Brings what these events are made of and nothing else of their group: the grunts of who is on the field. */
-  ready(...names) {
+  loadEvents(...names) {
     const more = names.filter(name => RECIPES[name] && !prepared.has(name))
     if (!more.length) return
     more.forEach(name => prepared.add(name))

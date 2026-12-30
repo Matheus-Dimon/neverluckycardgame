@@ -139,17 +139,19 @@ test('the manifest is the one of the recipes: every event covered, the frequent 
   }
 })
 
-test('every file has its two formats and its origin in LICENSES.md, from the allowed packs, within 3 MB', () => {
+test('every file has its two formats and its origin in LICENSES.md, from the allowed packs, within 3.5 MB', () => {
   const licences = readFileSync(new URL('LICENSES.md', folder), 'utf8')
-  const rows = [...licences.matchAll(/^\| ([a-z-]+-\d\d) \| ([^|]+) \| ([^|]+) \| (\S+) \| CC0 1\.0 \| ([^|]+) \|$/gm)]
+  const rows = [...licences.matchAll(/^\| ([a-z-]+-\d\d) \| ([^|]+) \| ([^|]+) \| (\S+) \| CC0 1\.0 \| ([^|]+) \|(?: [^|]+ \|)?$/gm)] // (those of who falls also say what was done to them)
   const listed = new Set(rows.map(row => row[1]))
   const files = readdirSync(folder).filter(file => /\.(ogg|mp3)$/.test(file))
   assert.deepEqual(new Set(files.map(file => file.slice(0, -4))), listed)
   assert.equal(files.length, listed.size * 2)
   assert.deepEqual(new Set(Object.values(manifest.families).flatMap(family => family.files)), listed)
-  for (const row of rows) assert.match(row[4], /^https:\/\/(kenney\.nl\/assets\/(rpg-audio|impact-sounds|interface-sounds|ui-audio)|opengameart\.org\/content\/(rpg-sound-pack|80-cc0-rpg-sfx))$/)
+  // Each page was opened and says CC0: another pack is added here only after that
+  const CRIES = ['death-sounds-0', 'pain-sounds-by-emopreben', 'female-hurt-grunts-groans', '80-cc0-creature-sfx', '80-cc0-creture-sfx-2', 'man-hurt-sounds', 'female-rpg-voice-starter-pack', 'voice-clip-pack-male-adventurer-rpg', 'undead-moans', 'zombies-sound-pack', 'big-scary-troll-sounds', 'goblins-sound-pack', '100-cc0-metal-and-wood-sfx', '75-cc0-breaking-falling-hit-sfx'].map(name => `https://opengameart.org/content/${name}`)
+  for (const row of rows) if (/^(grunt|creak-(iron|stone))-/.test(row[1])) assert.ok(CRIES.includes(row[4]), row[4]); else assert.match(row[4], /^https:\/\/(kenney\.nl\/assets\/(rpg-audio|impact-sounds|interface-sounds|ui-audio)|opengameart\.org\/content\/(rpg-sound-pack|80-cc0-rpg-sfx))$/)
   const size = files.reduce((sum, file) => sum + statSync(new URL(file, folder)).size, 0)
-  assert.ok(size <= 3e6, `${size} bytes`)
+  assert.ok(size <= 3.5e6, `${size} bytes`) // (half a MB of it, the grunts: each match only fetches those of its own units)
 })
 
 test('every named spell has a sound of its own, unlike any other', () => {

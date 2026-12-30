@@ -23,7 +23,7 @@ import { writeThroats } from './throats.mjs'
 
 const out = fileURLToPath(new URL('../../public/sfx/', import.meta.url))
 const cries = JSON.parse(readFileSync(new URL('cries.json', import.meta.url), 'utf8'))
-/** Their families: never loaded all together, only those of who is on the field (sfx.ready). */
+/** Their families: never loaded all together, only those of who is on the field (sfx.loadEvents). */
 const criesFamilies = () => {
   const families = {}
   for (const { name } of cries) (families[name.replace(/-\d+$/, '')] ||= { group: 'cry', files: [] }).files.push(name)
