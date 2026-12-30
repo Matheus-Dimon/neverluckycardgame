@@ -60,20 +60,20 @@ def take(source, cut=None, speed=1.0, body=(), growl=None, air=0.0, last=None, r
 FAMILIES = {
     # Low, held in, the mouth nearly shut; then the breath that is left
     'grunt-warrior': [
-        take('exewin/exewinDeathSoundsPack/4.ogg', speed=(1, .9), body=((420, 4, .9), (900, 2, .8)), air=.35, last=.72, low=3000),
+        take('exewin/exewinDeathSoundsPack/4.ogg', speed=(1.05, .96), body=((420, 4, .9), (900, 2, .8)), air=.1, last=.72, low=3800),
         take('emopreben/Painsounds v2 - Track 3 - Huuurh.ogg', speed=(.86, .72), body=((420, 4, .9), (900, 2, .8)), air=.3, last=.75, low=3200),
-        take('emopreben/Painsounds v2 - Track 6 - hyyrdhh.ogg', speed=(.7, .6), body=((420, 4, .9), (900, 2, .8)), air=.3, last=.75, low=3200),
+        take('emopreben/Painsounds v2 - Track 6 - hyyrdhh.ogg', speed=(.74, .62), body=((420, 4, .9), (900, 2, .8)), air=.12, last=.75, low=3400),
     ],
     'grunt-warrior-woman': [
-        take('aura/female_hurt_grunts_groans_1.ogg', cut=(7.32, 8.10), speed=(.92, .84), body=((520, 4, .9), (1150, 2, .8)), air=.3, last=.72, low=4200),
+        take('aura/female_hurt_grunts_groans_1.ogg', cut=(7.32, 8.10), speed=(1, .9), body=((520, 3, .9), (1150, 2, .8)), air=.1, last=.72, low=5200),
         take('rub2/human_07.ogg', speed=(.9, .78), body=((520, 4, .9), (1150, 2, .8)), air=.3, low=4200),
-        take('aura/female_hurt_grunts_groans_1.ogg', cut=(11.67, 12.56), speed=(.86, .8), body=((520, 4, .9), (1150, 2, .8)), air=.3, last=.75, low=4200),
+        take('aura/female_hurt_grunts_groans_1.ogg', cut=(11.67, 12.56), speed=(.96, .84), body=((520, 3, .9), (1150, 2, .8)), air=.1, last=.7, low=5200),
     ],
     # Short and dry: no tail, hardly any room
     'grunt-archer': [
-        take('aharabada/ManHurt.ogg', cut=(3.56, 4.01), speed=(1, .94), body=((600, 3, .9), (1250, 2, .8)), last=.42, room=.05),
+        take('rub2/monster_12.ogg', speed=(1, .9), body=((600, 3, .9), (1250, 2, .8)), last=.42, room=.05),
         take('exewin/exewinDeathSoundsPack/3.ogg', speed=(1, .92), body=((600, 3, .9), (1250, 2, .8)), last=.42, room=.05),
-        take('emopreben/Painsounds v2 - Track 1 - Arrrch.ogg', speed=(1.12, 1), body=((600, 3, .9), (1250, 2, .8)), last=.42, room=.05),
+        take('aharabada/ManHurt.ogg', cut=(3.56, 4.01), speed=(1, .94), body=((600, 3, .9), (1250, 2, .8)), last=.42, room=.05),
     ],
     'grunt-archer-woman': [
         take('cicifyre/RPG Voice Starter Pack/Type 2/damaged1.wav', speed=(1, .92), body=((640, 3, .9), (1280, 2, .8)), last=.42, room=.05),
@@ -82,40 +82,40 @@ FAMILIES = {
     ],
     # The breath leaves them, with little voice in it
     'grunt-cleric': [
-        take('exewin/exewinDeathSoundsPack/6.ogg', speed=(1, .9), body=((560, 3, 1), (1250, 2, .9)), air=.7, last=.85, room=.2),
-        take('rub1/hurt_04.ogg', speed=(.72, .6), body=((560, 3, 1), (1250, 2, .9)), air=.8, last=.85, room=.2),
-        take('darsycho-z/darsycho__zombie-moans_0.ogg', cut=(14.79, 15.73), speed=(1.05, .92), body=((560, 3, 1), (1250, 2, .9)), air=.7, last=.85, room=.2),
+        take('exewin/exewinDeathSoundsPack/6.ogg', speed=(1, .9), body=((560, 3, 1), (1250, 2, .9)), air=.3, last=.85, room=.18),
+        take('rub1/hurt_04.ogg', speed=(.72, .6), body=((560, 3, 1), (1250, 2, .9)), air=.35, last=.85, room=.18),
+        take('exewin/exewinDeathSoundsPack/7.ogg', speed=(1, .88), body=((560, 3, 1), (1250, 2, .9)), air=.25, last=.8, room=.18),
     ],
     'grunt-cleric-woman': [
-        take('rub2/human_06.ogg', speed=(.96, .82), body=((720, 3, 1), (1450, 2, .9)), air=.6, last=.75, room=.2),
-        take('rub2/human_08.ogg', speed=(1.1, .92), body=((720, 3, 1), (1450, 2, .9)), air=.6, last=.75, room=.2),
-        take('rub2/human_04.ogg', speed=(.96, .8), body=((720, 3, 1), (1450, 2, .9)), air=.6, last=.75, room=.2),
+        take('rub2/human_06.ogg', speed=(1, .86), body=((720, 3, 1), (1450, 2, .9)), air=.2, last=.7, room=.18),
+        take('rub2/human_08.ogg', speed=(1.06, .9), body=((720, 3, 1), (1450, 2, .9)), air=.25, last=.7, room=.18),
+        take('rub2/human_04.ogg', speed=(1, .84), body=((720, 3, 1), (1450, 2, .9)), air=.2, last=.7, room=.18),
     ],
     # Bright, and falling
     'grunt-mage': [
         take('exewin/exewinDeathSoundsPack/9.ogg', speed=(1.12, .86), body=((800, 3, .9), (1650, 3, .8)), air=.3, last=.8, room=.18),
-        take('exewin/exewinDeathSoundsPack/11.ogg', speed=(1.08, .84), body=((800, 3, .9), (1650, 3, .8)), air=.3, last=.8, room=.18),
+        take('wolfwoot/RPG Male Adventurer/death0.wav', speed=(1.15, .9), body=((800, 3, .9), (1650, 3, .8)), air=.1, last=.8, room=.18),
         take('wolfwoot/RPG Male Adventurer/hurt2.wav', speed=(1.02, .72), body=((800, 3, .9), (1650, 3, .8)), air=.3, last=.8, room=.18),
     ],
     'grunt-mage-woman': [
         take('rub2/human_03.ogg', speed=(1.1, .78), body=((840, 3, .9), (1700, 3, .8)), air=.3, last=.8, room=.18),
-        take('aura/female_hurt_grunts_groans_1.ogg', cut=(.43, 1.14), speed=(1.02, .78), body=((840, 3, .9), (1700, 3, .8)), air=.3, last=.8, room=.18),
-        take('rub2/human_02.ogg', speed=(1.08, .76), body=((840, 3, .9), (1700, 3, .8)), air=.3, last=.8, room=.18),
+        take('aura/female_hurt_grunts_groans_1.ogg', cut=(.43, 1.14), speed=(1.04, .8), body=((840, 3, .9), (1700, 3, .8)), air=.08, last=.8, room=.16),
+        take('rub2/human_02.ogg', speed=(1.1, .78), body=((840, 3, .9), (1700, 3, .8)), air=.08, last=.8, room=.16),
     ],
     # A moan with more air than voice, that shakes
     'grunt-undead': [
-        take('undead/undead-4.ogg', cut=(.08, 1.51), speed=(1.1, .9), body=((300, 3, 1), (640, 4, .9)), growl=(14, .3), air=.5, last=.95, room=.3, low=3600),
-        take('zombies/zombies/zombie-23.wav', speed=(.9, .74), body=((300, 3, 1), (640, 4, .9)), growl=(14, .3), air=.5, last=.95, room=.3, low=3600),
-        take('zombies/zombies/zombie-4.wav', speed=(.92, .76), body=((300, 3, 1), (640, 4, .9)), growl=(14, .3), air=.5, last=.95, room=.3, low=3600),
+        take('undead/undead-4.ogg', cut=(.08, 1.51), speed=(1.12, .8), body=((300, 3, 1), (640, 4, .9)), growl=(14, .25), air=.2, last=.95, room=.26, low=4000),
+        take('zombies/zombies/zombie-22.wav', speed=(1, .8), body=((300, 3, 1), (640, 4, .9)), air=.2, last=.95, room=.26, low=4000),
+        take('zombies/zombies/zombie-4.wav', speed=(1, .84), body=((300, 3, 1), (640, 4, .9)), air=.2, last=.95, room=.26, low=4000),
     ],
     'grunt-undead-woman': [
-        take('undead/undead-2.ogg', speed=(1.1, .82), body=((420, 3, 1), (900, 3, .9)), growl=(11, .3), air=.6, last=.95, room=.34, low=4200),
-        take('aura/female_hurt_grunts_groans_1.ogg', cut=(4.93, 6.11), speed=(.86, .66), body=((420, 3, 1), (900, 3, .9)), growl=(11, .3), air=.6, last=.95, room=.34, low=4200),
-        take('undead/undead-3.ogg', cut=(.07, 1.91), speed=(1.24, 1), body=((420, 3, 1), (900, 3, .9)), growl=(11, .3), air=.6, last=.95, room=.34, low=4200),
+        take('undead/undead-2.ogg', speed=(1.2, .76), body=((420, 3, 1), (900, 3, .9)), growl=(11, .2), air=.2, last=.95, room=.3, low=4600),
+        take('aura/female_hurt_grunts_groans_1.ogg', cut=(2.08, 2.71), speed=(.8, .62), body=((420, 3, 1), (900, 3, .9)), growl=(11, .2), air=.2, last=.95, room=.3, low=4600),
+        take('undead/undead-3.ogg', cut=(.07, 1.91), speed=(1.4, 1), body=((420, 3, 1), (900, 3, .9)), growl=(11, .2), air=.2, last=.95, room=.3, low=4600),
     ],
     # A growl from a big chest
     'grunt-brute': [
-        take('rub2/monster_09.ogg', speed=(.72, .52), body=((130, 3, 1), (260, 4, .9), (520, 3, .8)), growl=(26, .4), air=.2, last=.9, high=45, low=3200, room=.16),
+        take('rub2/monster_09.ogg', speed=(.82, .62), body=((130, 3, 1), (260, 4, .9), (520, 3, .8)), air=.08, last=.9, high=45, low=3800, room=.14),
         take('darsycho-t/troll-roars_0.ogg', cut=(7.05, 8.74), speed=(1.06, .84), body=((130, 3, 1), (260, 4, .9), (520, 3, .8)), growl=(26, .25), last=.95, high=45, low=3200, room=.16),
         take('darsycho-t/scrapped-troll-sounds.ogg', cut=(4.08, 5.39), speed=(.92, .72), body=((130, 3, 1), (260, 4, .9), (520, 3, .8)), growl=(26, .3), last=.95, high=45, low=3200, room=.16),
     ],
@@ -131,15 +131,15 @@ FAMILIES = {
         take('rub2/die_04.ogg', speed=(1.05, .8), last=.7),
     ],
     'grunt-goblin': [
-        take('goblins/goblins/goblin-15.wav', speed=(1, .86), last=.6, room=.08),
+        take('goblins/goblins/goblin-15.wav', speed=(.9, .76), last=.6, room=.08),
         take('goblins/goblins/goblin-9.wav', speed=(1, .84), last=.6, room=.08),
-        take('rub2/die_03.ogg', speed=(1.15, .94), last=.6, room=.08),
+        take('rub2/die_03.ogg', speed=(1.05, .88), last=.6, room=.08),
     ],
     # Small, quick and mild: the young ones only lose their breath
     'grunt-kid': [
-        take('wolfwoot/RPG Male Adventurer/hurt3.wav', speed=(1.12, 1.04), body=((900, 2, .9),), last=.36, room=.08, gain=-1.5),
+        take('wolfwoot/RPG Male Adventurer/hurt3.wav', speed=(1.06, 1), body=((900, 2, .9),), last=.36, room=.08, gain=-1.5),
         take('wolfwoot/RPG Male Adventurer/hurt6.wav', speed=(1.12, 1.04), body=((900, 2, .9),), last=.36, room=.08, gain=-1.5),
-        take('wolfwoot/RPG Male Adventurer/hurt0.wav', speed=(1.1, 1.02), body=((900, 2, .9),), last=.36, room=.08, gain=-1.5),
+        take('wolfwoot/RPG Male Adventurer/hurt4.wav', speed=(1.06, 1), body=((900, 2, .9),), last=.36, room=.08, gain=-1.5),
     ],
     # No throat: what holds them up gives way
     'creak-iron': [

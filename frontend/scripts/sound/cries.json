@@ -1,0 +1,410 @@
+[
+ {
+  "name": "grunt-warrior-01",
+  "pack": "Death sounds",
+  "author": "Exewin",
+  "page": "https://opengameart.org/content/death-sounds-0",
+  "original": "exewinDeathSoundsPack/4.ogg",
+  "done": "velocidade de 1,05 a 0,96×; realce em 420 Hz e 900 Hz; sopro somado; até 0,72 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-warrior-02",
+  "pack": "Pain sounds by EmoPreben",
+  "author": "EmoPreben",
+  "page": "https://opengameart.org/content/pain-sounds-by-emopreben",
+  "original": "Painsounds v2 - Track 3 - Huuurh.ogg",
+  "done": "velocidade de 0,86 a 0,72×; realce em 420 Hz e 900 Hz; sopro somado; até 0,75 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-warrior-03",
+  "pack": "Pain sounds by EmoPreben",
+  "author": "EmoPreben",
+  "page": "https://opengameart.org/content/pain-sounds-by-emopreben",
+  "original": "Painsounds v2 - Track 6 - hyyrdhh.ogg",
+  "done": "velocidade de 0,74 a 0,62×; realce em 420 Hz e 900 Hz; sopro somado; até 0,75 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-warrior-woman-01",
+  "pack": "Female Hurt Grunts & Groans",
+  "author": "Nocturnal_Vanguard",
+  "page": "https://opengameart.org/content/female-hurt-grunts-groans",
+  "original": "female_hurt_grunts_groans_1.ogg",
+  "done": "trecho de 7,32 a 8,10 s; velocidade de 1,00 a 0,90×; realce em 520 Hz e 1150 Hz; sopro somado; até 0,72 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-warrior-woman-02",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_07.ogg",
+  "done": "velocidade de 0,90 a 0,78×; realce em 520 Hz e 1150 Hz; sopro somado; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-warrior-woman-03",
+  "pack": "Female Hurt Grunts & Groans",
+  "author": "Nocturnal_Vanguard",
+  "page": "https://opengameart.org/content/female-hurt-grunts-groans",
+  "original": "female_hurt_grunts_groans_1.ogg",
+  "done": "trecho de 11,67 a 12,56 s; velocidade de 0,96 a 0,84×; realce em 520 Hz e 1150 Hz; sopro somado; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-01",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "monster_12.ogg",
+  "done": "velocidade de 1,00 a 0,90×; realce em 600 Hz e 1250 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-02",
+  "pack": "Death sounds",
+  "author": "Exewin",
+  "page": "https://opengameart.org/content/death-sounds-0",
+  "original": "exewinDeathSoundsPack/3.ogg",
+  "done": "velocidade de 1,00 a 0,92×; realce em 600 Hz e 1250 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-03",
+  "pack": "Man hurt sounds",
+  "author": "Aharabada",
+  "page": "https://opengameart.org/content/man-hurt-sounds",
+  "original": "ManHurt.ogg",
+  "done": "trecho de 3,56 a 4,01 s; velocidade de 1,00 a 0,94×; realce em 600 Hz e 1250 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-woman-01",
+  "pack": "Female RPG Voice Starter Pack",
+  "author": "cicifyre",
+  "page": "https://opengameart.org/content/female-rpg-voice-starter-pack",
+  "original": "RPG Voice Starter Pack/Type 2/damaged1.wav",
+  "done": "velocidade de 1,00 a 0,92×; realce em 640 Hz e 1280 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-woman-02",
+  "pack": "Female RPG Voice Starter Pack",
+  "author": "cicifyre",
+  "page": "https://opengameart.org/content/female-rpg-voice-starter-pack",
+  "original": "RPG Voice Starter Pack/Type 2/damaged2.wav",
+  "done": "velocidade de 1,00 a 0,92×; realce em 640 Hz e 1280 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-archer-woman-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_05.ogg",
+  "done": "velocidade de 1,04 a 0,92×; realce em 640 Hz e 1280 Hz; até 0,42 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-01",
+  "pack": "Death sounds",
+  "author": "Exewin",
+  "page": "https://opengameart.org/content/death-sounds-0",
+  "original": "exewinDeathSoundsPack/6.ogg",
+  "done": "velocidade de 1,00 a 0,90×; realce em 560 Hz e 1250 Hz; sopro somado; até 0,85 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-02",
+  "pack": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "original": "hurt_04.ogg",
+  "done": "velocidade de 0,72 a 0,60×; realce em 560 Hz e 1250 Hz; sopro somado; até 0,85 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-03",
+  "pack": "Death sounds",
+  "author": "Exewin",
+  "page": "https://opengameart.org/content/death-sounds-0",
+  "original": "exewinDeathSoundsPack/7.ogg",
+  "done": "velocidade de 1,00 a 0,88×; realce em 560 Hz e 1250 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-woman-01",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_06.ogg",
+  "done": "velocidade de 1,00 a 0,86×; realce em 720 Hz e 1450 Hz; sopro somado; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-woman-02",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_08.ogg",
+  "done": "velocidade de 1,06 a 0,90×; realce em 720 Hz e 1450 Hz; sopro somado; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-cleric-woman-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_04.ogg",
+  "done": "velocidade de 1,00 a 0,84×; realce em 720 Hz e 1450 Hz; sopro somado; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-01",
+  "pack": "Death sounds",
+  "author": "Exewin",
+  "page": "https://opengameart.org/content/death-sounds-0",
+  "original": "exewinDeathSoundsPack/9.ogg",
+  "done": "velocidade de 1,12 a 0,86×; realce em 800 Hz e 1650 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-02",
+  "pack": "Voice Clip Pack - Male Adventurer RPG",
+  "author": "wolfwoot",
+  "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+  "original": "RPG Male Adventurer/death0.wav",
+  "done": "velocidade de 1,15 a 0,90×; realce em 800 Hz e 1650 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-03",
+  "pack": "Voice Clip Pack - Male Adventurer RPG",
+  "author": "wolfwoot",
+  "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+  "original": "RPG Male Adventurer/hurt2.wav",
+  "done": "velocidade de 1,02 a 0,72×; realce em 800 Hz e 1650 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-woman-01",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_03.ogg",
+  "done": "velocidade de 1,10 a 0,78×; realce em 840 Hz e 1700 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-woman-02",
+  "pack": "Female Hurt Grunts & Groans",
+  "author": "Nocturnal_Vanguard",
+  "page": "https://opengameart.org/content/female-hurt-grunts-groans",
+  "original": "female_hurt_grunts_groans_1.ogg",
+  "done": "trecho de 0,43 a 1,14 s; velocidade de 1,04 a 0,80×; realce em 840 Hz e 1700 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-mage-woman-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "human_02.ogg",
+  "done": "velocidade de 1,10 a 0,78×; realce em 840 Hz e 1700 Hz; sopro somado; até 0,80 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-01",
+  "pack": "Undead Moans",
+  "author": "AntumDeluge",
+  "page": "https://opengameart.org/content/undead-moans",
+  "original": "undead-4.ogg",
+  "done": "trecho de 0,08 a 1,51 s; velocidade de 1,12 a 0,80×; realce em 300 Hz e 640 Hz; tremor de 14 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-02",
+  "pack": "Zombies Sound Pack",
+  "author": "artisticdude",
+  "page": "https://opengameart.org/content/zombies-sound-pack",
+  "original": "zombies/zombie-22.wav",
+  "done": "velocidade de 1,00 a 0,80×; realce em 300 Hz e 640 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-03",
+  "pack": "Zombies Sound Pack",
+  "author": "artisticdude",
+  "page": "https://opengameart.org/content/zombies-sound-pack",
+  "original": "zombies/zombie-4.wav",
+  "done": "velocidade de 1,00 a 0,84×; realce em 300 Hz e 640 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-woman-01",
+  "pack": "Undead Moans",
+  "author": "AntumDeluge",
+  "page": "https://opengameart.org/content/undead-moans",
+  "original": "undead-2.ogg",
+  "done": "velocidade de 1,20 a 0,76×; realce em 420 Hz e 900 Hz; tremor de 11 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-woman-02",
+  "pack": "Female Hurt Grunts & Groans",
+  "author": "Nocturnal_Vanguard",
+  "page": "https://opengameart.org/content/female-hurt-grunts-groans",
+  "original": "female_hurt_grunts_groans_1.ogg",
+  "done": "trecho de 2,08 a 2,71 s; velocidade de 0,80 a 0,62×; realce em 420 Hz e 900 Hz; tremor de 11 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-undead-woman-03",
+  "pack": "Undead Moans",
+  "author": "AntumDeluge",
+  "page": "https://opengameart.org/content/undead-moans",
+  "original": "undead-3.ogg",
+  "done": "trecho de 0,07 a 1,91 s; velocidade de 1,40 a 1,00×; realce em 420 Hz e 900 Hz; tremor de 11 Hz; sopro somado; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-brute-01",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "monster_09.ogg",
+  "done": "velocidade de 0,82 a 0,62×; realce em 130 Hz e 260 Hz e 520 Hz; sopro somado; até 0,90 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-brute-02",
+  "pack": "Big scary troll sounds",
+  "author": "Darsycho",
+  "page": "https://opengameart.org/content/big-scary-troll-sounds",
+  "original": "troll-roars_0.ogg",
+  "done": "trecho de 7,05 a 8,74 s; velocidade de 1,06 a 0,84×; realce em 130 Hz e 260 Hz e 520 Hz; tremor de 26 Hz; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-brute-03",
+  "pack": "Big scary troll sounds",
+  "author": "Darsycho",
+  "page": "https://opengameart.org/content/big-scary-troll-sounds",
+  "original": "scrapped-troll-sounds.ogg",
+  "done": "trecho de 4,08 a 5,39 s; velocidade de 0,92 a 0,72×; realce em 130 Hz e 260 Hz e 520 Hz; tremor de 26 Hz; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-01",
+  "pack": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "original": "roar_02.ogg",
+  "done": "velocidade de 1,00 a 0,80×; realce em 340 Hz; até 0,75 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-02",
+  "pack": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "original": "grunt_01.ogg",
+  "done": "velocidade de 1,00 a 0,80×; realce em 340 Hz; até 0,75 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "roar_04.ogg",
+  "done": "velocidade de 1,00 a 0,80×; realce em 340 Hz; até 0,75 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-shrill-01",
+  "pack": "80 CC0 creature SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "original": "monster_01.ogg",
+  "done": "velocidade de 1,00 a 0,80×; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-shrill-02",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "die_01.ogg",
+  "done": "velocidade de 1,05 a 0,80×; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-beast-shrill-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "die_04.ogg",
+  "done": "velocidade de 1,05 a 0,80×; até 0,70 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-goblin-01",
+  "pack": "Goblins Sound Pack",
+  "author": "artisticdude",
+  "page": "https://opengameart.org/content/goblins-sound-pack",
+  "original": "goblins/goblin-15.wav",
+  "done": "velocidade de 0,90 a 0,76×; até 0,60 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-goblin-02",
+  "pack": "Goblins Sound Pack",
+  "author": "artisticdude",
+  "page": "https://opengameart.org/content/goblins-sound-pack",
+  "original": "goblins/goblin-9.wav",
+  "done": "velocidade de 1,00 a 0,84×; até 0,60 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-goblin-03",
+  "pack": "80 CC0 creture SFX #2",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+  "original": "die_03.ogg",
+  "done": "velocidade de 1,05 a 0,88×; até 0,60 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-kid-01",
+  "pack": "Voice Clip Pack - Male Adventurer RPG",
+  "author": "wolfwoot",
+  "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+  "original": "RPG Male Adventurer/hurt3.wav",
+  "done": "velocidade de 1,06 a 1,00×; realce em 900 Hz; até 0,36 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-kid-02",
+  "pack": "Voice Clip Pack - Male Adventurer RPG",
+  "author": "wolfwoot",
+  "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+  "original": "RPG Male Adventurer/hurt6.wav",
+  "done": "velocidade de 1,12 a 1,04×; realce em 900 Hz; até 0,36 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "grunt-kid-03",
+  "pack": "Voice Clip Pack - Male Adventurer RPG",
+  "author": "wolfwoot",
+  "page": "https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg",
+  "original": "RPG Male Adventurer/hurt4.wav",
+  "done": "velocidade de 1,06 a 1,00×; realce em 900 Hz; até 0,36 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-iron-01",
+  "pack": "100 CC0 metal and wood SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "original": "metal_sheet_03.ogg",
+  "done": "velocidade de 0,60 a 0,46×; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-iron-02",
+  "pack": "100 CC0 metal and wood SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "original": "metal_sheet_06.ogg",
+  "done": "velocidade de 0,60 a 0,46×; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-iron-03",
+  "pack": "100 CC0 metal and wood SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "original": "misc_03.ogg",
+  "done": "velocidade de 0,60 a 0,44×; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-stone-01",
+  "pack": "75 CC0 breaking / falling / hit SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "original": "bfh1_rock_breaking_02.ogg",
+  "done": "velocidade de 0,80 a 0,62×; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-stone-02",
+  "pack": "75 CC0 breaking / falling / hit SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "original": "bfh1_rock_falling_01.ogg",
+  "done": "velocidade de 0,80 a 0,62×; até 0,95 s; sala curta; mono, volume igualado"
+ },
+ {
+  "name": "creak-stone-03",
+  "pack": "75 CC0 breaking / falling / hit SFX",
+  "author": "rubberduck",
+  "page": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+  "original": "bfh1_rock_falling_03.ogg",
+  "done": "velocidade de 0,80 a 0,62×; até 0,95 s; sala curta; mono, volume igualado"
+ }
+]

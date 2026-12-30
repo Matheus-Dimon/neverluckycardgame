@@ -493,6 +493,142 @@
     "door-01",
     "door-02"
    ]
+  },
+  "grunt-warrior": {
+   "group": "cry",
+   "files": [
+    "grunt-warrior-01",
+    "grunt-warrior-02",
+    "grunt-warrior-03"
+   ]
+  },
+  "grunt-warrior-woman": {
+   "group": "cry",
+   "files": [
+    "grunt-warrior-woman-01",
+    "grunt-warrior-woman-02",
+    "grunt-warrior-woman-03"
+   ]
+  },
+  "grunt-archer": {
+   "group": "cry",
+   "files": [
+    "grunt-archer-01",
+    "grunt-archer-02",
+    "grunt-archer-03"
+   ]
+  },
+  "grunt-archer-woman": {
+   "group": "cry",
+   "files": [
+    "grunt-archer-woman-01",
+    "grunt-archer-woman-02",
+    "grunt-archer-woman-03"
+   ]
+  },
+  "grunt-cleric": {
+   "group": "cry",
+   "files": [
+    "grunt-cleric-01",
+    "grunt-cleric-02",
+    "grunt-cleric-03"
+   ]
+  },
+  "grunt-cleric-woman": {
+   "group": "cry",
+   "files": [
+    "grunt-cleric-woman-01",
+    "grunt-cleric-woman-02",
+    "grunt-cleric-woman-03"
+   ]
+  },
+  "grunt-mage": {
+   "group": "cry",
+   "files": [
+    "grunt-mage-01",
+    "grunt-mage-02",
+    "grunt-mage-03"
+   ]
+  },
+  "grunt-mage-woman": {
+   "group": "cry",
+   "files": [
+    "grunt-mage-woman-01",
+    "grunt-mage-woman-02",
+    "grunt-mage-woman-03"
+   ]
+  },
+  "grunt-undead": {
+   "group": "cry",
+   "files": [
+    "grunt-undead-01",
+    "grunt-undead-02",
+    "grunt-undead-03"
+   ]
+  },
+  "grunt-undead-woman": {
+   "group": "cry",
+   "files": [
+    "grunt-undead-woman-01",
+    "grunt-undead-woman-02",
+    "grunt-undead-woman-03"
+   ]
+  },
+  "grunt-brute": {
+   "group": "cry",
+   "files": [
+    "grunt-brute-01",
+    "grunt-brute-02",
+    "grunt-brute-03"
+   ]
+  },
+  "grunt-beast": {
+   "group": "cry",
+   "files": [
+    "grunt-beast-01",
+    "grunt-beast-02",
+    "grunt-beast-03"
+   ]
+  },
+  "grunt-beast-shrill": {
+   "group": "cry",
+   "files": [
+    "grunt-beast-shrill-01",
+    "grunt-beast-shrill-02",
+    "grunt-beast-shrill-03"
+   ]
+  },
+  "grunt-goblin": {
+   "group": "cry",
+   "files": [
+    "grunt-goblin-01",
+    "grunt-goblin-02",
+    "grunt-goblin-03"
+   ]
+  },
+  "grunt-kid": {
+   "group": "cry",
+   "files": [
+    "grunt-kid-01",
+    "grunt-kid-02",
+    "grunt-kid-03"
+   ]
+  },
+  "creak-iron": {
+   "group": "cry",
+   "files": [
+    "creak-iron-01",
+    "creak-iron-02",
+    "creak-iron-03"
+   ]
+  },
+  "creak-stone": {
+   "group": "cry",
+   "files": [
+    "creak-stone-01",
+    "creak-stone-02",
+    "creak-stone-03"
+   ]
   }
  },
  "events": {
@@ -720,17 +856,25 @@
   ],
   "death": [
    "impact-deep",
-   "wood-break",
-   "creak",
+   "hit-leather",
+   "cloth-move",
    "stone-break",
-   "cloth-move"
+   "armor-move",
+   "hit-stone",
+   "hit-bone",
+   "ooze"
   ],
   "deathLegendary": [
-   "creak",
    "impact-heavy",
    "impact-deep",
+   "hit-leather",
+   "cloth-move",
    "stone-break",
-   "toll"
+   "rumble",
+   "armor-move",
+   "hit-stone",
+   "hit-bone",
+   "ooze"
   ],
   "thud": [
    "impact-deep",
@@ -743,18 +887,17 @@
    "armor-move",
    "rumble"
   ],
-  "comic.clatter": [
-   "hit-metal"
-  ],
-  "comic.squeak": [
-   "goblin"
-  ],
   "comic.rattle": [
    "hit-bone"
   ],
   "deathrattle": [
    "hit-bone",
    "dark-voice"
+  ],
+  "reborn": [
+   "stone-break",
+   "dark-voice",
+   "sparkle"
   ],
   "powerArmor": [
    "armor-move",
@@ -1041,15 +1184,7 @@
    "cloth-move",
    "hit-wood"
   ],
-  "fall.old": [
-   "cloth-move",
-   "hit-wood"
-  ],
   "voice.kid": [
-   "cloth-move",
-   "step"
-  ],
-  "fall.kid": [
    "cloth-move",
    "step"
   ],
@@ -1057,15 +1192,7 @@
    "armor-move",
    "step"
   ],
-  "fall.man": [
-   "armor-move",
-   "step"
-  ],
   "voice.woman": [
-   "cloth-move",
-   "armor-move"
-  ],
-  "fall.woman": [
    "cloth-move",
    "armor-move"
   ],
@@ -1074,22 +1201,10 @@
    "armor-move",
    "step"
   ],
-  "fall.horn": [
-   "metal-lock",
-   "armor-move",
-   "step"
-  ],
   "voice.fire": [
    "fire-cast"
   ],
-  "fall.fire": [
-   "fire-cast"
-  ],
   "voice.horse": [
-   "step",
-   "armor-move"
-  ],
-  "fall.horse": [
    "step",
    "armor-move"
   ],
@@ -1097,15 +1212,7 @@
    "arcane-cast",
    "sparkle"
   ],
-  "fall.magic": [
-   "arcane-cast",
-   "sparkle"
-  ],
   "voice.iron": [
-   "armor-move",
-   "hit-metal"
-  ],
-  "fall.iron": [
    "armor-move",
    "hit-metal"
   ],
@@ -1113,15 +1220,7 @@
    "crackle",
    "rumble"
   ],
-  "fall.thunder": [
-   "crackle",
-   "rumble"
-  ],
   "voice.choir": [
-   "heal-magic",
-   "chime"
-  ],
-  "fall.choir": [
    "heal-magic",
    "chime"
   ],
@@ -1129,73 +1228,88 @@
    "roar",
    "impact-deep"
   ],
-  "fall.dragon": [
-   "roar",
-   "impact-deep"
-  ],
   "voice.bird": [
-   "cloth-move",
-   "bird"
-  ],
-  "fall.bird": [
    "cloth-move",
    "bird"
   ],
   "voice.bones": [
    "hit-bone"
   ],
-  "fall.bones": [
-   "hit-bone"
-  ],
   "voice.goblin": [
-   "goblin"
-  ],
-  "fall.goblin": [
    "goblin"
   ],
   "voice.undead": [
    "shade"
   ],
-  "fall.undead": [
-   "shade"
-  ],
   "voice.bug": [
-   "insect"
-  ],
-  "fall.bug": [
    "insect"
   ],
   "voice.orc": [
    "ogre"
   ],
-  "fall.orc": [
-   "ogre"
-  ],
   "voice.slime": [
-   "ooze"
-  ],
-  "fall.slime": [
    "ooze"
   ],
   "voice.beast": [
    "beast"
   ],
-  "fall.beast": [
-   "beast"
-  ],
   "voice.troll": [
-   "giant"
-  ],
-  "fall.troll": [
    "giant"
   ],
   "voice.rock": [
    "stone-break",
    "impact-deep"
   ],
-  "fall.rock": [
-   "stone-break",
-   "impact-deep"
+  "grunt.warrior": [
+   "grunt-warrior"
+  ],
+  "grunt.warrior.woman": [
+   "grunt-warrior-woman"
+  ],
+  "grunt.archer": [
+   "grunt-archer"
+  ],
+  "grunt.archer.woman": [
+   "grunt-archer-woman"
+  ],
+  "grunt.cleric": [
+   "grunt-cleric"
+  ],
+  "grunt.cleric.woman": [
+   "grunt-cleric-woman"
+  ],
+  "grunt.mage": [
+   "grunt-mage"
+  ],
+  "grunt.mage.woman": [
+   "grunt-mage-woman"
+  ],
+  "grunt.undead": [
+   "grunt-undead"
+  ],
+  "grunt.undead.woman": [
+   "grunt-undead-woman"
+  ],
+  "grunt.brute": [
+   "grunt-brute"
+  ],
+  "grunt.beast": [
+   "grunt-beast"
+  ],
+  "grunt.beast.shrill": [
+   "grunt-beast-shrill"
+  ],
+  "grunt.goblin": [
+   "grunt-goblin"
+  ],
+  "grunt.kid": [
+   "grunt-kid"
+  ],
+  "creak.iron": [
+   "creak-iron"
+  ],
+  "creak.stone": [
+   "creak-stone"
   ],
   "effort.dragon": [
    "roar"
