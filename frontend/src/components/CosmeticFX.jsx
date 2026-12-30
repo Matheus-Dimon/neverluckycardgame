@@ -20,9 +20,11 @@ const LIFE = {
   rise: 3.4, spark: 1.3, fall: 5.2, ash: 6.5, twinkle: 2.2, orbit: 6, wisp: 5.5, firefly: 6.5, leaf: 6,
   // In 3D (18 December 2026): they move in depth too, in a box with perspective
   helix: 3.6, coin: 4.8, halo: 4.2, comet: 1.6, shard: 5, swirl: 7,
+  // Of the two mages: smoke that pours from the hood, letters that light and go out, planets, shooting stars
+  pour: 4.6, glyph: 9, planet: 8, meteor: 4.4,
 }
 // The kinds that spread evenly along their path, as the orbit does
-const EVEN = ['orbit', 'helix', 'swirl']
+const EVEN = ['orbit', 'helix', 'swirl', 'pour', 'glyph', 'planet']
 
 /** A cloud of one kind of particle over the box it is put in. */
 export function Particles({ kind, count, pace = 1 }) {
@@ -50,7 +52,8 @@ export function Particles({ kind, count, pace = 1 }) {
 
 /*
  * Hero looks. back: the light behind the portrait (rays, rings, glow); sparks: the particles around
- * it; flare: the star that flashes on the frame now and then (legendary only).
+ * it; flare: the star that flashes on the frame now and then (legendary only); disc: what turns behind the
+ * hood, a mouth of the night or a galaxy with its orbits.
  */
 /*
  * Since 18 December 2026 the looks that were alike (the three of ash, the two of gold) each move in
@@ -58,13 +61,13 @@ export function Particles({ kind, count, pace = 1 }) {
  */
 const SKIN_FX = {
   skin_guerreiro_inverno: { back: 'frost', sparks: [['fall', 12], ['shard', 7], ['twinkle', 6]] },
-  skin_mago_sombra: { back: 'void', sparks: [['wisp', 9], ['swirl', 10], ['twinkle', 6]] },
+  skin_mago_sombra: { back: 'void', disc: true, sparks: [['pour', 10], ['helix', 14], ['glyph', 6], ['twinkle', 4]] },
   skin_arqueiro_ouro: { back: 'glint', sparks: [['coin', 9], ['twinkle', 10]] },
   skin_guerreiro_cinzas: { back: 'ember', sparks: [['helix', 16], ['ash', 6]] },
   skin_mago_cinzas: { back: 'smoke', sparks: [['halo', 5], ['wisp', 6], ['twinkle', 5]] },
   skin_arqueiro_cinzas: { back: 'ember', sparks: [['comet', 9], ['spark', 6]] },
   skin_guerreiro_solar: { back: 'sun', sparks: [['rise', 16], ['twinkle', 10], ['spark', 6]], flare: true },
-  skin_mago_astral: { back: 'astral', sparks: [['orbit', 14], ['twinkle', 12]], flare: true },
+  skin_mago_astral: { back: 'astral', disc: true, sparks: [['planet', 3], ['meteor', 3], ['swirl', 9], ['twinkle', 12]], flare: true },
   skin_arqueiro_esmeralda: { back: 'leaf', sparks: [['firefly', 12], ['leaf', 7], ['twinkle', 6]], flare: true },
 }
 
@@ -77,6 +80,7 @@ export function SkinAura({ skin }) {
       <i className="skin-fx-glow" />
       <i className="skin-fx-ring" />
       {fx.flare && <i className="skin-fx-rays" />}
+      {fx.disc && <i className="skin-fx-disc" />}
     </span>
   )
 }

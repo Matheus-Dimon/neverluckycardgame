@@ -8,10 +8,16 @@
 import * as THREE from 'three'
 import { TONES } from './palette.js'
 import { STRIDE } from '../body.js'
+import { BONE } from './rig.js'
 import { DOWN_GLSL, downUniforms } from './pose.js'
 import { DRESS } from '../dress.js'
 import { dyed } from './dye.js'
 import { artImage, partsOf } from './sculpt.js'
+
+/* What each look does to the figure itself, by what floats round it (themes.js); and what more on the hero who wears it */
+const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
+const OWN = { void: 10, stars: 11 }
+export const modeOf = (particles, hero = false) => (hero && OWN[particles]) || MODE[particles] || 0
 
 const VERT = `
 attribute vec4 aData;
@@ -391,6 +397,31 @@ void main() {
     // Emerald: a green shimmer, like light through leaves
     float b = sin(q.x * 30.0 + q.y * 24.0 - uTime * 2.0) * 0.5 + 0.5;
     c = mix(c, c * vec3(0.85, 1.22, 0.85), 0.35) + vec3(0.5, 1.0, 0.6) * (b * rim * 0.6 + b * 0.06);
+  } else if (mode == 10) {
+    // Zebedelfo of the shadows himself: as the void; besides, the hem comes undone in shadow, veins of light
+    // climb the cloth and what is bright in the face beats slowly
+    float e = noise(q * 42.0 + vec2(0.0, uTime * 1.6)), low = 1.0 - clamp(q.y / (uTop * 0.24), 0.0, 1.0);
+    if (rim > 0.45 && e > 0.66) discard;
+    if (noise(vec2(q.x * 26.0 + vBind.z * 9.0, q.y * 18.0 - uTime * 1.1)) < low * 0.62) discard;
+    float vein = abs(noise(vec2(q.x * 13.0 + vBind.z * 7.0, q.y * 8.0 - uTime * 0.35)) - 0.5), runs = pow(0.5 + 0.5 * sin(q.y * 7.0 - uTime * 1.9), 3.0);
+    bool face = bone == ${BONE.head} && vBind.z > 0.07;
+    c = mix(c, c * vec3(0.72, 0.5, 1.22), 0.45);
+    if (!face) c = mix(c, vec3(0.03, 0.008, 0.06), low * 0.75) + vec3(0.62, 0.26, 1.0) * (1.0 - smoothstep(0.012, 0.04, vein)) * (0.18 + 0.82 * runs) * (1.05 - lum);
+    else c += vec3(0.62, 0.3, 1.0) * smoothstep(0.5, 0.8, lum) * (0.18 + 0.18 * sin(uTime * 1.9635));
+    c += vec3(0.7, 0.36, 1.0) * rim * (0.55 + e);
+  } else if (mode == 11) {
+    // Zebedelfo of the stars himself: a sky inside the dark parts of him, with its clouds of cyan and violet that drift, stars of two
+    // sizes and one that falls; none of it over the face
+    vec2 cell = floor(sp / 2.0), wide = floor(sp / 7.0), in_ = fract(sp / 7.0) - 0.5;
+    bool face = bone == ${BONE.head} && vBind.z > 0.07;
+    float dark = face ? 0.0 : clamp(1.15 - lum * 1.7, 0.0, 1.0);
+    float s = step(0.986, hash(cell)) * (0.5 + 0.5 * sin(uTime * 4.0 + hash(cell + 3.0) * 20.0));
+    float big = step(0.965, hash(wide + 11.0)) * step(min(abs(in_.x), abs(in_.y)), 0.1) * pow(0.5 + 0.5 * sin(uTime * 2.2 + hash(wide) * 40.0), 3.0);
+    float cloud = noise(vec2(q.x * 7.0 + vBind.z * 5.0 + uTime * 0.12, q.y * 6.0 - uTime * 0.2)), other = noise(vec2(q.x * 15.0 - uTime * 0.18, q.y * 12.0 + vBind.z * 9.0));
+    vec3 sky = mix(vec3(0.05, 0.42, 0.78), vec3(0.55, 0.16, 0.85), smoothstep(0.25, 0.75, other)) * smoothstep(0.42, 0.85, cloud * 0.7 + other * 0.3);
+    float falls = smoothstep(0.05, 0.0, abs(fract(q.y * 0.45 + q.x * 0.5 + uTime * 0.16) - 0.5));
+    c = mix(c, c * vec3(0.7, 0.8, 1.35), 0.32) + sky * dark * 0.95 + (vec3(0.92, 0.88, 1.0) * s * 2.2 + vec3(1.0, 0.95, 0.8) * big * 1.4) * (face ? 0.0 : 1.1 - lum) + vec3(0.6, 0.85, 1.0) * falls * dark * 0.35;
+    c += mix(vec3(0.35, 0.8, 1.0), vec3(0.8, 0.5, 1.0), 0.5 + 0.5 * sin(q.y * 6.0 - uTime * 1.3)) * rim * 0.6;
   }
 #ifdef NL_SCENE
   c = mix(plain, c, uQuiet); // a look never speaks louder than the state of the match

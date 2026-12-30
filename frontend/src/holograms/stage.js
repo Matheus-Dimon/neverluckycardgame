@@ -7,7 +7,7 @@ import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
 import { GAIT, follow, restPose, running, standing, strideDrop, striking, writePose } from './body.js'
-import { modelGeometry, modelMaterial, modelTextures, modelUniforms, skinTexture } from './model/material.js'
+import { modeOf, modelGeometry, modelMaterial, modelTextures, modelUniforms, skinTexture } from './model/material.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { dropAt, downUniforms, restFor, writeDown } from './model/pose.js'
 import { artImage } from './model/sculpt.js'
@@ -125,15 +125,19 @@ attribute float aSeed;
 attribute float aAlpha;
 attribute float aScale;
 attribute vec3 aColor;
+attribute float aCell; // its own shape of the atlas, counted from 1; 0: the one of all
+uniform float uCell;
 uniform float uSize;
 uniform float uTime;
 uniform float uPR;
 uniform float uSpin;
 varying float vA;
 varying float vRot;
+varying float vCell;
 varying vec3 vColor;
 void main() {
   vA = aAlpha;
+  vCell = aCell > 0.5 ? aCell - 1.0 : uCell;
   vColor = aColor;
   vRot = aSeed * 6.2832 + uTime * (aSeed - 0.5) * uSpin;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -144,20 +148,20 @@ uniform sampler2D uAtlas;
 uniform vec3 uColor;
 uniform vec3 uCore;
 uniform float uAlpha;
-uniform float uCell;
 uniform float uOwnColor;
 varying float vA;
 varying float vRot;
+varying float vCell;
 varying vec3 vColor;
 void main() {
   vec2 p = gl_PointCoord - 0.5;
   float c = cos(vRot), s = sin(vRot);
   p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
   if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) discard;
-  vec2 uv = (vec2(mod(uCell, 4.0), floor(uCell / 4.0)) + p) / 4.0;
+  vec2 uv = (vec2(mod(vCell + 0.5, 4.0) - 0.5, floor((vCell + 0.5) / 4.0)) + p) / 4.0;
   vec4 t = texture2D(uAtlas, uv);
   if (t.a < 0.04) discard;
-  vec3 col = uOwnColor > 0.5 ? vColor : mix(uColor, uCore, t.r);
+  vec3 col = uOwnColor > 1.5 ? mix(vColor, uCore, t.r) : uOwnColor > 0.5 ? vColor : mix(uColor, uCore, t.r);
   gl_FragColor = vec4(col, t.a * vA * uAlpha);
 }`
 const LINE_VERT = `
@@ -171,7 +175,7 @@ varying float vY;
 void main() { gl_FragColor = vec4(uColor, (1.0 - vY) * uAlpha * (0.7 + 0.3 * sin(uTime * 6.0 + vY * 12.0))); }`
 
 /* ── Shapes of the particles: an atlas drawn once, 4 x 4 cells ── */
-const CELL = { spark: 0, snow: 1, void: 2, coin: 3, ember: 4, smoke: 5, flame: 6, ray: 7, star: 8, leaf: 9, shard: 10, pixel: 11 }
+const CELL = { spark: 0, snow: 1, void: 2, coin: 3, ember: 4, smoke: 5, flame: 6, ray: 7, star: 8, leaf: 9, shard: 10, pixel: 11, swirl: 12, rune: 13, planet: 14 }
 function drawAtlas() {
   const S = 128
   const canvas = document.createElement('canvas')
@@ -231,6 +235,31 @@ function drawAtlas() {
     g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -50); g.lineTo(0, 50); g.stroke()
   })
   cell(CELL.shard, () => { g.fillStyle = core(0, 58); poly([[0, -60], [26, 10], [8, 54], [-22, 20]]); g.fill() })
+  // Two arms round a heart: a galaxy, or the mouth of the night
+  cell(CELL.swirl, () => {
+    const glow = g.createRadialGradient(0, 0, 4, 0, 0, 62)
+    glow.addColorStop(0, 'rgba(255,0,0,0.75)'); glow.addColorStop(0.3, 'rgba(70,0,0,0.34)'); glow.addColorStop(0.8, 'rgba(0,0,0,0.26)'); glow.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = glow; g.beginPath(); g.arc(0, 0, 62, 0, Math.PI * 2); g.fill()
+    g.lineCap = 'round'
+    for (const from of [0, Math.PI]) for (let k = 0; k < 60; k++) {
+      const at = (c) => [Math.cos(from + c * 5.2) * (8 + c * 47), Math.sin(from + c * 5.2) * (8 + c * 47)], c = k / 60
+      g.strokeStyle = `rgba(${Math.round(210 * (1 - c))},0,0,${(0.85 - 0.45 * c).toFixed(3)})`
+      g.lineWidth = 7 + 9 * Math.sin(Math.min(1, c * 1.25) * Math.PI)
+      g.beginPath(); g.moveTo(...at(c)); g.lineTo(...at(c + 1 / 60)); g.stroke()
+    }
+  })
+  cell(CELL.rune, () => {
+    g.strokeStyle = core(0, 60); g.lineWidth = 9; g.lineCap = 'square'
+    g.beginPath()
+    for (const [x, y, u, v] of [[0, -50, 0, 50], [0, -34, 26, -14], [26, -14, 0, 4], [0, 4, -28, 24], [-28, -30, 0, -10], [14, 36, 30, 20]]) { g.moveTo(x, y); g.lineTo(u, v) }
+    g.stroke()
+  })
+  cell(CELL.planet, () => {
+    const lit = g.createRadialGradient(-12, -14, 2, 0, 0, 34)
+    lit.addColorStop(0, 'rgba(230,0,0,1)'); lit.addColorStop(0.45, 'rgba(60,0,0,1)'); lit.addColorStop(1, 'rgba(0,0,0,0.75)')
+    g.fillStyle = lit; g.beginPath(); g.arc(0, 0, 32, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = 'rgba(255,0,0,1)'; g.lineWidth = 6; g.rotate(-0.4); g.beginPath(); g.ellipse(0, 0, 54, 14, 0, -0.35, Math.PI + 0.35); g.stroke()
+  })
   cell(CELL.pixel, () => { g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(-44, -44, 88, 88) })
   const texture = new THREE.CanvasTexture(canvas)
   texture.flipY = false
@@ -251,8 +280,55 @@ const PARTICLES = {
   stars: { sprite: 'star', n: 12, size: 8, spin: 1, at(i, s, t, p) { const ring = i % 2, a = t * (ring ? 0.7 : -0.5) + s * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + (ring ? 0.25 : -0.1) + Math.sin(a) * 0.15 * (ring ? 1 : -1), Math.sin(a) * 0.4); return 0.6 + 0.4 * Math.sin(t * 6 + s * 30) } },
   rays: { sprite: 'ray', n: 12, size: 16, spin: 0, at(i, s, t, p, n) { const a = t * 0.35 + (i / n) * 6.283; p.set(Math.cos(a) * 0.5, 0.6 + Math.sin(a) * 0.5, -0.3); return 0.6 } },
 }
-// What each look does to the figure itself (the modes of model/material.js) and the shape of its shots
-const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
+/* What the hero who wears one of these has round them, in the place of what their units have */
+const AURAS = {
+  /*
+   * The two mages have several things round them, in turns, so that half of them is still a bit of each.
+   * is(i): the shape of that one, how big it is and its own colour. A spin of 0 leaves each as its seed turns it.
+   */
+  void: {
+    sprite: 'void', n: 33, size: 11, spin: 2.4,
+    is: (i) => (i === 0 ? { cell: 'swirl', scale: 7.4, color: '#7a2ae0' } : [{ cell: 'void', scale: 1.05 }, { cell: 'smoke', scale: 2, color: '#4a1c86' }, { cell: 'void', scale: 0.85 }, { cell: 'rune', scale: 0.9, color: '#d08cff' }][i % 4]),
+    at(i, s, t, p) {
+      if (i === 0) { p.set(0, 0.92, -0.42); return 0.75 + 0.15 * Math.sin(t * 1.9) } // the mouth of the night, behind the hood
+      const part = i % 4, own = Math.floor(i / 4) / 8
+      if (part === 1) { // smoke that pours from the hood
+        const c = (t * 0.16 + own) % 1, side = i % 8 > 3 ? 1 : -1
+        p.set(side * (0.05 + 0.4 * Math.sqrt(c)), 1.02 - 0.72 * c * c, -0.16 + 0.1 * c)
+        return Math.sin(c * Math.PI) * 0.42
+      }
+      if (part === 3) { // runes that light and go out
+        const a = t * 0.45 + own * 6.283
+        p.set(Math.sin(a) * 0.54, 0.76 - 0.26 * Math.cos(a), Math.cos(a) * 0.45)
+        return 0.1 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.3 + own * 39), 2)
+      }
+      const c = (own + t * 0.12) % 1, a = 6.283 * ((part ? 0.5 : 0) + c * 1.35) + t * 0.7, r = 0.5 - 0.2 * c // the two trails that climb
+      p.set(Math.sin(a) * r, 0.04 + c * 0.72, Math.cos(a) * r)
+      return Math.sin(c * Math.PI) * 0.95
+    },
+  },
+  stars: {
+    sprite: 'star', n: 32, size: 8, spin: 0.8,
+    is: (i) => (i === 0 ? { cell: 'swirl', scale: 10.5, color: '#4f8cff' } : i < 4 ? { cell: 'planet', scale: [0, 2.1, 1.7, 1.4][i], color: ['', '#5fdcff', '#c394ff', '#ffb066'][i] } : i % 4 === 1 && i < 14 ? { cell: 'spark', scale: 1.7, color: '#9fe9ff' } : { cell: i % 3 ? 'spark' : 'star', scale: 0.55 + 0.25 * (i % 3) }),
+    at(i, s, t, p) {
+      if (i === 0) { p.set(0, 0.94, -0.42); return 0.8 + 0.12 * Math.sin(t * 1.3) }
+      if (i < 4) { // the planets, on orbits that go down in front and up behind
+        const roll = [0, -0.36, 0.42, 0.04][i], far = [0, 0.52, 0.6, 0.44][i], a = t * [0, 0.8, -0.55, 0.62][i] + i * 2.1, x = Math.sin(a) * far, z = Math.cos(a) * far
+        p.set(x * Math.cos(roll), 0.72 + (x * Math.sin(roll) - z * 0.5) * 0.7, z * 0.86)
+        return 1
+      }
+      if (i % 4 === 1 && i < 14) { // comets, up and round
+        const c = (t * 0.2 + i * 0.13) % 1, a = i * 2.4 + c * 5.6, r = 0.66 - 0.2 * c
+        p.set(Math.sin(a) * r, 0.05 + 1.1 * c, Math.cos(a) * r)
+        return Math.sin(c * Math.PI)
+      }
+      const c = (t * 0.12 * (0.7 + 0.6 * ((s * 9) % 1)) + s) % 1, a = s * 31 + c * 6.5, r = (0.22 + 0.36 * ((s * 5.3) % 1)) * (1.15 - 0.5 * c) // dust in a column
+      p.set(Math.sin(a) * r, c * 1.3, Math.cos(a) * r)
+      return Math.sin(c * Math.PI) * (0.55 + 0.45 * Math.sin(t * 5 + s * 57)) * (Math.cos(a) > 0 && Math.abs(Math.sin(a) * r) < 0.17 && c > 0.55 && c < 0.8 ? 0 : 1) // none before the face
+    },
+  },
+}
+// The shape of the shots of each look
 const SKIN_SPRITE = { snow: 'snow', void: 'void', coins: 'coin', embers: 'ember', smoke: 'smoke', flames: 'flame', rays: 'ray', stars: 'star', leaves: 'leaf' }
 
 /** The still pieces of a frame's ornament, baked into one geometry (one draw per figure). */
@@ -713,7 +789,7 @@ export class HologramStage {
     const u = {
       uTint: { value: own }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: this.time,
       uScan: { value: theme.ornament === 'scan' ? 2.6 : 1 }, uReveal: { value: instant ? 1 : 0 }, uDissolve: { value: 0 },
-      uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: MODE[theme.particles] || 0 },
+      uBase: { value: 0 }, uHeight: { value: 100 }, uMode: { value: modeOf(theme.particles, !!card.hero) },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uExtrude: { value: instant ? 1 : 0 }, uTop: { value: 0.8 },
       uHip: { value: 0 }, uDrift: { value: 0 }, uLimp: { value: 0 }, uWag: { value: 0 },
       uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() },
@@ -750,7 +826,7 @@ export class HologramStage {
       ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant, weapon, skin,
     }
     entry.ornament = this.ornament(entry, theme.ornament, ringColor, glow, basic)
-    if (theme.particles && this.level < 2) entry.particles = this.particles(entry, theme.particles, tint, glow)
+    if (theme.particles && this.level < 2) entry.particles = this.particles(entry, theme.particles, tint, glow, !!card.hero)
     // What lives round a giant weapon, unless a look already fills the air
     else if (weapon && this.level < 2) entry.particles = this.particles(entry, weapon.particles, new THREE.Color(weapon.color), new THREE.Color(weapon.core))
     group.visible = false
@@ -975,6 +1051,7 @@ export class HologramStage {
     geo.setAttribute('aScale', new THREE.BufferAttribute(scale, 1).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
     geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3))
+    geo.setAttribute('aCell', new THREE.BufferAttribute(new Float32Array(n), 1))
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uAtlas: { value: this.atlas }, uColor: { value: color }, uCore: { value: core }, uAlpha: { value: 1 }, uSize: { value: size },
@@ -987,11 +1064,22 @@ export class HologramStage {
     return { points, geo, mat, pos, alpha, scale, seed, colors, n }
   }
 
-  particles(entry, kind, tint, glow) {
-    const spec = PARTICLES[kind]
+  /** own: of the look a hero wears, and not of their weapon nor of a unit's. */
+  particles(entry, kind, tint, glow, own = false) {
+    const spec = (own && AURAS[kind]) || PARTICLES[kind]
     if (!spec) return null
     const colour = kind === 'coins' ? new THREE.Color('#ffd25a') : kind === 'leaves' ? new THREE.Color('#6ade86') : tint
     const pts = this.pointsOf(spec.n, spec.sprite, colour, glow, spec.size, spec.spin)
+    if (spec.is) {
+      const cells = pts.geo.attributes.aCell.array, its = new THREE.Color()
+      for (let i = 0; i < spec.n; i++) {
+        const { cell, scale = 1, color } = spec.is(i)
+        cells[i] = CELL[cell] + 1
+        pts.scale[i] = scale
+        its.set(color || colour).toArray(pts.colors, i * 3)
+      }
+      pts.mat.uniforms.uOwnColor.value = 2 // each its own, brighter in the middle
+    }
     entry.tilt.add(pts.points)
     if (this.level >= 1) pts.geo.setDrawRange(0, Math.ceil(spec.n / 2))
     return { ...pts, spec, tmp: new THREE.Vector3() }

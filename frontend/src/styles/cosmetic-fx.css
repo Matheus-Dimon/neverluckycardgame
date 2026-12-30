@@ -162,7 +162,7 @@
    VISUAIS DE HERÓI — luz atrás do retrato, partículas na frente
    ============================================================ */
 [data-skin="skin_guerreiro_inverno"]   { --fx-a: #8fd8ff; --fx-b: #ffffff; }
-[data-skin="skin_mago_sombra"]         { --fx-a: #a35cff; --fx-b: #f0d0ff; }
+[data-skin="skin_mago_sombra"]         { --fx-a: #a35cff; --fx-b: #f0d0ff; --aura: #a35cff; --aura-soft: rgba(163, 92, 255, 0.55); }
 [data-skin="skin_arqueiro_ouro"]       { --fx-a: #ffd25a; --fx-b: #fff3c0; }
 [data-skin$="_cinzas"]                 { --fx-a: #ff8a2a; --fx-b: #ffd27a; }
 /* The three of ash, apart: the warrior's whirlwind stays orange, the mage's smoke turns violet, the archer's arrows burn red */
@@ -172,13 +172,13 @@
 [data-skin="skin_mago_astral"]         { --fx-a: #6ae0ff; --fx-b: #d2a8ff; --aura: #6ae0ff; --aura-soft: rgba(106, 224, 255, 0.55); }
 [data-skin="skin_arqueiro_esmeralda"]  { --fx-a: #6ade86; --fx-b: #f0ffb8; --aura: #6ade86; --aura-soft: rgba(106, 222, 134, 0.55); }
 
-/* As paletas: o mesmo retrato pintado de outro jeito (os lendários têm retrato próprio). Com a luz da
+/* As paletas: o mesmo retrato pintado de outro jeito (os lendários e o das sombras têm retrato próprio). Com a luz da
    borda (.portrait-lit), a paleta vai na caixa e pinta as duas juntas, como quando a luz era a sombra
    do próprio retrato */
 [data-skin] :is(.pixel-art, .portrait-lit) { transition: filter 0.3s ease; }
 [data-skin] .portrait-lit .pixel-art { filter: none; }
 [data-skin="skin_guerreiro_inverno"] :is(.pixel-art, .portrait-lit) { filter: hue-rotate(175deg) saturate(0.85) brightness(1.18) drop-shadow(0 0 3px rgba(143, 216, 255, 0.7)); }
-[data-skin="skin_mago_sombra"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.5) hue-rotate(235deg) brightness(0.9) contrast(1.25) drop-shadow(0 0 4px rgba(163, 92, 255, 0.8)); }
+[data-skin="skin_mago_sombra"] :is(.pixel-art, .portrait-lit) { filter: drop-shadow(0 0 4px rgba(163, 92, 255, 0.8)); }
 [data-skin="skin_arqueiro_ouro"] :is(.pixel-art, .portrait-lit) { filter: sepia(0.85) saturate(2.1) hue-rotate(-12deg) brightness(1.12) drop-shadow(0 0 3px rgba(255, 210, 90, 0.75)); }
 [data-skin="skin_guerreiro_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.85) brightness(1.05) contrast(1.15) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
 [data-skin="skin_mago_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
@@ -275,6 +275,23 @@
 .skin-fx-back[data-back="smoke"]  .skin-fx-ring { background: repeating-conic-gradient(color-mix(in srgb, var(--fx-a) 70%, transparent) 0 14deg, transparent 14deg 24deg, var(--fx-b) 24deg 26deg, transparent 26deg 45deg); animation: fx-turn-back 10s linear infinite; }
 .skin-fx-back[data-back="smoke"]  .skin-fx-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-a) 70%, #000), color-mix(in srgb, var(--fx-b) 25%, transparent) 60%, transparent); }
 .skin-fx-back[data-back="void"]   .skin-fx-glow { background: radial-gradient(closest-side, #1a0630, var(--fx-a) 45%, transparent); }
+/* Atrás do capuz dos dois magos: a boca da noite, que gira e engole a luz, ou uma galáxia de dois braços */
+.skin-fx-disc { inset: 4%; animation: fx-turn-back 11s linear infinite; }
+.skin-fx-back[data-back="void"] .skin-fx-disc {
+  background:
+    radial-gradient(closest-side, #07010f 0 46%, transparent 72%),
+    repeating-conic-gradient(from 0deg, #16042b 0 16deg, color-mix(in srgb, var(--fx-a) 85%, transparent) 24deg 28deg, #16042b 40deg 60deg);
+  -webkit-mask: radial-gradient(closest-side, #000 62%, transparent 92%);
+  mask: radial-gradient(closest-side, #000 62%, transparent 92%);
+}
+.skin-fx-back[data-back="astral"] .skin-fx-disc {
+  background:
+    radial-gradient(closest-side, rgba(255, 224, 160, 0.9), transparent 45%),
+    conic-gradient(from 20deg, color-mix(in srgb, var(--fx-a) 90%, transparent), transparent 32%, transparent 50%, color-mix(in srgb, var(--fx-b) 90%, transparent) 51%, transparent 82%);
+  -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 94%);
+  mask: radial-gradient(closest-side, #000 40%, transparent 94%);
+  animation-duration: 18s;
+}
 
 /* Na frente do retrato */
 .skin-fx-front { --fx-size: calc(var(--hero-size, 64px) * 0.085); position: absolute; z-index: 4; inset: -32% -28% -12%; pointer-events: none; }
@@ -1472,6 +1489,90 @@
   50% { opacity: 0.4; transform: rotateX(66deg) rotateZ(calc(var(--turn) + 0.5turn)) translateX(calc(30cqw + var(--dx) * 12cqw)) rotateX(-66deg) scale(1.2); }
   75% { opacity: 1; }
   100% { opacity: 0.2; transform: rotateX(66deg) rotateZ(calc(var(--turn) + 1turn)) translateX(calc(30cqw + var(--dx) * 12cqw)) rotateX(-66deg) scale(0.7); }
+}
+
+/* Fumaça que sai do alto do capuz e escorre pelos dois ombros (nunca por cima do rosto) */
+.fx-p--pour > i {
+  left: 50%;
+  top: 14%;
+  width: calc(var(--w) * 4.6);
+  height: calc(var(--w) * 3.6);
+  margin: calc(var(--w) * -1.8) 0 0 calc(var(--w) * -2.3);
+  background: radial-gradient(closest-side, rgba(20, 5, 38, 0.95), rgba(74, 28, 134, 0.7) 55%, transparent);
+  --edge: 1;
+  animation-name: fx-pour;
+}
+.fx-p--pour > i:nth-child(even) { --edge: -1; }
+@keyframes fx-pour {
+  0% { opacity: 0; transform: translate(calc(var(--edge) * 8cqw), 0) scale(0.5); }
+  18% { opacity: 0.95; }
+  35% { transform: translate(calc(var(--edge) * 26cqw), 12cqh) scale(0.85); }
+  70% { opacity: 0.8; transform: translate(calc(var(--edge) * 37cqw), 44cqh) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(var(--edge) * 42cqw), 82cqh) scale(1.5); }
+}
+
+/* Runas: letras que acendem e apagam enquanto rodeiam o mago */
+.fx-p--glyph > i {
+  left: 50%;
+  top: 50%;
+  width: calc(var(--w) * 2);
+  height: calc(var(--w) * 2.6);
+  margin: calc(var(--w) * -1.3) 0 0 calc(var(--w) * -1);
+  border-radius: 0;
+  background: linear-gradient(180deg, #fff, var(--h));
+  clip-path: polygon(42% 0, 58% 0, 58% 18%, 100% 38%, 58% 60%, 58% 100%, 42% 100%, 42% 74%, 0 90%, 0 76%, 42% 54%, 42% 34%, 8% 20%, 8% 8%, 42% 20%);
+  animation-name: fx-glyph;
+}
+.fx-p--glyph > i:nth-child(even) { clip-path: polygon(42% 0, 58% 0, 58% 28%, 94% 6%, 94% 22%, 58% 44%, 58% 62%, 94% 82%, 94% 98%, 58% 78%, 58% 100%, 42% 100%, 42% 58%, 6% 36%, 6% 20%, 42% 40%); }
+@keyframes fx-glyph {
+  0% { opacity: 0.1; transform: rotate(0turn) translateY(-44cqh) rotate(0turn); }
+  15% { opacity: 1; }
+  30% { opacity: 0.1; }
+  50% { opacity: 1; transform: rotate(0.5turn) translateY(-44cqh) rotate(-0.5turn); }
+  65% { opacity: 0.05; }
+  85% { opacity: 1; }
+  100% { opacity: 0.1; transform: rotate(1turn) translateY(-44cqh) rotate(-1turn); }
+}
+
+/* Planetas: cada um na sua órbita de ouro, que passa por baixo do rosto */
+.fx-p--planet { perspective: 320px; perspective-origin: 50% 40%; }
+.fx-p--planet > i {
+  left: 50%;
+  top: 58%;
+  width: calc(var(--fx-size) * 2.6);
+  height: calc(var(--fx-size) * 2.6);
+  margin: calc(var(--fx-size) * -1.3) 0 0 calc(var(--fx-size) * -1.3);
+  --tilt: -20deg;
+  --world: #5fdcff;
+  background: radial-gradient(circle at 34% 30%, #fff 0 10%, var(--world) 34%, color-mix(in srgb, var(--world) 35%, #060a20) 78%);
+  box-shadow: 0 0 calc(var(--fx-size) * 0.9) var(--world);
+  animation-name: fx-planet;
+}
+.fx-p--planet > i:nth-child(2) { --tilt: 22deg; --world: #c394ff; scale: 0.8; }
+.fx-p--planet > i:nth-child(3) { --tilt: 2deg; --world: #ffb066; scale: 0.6; }
+@keyframes fx-planet {
+  0% { opacity: 1; transform: rotateZ(var(--tilt)) rotateX(68deg) rotateZ(0turn) translateX(44cqw) rotateZ(0turn) rotateX(-68deg) scale(1); }
+  25% { opacity: 1; transform: rotateZ(var(--tilt)) rotateX(68deg) rotateZ(0.25turn) translateX(44cqw) rotateZ(-0.25turn) rotateX(-68deg) scale(1.2); }
+  50% { opacity: 1; transform: rotateZ(var(--tilt)) rotateX(68deg) rotateZ(0.5turn) translateX(44cqw) rotateZ(-0.5turn) rotateX(-68deg) scale(0.9); }
+  58% { opacity: 0; }
+  92% { opacity: 0; }
+  100% { opacity: 1; transform: rotateZ(var(--tilt)) rotateX(68deg) rotateZ(1turn) translateX(44cqw) rotateZ(-1turn) rotateX(-68deg) scale(1); }
+}
+
+/* Estrelas cadentes: riscam o alto, uma de cada vez */
+.fx-p--meteor > i {
+  top: calc(var(--y) * 0.3);
+  width: calc(var(--w) * 7);
+  height: calc(var(--w) * 0.7);
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, var(--h) 70%, #fff);
+  animation-name: fx-meteor;
+  animation-timing-function: ease-in;
+}
+@keyframes fx-meteor {
+  0%, 60% { opacity: 0; transform: rotate(24deg) translateX(-40cqw) scaleX(0.3); }
+  70% { opacity: 1; }
+  92%, 100% { opacity: 0; transform: rotate(24deg) translateX(46cqw) scaleX(1); }
 }
 
 /* ── Menos movimento: tudo parado, sem partículas ───────── */

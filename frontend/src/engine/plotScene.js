@@ -194,7 +194,7 @@ function standing(look, { x, z, scale, wide, long }) {
 
 /* ── What is in its air ── */
 
-const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17 }
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17, portal: 18, shroud: 19, helix: 20, rune: 21, tongue: 22, galaxy: 23, planet: 24, ring: 25, comet: 26, dust: 27, sign: 28 }
 /*
  * What lives round a giant weapon (holograms/weapons.js, air), wherever the arm takes it: [kind, how many are
  * always seen, how many can be spared (budget.js, motes)].
@@ -214,6 +214,20 @@ const GUARD = {
   snow: [['halo', 1, 0], ['flake', 3, 6], ['fleck', 1, 2]],
 }
 const ROUND_MOST = 30 // of all that, at most, by hero
+/*
+ * What lives round the body of who wears one of these looks, wherever they go (stands): [kind, how many are
+ * always seen, how many can be spared, its colour]. Of the shadows: a mouth of the night open behind the hood,
+ * smoke that pours from it over the shoulders, two trails that climb the body, runes that light and go out, and
+ * tongues of shadow from the earth. Of the stars: a galaxy behind the hood, planets on tilted orbits of gold,
+ * comets, dust that rises in a column and a constellation that draws itself over the head. None of it covers the
+ * face: what passes in front of it is not seen there (AIR_VERT, veil).
+ */
+const AURA = {
+  skin_mago_sombra: [['portal', 1, 0, '#a24dff'], ['shroud', 5, 7, '#8a4fd0'], ['helix', 12, 12, '#a855ff'], ['rune', 3, 4, '#d9a2ff'], ['tongue', 5, 6, '#9a45f5']],
+  skin_mago_astral: [['galaxy', 1, 0, '#7fb8ff'], ['ring', 3, 0, '#ffd98a'], ['planet', 3, 0, '#6ae0ff'], ['sign', 1, 0, '#dff2ff'], ['comet', 1, 2, '#9fe9ff'], ['dust', 7, 17, '#cfe4ff']],
+}
+const PLANETS = ['#6ae0ff', '#d2a8ff', '#ffb066'] // one on each orbit
+const AURA_MOST = Math.max(...Object.values(AURA).map(all => all.reduce((sum, [, held, more]) => sum + held + more, 0)))
 const AIR_VERT = `${WIND}
 attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
 attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
@@ -225,9 +239,21 @@ uniform vec4 uStaff[2]; // the same of the end of the staff, or of the other han
 uniform vec4 uArmFrom[4], uArmTo[4], uArmHub[4]; // where the giant weapon of each begins, ends and glows most, and then their shields (iKind.z: 1); from.w: how much of it is seen
 uniform vec4 uMouth[${2 * SIGHS}]; // each breath let out: where from, and when
 uniform vec4 uSigh[${2 * SIGHS}]; // which way it went, and how hard they were breathing
+uniform vec4 uAura[2]; // where each of them stands now, and how much of what is round them is seen
+uniform vec3 uAxis[2]; // which way their body goes up
 varying vec2 vAt;
 varying vec3 vColor;
 varying vec4 vWhat; // what it is, its number, how much of it is seen, its shape
+/* The two trails: how high (0 to 1), and which of them */
+vec3 trail(float high, float one, vec3 side, vec3 up, vec3 front) {
+  float a = 6.28318 * (one + high * 1.35) + uTime * 0.7, far = mix(0.47, 0.27, high);
+  return side * sin(a) * far + front * cos(a) * far + up * (0.03 + high * 0.98);
+}
+/* The way of a comet: up, round and closer */
+vec3 flight(float life, float turn, vec3 side, vec3 up, vec3 front) {
+  float a = turn + life * 5.6, far = 0.68 - 0.2 * life;
+  return side * sin(a) * far + front * cos(a) * far + up * (0.1 + 1.5 * life);
+}
 void main() {
   int kind = int(iKind.x + 0.5), who = int(iPlace.w + 0.5);
   float own = iKind.y, turn = own * 6.28318, s = iPlace.z, seen = 1.0;
@@ -273,6 +299,75 @@ void main() {
     mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * gone * gone * 0.3 * s;
     size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
     seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
+  } else if (kind >= 18) {
+    // Round the body of one of the two mages, which leans as they do: up is theirs, side and front as they are seen
+    vec4 aura = uAura[who];
+    vec3 to = cross(uRight, uUp), up = uAxis[who], side = normalize(cross(up, to)), front = cross(side, up), hood = aura.xyz + up * 1.2 * s, way = vec3(0.0);
+    vec2 at = position.xy;
+    seen = 1.0;
+    if (kind == 18 || kind == 23) {
+      // Upright behind them, so that it never cuts the body, whatever the height it is seen from
+      vec2 wide = at * (kind == 18 ? vec2(0.5, 0.56) : vec2(0.57, 0.62)) * (1.0 + 0.035 * sin(uTime * 1.3));
+      mid = hood + (side * wide.x + up * (0.12 + wide.y) - front * 0.25) * s;
+    } else if (kind == 19) {
+      // Out of the top of the hood, over the shoulders and down the back
+      float life = fract(uTime * 0.17 * (0.8 + 0.4 * fract(own * 9.0)) + own), edge = fract(own * 3.7) < 0.5 ? -1.0 : 1.0;
+      mid = hood + (side * edge * (0.05 + 0.34 * sqrt(life) + 0.04 * sin(uTime + turn)) + up * (0.24 - 0.95 * life * life) - front * (0.13 - 0.1 * life)) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.2 * s;
+      size = vec2(0.1 + 0.15 * life, 0.11 + 0.1 * life);
+      seen = smoothstep(0.0, 0.15, life) * smoothstep(1.0, 0.55, life);
+    } else if (kind == 20 || kind == 26) {
+      // Long things, each laid along its own way
+      float life = fract(kind == 20 ? own + uTime * 0.11 : uTime * 0.16 * (0.8 + 0.4 * own) + own), long_ = kind == 20 ? 0.0834 : 0.15, from = max(life - long_, 0.0);
+      vec3 a = kind == 20 ? trail(from, iKind.z, side, up, front) : flight(from, turn * 3.0, side, up, front), b = kind == 20 ? trail(life + 0.004, iKind.z, side, up, front) : flight(life, turn * 3.0, side, up, front);
+      way = normalize(cross(b - a, to) + 0.0001 * side);
+      float here = kind == 20 ? mix(from, life, at.y * 0.5 + 0.5) : life; // (the pieces of a trail are one: each goes on where the last ends)
+      seen = smoothstep(0.0, 0.14, here) * smoothstep(1.0, 0.7, here);
+      if (kind == 20) own = here;
+      mid = aura.xyz + mix(a, b, at.y * 0.5 + 0.5) * s;
+      if (kind == 20) {
+        // It bends: how far its middle is from the straight line, in its own widths, goes in the place of the colour
+        float wide = 0.05 - 0.02 * here, bend = dot(trail((from + life) * 0.5, iKind.z, side, up, front) - (a + b) * 0.5, way) / wide;
+        at.x *= 1.0 + abs(bend);
+        mid += way * at.x * wide * s;
+        vColor = vec3(bend, 0.0, 0.0);
+      } else mid += way * at.x * 0.026 * s;
+    } else if (kind == 21) {
+      // The runes go behind the hood high, and before the chest low
+      float a = turn + uTime * 0.42;
+      mid = aura.xyz + (side * sin(a) * 0.55 + front * cos(a) * 0.46 + up * (1.0 - 0.36 * cos(a) + 0.03 * sin(uTime * 1.7 + turn * 3.0))) * s;
+      size = vec2(0.07, 0.085);
+      seen = 0.12 + 0.88 * pow(0.5 + 0.5 * sin(uTime * 1.25 + own * 39.0), 1.6);
+    } else if (kind == 22) {
+      float a = turn + 0.3, high = (0.34 - 0.13 * cos(a)) * (0.8 + 0.25 * sin(uTime * 1.4 + own * 31.0));
+      mid = aura.xyz + (side * (sin(a) * 0.43 + at.x * 0.1 + 0.05 * (at.y * 0.5 + 0.5) * sin(uTime * 1.9 + turn * 2.0)) + front * cos(a) * 0.36 + up * high * (at.y * 0.5 + 0.5)) * s;
+    } else if (kind == 24 || kind == 25) {
+      // Three orbits, each with its own tilt; all go down in front, under the face
+      int one = int(iKind.z + 0.5);
+      float roll = one == 0 ? -0.36 : one == 1 ? 0.42 : 0.04, far = one == 0 ? 0.5 : one == 1 ? 0.58 : 0.42;
+      vec3 e1 = side * cos(roll) + up * sin(roll), e2 = front * 0.86 - up * 0.51;
+      float a = uTime * (one == 1 ? -0.55 : 0.8 - 0.12 * float(one)) + own * 6.28318;
+      mid = aura.xyz + (up + (kind == 24 ? e1 * sin(a) + e2 * cos(a) : (e1 * at.x - e2 * at.y) * 1.05) * far) * s;
+      size = vec2(one == 0 ? 0.1 : one == 1 ? 0.085 : 0.066);
+    } else if (kind == 27) {
+      float life = fract(uTime * 0.12 * (0.7 + 0.6 * fract(own * 9.0)) + own), a = turn * 5.0 + life * 6.5, far = (0.2 + 0.36 * fract(own * 5.3)) * (1.15 - 0.5 * life);
+      mid = aura.xyz + (side * sin(a) * far + front * cos(a) * far + up * life * 1.85) * s;
+      size *= 0.45 + 0.6 * fract(own * 17.0);
+      seen = smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.7, life) * (0.55 + 0.45 * sin(uTime * 5.0 + turn * 9.0));
+    } else {
+      mid = hood + (uUp * 0.6 - to * 0.2) * s;
+      size = vec2(0.5, 0.2);
+    }
+    // Nothing goes before the face
+    vec3 off = (mid - hood) / s;
+    if (kind != 25 && dot(off, to) > 0.0) seen *= smoothstep(0.13, 0.25, length(vec2(dot(off, uRight), dot(off, uUp) + 0.03)));
+    seen *= aura.w;
+    if (kind != 18 && kind != 23 && kind != 20 && kind != 22 && kind != 25 && kind != 26) mid += (uRight * at.x * size.x + uUp * at.y * size.y) * s;
+    vAt = at;
+    if (kind != 20) vColor = iColor;
+    vWhat = vec4(iKind.x, own, seen, uTime);
+    gl_Position = aura.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid, 1.0);
+    return;
   } else if (kind >= 9 && kind != 16) {
     bool guard = iKind.z > 0.5;
     int arm = guard ? who + 2 : who;
@@ -395,6 +490,104 @@ void main() {
     bool eyes = abs(abs(p.x) - 0.25) < 0.13 && abs(p.y + 0.25) < 0.13;
     vec3 c = eyes ? vColor * 0.12 : r < 0.42 ? mix(vColor, vec3(1.0), 0.55) : vColor;
     gl_FragColor = vec4(c * seen * 0.85, seen * 0.6);
+  } else if (kind == 18) {
+    // A mouth of the night: it turns, it eats its own edge, and what light it has goes round it
+    vec2 p = floor(vAt * 24.0 + 0.5) / 24.0;
+    float r = length(p), a = vWhat.w * 0.55 + (1.0 - r) * 4.2;
+    vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+    float n = noise(q * 3.1 + 20.0) * 0.62 + noise(q * 7.3 + 5.0) * 0.38, rough = r + (n - 0.5) * 0.42;
+    float body = floor(smoothstep(0.98, 0.7, rough) * 4.0 + 0.5) / 4.0;
+    if (body < 0.1) discard;
+    float arms = floor(smoothstep(0.5, 0.74, n) * 3.0 + 0.5) / 3.0 * smoothstep(0.2, 0.5, r), ring_ = floor(smoothstep(0.15, 0.0, abs(rough - 0.76)) * 3.0 + 0.5) / 3.0;
+    vec3 c = vec3(0.028, 0.006, 0.055) * body + vColor * (arms * 0.5 + ring_ * 0.8) + vec3(0.9, 0.7, 1.0) * step(0.95, ring_) * 0.22;
+    gl_FragColor = vec4(c * seen, body * 0.86 * seen);
+  } else if (kind == 19) {
+    vec2 p = floor(vAt * 9.0 + 0.5) / 9.0;
+    float body = (1.0 - dot(p, p)) * (0.35 + 1.0 * noise(p * 2.4 + vec2(vWhat.y * 40.0, vWhat.w * 0.35)));
+    float a = floor(clamp(body, 0.0, 1.0) * 4.0 + 0.3) / 4.0 * 0.78 * seen;
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(mix(vec3(0.05, 0.016, 0.09), vColor * 0.75, smoothstep(0.1, 0.9, p.y * 0.5 + 0.5) * (1.0 - body)) * a, a);
+  } else if (kind == 20) {
+    // Shadow outside, light within, frayed as it goes
+    const vec3 violet = vec3(0.66, 0.33, 1.0);
+    float along = floor(vWhat.y * 110.0) / 110.0, across = floor((vAt.x - vColor.x * (1.0 - vAt.y * vAt.y)) * 4.0 + 0.5) / 4.0, n = noise(vec2(across * 1.7 + 9.0, along * 34.0 - vWhat.w * 2.4));
+    float body = (1.0 - abs(across + 0.7 * (noise(vec2(along * 16.0 - vWhat.w, 4.0)) - 0.5))) * (0.35 + n), run = pow(fract(along * 2.0 - vWhat.w * 0.42), 6.0);
+    if (body < 0.3) discard;
+    vec3 c = body > 0.7 ? mix(violet, vec3(1.0), 0.6 * run) * (0.75 + 0.5 * run) : vec3(0.075, 0.016, 0.15);
+    gl_FragColor = vec4(c * seen * 0.9, (body > 0.7 ? 0.6 : 0.72) * seen);
+  } else if (kind == 21) {
+    // A letter nobody reads: a stem and three strokes, each up or down
+    vec2 p = floor(vAt * vec2(8.0, 10.0) + 0.5) / vec2(8.0, 10.0);
+    float on = step(abs(p.x), 0.07) * step(abs(p.y), 0.82);
+    for (int i = 0; i < 3; i++) {
+      float n = hash(vec2(float(i) + 1.0, floor(vWhat.y * 97.0))), way = i == 1 ? -1.0 : 1.0, x = p.x * way;
+      on = max(on, step(0.0, x) * step(x, 0.52) * step(abs(p.y - (0.55 - 0.5 * float(i)) - x * (n > 0.5 ? 0.75 : -0.75)), 0.12));
+    }
+    float halo = floor(max(0.0, 1.0 - length(vAt)) * 4.0 + 0.5) / 4.0 * 0.34;
+    if (on < 0.5 && halo < 0.05) discard;
+    gl_FragColor = vec4((on > 0.5 ? mix(vColor, vec3(1.0), 0.35) : vec3(0.55, 0.22, 0.95) * halo) * seen, (on > 0.5 ? 0.8 : halo * 0.5) * seen);
+  } else if (kind == 22) {
+    vec2 p = vec2(floor(vAt.x * 6.0 + 0.5) / 6.0, floor((vAt.y * 0.5 + 0.5) * 12.0) / 12.0);
+    float wide = (1.0 - p.y) * (0.55 + 0.75 * noise(vec2(p.y * 3.0 - vWhat.w * 1.5, vWhat.y * 50.0))), in_ = wide - abs(p.x + 0.35 * (noise(vec2(p.y * 2.5 - vWhat.w, vWhat.y * 70.0)) - 0.5));
+    if (in_ < 0.0) discard;
+    float a = 0.88 * (1.0 - p.y * 0.4) * seen;
+    gl_FragColor = vec4((in_ < 0.17 ? vColor * 0.85 : vec3(0.035, 0.008, 0.065)) * a, a);
+  } else if (kind == 23) {
+    // Two arms of stars that turn round a heart of gold
+    vec2 p = floor(vAt * 30.0 + 0.5) / 30.0;
+    float r = length(p), a = atan(p.y, p.x);
+    if (r > 1.0) discard;
+    float arm = pow(0.5 + 0.5 * cos(2.0 * a + 5.5 * log(r + 0.12) + vWhat.w * 0.6), 1.7) * pow(1.0 - r, 0.7) * smoothstep(0.05, 0.3, r), dust = noise(p * 9.0 + 3.0);
+    float light = floor((arm * (0.65 + 0.8 * dust) + smoothstep(0.42, 0.0, r) * 0.6) * 6.0 + 0.5) / 6.0 * 1.5;
+    vec2 cell = floor(vAt * 30.0 + 0.5);
+    float star = step(0.955, hash(cell)) * step(r, 0.96) * (0.35 + 0.65 * abs(sin(vWhat.w * 1.4 + hash(cell + 5.0) * 30.0))) * smoothstep(1.0, 0.5, r);
+    vec3 c = mix(mix(vColor, vec3(0.74, 0.45, 1.0), smoothstep(0.3, 0.8, dust * 0.6 + r * 0.5)), vec3(1.0, 0.86, 0.55), smoothstep(0.42, 0.05, r)) * light + vec3(0.92, 0.95, 1.0) * star;
+    float dark = floor(smoothstep(1.0, 0.45, r) * 4.0 + 0.5) / 4.0;
+    gl_FragColor = vec4((c * 0.95 + vec3(0.02, 0.025, 0.09) * dark) * seen, dark * 0.62 * seen);
+  } else if (kind == 24) {
+    // A small world lit from the left, with its bands; the first has a ring
+    vec2 p = floor(vAt * 10.0 + 0.5) / 10.0;
+    bool first = vWhat.y < 0.2;
+    float r = length(p) / 0.56, ring_ = length(vec2(p.x + p.y * 0.35, (p.y - p.x * 0.35) * 3.4));
+    if (first && ring_ > 0.72 && ring_ < 1.02 && (r > 1.0 || p.y < p.x * 0.35)) { gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * 0.95 * seen, seen); return; }
+    if (r > 1.0) {
+      float halo = max(0.0, 1.0 - length(vAt)) * 0.4 * seen;
+      if (halo < 0.02) discard;
+      gl_FragColor = vec4(vColor * halo, halo * 0.15);
+      return;
+    }
+    float lit = dot(vec3(p / 0.56, sqrt(max(0.0, 1.0 - r * r))), normalize(vec3(-0.6, 0.6, 0.55))), band = step(0.5, fract(p.y * 2.6 + 0.2 + 0.25 * noise(vec2(p.x * 3.0 + vWhat.w * 0.8, vWhat.y * 9.0))));
+    gl_FragColor = vec4(mix(vColor, vec3(1.0), 0.25 * band) * (lit > 0.62 ? 1.12 : lit > 0.2 ? 0.8 : lit > -0.15 ? 0.45 : 0.2) * seen, seen);
+  } else if (kind == 25) {
+    // A thread of gold with its marks, brighter where the light runs
+    float r = length(vAt) * 1.05, px = max(fwidth(r), 0.004), turns = atan(vAt.x, vAt.y) / 6.28318, mark = step(0.86, fract(turns * 24.0)) * step(abs(r - 1.0), 0.028);
+    float line = max(smoothstep(px * 1.4, px * 0.5, abs(r - 1.0)), mark), run = pow(fract(turns - vWhat.w * 0.13), 5.0);
+    if (line < 0.05) discard;
+    float a = line * (0.42 + 0.58 * run) * seen;
+    gl_FragColor = vec4(mix(vColor, vec3(1.0), run * 0.5) * a, a * 0.45);
+  } else if (kind == 26) {
+    float along = floor((vAt.y * 0.5 + 0.5) * 16.0) / 16.0, across = abs(vAt.x), wide = along > 0.93 ? 0.5 : 0.1 + 0.8 * along * along * along;
+    if (across > wide) discard;
+    vec3 c = along > 0.84 && across < 0.5 ? vec3(1.0) : mix(vec3(0.6, 0.4, 1.0), vColor, along);
+    gl_FragColor = vec4(c * along * seen, along * 0.35 * seen);
+  } else if (kind == 28) {
+    // Seven stars, and the line that goes from one to the next; then all of it fades and begins again
+    vec2 at = vAt * vec2(2.5, 1.0), star[7] = vec2[7](vec2(-2.1, -0.35), vec2(-1.35, 0.3), vec2(-0.62, -0.05), vec2(0.05, 0.62), vec2(0.7, 0.02), vec2(1.4, 0.38), vec2(2.1, -0.42));
+    float hour = fract(vWhat.w * 0.085) * 10.0, fade = smoothstep(10.0, 8.6, hour), light = 0.0, line = 0.0;
+    for (int i = 0; i < 7; i++) {
+      float born = smoothstep(float(i) - 0.15, float(i) + 0.25, hour + 0.3);
+      vec2 d = abs(at - star[i]);
+      float size = 0.09 + 0.05 * sin(vWhat.w * 2.6 + float(i) * 2.1);
+      light = max(light, born * (step(d.x + d.y, size * 1.5) + 0.75 * step(min(d.x, d.y), 0.03) * step(max(d.x, d.y), size * 2.6)));
+      if (i < 6) {
+        vec2 v = star[i + 1] - star[i];
+        float k = clamp(dot(at - star[i], v) / dot(v, v), 0.0, 1.0);
+        line = max(line, step(length(at - star[i] - v * k), 0.028) * step(k, clamp(hour - float(i), 0.0, 1.0) - 0.001));
+      }
+    }
+    float a = max(min(light, 1.0), line * 0.6) * fade * seen;
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(mix(vColor, vec3(0.62, 0.72, 1.0), step(light, 0.1)) * a, a * 0.4);
   } else if (kind == 7 || kind == 16) {
     // A broken line: another at each beat
     float along = floor((vAt.y * 0.5 + 0.5) * 6.0), k = fract((vAt.y * 0.5 + 0.5) * 6.0);
@@ -404,7 +597,7 @@ void main() {
     gl_FragColor = vec4((off < 0.09 ? mix(vColor, vec3(1.0), 0.65) : vColor * 0.7) * seen, 0.5 * seen);
   } else {
     if ((kind == 4 || kind == 12) && min(abs(vAt.x), abs(vAt.y)) > 0.24) discard;
-    if ((kind == 2 || kind == 11) && abs(vAt.x) + abs(vAt.y) > 1.1) discard;
+    if ((kind == 2 || kind == 11 || kind == 27) && abs(vAt.x) + abs(vAt.y) > 1.1) discard;
     gl_FragColor = vec4(vColor * seen * 0.95, seen * 0.45);
   }
 }`
@@ -435,6 +628,8 @@ export class PlotScene {
     this.armHub = { value: this.armFrom.value.map(() => new THREE.Vector4()) }
     this.mouths = { value: Array.from({ length: 2 * SIGHS }, () => new THREE.Vector4(0, 0, 0, -99)) }
     this.sighs = { value: this.mouths.value.map(() => new THREE.Vector4()) }
+    this.auras = { value: SIDES.map(() => new THREE.Vector4(0, 0, 0, 0)) } // nobody is seen until they stand
+    this.axes = { value: SIDES.map(() => new THREE.Vector3(0, 1, 0)) }
     this.next = [0, 0] // the one of its breaths that the next takes the place of, by side
     this.of = {} // by side: what is there, and where
     this.group = new THREE.Group()
@@ -445,8 +640,8 @@ export class PlotScene {
     this.solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, uniforms: { ...light, uTime: this.time }, side: THREE.DoubleSide }))
     this.solid.frustumCulled = false
     this.solid.renderOrder = 4
-    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1 + SIGHS * WISPS + ROUND_MOST), { iPlace: 4, iKind: 4, iColor: 3 }, {
-      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs, uArmFrom: this.armFrom, uArmTo: this.armTo, uArmHub: this.armHub, uMouth: this.mouths, uSigh: this.sighs },
+    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1 + SIGHS * WISPS + ROUND_MOST + AURA_MOST), { iPlace: 4, iKind: 4, iColor: 3 }, {
+      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs, uArmFrom: this.armFrom, uArmTo: this.armTo, uArmHub: this.armHub, uMouth: this.mouths, uSigh: this.sighs, uAura: this.auras, uAxis: this.axes },
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     })
     this.air.renderOrder = 6
@@ -463,7 +658,7 @@ export class PlotScene {
     for (const hero of heroes) {
       const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.weapon || ''}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
-      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), shield: shieldOf(hero.card, hero.weapon, hero.skin), spot: { x, z, scale, wide, long: REACH.z * scale } }
+      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), shield: shieldOf(hero.card, hero.weapon, hero.skin), aura: AURA[hero.skin] || null, spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
     }
     if (changed) this.build()
@@ -485,7 +680,7 @@ export class PlotScene {
     parts.forEach(part => part.dispose())
     // What is in the air: first what is always seen, then what can be spared, a little of each hero at a time
     const always = [], spare = []
-    for (const { who, look, spot, weapon, shield } of plots) {
+    for (const { who, look, spot, weapon, shield, aura } of plots) {
       const place = [spot.x, spot.z, spot.scale, who]
       const add = (list, kind, own, hex, dim = 1) => list.push({ iPlace: place, iKind: [AIR[kind], own, spot.wide, spot.long], iColor: rgb(hex).map(v => v * dim) })
       const puffs = Math.round(PUFFS * look.mist)
@@ -495,6 +690,11 @@ export class PlotScene {
       for (let i = 0; i < SIGHS * WISPS; i++) always.push({ iPlace: place, iKind: [AIR.sigh, (i * 0.618034 + 0.2) % 1, who * SIGHS + (i % SIGHS), 0], iColor: rgb(VAPOUR) })
       for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
       for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
+      for (const [kind, held, more, hex] of aura || []) for (let i = 0; i < held + more; i++) {
+        const list = i < held ? always : spare, own = kind === 'helix' ? ((i >> 1) + (i < held ? 0 : 0.5)) / (held / 2) % 1 : kind === 'planet' ? i / 3 : kind === 'rune' || kind === 'tongue' ? i / (held + more) : (i * 0.618034 + 0.07) % 1
+        add(list, kind, own, kind === 'planet' ? PLANETS[i] : hex)
+        list[list.length - 1].iKind[2] = kind === 'helix' ? (i % 2) / 2 : i // which trail, which orbit
+      }
       const round = (what, { color, core }, guard) => {
         for (const [kind, held, more] of what) for (let i = 0; i < held + more; i++) {
           const list = i < held ? always : spare
@@ -550,8 +750,13 @@ export class PlotScene {
     this.sighs.value[i].set(way.x, way.y, way.z, hard)
   }
 
-  /** Where the hero of that side stands now, on their ground or away from it. */
-  stands(side, { x, z }) { this.feet[side === 'mine' ? 0 : 1].set(x, z) }
+  /** Where the hero of that side stands now, on their ground or away from it, how much of them is seen (0 to 1), and a point over their feet in their own body: up, for who leans. */
+  stands(side, { x, y = 0, z }, seen = 1, over = null) {
+    const who = SIDES.indexOf(side)
+    this.feet[who].set(x, z)
+    this.auras.value[who].set(x, y, z, seen)
+    if (over) this.axes.value[who].set(over.x - x, over.y - y, over.z - z).normalize()
+  }
 
   /** time: in seconds; still: nothing moves. */
   update(time, still, camera) {

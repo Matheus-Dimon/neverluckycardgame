@@ -8,7 +8,7 @@
 import * as THREE from 'three'
 import { GAIT, restPose, standing, strideDrop, writePose } from '../holograms/body.js'
 import { HOLD } from '../holograms/model/gear.js'
-import { modelGeometry, modelTextures, modelUniforms, sceneMaterial, shadowMaterial, skinTexture } from '../holograms/model/material.js'
+import { modeOf, modelGeometry, modelTextures, modelUniforms, sceneMaterial, shadowMaterial, skinTexture } from '../holograms/model/material.js'
 import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
@@ -22,8 +22,6 @@ import { CALM, feel, windAt } from './wind.js'
 
 /* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; my hero, at the left of my rows, toward the rival's, who faces whoever is playing */
 const FACING = { mine: Math.PI - 0.38, theirs: -0.38, hero: { mine: Math.PI - 1.08, theirs: -0.42 } }
-/* The looks that live in the figure itself (the same numbers as the shader's uMode) */
-const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
 const SHADE = [0.02, 0.016, 0.03, 0.5]
 /* The outline: its width in CSS px and, but for the drawing's own dark line, its colour */
 const LINE = { plain: [1.45], over: [2.2, '#ffe6ac'], acts: [2.3, '#fff1cd'], target: [2.1, '#ee4b33'], aimed: [3, '#ffa27c'], helped: [2.1, '#f2c14e'], chosen: [3, '#fff0b8'], picked: [2.8, '#ff6a4a'], refused: [1.8, '#8d8478'], victim: [2, '#d9574a'] }
@@ -130,7 +128,7 @@ export class Miniature {
     const gait = GAIT[body.gait]
     this.uniforms = modelUniforms({
       uTint: { value: this.tint.clone() }, uAlpha: { value: 1 }, uFlash: { value: 0 }, uCharge: { value: 0 }, uTime: { value: 0 },
-      uScan: { value: 1 }, uReveal: { value: 1 }, uDissolve: { value: 0 }, uBase: { value: 0 }, uHeight: { value: 10 }, uMode: { value: MODE[theme.particles] || 0 },
+      uScan: { value: 1 }, uReveal: { value: 1 }, uDissolve: { value: 0 }, uBase: { value: 0 }, uHeight: { value: 10 }, uMode: { value: modeOf(theme.particles, this.hero) },
       uBend: { value: 0 }, uTwist: { value: 0 }, uSway: { value: 0 }, uBreath: { value: 0 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() }, uExtrude: { value: 1 }, uTop: { value: body.height },
       uHip: { value: body.hip }, uDrift: { value: this.phase }, uLimp: { value: gait.sway }, uWag: { value: gait.wag },
       uArmL: { value: new THREE.Vector3() }, uArmR: { value: new THREE.Vector3() }, uLegs: { value: new THREE.Vector2() },
