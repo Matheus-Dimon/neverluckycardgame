@@ -260,8 +260,8 @@ export class Actor {
     }
     lean.position.set(this.off.x, this.off.y, this.off.z)
     lean.scale.set(s * b.sx, s * b.sy, s * b.sx)
-    if (b.tip) lean.quaternion.setFromAxisAngle(new THREE.Vector3(falls.z, 0, -falls.x), b.tip).multiply(new THREE.Quaternion().setFromAxisAngle(AXIS, -LEAN))
-    else lean.rotation.set(-LEAN, 0, 0)
+    if (b.tip) lean.quaternion.setFromAxisAngle(new THREE.Vector3(falls.z, 0, -falls.x), b.tip).multiply(new THREE.Quaternion().setFromAxisAngle(AXIS, -mini.leans))
+    else lean.rotation.set(-mini.leans, 0, 0)
     mini.yaw.rotation.y = this.turned
     // (its spring is worked out in steps of a sixtieth of a second, whatever the frames)
     const steps = Math.max(1, Math.min(4, Math.round(seconds * 60))), pull = Math.max(-0.12, Math.min(0.12, (-(x - before) / s / steps) * 2.2))

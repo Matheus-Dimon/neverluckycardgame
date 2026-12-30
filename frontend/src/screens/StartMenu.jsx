@@ -50,7 +50,7 @@ const wallScene = (width, height) => ({ seed: 3, torches: [{ x: width * 0.05, y:
 
 const StartMenu = ({ username, onLogout, onPortal = null }) => {
   const { dispatch } = useContext(GameContext)
-  const { t, language, switchLanguage } = useLanguage()
+  const { t, tr, language, switchLanguage } = useLanguage()
   const { me } = useMonetization()
   const [folded, setFolded] = useState(savedBars)
   const heroes = useRef(null)
@@ -129,7 +129,7 @@ const StartMenu = ({ username, onLogout, onPortal = null }) => {
         <Cobweb /><Cobweb right />
         <Banner /><Banner right />
         <Lantern /><Lantern right />
-        <MenuHeroes ref={heroes} label={t('menu.heroes')} />
+        <MenuHeroes ref={heroes} label={t('menu.heroes')} t={t} tr={tr} onShop={() => dispatch({ type: 'GO_TO_SHOP' })} />
         <Brazier /><Brazier right />
         <AmbientFX className="menu-embers" />
         <NewsBanner />

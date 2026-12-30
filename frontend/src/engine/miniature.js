@@ -147,6 +147,7 @@ export class Miniature {
     this.colour = new THREE.Color()
 
     this.root = new THREE.Group() // where it stands
+    this.leans = LEAN // how far back, for a camera that looks from high up
     this.lean = new THREE.Group()
     this.lean.rotation.x = -LEAN
     this.yaw = new THREE.Group()
@@ -184,7 +185,7 @@ export class Miniature {
     const { uniforms: u, shared: { body } } = this
     this.actor = null
     this.lean.position.set(0, 0, 0)
-    this.lean.rotation.set(-LEAN, 0, 0)
+    this.lean.rotation.set(-this.leans, 0, 0)
     this.yaw.rotation.y = this.facing
     for (const name of ['uTwist', 'uSway', 'uCharge', 'uFlash', 'uDissolve']) u[name].value = 0
     u.uReveal.value = 1

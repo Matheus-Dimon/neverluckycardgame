@@ -4,8 +4,11 @@
  * them: the hall is the menu's (src/menu). It is a download of its own, asked for once the menu is on
  * screen; until it draws, and wherever it cannot, the menu shows their pictures (menu/MenuHeroes.jsx).
  *
- *   const stage = new MenuStage({ canvas, calm, level, onReady, onFail })
+ *   const stage = new MenuStage({ canvas, looks, calm, level, onReady, onFail })
  *   stage.setView(width, height); stage.see(false)  // out of sight: it draws nothing
+ *   stage.wear(looks)                               // { guerreiro: { skin, weapon }, ... }: only who changed is made again
+ *   stage.look(px); stage.over('mago')              // how far from the middle the pointer is, and who is under it; null: nowhere, nobody
+ *   stage.act('mago', dance)                        // a blow or a spell for nobody, or that dance (holograms/dances.js)
  *   stage.dispose()                                 // leaving the menu frees the graphics card for the match
  *
  * calm: nothing moves (reduced motion): one picture is drawn, and no more.
@@ -16,12 +19,15 @@
  * picture is always the same: picture() copies it, for whoever comes back to the menu.
  */
 import * as THREE from 'three'
+import { danceOf } from '../holograms/dances.js'
 import { heroCard } from '../holograms/figures.js'
+import { skinPortrait } from '../utils/cosmeticLook.js'
 import { budgetOf, pixelRatio } from './budget.js'
 import { pixelAtOne } from './layout.js'
 import { FIRE, lightUniforms } from './light.js'
 import { Figures, Miniature } from './miniature.js'
 import { PlotScene } from './plotScene.js'
+import { blowOf, shotOf } from './poses.js'
 import { wait } from './stances.js'
 
 THREE.ColorManagement.enabled = false // as in engine/index.js
@@ -39,6 +45,15 @@ export const CAST = [
 const TALL = 1.72, WIDE = 3.75 // what has to be seen of them
 const FEET = 0.36 // how much of the floor in front of them
 const FOV = 20, PITCH = 0.2
+/* What each one does when touched: the blow or the shot of a match, with nobody in front of them. ms until it lands, ms it flies */
+const GESTURE = {
+  guerreiro: { style: 'melee', lands: 760, step: 0.42 },
+  mago: { style: 'cast', lands: 900, flies: 260, school: 'arcane' },
+  arqueiro: { style: 'bow', lands: 860, flies: 200 },
+}
+const TURN = 0.22 // how soon they look at the pointer (s)
+const POKES = 3, POKED_MS = 2600 // touched that many times in that long, they lose their balance
+const NOWHERE = { x: 0, y: -9, z: 0 }, UNARMED = { from: NOWHERE, to: NOWHERE, hub: NOWHERE }
 
 const rest = () => new Promise(done => setTimeout(done, 0)) // the menu goes on answering
 
@@ -52,8 +67,8 @@ function plain(geometry) {
 }
 
 export class MenuStage {
-  constructor({ canvas, calm = false, level = 0, onReady = null, onFail = null, renderer = null }) {
-    Object.assign(this, { canvas, calm, onReady, onFail, budget: budgetOf(level), level, seen: true })
+  constructor({ canvas, looks = {}, calm = false, level = 0, onReady = null, onFail = null, renderer = null }) {
+    Object.assign(this, { canvas, looks, pointer: null, calm, onReady, onFail, budget: budgetOf(level), level, seen: true })
     this.renderer = renderer || new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true }) // (the tests bring their own)
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.setClearColor(0, 0)
@@ -83,16 +98,7 @@ export class MenuStage {
     this.figures = new Figures({ ...build, ROSTER })
     const pictures = []
     for (const one of CAST) {
-      const unit = { id: `hero:menu-${one.portrait}`, side: one.side, hero: true, skin: null, frame: null, card: heroCard(one.portrait) }
-      const mini = new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: this.budget })
-      mini.one = one
-      mini.facing = one.facing
-      mini.yaw.rotation.y = one.facing - (mini.shared.body.yaw || 0)
-      mini.lean.rotation.x = 0 // (the field leans them back, for a camera that looks from high up)
-      mini.waited = this.still ? 0 : one.from
-      wait(mini.stance, mini.waited, mini.poise) // (there already, not on the way to it)
-      mini.set(unit)
-      plain(mini.shared.geometry)
+      const mini = this.make(one)
       this.scene.add(mini.root)
       this.minis.push(mini)
       pictures.push(this.figures.picture(mini.shared))
@@ -108,7 +114,100 @@ export class MenuStage {
     if (this.gone) return
     this.raised = true
     this.wake()
+    this.wear(this.looks) // (they may have changed clothes meanwhile)
   }
+
+  /** One of them, in what they wear now. */
+  make(one) {
+    const { skin = null, weapon = null } = this.looks[one.portrait] || {}
+    const unit = { id: `hero:menu-${one.portrait}`, side: one.side, hero: true, skin, frame: null, weapon, card: heroCard(skinPortrait(skin, one.portrait)) }
+    const mini = new Miniature(this.figures, unit, { light: this.light, pixel: this.pixel, budget: this.budget })
+    mini.one = one
+    mini.facing = mini.yaw.rotation.y = one.facing - (mini.shared.body.yaw || 0)
+    mini.leans = mini.lean.rotation.x = 0 // (the field leans them back, for a camera that looks from high up)
+    mini.waited = this.still ? 0 : one.from
+    wait(mini.stance, mini.waited, mini.poise) // (there already, not on the way to it)
+    mini.set(unit)
+    plain(mini.shared.geometry)
+    return mini
+  }
+
+  /** Whether that one is still in other clothes than those asked for. */
+  stale({ one, unit }) {
+    const { skin = null, weapon = null } = this.looks[one.portrait] || {}
+    return unit.skin !== skin || unit.weapon !== weapon
+  }
+
+  /** What each one wears: who changed is made again, out of sight, and takes their own place once ready. */
+  async wear(looks) {
+    this.looks = looks
+    if (!this.raised || this.changing) return // (it is looked at again when that ends)
+    this.changing = true
+    try {
+      for (let n; !this.gone && (n = this.minis.findIndex(mini => this.stale(mini))) >= 0;) {
+        const mini = this.make(this.minis[n].one)
+        await Promise.race([this.figures.picture(mini.shared), new Promise(done => setTimeout(done, PICTURES_MS))])
+        if (!this.gone) await this.renderer.compileAsync(mini.root, this.camera, this.scene)
+        if (this.gone) return void mini.dispose()
+        const [old] = this.minis.splice(n, 1, mini)
+        mini.waited = old.waited
+        if (this.under === mini.one.portrait) mini.set(mini.unit, true)
+        this.scene.add(mini.root)
+        old.dispose()
+        this.figures.trim(12)
+        this.stand()
+        this.dirty = true
+        this.wake()
+        if (this.told && !this.still && this.seen) this.strike(mini, performance.now()) // it is shown off
+      }
+    } catch (error) { console.warn('Menu stage: they stay as they were,', error?.message || error) } finally { this.changing = false }
+  }
+
+  /* ── Who is touched ── */
+
+  /** How far from the middle of the hall the pointer is, in px of the page: they look that way. null: it is not here. */
+  look(px) { this.pointer = px === null || !this.unit ? null : px / this.unit }
+
+  /** Who the pointer is on: outlined, and a little larger. */
+  over(portrait) {
+    if (this.under === portrait) return
+    this.under = portrait
+    for (const mini of this.minis) mini.set(mini.unit, mini.one.portrait === portrait)
+    this.dirty = true
+    this.wake()
+  }
+
+  /** They do what they do in a match, for nobody, or that dance. Returns whether they are seen doing it. */
+  act(portrait, dance = null) {
+    const mini = this.minis.find(({ one }) => one.portrait === portrait), now = performance.now()
+    if (!mini || !this.told || this.still || !this.seen) return false
+    mini.pokes = [...(mini.pokes || []).filter(at => now - at < POKED_MS), now]
+    const actor = mini.acts(now)
+    if (actor.reel) return false
+    if (mini.pokes.length > POKES && !actor.act) { // enough
+      mini.pokes = []
+      actor.dance = null
+      actor.reels(1, now)
+      return true
+    }
+    if (actor.act) return false
+    const def = danceOf(dance)
+    if (def) actor.dance = { def, start: now, fired: 0, burst: null }
+    else this.strike(mini, now)
+    this.wake()
+    return true
+  }
+
+  /** The blow or the shot of a match, for nobody. */
+  strike(mini, now) {
+    const { style, lands, flies, school = null, step = 0 } = GESTURE[mini.one.portrait], { x, z } = mini.now, actor = mini.acts(now)
+    const plan = style === 'melee' ? blowOf(lands, 4) : shotOf(style, lands, flies, { hero: true, heavy: !!mini.weapon?.heavy })
+    actor.begin(plan, { at: step ? { x: x * 0.92, z: z + step } : null, to: { x: x * 0.7, z: z + 3 }, start: now, school })
+    actor.colour(school)
+  }
+
+  /** How far apart they stand, on the page. */
+  get apart() { return CAST[2].x * (this.close || 1) * (this.unit || 0) }
 
   /**
    * What the graphics card has to do once (a shader, the first draw with it, a shape, a picture), a piece at a
@@ -169,6 +268,7 @@ export class MenuStage {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     this.pixel.value = pixelAtOne(camera, height)
+    this.unit = height / seen // px of the page in one of the scene, where they stand
     this.stand()
     this.dirty = true
     this.wake()
@@ -221,17 +321,28 @@ export class MenuStage {
       this.light.nlFlame.value[i].set(...FIRE)
     })
     for (const mini of this.minis) {
-      mini.go(seconds, true)
+      if (!still) this.turn(mini, seconds)
+      mini.go(seconds, still)
       mini.update(time, still, now, seconds)
       const plots = this.plots[mini.one.plots], { hand, orb, staff, bolt } = mini.magic
       plots.magic(mini.unit.side, hand, orb, staff, bolt)
       plots.stands(mini.unit.side, mini.point(0, 0, 0))
+      plots.wields(mini.unit.side, mini.blade || UNARMED, mini.weapon ? 1 : 0)
     }
     this.plots.forEach(plots => plots.update(time, still, this.camera))
     this.renderer.render(this.scene, this.camera)
     // Still, a few frames: where each hand is follows from the frame before
     this.settling = this.dirty ? 3 : Math.max(0, (this.settling || 0) - 1)
     this.dirty = false
+  }
+
+  /** They look at who is watching, wherever the pointer goes. */
+  turn(mini, seconds) {
+    const { one, shared: { body } } = mini, { pointer } = this
+    const to = (pointer === null ? one.facing : one.facing * 0.3 + Math.atan2(pointer - mini.now.x, 2.4) * 0.55) - (body.yaw || 0)
+    if (Math.abs(to - mini.facing) < 1e-4) return
+    mini.facing += (to - mini.facing) * (1 - Math.exp(-seconds / TURN))
+    if (!mini.actor) mini.yaw.rotation.y = mini.facing
   }
 
   fail(reason) {

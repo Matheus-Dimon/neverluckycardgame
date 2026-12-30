@@ -229,16 +229,56 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
 /* They stand where the sculpted ones will, and as tall */
 .menu-pictures { position: absolute; inset: 8% 0 16%; display: flex; justify-content: center; align-items: flex-end; transition: opacity 0.5s; }
 .menu-picture {
-  flex: 0 1 auto; height: 71%; aspect-ratio: 272 / 464; margin: 0 2.4%; background: 0 100% / 200% 100% no-repeat; image-rendering: pixelated;
-  transform-origin: 50% 100%; animation: menu-breath 4.6s ease-in-out infinite;
+  flex: 0 1 auto; height: 71%; aspect-ratio: 272 / 464; margin: 0 2.4%; transform-origin: 50% 100%;
 }
-.menu-picture.is-mago { height: 78%; margin-bottom: -4.5%; animation-duration: 5.3s; animation-delay: -1.7s; }
-.menu-picture.is-arqueiro { animation-duration: 3.9s; animation-delay: -2.8s; }
+.menu-picture i { display: block; height: 100%; background: 0 100% / 200% 100% no-repeat; image-rendering: pixelated; transform-origin: 50% 100%; animation: menu-breath 4.6s ease-in-out infinite; }
+.menu-picture.is-mago { height: 78%; margin-bottom: -4.5%; }
+.menu-picture.is-mago i { animation-duration: 5.3s; animation-delay: -1.7s; }
+.menu-picture.is-arqueiro i { animation-duration: 3.9s; animation-delay: -2.8s; }
 .menu-sculpted { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; }
 .menu-sculpted canvas { display: block; width: 100%; height: 100%; }
 .is-sculpted .menu-sculpted { opacity: 1; }
 .is-sculpted .menu-pictures { opacity: 0; }
-.is-sculpted .menu-picture { animation: none; }
+.is-sculpted .menu-picture i { animation: none; }
+
+/* Each of them can be touched, where they stand (--apart: how far apart, engine/menuStage.js) */
+.menu-hero {
+  position: absolute; bottom: 0; left: calc(50% + var(--n) * var(--apart, 27%)); z-index: 1; display: flex; align-items: flex-end; justify-content: center;
+  width: var(--apart, 27%); height: 92%; padding: 0 0 6px; border: 0; background: none; cursor: pointer; transform: translateX(-50%); -webkit-tap-highlight-color: transparent;
+}
+.menu-hero span {
+  padding: 5px 12px 6px; color: var(--bone); font: 700 14px/1.15 var(--carved-font); letter-spacing: 0.03em; text-shadow: 0 1px 2px #000, 0 0 5px #000;
+  background: linear-gradient(180deg, rgba(43, 33, 28, 0.94), rgba(16, 10, 8, 0.94)); box-shadow: inset 0 0 0 1px rgba(190, 154, 92, 0.42), inset 0 2px 0 rgba(255, 220, 176, 0.12);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); opacity: 0; transition: opacity 0.18s;
+}
+.menu-hero:is(:focus-visible, [aria-expanded='true']) span { opacity: 1; }
+.menu-hero:focus-visible { outline: none; }
+.menu-hero:focus-visible span { box-shadow: inset 0 0 0 2px #ffd08a; }
+@media (hover: hover) { .menu-hero:hover span { opacity: 1; } }
+@media (hover: none) { .menu-hero span { opacity: 0.88; } }
+
+/* Who was touched: their name and what they wear */
+.menu-plate {
+  position: absolute; top: 14px; left: 50%; z-index: 4; display: grid; gap: 8px; width: min(430px, calc(100% - 28px)); padding: 12px 14px 14px; transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(50, 39, 33, 0.97), rgba(20, 13, 10, 0.97)); box-shadow: inset 0 0 0 1px rgba(190, 154, 92, 0.45), inset 0 2px 0 rgba(255, 220, 176, 0.14);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  animation: menu-plate-in 0.18s ease-out;
+}
+@keyframes menu-plate-in { from { opacity: 0; } }
+.menu-plate header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.menu-plate h2 { margin: 0; color: var(--bone); font: 700 20px/1.1 var(--carved-font); letter-spacing: 0.03em; text-shadow: 0 1px 2px #000; }
+.menu-plate header p { grid-row: 2; margin: 2px 0 0; color: var(--bone-dim); font: 600 13px/1.2 var(--body-font); }
+.menu-plate :is(.menu-plate-shut, .menu-plate-turn) {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; color: #dcc096; background: linear-gradient(180deg, #120b08, #2b211c); box-shadow: inset 0 0 0 1px rgba(190, 154, 92, 0.4); cursor: pointer;
+}
+.menu-plate-shut { grid-row: 1 / 3; grid-column: 2; }
+.menu-plate :is(.menu-plate-shut, .menu-plate-turn) .icon { width: 18px; height: 18px; }
+.menu-plate-turn:disabled { opacity: 0.35; cursor: default; }
+.menu-plate :is(button):focus-visible { outline: 2px solid #ffd08a; outline-offset: -2px; }
+.menu-plate-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; align-items: center; column-gap: 8px; }
+.menu-plate-place { grid-column: 1 / -1; margin-bottom: 3px; color: var(--bone-dim); font: 600 12px/1.2 var(--body-font); letter-spacing: 0.05em; }
+.menu-plate-row strong { color: var(--bone); font: 700 15px/1.2 var(--body-font); text-align: center; overflow-wrap: anywhere; }
+.menu-plate-refused { margin: 0; color: #ffb199; font: 600 13px/1.3 var(--body-font); }
 
 .menu-lantern { position: absolute; top: -8px; z-index: 0; width: 38px; transform-origin: 50% 0; animation: menu-swing 6.4s ease-in-out infinite alternate; }
 .menu-lantern.is-left { left: 21%; }
@@ -362,6 +402,11 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
   .menu-bar { height: auto; padding: 14px 14px 18px; overflow: visible; }
   .menu-bar.is-left, .menu-bar.is-right { box-shadow: inset 0 1px 0 rgba(255, 200, 150, 0.12), 0 -1px 0 #0b0705; }
   .menu-heroes { flex: none; height: clamp(210px, 38dvh, 330px); margin: 0; }
+  /* Under them, so that they are seen while they change */
+  .menu-plate { position: relative; top: auto; left: auto; width: calc(100% - 24px); margin: 0 auto 12px; transform: none; }
+  .menu-plate :is(.menu-plate-shut, .menu-plate-turn) { width: 44px; height: 44px; }
+  .menu-plate-row { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .menu-hero span { padding: 4px 8px 5px; font-size: 12.500px; }
   /* The arrows come down beside the marks: the words have the whole width, and each is a finger wide */
   .menu-news { width: calc(100% - 24px); height: 154px; margin: 0 auto 12px; }
   .menu-news-slide { inset: 9px 16px 40px; gap: 12px; }

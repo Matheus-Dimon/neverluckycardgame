@@ -95,6 +95,15 @@ const translations = {
       fold: "Recolher: {{bar}}",
       unfold: "Abrir: {{bar}}",
       heroes: "Godofredo, Zebedelfo e Robinaldo esperam no salão do calabouço",
+      hero: {
+        touch: "{{name}}, {{class}}: ver o visual",
+        close: "Fechar",
+        before: "{{place}}: anterior",
+        next: "{{place}}: próximo",
+        own: { skin: "Visual original", weapon: "Arma do herói" },
+        shop: "Ver mais na loja",
+        refused: "O servidor não respondeu e o visual voltou ao que era. Tente de novo."
+      },
       crest: "Brasão do NeverLucky: um dado de pedra negra partido ao meio pela lava",
       about: {
         ranked: "Rivais do seu nível. Vença e suba de divisão.",
@@ -749,6 +758,15 @@ const translations = {
       fold: "Fold: {{bar}}",
       unfold: "Open: {{bar}}",
       heroes: "Godofredo, Zebedelfo and Robinaldo wait in the hall of the dungeon",
+      hero: {
+        touch: "{{name}}, {{class}}: see their look",
+        close: "Close",
+        before: "{{place}}: previous",
+        next: "{{place}}: next",
+        own: { skin: "Original look", weapon: "The hero's own weapon" },
+        shop: "See more in the shop",
+        refused: "The server did not answer and the look went back to what it was. Try again."
+      },
       crest: "The arms of NeverLucky: a die of black stone split in two by lava",
       about: {
         ranked: "Rivals of your level. Win and climb.",

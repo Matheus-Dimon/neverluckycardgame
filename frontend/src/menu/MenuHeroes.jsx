@@ -1,6 +1,13 @@
-import React, { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { hologramSettings } from '../holograms/index.js'
+import { HEROES } from '../utils/constants.js'
+import { cosmetics } from '../utils/cosmetics.js'
+import { skinPortrait } from '../utils/cosmeticLook.js'
+import { emotesOf } from '../utils/emotes.js'
 import { quality } from '../utils/quality.js'
+import HeroPlate from './HeroPlate'
+import { useWardrobe } from './wardrobe.js'
+import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of its own)
 
 /*
  * Godofredo, Zebedelfo and Robinaldo in the hall of the menu. First their pictures (public/holo, those of the
@@ -10,10 +17,15 @@ import { quality } from '../utils/quality.js'
  * The menu comes first: nothing is asked of the graphics card, not even whether there is WebGL, before the page
  * draws without effort. Whoever comes back to the menu finds them there at once, as they first stood (a copy of
  * that picture), and the ones made meanwhile begin in that same pose.
+ *
+ * They wear what the player has on them (menu/wardrobe.js), look at the pointer, and whoever is touched shows
+ * what they can do and opens their plate, where their clothes are changed (menu/HeroPlate.jsx). They say
+ * nothing: heroes speak only in a match.
  */
-const HEROES = ['guerreiro', 'mago', 'arqueiro']
+const HEROES_IN_HALL = ['WARRIOR', 'MAGE', 'ARCHER'].map(id => HEROES.find(hero => hero.id === id)) // from left to right (engine/menuStage.js, CAST)
 const EVEN = 12, EVEN_MS = 40 // that many frames in a row, none longer than this: without effort
 const MOST_MS = 4000 // where that never happens they come all the same
+const CLOTHES_MS = 1500 // what they wear is waited for that long; later, they change in front of you
 const LEAVING = { transitionDelay: '0.4s' } // the pictures go once the others are there: the hall is never without them
 
 const settled = (by) => new Promise(done => {
@@ -27,8 +39,8 @@ const settled = (by) => new Promise(done => {
   requestAnimationFrame(step)
 })
 
-let last = null // { of, picture }: them as they first stood, in a hall of that size
-const sizeOf = (hall) => `${hall.clientWidth}x${hall.clientHeight}@${quality.level}`
+let last = null // { of, picture }: them as they first stood, in a hall of that size and in those clothes
+const sizeOf = (hall, looks) => `${hall.clientWidth}x${hall.clientHeight}@${quality.level} ${JSON.stringify(looks)}`
 async function keep(stage, of) {
   if (last?.of === of) return
   try {
@@ -41,47 +53,64 @@ async function keep(stage, of) {
 }
 
 const wanted = () => hologramSettings.mode !== 'off'
+const calmly = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const same = (text) => text
+/* A picture has one gesture: it leaps to the front */
+const LEAP = [{ transform: 'none' }, { transform: 'translateY(4%) scale(1.05, 0.94)', offset: 0.25 }, { transform: 'translateY(-7%) scale(0.97, 1.06)', offset: 0.55 }, { transform: 'none' }]
 
-const MenuHeroes = forwardRef(function MenuHeroes({ label }, box) {
-  const canvas = useRef(null)
+const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, onShop }, box) {
+  const canvas = useRef(null), stage = useRef(null), pictures = useRef({}), touched = useRef(0)
+  const { worn, looks, put, refused } = useWardrobe()
+  const wears = useRef(looks)
+  const [open, setOpen] = useState(null) // the portrait of who was touched
   const [on, setOn] = useState(wanted)
   const [ready, setReady] = useState(() => wanted() && !!last)
   useEffect(() => hologramSettings.subscribe(() => setOn(wanted())), [])
 
   useLayoutEffect(() => {
     if (!ready) return
-    if (last.of === sizeOf(canvas.current.parentElement)) canvas.current.append(last.picture)
+    if (last.of === sizeOf(canvas.current.parentElement, looks)) canvas.current.append(last.picture)
     else setReady(false)
   }, [])
 
+  useEffect(() => { cosmetics.loadCatalog().catch(() => {}) }, [])
+  // The clothes they have on, whoever changed them (here, the shop, a deck)
+  useEffect(() => { wears.current = looks; stage.current?.wear(looks) }, [looks])
+
   useEffect(() => {
+    const dressed = cosmetics.loadMine().catch(() => {}) // offline: as they were made
     if (!on) return undefined
-    let stage = null, gone = false
-    const at = canvas.current.parentElement, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let gone = false
+    const at = canvas.current.parentElement, calm = calmly()
     // A context that was let go of does not come back to its canvas: each stage has one of its own
     const own = document.createElement('canvas')
     own.style.visibility = 'hidden'
     canvas.current.append(own)
-    const fit = () => stage?.setView(at.clientWidth, at.clientHeight)
-    const sizes = new ResizeObserver(fit), sight = new IntersectionObserver(([entry]) => stage?.see(entry.isIntersecting))
+    const fit = () => {
+      stage.current?.setView(at.clientWidth, at.clientHeight)
+      if (stage.current) at.style.setProperty('--apart', `${stage.current.apart.toFixed(1)}px`)
+    }
+    const sizes = new ResizeObserver(fit), sight = new IntersectionObserver(([entry]) => stage.current?.see(entry.isIntersecting))
     const onReady = () => {
       last?.picture.remove()
       own.style.visibility = ''
       setReady(true)
-      keep(stage, sizeOf(at))
+      keep(stage.current, sizeOf(at, stage.current.looks))
     }
     const onFail = () => {
       last?.picture.remove()
       last = null
+      stage.current = null
+      at.style.removeProperty('--apart')
       setReady(false)
     }
     const raise = async () => {
       const by = performance.now() + MOST_MS
-      await settled(by)
+      await Promise.all([settled(by), Promise.race([dressed, new Promise(done => setTimeout(done, CLOTHES_MS))])])
       const { MenuStage } = await import('../engine/menuStage.js')
       await settled(by)
       if (gone || !hologramSettings.on) return
-      stage = new MenuStage({ canvas: own, calm, level: quality.level, onReady, onFail })
+      stage.current = new MenuStage({ canvas: own, looks: wears.current, calm, level: quality.level, onReady, onFail })
       fit()
       sizes.observe(at)
       sight.observe(at)
@@ -91,20 +120,54 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label }, box) {
       gone = true
       sizes.disconnect()
       sight.disconnect()
-      stage?.dispose()
+      stage.current?.dispose()
+      stage.current = null
       own.remove()
       last?.picture.remove()
       setReady(false)
     }
   }, [on])
 
+  /* A blow or a spell, then a dance, and again: the ones everyone has and those the player bought */
+  const act = (portrait) => {
+    const n = touched.current++, dances = emotesOf(worn.catalog, worn.owned)
+    if (stage.current?.act(portrait, n % 2 ? dances[(n >> 1) % dances.length] : null)) return
+    if (!ready && !calmly()) pictures.current[portrait]?.animate?.(LEAP, { duration: 520, easing: 'ease-out' })
+  }
+  const touch = (portrait) => { setOpen(portrait); act(portrait) }
+  const over = (portrait) => stage.current?.over(portrait)
+  const follow = (event) => {
+    if (event.pointerType !== 'mouse') return
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    stage.current?.look(event.clientX - left - width / 2)
+  }
+  const shut = useCallback(() => setOpen(null), [])
+  const hero = open && HEROES.find(({ portrait }) => portrait === open)
+
   return (
-    <div ref={box} className={`menu-heroes ${ready ? 'is-sculpted' : ''}`} role="img" aria-label={label}>
-      <div className="menu-pictures" style={ready ? LEAVING : undefined}>
-        {HEROES.map(who => <i key={who} className={`menu-picture is-${who}`} style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />)}
+    <>
+      <div ref={box} className={`menu-heroes ${ready ? 'is-sculpted' : ''}`} role="group" aria-label={label} onPointerMove={follow} onPointerLeave={() => stage.current?.look(null)}>
+        <div className="menu-pictures" style={ready ? LEAVING : undefined}>
+          {HEROES_IN_HALL.map(({ portrait }) => {
+            const { skin } = looks[portrait]
+            return (
+              <span key={portrait} ref={(el) => { pictures.current[portrait] = el }} className={`menu-picture is-${portrait}`} data-skin={skin || undefined}>
+                <i className="portrait-lit" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${skinPortrait(skin, portrait)}.webp)` }} />
+              </span>
+            )
+          })}
+        </div>
+        <div ref={canvas} className="menu-sculpted" />
+        {HEROES_IN_HALL.map(({ portrait, name, className }, n) => (
+          <button
+            key={portrait} type="button" className="menu-hero" style={{ '--n': n - 1 }} data-sfx="none" aria-expanded={open === portrait}
+            aria-label={t('menu.hero.touch', { name: tr(name), class: tr(className) })} onClick={() => touch(portrait)}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && over(portrait)} onPointerLeave={() => over(null)} onFocus={() => over(portrait)} onBlur={() => over(null)}
+          ><span>{tr(name)}</span></button>
+        ))}
       </div>
-      <div ref={canvas} className="menu-sculpted" />
-    </div>
+      {hero && <HeroPlate key={open} hero={hero} look={looks[open]} worn={worn} put={put} refused={refused} onShop={onShop} onClose={shut} t={t} tr={tr} />}
+    </>
   )
 })
 export default MenuHeroes

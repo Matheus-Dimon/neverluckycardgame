@@ -61,4 +61,4 @@ export const cosmetics = {
   },
 }
 
-export const useCosmetics = () => useSyncExternalStore(cosmetics.subscribe, cosmetics.get)
+export const useCosmetics = () => useSyncExternalStore(cosmetics.subscribe, cosmetics.get, cosmetics.get)
