@@ -8,7 +8,7 @@ import ItemName from './ItemName'
 import '../styles/sets.css'
 
 /** A matching set in the shop: the look and the frame over the board, as they are seen together in a match. */
-export default function SetCard({ set, canBuy, ownedIds, inUse, busy, onBuy, onWear }) {
+export default function SetCard({ set, canBuy, ownedIds, inUse, onBuy }) {
   const { t } = useLanguage()
   const { catalog } = useCosmetics()
   const items = set.items.map(id => itemOf(catalog, id)).filter(Boolean)
@@ -40,10 +40,7 @@ export default function SetCard({ set, canBuy, ownedIds, inUse, busy, onBuy, onW
       </div>
       <footer className="shop-item-actions">
         {has === items.length ? (
-          <>
-            <span className="shop-owned"><Icon name="check" /> {t(wearing ? 'shop.wearing' : 'shop.owned')}</span>
-            {!wearing && <button type="button" className="btn btn-small" disabled={busy} onClick={onWear}>{t('sets.equip')}</button>}
-          </>
+          <span className="shop-owned"><Icon name="check" /> {t(wearing ? 'shop.wearing' : 'shop.owned')}</span>
         ) : (
           <>
             <span className="shop-price">{formatPrice(set)} <small className="set-apart">{t('sets.apart', { price: formatPrice({ priceBrlCents: apart }) })}</small></span>

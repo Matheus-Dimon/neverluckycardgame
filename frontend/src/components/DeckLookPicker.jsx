@@ -2,14 +2,12 @@ import React, { useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import ItemName from './ItemName'
-import { cosmetics, formatPrice, skinPortrait, useCosmetics } from '../utils/cosmetics.js'
+import { cosmetics, formatPrice, useCosmetics } from '../utils/cosmetics.js'
 import { heroOf } from '../utils/constants.js'
-import CosmeticPreview from './CosmeticPreview.jsx'
-import { Portrait } from './PixelArt.jsx'
+import { HeroStrip } from './CosmeticPreview.jsx'
 import { lookItems, savedLook, lookPlaces } from '../utils/deckLook.js'
 import '../styles/presets.css'
 import '../styles/cosmetics.css'
-import '../styles/cosmetic-fx.css' // the palette of each skin on its portrait
 
 // Worn hero by hero: the place names whose it is
 const PER_HERO = ['HERO_SKIN', 'HERO_WEAPON']
@@ -17,18 +15,8 @@ const PER_HERO = ['HERO_SKIN', 'HERO_WEAPON']
 /** The type of item each place of a deck's look takes. */
 const typeOf = (place) => place.split(':')[0]
 
-/** The picture on a tile: the weapon's strip (moving only when looked at) or the portrait in the skin. */
-function Picture({ type, item, heroId }) {
-  const hero = heroOf(heroId)
-  if (type === 'HERO_WEAPON' && item) return <CosmeticPreview item={item} />
-  if (!hero) return null
-  const skin = type === 'HERO_SKIN' ? item?.id : null
-  return (
-    <span className="deck-pick-face" data-skin={skin || undefined}>
-      <Portrait who={skinPortrait(skin, hero.portrait)} face />
-    </span>
-  )
-}
+/** The strip on a tile (moving only when looked at): what the item is, or the hero as they were made. */
+const pictureOf = (item, heroId) => <HeroStrip id={item?.id || `skin_${heroOf(heroId).portrait}`} />
 
 /** The skin or giant weapon of the hero as picture tiles; the ones not owned show what they cost. */
 function HeroRow({ place, items, mine, chosen, heroId, onPick }) {
@@ -47,7 +35,7 @@ function HeroRow({ place, items, mine, chosen, heroId, onPick }) {
         const on = !locked && (item?.id || null) === (chosen || null)
         const inside = (
           <>
-            <span className="deck-pick-art" aria-hidden="true"><Picture type={type} item={item} heroId={heroId} /></span>
+            <span className="deck-pick-art" aria-hidden="true">{pictureOf(item, heroId)}</span>
             <span className="deck-pick-name">{item ? <ItemName item={item} /> : t(`menu.hero.own.${type === 'HERO_SKIN' ? 'skin' : 'weapon'}`)}</span>
             {item && <small className="deck-pick-rarity">{t(`shop.rarity.${item.rarity}`)}</small>}
             {locked && (
@@ -76,20 +64,21 @@ function HeroRow({ place, items, mine, chosen, heroId, onPick }) {
 
 /**
  * The look of a deck, chosen place by place while the deck is edited: the skin and weapon of its
- * hero, the frame, the board, the title, the seal and the victory. Only what the account owns (or is free) can
- * be chosen, since the server keeps nothing else (PresetService.keptLook); the skins and weapons of the hero
+ * hero, the frame, the board, the title, the seal and the victory. The only place of the game where looks are
+ * chosen. Only what the account owns, has for the day (a trial) or is free can be chosen, since the server
+ * keeps nothing else (PresetService.keptLook); the skins and weapons of the hero
  * it does not own are shown locked, with their price. `value` is the list
  * "SLOT=item"; onChange gets the new one.
  */
 export default function DeckLookPicker({ heroId, value, onChange }) {
   const { t } = useLanguage()
-  const { catalog, owned } = useCosmetics()
+  const { catalog, owned, trials } = useCosmetics()
   useEffect(() => {
     cosmetics.loadCatalog().catch(() => {})
     cosmetics.loadMine().catch(() => {})
   }, [])
 
-  const mine = new Set(owned.map(o => o.itemId))
+  const mine = new Set([...owned, ...trials.filter(trial => Date.parse(trial.expiresAt) > Date.now())].map(one => one.itemId))
   const chosen = lookItems(value)
   const optionsOf = (place) => catalog.filter(item => `${item.type}${PER_HERO.includes(item.type) ? `:${item.hero}` : ''}` === place
     && (mine.has(item.id) || item.origin === 'FREE'))

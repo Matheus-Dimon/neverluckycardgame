@@ -29,7 +29,8 @@
 .set-preview > * { grid-area: 1 / 1; }
 .set-preview > .preview-board { gap: 14px; }
 .set-preview .preview-lane { height: 70px; }
-.set-pieces { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 34px; }
+.set-pieces .preview-weapon { width: 96px; }
+.set-pieces { z-index: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .set-list { margin: 8px 0 0; padding-left: 18px; color: var(--parchment-dim); font-size: 14px; line-height: 1.5; }
 .set-apart { display: block; color: var(--parchment-dim); font: 400 12.5px var(--body-font); text-decoration: line-through; }
 @media (max-width: 600px) {

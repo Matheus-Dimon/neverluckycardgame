@@ -12,7 +12,9 @@ import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
 import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
 import { useLanguage } from '../context/LanguageContext'
 import { HoloSpot, holograms, useHolograms } from '../holograms/index.js'
+import { DRESS } from '../holograms/dress.js'
 import { WEAPONS } from '../holograms/weapons.js'
+import { stripUrl } from './CosmeticPreview'
 import { lands } from '../vfx/weapons.js'
 import { vfx } from '../vfx/target.js'
 import { schoolOfPower } from '../utils/soundContext.js'
@@ -152,8 +154,10 @@ export default function SkinPeek({ item, anchor }) {
   const who = skinPortrait(skin, hero.portrait)
   const effects = weapon ? [
     ...['a', 'b', 'c'].map(line => t(`shop.weapon.fx.${item.id}.${line}`)),
+    hero.id === 'WARRIOR' && t('shop.weapon.shield'),
     t('shop.weapon.replaces'),
   ] : [
+    DRESS[item.id] && t(`shop.peek.dress.${item.id}`),
     t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
     t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
     rarity !== 'COMMON' && t('shop.peek.sheen'),
@@ -173,9 +177,7 @@ export default function SkinPeek({ item, anchor }) {
       <div className="skin-peek-scene">
         <div className={`skin-peek-holo ${standing ? 'is-standing' : ''}`} data-skin={skin || undefined}>
           <span className="hero-altar" aria-hidden="true" />
-          {weapon
-            ? <span className="hero-stage-picture weapon-strip" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/weapons/${item.id}.webp)` }} />
-            : <span className="hero-stage-picture pixel-art" style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${who}.webp)` }} />}
+          <span className="hero-stage-picture weapon-strip" style={{ backgroundImage: `url(${stripUrl(item.id)})` }} />
           <HoloSpot portrait={who} name={KEY} skin={skin} weapon={weapon ? item.id : null} side="mine" />
         </div>
         <div ref={stage} className="skin-peek-stage">

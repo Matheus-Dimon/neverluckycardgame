@@ -1,6 +1,7 @@
 // The three heroes of the main menu (src/menu/MenuHeroes.jsx and src/engine/menuStage.js): the menu never waits for them, and leaving it frees
 // the graphics card. In Node, with a page and a renderer that only take notes; the figures are the real ones.
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -18,7 +19,7 @@ const ears = () => {
 }
 const asked = [] // what each canvas made was asked for
 const brush = () => new Proxy({}, {
-  get: (own, name) => own[name] ?? (/^create/.test(String(name)) ? () => ({ addColorStop() {} }) : () => {}),
+  get: (own, name) => own[name] ?? (name === 'getImageData' ? () => ({ data: new Uint8ClampedArray(1024 * 1024 * 4), width: 1024, height: 1024 }) : null) ?? (/^create/.test(String(name)) ? () => ({ addColorStop() {} }) : () => {}),
   set: (own, name, value) => { own[name] = value; return true },
 })
 const page = Object.assign(ears(), { hidden: false, createElement: (name) => ({ width: 0, height: 0, getContext: (kind) => { asked.push(kind); return name === 'canvas' && kind === '2d' ? brush() : null } }) })
@@ -33,13 +34,13 @@ const frames = (n = 1, ms = 34) => { for (let i = 0; i < n; i++) { now += ms; co
 const sleep = (ms) => new Promise(done => setTimeout(done, ms))
 const until = async (fn, what) => { for (let i = 0; i < 400; i++) { if (fn()) return; await sleep(10) } assert.fail(`never: ${what}`) }
 
-const { MenuStage, CAST, MenuHeroes, hologramSettings, heroCard, WEAPONS, wearable, looksOf } = await load(`
+const { MenuStage, CAST, MenuHeroes, hologramSettings, heroCard, WEAPONS, looksOf } = await load(`
 export { MenuStage, CAST } from './engine/menuStage.js'
 export { default as MenuHeroes } from './menu/MenuHeroes.jsx'
 export { hologramSettings } from './holograms/index.js'
 export { heroCard } from './holograms/figures.js'
 export { WEAPONS } from './holograms/weapons.js'
-export { wearable, looksOf } from './menu/wardrobe.js'
+export { looksOf } from './menu/wardrobe.js'
 `)
 
 /** A stage on a renderer that writes down, in order, what is asked of it. busy: how many times, for each thing, the graphics card says it has not finished. */
@@ -258,11 +259,13 @@ test('with reduced motion they change clothes in one new picture, and make no ge
   stage.dispose()
 })
 
-test('the plate offers what the account has for that hero, their own look first', () => {
-  const item = (id, type, hero, origin = 'SHOP') => ({ id, type, hero, origin })
-  const catalog = [item('a', 'HERO_SKIN', 'MAGE'), item('b', 'HERO_SKIN', 'WARRIOR'), item('c', 'HERO_SKIN', 'MAGE'), item('d', 'HERO_WEAPON', 'MAGE'), item('e', 'HERO_SKIN', 'MAGE', 'FREE'), item('f', 'HERO_SKIN', 'MAGE')]
-  const worn = { catalog, owned: [{ itemId: 'a' }, { itemId: 'b' }, { itemId: 'd' }], trials: [{ itemId: 'f' }] }
-  assert.deepEqual(wearable(worn, 'HERO_SKIN', 'MAGE').map(one => one?.id || null), [null, 'a', 'e', 'f'])
-  assert.deepEqual(wearable(worn, 'HERO_WEAPON', 'WARRIOR'), [null])
+test('each hero of the menu wears what is worn in their places, and clothes are chosen only in the editing of a deck', () => {
   assert.deepEqual(looksOf({ 'HERO_SKIN:MAGE': 'a', 'HERO_WEAPON:ARCHER': 'x', BOARD: 'y' }), { guerreiro: { skin: null, weapon: null }, mago: { skin: 'a', weapon: null }, arqueiro: { skin: null, weapon: 'x' } })
+  const src = new URL('../src/', import.meta.url)
+  const files = readdirSync(src, { recursive: true }).map(String).filter(name => /\.jsx?$/.test(name))
+  assert.ok(files.length > 100)
+  const read = (name) => readFileSync(new URL(name.replaceAll('\\', '/'), src), 'utf8')
+  // Nobody asks for one thing to be worn: the server dresses the player in the whole look of a deck (PresetService.wear)
+  assert.deepEqual(files.filter(name => /cosmetics(API)?\.(un)?equip\(/.test(read(name))), [])
+  assert.deepEqual(files.filter(name => /<DeckLookPicker\b/.test(read(name))).map(name => name.split(/[\\/]/).pop()), ['HeroPowerSetup.jsx'])
 })

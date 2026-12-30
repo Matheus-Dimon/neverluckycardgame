@@ -67,7 +67,7 @@ public class PresetService {
     }
 
     /**
-     * The look to keep, "SLOT=item": only what the account owns, in a place of the deck's look, one each.
+     * The look to keep, "SLOT=item": only what the account may wear (its own, or lent for a day), in a place of the deck's look, one each.
      * Anything else is left out rather than refused, so a deck is always saved.
      */
     private String keptLook(Long userId, Hero hero, List<String> wanted) {
@@ -79,7 +79,7 @@ public class PresetService {
             if (parts.length != 2 || !places.contains(parts[0]) || kept.containsKey(parts[0])) continue;
             if (plainWeapon(parts[0], parts[1])) kept.put(parts[0], "");
             looks.find(parts[1]).filter(CosmeticItem::wearable).filter(item -> item.slot().equals(parts[0]))
-                    .filter(item -> cosmetics.owns(userId, item.id()))
+                    .filter(item -> cosmetics.canWear(userId, item.id()))
                     .ifPresent(item -> kept.put(parts[0], item.id()));
         }
         return String.join(",", kept.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList());

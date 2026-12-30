@@ -5,15 +5,20 @@ import com.neverlucky.login.dto.CardDTO;
 import com.neverlucky.login.dto.GameDTO;
 import com.neverlucky.login.dto.PresetDTO;
 import com.neverlucky.login.dto.PresetRequest;
+import com.neverlucky.login.model.CosmeticTrial;
 import com.neverlucky.login.model.Game.GamePhase;
 import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.User;
+import com.neverlucky.login.repository.CosmeticTrialRepository;
 import com.neverlucky.login.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +42,7 @@ class PresetTest {
     @Autowired private GameService games;
     @Autowired private UserRepository users;
     @Autowired private CosmeticService cosmetics;
+    @Autowired private CosmeticTrialRepository trials;
 
     private Long ana, bia;
 
@@ -96,6 +102,28 @@ class PresetTest {
         assertThat(presets.slots(ana)).isEqualTo(6);
         assertThat(presets.list(ana)).extracting(PresetDTO::slot).contains(12);
         assertThatThrownBy(() -> presets.save(ana, 12, request("X", DECK))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Looks are chosen only in the editing of a deck, so what is lent for a day has to fit there too. */
+    @Test
+    void aSkinLentForADayIsKeptWithTheDeckAndWornUntilItsDayEnds() {
+        CosmeticTrial lent = new CosmeticTrial();
+        lent.setUserId(ana);
+        lent.setItemId("skin_guerreiro_inverno");
+        lent.setToken(UUID.randomUUID().toString());
+        lent.setVia(CosmeticTrial.Via.AD);
+        lent.setStatus(CosmeticTrial.Status.GRANTED);
+        lent.setDay(LocalDate.now());
+        lent.setCreatedAt(Instant.now());
+        lent.setExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS));
+        lent = trials.save(lent);
+        List<String> look = List.of("HERO_SKIN:WARRIOR=skin_guerreiro_inverno");
+        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, look)).looks()).containsExactlyElementsOf(look);
+        assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:WARRIOR", "skin_guerreiro_inverno");
+        lent.setExpiresAt(Instant.now().minusSeconds(1));
+        trials.save(lent);
+        assertThat(presets.wear(ana, 1)).doesNotContainKey("HERO_SKIN:WARRIOR");
+        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, look)).looks()).isNullOrEmpty();
     }
 
     @Test

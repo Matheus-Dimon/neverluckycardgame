@@ -64,7 +64,35 @@
 .shop-promise { margin: 0; color: var(--parchment-dim); line-height: 1.5; }
 .shop-soon-note { margin: 0; color: var(--ember); }
 .shop-empty { color: var(--parchment-dim); font-style: italic; }
-.shop-group h3 { margin: 8px 0 12px; color: var(--gold-light); font-family: var(--carved-font); letter-spacing: 0.06em; }
+/* The categories: doors that start closed, one open at a time (components/ShopShelves.jsx) */
+.shop-where { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 14px; color: var(--parchment); line-height: 1.4; background: rgba(0, 0, 0, 0.4); border-left: 3px solid var(--gold-dark); }
+.shop-where span { flex: 1 1 260px; }
+.shop-shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.shop-shelf { scroll-margin-top: 12px; border: 1px solid #000; background: rgba(0, 0, 0, 0.38); box-shadow: inset 0 0 0 1px rgba(255, 238, 205, 0.08); }
+.shop-shelf.is-open { box-shadow: inset 0 0 0 1px var(--gold-dark); }
+.shop-shelf h3 { margin: 0; }
+.shop-shelf-door {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto 20px; align-items: center; gap: 4px 14px; width: 100%; min-height: 62px; padding: 10px 16px; border: 0;
+  color: var(--gold-light); font: 700 19px/1.2 var(--carved-font); letter-spacing: 0.04em; text-align: left; background: linear-gradient(180deg, rgba(255, 232, 196, 0.07), rgba(0, 0, 0, 0.2)); cursor: pointer;
+}
+.shop-shelf-door:focus-visible { outline: 2px solid var(--gold-light); outline-offset: -3px; }
+@media (hover: hover) { .shop-shelf-door:hover { background: linear-gradient(180deg, rgba(255, 232, 196, 0.14), rgba(0, 0, 0, 0.1)); } }
+.shop-shelf-door > .icon { width: 26px; height: 26px; }
+.shop-shelf-facts, .shop-shelf-from { color: var(--parchment-dim); font: 600 14px/1.2 var(--body-font); letter-spacing: 0; }
+.shop-shelf-from { min-width: 118px; color: var(--parchment); text-align: right; }
+.shop-shelf-mark { display: grid; grid-column: -2 / -1; grid-row: 1; transition: transform 0.16s ease-out; }
+.shop-shelf-mark .icon { width: 18px; height: 18px; }
+.shop-shelf.is-open .shop-shelf-mark { transform: rotate(90deg); }
+.shop-shelf-inside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 14px 16px 18px; }
+.shop-support { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.shop-group-hero { margin: 0 0 10px; color: var(--gold-light); font: 700 17px/1.2 var(--carved-font); letter-spacing: 0.04em; }
+.shop-group-hero small { margin-left: 6px; color: var(--parchment-dim); font: 600 13px var(--body-font); }
+@media (prefers-reduced-motion: reduce) { .shop-shelf-mark { transition: none; } }
+@media (max-width: 600px) {
+  .shop-shelf-door { grid-template-columns: 28px minmax(0, 1fr) 20px; padding: 10px 12px; font-size: 17px; }
+  .shop-shelf-facts, .shop-shelf-from { grid-column: 2; min-width: 0; font-size: 13px; text-align: left; }
+  .shop-shelf-inside { padding: 12px 10px 14px; }
+}
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .shop-item { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
 .shop-item.rarity-rare { border-color: #b9b4a8; }
@@ -85,7 +113,6 @@
 .preview-frame .card.card-hand { --card-h: 136px; --u: calc(136px / 176); }
 /* A amostra não é uma carta sem mana: o cinza dela apagava a cor de todas as molduras */
 .preview-frame .card.card-hand.not-playable { filter: none; }
-.preview-skin .portrait { width: 104px; border: 2px solid #000; outline: 2px solid var(--gold-dark); background: #1a1210; image-rendering: pixelated; }
 .preview-board { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; height: 100%; padding: 16px; box-sizing: border-box; }
 .preview-lane { display: block; height: 40px; border: 1px solid rgba(0, 0, 0, 0.8); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(224, 192, 120, 0.2); }
 .preview-title { display: grid; gap: 4px; text-align: center; }

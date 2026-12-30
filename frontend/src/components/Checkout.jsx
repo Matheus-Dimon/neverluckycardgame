@@ -24,7 +24,7 @@ const newKey = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math
  */
 export default function Checkout({ product, onClose, onCollection, onPaid, resumeOrderId = null }) {
   const { t, serverMessage } = useLanguage()
-  const { catalog, equipped } = useCosmetics()
+  const { catalog } = useCosmetics()
   const [email, setEmail] = useState('')
   const [hasEmail, setHasEmail] = useState(false)
   const [order, setOrder] = useState(null)
@@ -188,18 +188,7 @@ export default function Checkout({ product, onClose, onCollection, onPaid, resum
             {order.items.length > 0 && <p>{t('checkout.granted')}</p>}
             <ul className="checkout-granted">
               {order.items.map(id => {
-                const item = itemOf(catalog, id)
-                const wearing = Object.values(equipped).includes(id)
-                return (
-                  <li key={id}>
-                    <span>{nameOf(id)}</span>
-                    {item && (wearing
-                      ? <em>{t('shop.wearing')}</em>
-                      : <button type="button" className="btn btn-small" onClick={() => cosmetics.equip(id).catch(err => setError(serverMessage(err)))}>
-                          {t('shop.equip')}
-                        </button>)}
-                  </li>
-                )
+                return <li key={id}><span>{nameOf(id)}</span></li>
               })}
             </ul>
             <ErrorNote>{error}</ErrorNote>

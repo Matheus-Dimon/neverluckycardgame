@@ -7,22 +7,29 @@ export const SHOP_TEXTS = {
       tab: { shop: "Loja", collection: "Minha coleção" },
       promise: "Tudo aqui é só aparência: nada muda dano, cura, mana, cartas, a ordem do baralho nem o acesso a heróis e à ranqueada. Sem caixas aleatórias: você vê e escolhe o item exato.",
       soonNote: "As compras ainda não estão abertas. Nenhum valor é cobrado nesta tela.",
-      appNote: "No app, a loja mostra os itens e a sua coleção, e você equipa o que já tem. Compras não são feitas aqui e nada é cobrado nesta tela.",
+      appNote: "No app, a loja mostra os itens e a sua coleção, e o que já é seu é escolhido na edição do deck. Compras não são feitas aqui e nada é cobrado nesta tela.",
       soon: "Em breve",
       loading: "Abrindo a loja...",
-      emptyCollection: "Você ainda não tem nenhum item. Os que ganhar ou comprar aparecem aqui, prontos para equipar.",
+      emptyCollection: "Você ainda não tem nenhum item. Os que ganhar ou comprar aparecem aqui e na edição dos seus decks.",
       owned: "Já possui",
       free: "Grátis para todos",
       emoteUse: "Use na partida, no botão da máscara",
       slotsUse: "Já liberados em Decks salvos",
       wearing: "Em uso",
-      equip: "Equipar",
-      unequip: "Desequipar",
+      shelf: {
+        count: "{{count}} itens",
+        one: "1 item",
+        owned: "você tem {{count}}",
+        from: "a partir de {{price}}",
+        support: "Apoio e nome de jogador"
+      },
+      wearWhere: "A loja é só para ver e comprar. O visual de cada herói é escolhido na edição do deck.",
+      toDecks: "Escolher nos decks",
       buy: "Comprar · {{price}}",
       type: {
         CARD_FRAME: "Molduras",
         HERO_SKIN: "Visuais de herói",
-        HERO_WEAPON: "Armas gigantes",
+        HERO_WEAPON: "Armas de herói",
         BOARD: "Tabuleiros",
         TITLE: "Títulos",
         BADGE: "Selos",
@@ -34,6 +41,7 @@ export const SHOP_TEXTS = {
       priceUnset: "Preço a definir",
       weapon: {
         replaces: "Substitui a arma do herói em todos os modos, dos dois lados do campo",
+        shield: "O grande escudo muda junto, do mesmo feitio e com a mesma luz",
         fx: {
           weapon_guerreiro_lava: {
             a: "Lava pulsante nas fissuras da lâmina",
@@ -86,6 +94,14 @@ export const SHOP_TEXTS = {
         title: "Como fica na partida",
         ownPortrait: "Retrato próprio, desenhado só para este visual",
         palette: "O retrato do herói em outra paleta de cores",
+        dress: {
+          skin_guerreiro_inverno: "Panela congelada com cristais, manto de neve nos ombros e escudo de gelo",
+          skin_guerreiro_solar: "Elmo do sol, armadura clara e escudo com o sol em relevo",
+          skin_guerreiro_cinzas: "Elmo de ferro fundido, manto de carvão em brasa e escudo rachado de fogo",
+          skin_mago_cinzas: "Barba em chamas, coroa de galhos queimados e cajado que virou braseiro",
+          skin_arqueiro_cinzas: "Crista de fogo, máscara de ferro e aljava em chamas",
+          skin_arqueiro_ouro: "Coroa de louros, asas e placas de ouro, capuz e capa carmim"
+        },
         frame: "Moldura {{rarity}}: {{look}}",
         rim: {
           COMMON: "borda e gemas de pedra",
@@ -139,7 +155,7 @@ export const SHOP_TEXTS = {
       expiresIn: "Vence em {{time}}",
       paid: "Pagamento confirmado",
       granted: "Já é seu:",
-      whereToEquip: "Você pode equipar aqui ou depois em Loja > Minha coleção. Guarde o número do pedido para o suporte.",
+      whereToEquip: "Escolha em Decks, no botão Editar visual. Guarde o número do pedido para o suporte.",
       toCollection: "Ver minha coleção",
       newPix: "Gerar outro Pix",
       providerDown: "O provedor de pagamento não respondeu. Nada foi cobrado. Tente de novo em instantes.",
@@ -154,7 +170,6 @@ export const SHOP_TEXTS = {
       text: "Visual, moldura e tabuleiro nas mesmas cores, por menos do que os três separados. Cada peça também é vendida sozinha.",
       apart: "Separados: {{price}}",
       has: "Você já tem {{count}} de {{total}} peças: o preço do conjunto continua o mesmo.",
-      equip: "Equipar conjunto",
       names: {
         set_solar: "Conjunto Solar",
         set_astral: "Conjunto Astral",
@@ -217,22 +232,29 @@ export const SHOP_TEXTS = {
       tab: { shop: "Shop", collection: "My collection" },
       promise: "Everything here is looks only: nothing changes damage, healing, mana, cards, the order of the deck or access to heroes and ranked. No random boxes: you see and pick the exact item.",
       soonNote: "Purchases are not open yet. Nothing is charged on this screen.",
-      appNote: "In the app, the shop shows the items and your collection, and you equip what you own. Nothing is bought here and nothing is charged on this screen.",
+      appNote: "In the app, the shop shows the items and your collection, and what is yours is chosen when editing a deck. Nothing is bought here and nothing is charged on this screen.",
       soon: "Coming soon",
       loading: "Opening the shop...",
-      emptyCollection: "You have no items yet. The ones you earn or buy show up here, ready to equip.",
+      emptyCollection: "You have no items yet. The ones you earn or buy show up here and when editing your decks.",
       owned: "Owned",
       free: "Free for everyone",
       emoteUse: "Use it in a match, on the mask button",
       slotsUse: "Already open in Saved decks",
       wearing: "In use",
-      equip: "Equip",
-      unequip: "Unequip",
+      shelf: {
+        count: "{{count}} items",
+        one: "1 item",
+        owned: "you have {{count}}",
+        from: "from {{price}}",
+        support: "Support and player name"
+      },
+      wearWhere: "The shop is only for seeing and buying. The look of each hero is chosen when editing a deck.",
+      toDecks: "Choose in the decks",
       buy: "Buy · {{price}}",
       type: {
         CARD_FRAME: "Frames",
         HERO_SKIN: "Hero looks",
-        HERO_WEAPON: "Giant weapons",
+        HERO_WEAPON: "Hero weapons",
         BOARD: "Boards",
         TITLE: "Titles",
         BADGE: "Seals",
@@ -244,6 +266,7 @@ export const SHOP_TEXTS = {
       priceUnset: "Price to be set",
       weapon: {
         replaces: "Replaces the hero's weapon in every mode, on both sides of the field",
+        shield: "The great shield changes with it, of the same make and the same light",
         fx: {
           weapon_guerreiro_lava: {
             a: "Pulsing lava in the cracks of the blade",
@@ -296,6 +319,14 @@ export const SHOP_TEXTS = {
         title: "How it looks in a match",
         ownPortrait: "A portrait of its own, drawn only for this look",
         palette: "The hero's portrait in another palette",
+        dress: {
+          skin_guerreiro_inverno: "A frozen pot with crystals, a mantle of snow on the shoulders and a shield of ice",
+          skin_guerreiro_solar: "The helmet of the sun, pale armour and a shield with the sun in relief",
+          skin_guerreiro_cinzas: "A cast iron helmet, a mantle of burning coal and a shield cracked by fire",
+          skin_mago_cinzas: "A beard in flames, a crown of burnt branches and a staff turned into a brazier",
+          skin_arqueiro_cinzas: "A crest of fire, an iron mask and a quiver in flames",
+          skin_arqueiro_ouro: "A crown of laurels, wings and plates of gold, a crimson hood and cape"
+        },
         frame: "{{rarity}} frame: {{look}}",
         rim: {
           COMMON: "stone rim and gems",
@@ -349,7 +380,7 @@ export const SHOP_TEXTS = {
       expiresIn: "Expires in {{time}}",
       paid: "Payment confirmed",
       granted: "Now yours:",
-      whereToEquip: "Equip it here or later in Shop > My collection. Keep the order number for support.",
+      whereToEquip: "Choose it in Decks, on the Edit look button. Keep the order number for support.",
       toCollection: "See my collection",
       newPix: "Generate another Pix",
       providerDown: "The payment provider did not answer. Nothing was charged. Try again in a moment.",
@@ -364,7 +395,6 @@ export const SHOP_TEXTS = {
       text: "A hero look, a frame and a board in the same colours, for less than the three apart. Each piece is also sold alone.",
       apart: "Apart: {{price}}",
       has: "You already own {{count}} of {{total}} pieces: the price of the set stays the same.",
-      equip: "Equip set",
       names: {
         set_solar: "Solar Set",
         set_astral: "Astral Set",

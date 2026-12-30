@@ -47,14 +47,6 @@ export const cosmetics = {
     set({ owned, equipped: equipped || {}, trials: trials || [], mineLoaded: true })
   },
 
-  async equip(itemId) {
-    set({ equipped: await cosmeticsAPI.equip(itemId) })
-  },
-
-  async unequip(slot) {
-    set({ equipped: await cosmeticsAPI.unequip(slot) })
-  },
-
   /** On logout: the next account starts with nothing on. */
   forget() {
     set({ owned: [], equipped: {}, trials: [], mineLoaded: false })

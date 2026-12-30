@@ -73,7 +73,7 @@ export const MONETIZATION_TEXTS = {
       left: "{{left}} de {{cap}} hoje",
       none: "Testes de hoje esgotados",
       until: "Em teste até {{time}}",
-      granted: "Visual liberado por 24 h. Equipe e jogue com ele.",
+      granted: "Visual liberado por 24 h. Escolha em Decks, no botão Editar visual, e jogue com ele.",
       closed: "O anúncio foi fechado antes do fim: nada mudou.",
       failed: "O anúncio não carregou: nada mudou. Tente mais tarde.",
       note: "Experimentar é opcional, só aparência e nunca dentro de uma partida."
@@ -165,7 +165,7 @@ export const MONETIZATION_TEXTS = {
       left: "{{left}} of {{cap}} today",
       none: "No more tries today",
       until: "On trial until {{time}}",
-      granted: "Look unlocked for 24 h. Equip it and play.",
+      granted: "Look unlocked for 24 h. Choose it in Decks, on the Edit look button, and play.",
       closed: "The ad was closed before the end: nothing changed.",
       failed: "The ad did not load: nothing changed. Try again later.",
       note: "Trying is optional, looks only and never inside a match."

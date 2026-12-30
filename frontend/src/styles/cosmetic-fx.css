@@ -166,7 +166,7 @@
 [data-skin="skin_arqueiro_ouro"]       { --fx-a: #ffd25a; --fx-b: #fff3c0; }
 [data-skin$="_cinzas"]                 { --fx-a: #ff8a2a; --fx-b: #ffd27a; }
 /* The three of ash, apart: the warrior's whirlwind stays orange, the mage's smoke turns violet, the archer's arrows burn red */
-[data-skin="skin_mago_cinzas"]         { --fx-a: #b07aff; --fx-b: #ffb066; }
+[data-skin="skin_mago_cinzas"]         { --fx-a: #ff9a4a; --fx-b: #ffe0a0; }
 [data-skin="skin_arqueiro_cinzas"]     { --fx-a: #ff3a2a; --fx-b: #ffe08a; }
 [data-skin="skin_guerreiro_solar"]     { --fx-a: #ffd25a; --fx-b: #fff6c8; --aura: #ffd25a; --aura-soft: rgba(255, 210, 90, 0.6); }
 [data-skin="skin_mago_astral"]         { --fx-a: #6ae0ff; --fx-b: #d2a8ff; --aura: #6ae0ff; --aura-soft: rgba(106, 224, 255, 0.55); }
@@ -184,11 +184,6 @@
 [data-skin="skin_mago_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.7) sepia(0.25) brightness(0.95) contrast(1.2) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
 [data-skin="skin_arqueiro_cinzas"] :is(.pixel-art, .portrait-lit) { filter: grayscale(0.75) hue-rotate(-10deg) brightness(1.08) drop-shadow(0 0 3px rgba(255, 138, 42, 0.7)); }
 
-/* Retrato na loja: um palco do tamanho do retrato, para a luz e as partículas */
-.preview-skin-stage { --hero-size: 104px; position: relative; width: var(--hero-size); height: var(--hero-size); }
-.preview-skin-stage .portrait { position: relative; display: block; }
-.preview-skin { --rim: var(--fx-a, var(--gold-dark)); --rim-dark: #000; --rim-glow: color-mix(in srgb, var(--fx-a, #000) 55%, transparent); }
-
 /* A borda do retrato brilha e respira (épicas e lendárias; nas raras, mais fraca). Só a opacidade se
    move: atrás do retrato, na caixa dele (.portrait-rim), o anel parado com a sombra embaixo;
    por cima, o brilho pequeno com o anel escuro, que some, e o brilho grande com o anel na cor, que vem.
@@ -198,10 +193,8 @@
 .hero-frame[data-rarity="legendary"] { --rim-glow: var(--aura-soft, rgba(240, 188, 58, 0.6)); }
 .portrait-lit { display: block; position: relative; }
 .hero .portrait-lit { width: 100%; height: 100%; }
-.preview-skin-stage .portrait-lit { width: fit-content; }
 .portrait-rim { display: none; }
-.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim,
-.preview-skin[data-skin] .portrait-rim {
+.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim {
   display: block;
   position: absolute;
   inset: 0;
@@ -223,8 +216,7 @@
 @keyframes fx-rim-dim { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes fx-rim-light { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 /* O retrato fica por cima das camadas, com a borda e o contorno dele */
-.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim + .hero-img,
-.preview-skin[data-skin] .portrait-rim + .portrait {
+.hero .hero-frame:is([data-rarity="rare"], [data-rarity="epic"], [data-rarity="legendary"]) .portrait-rim + .hero-img {
   position: relative;
   outline-color: var(--rim);
   box-shadow: none;
@@ -1489,10 +1481,8 @@
   [data-frame^="frame_"] .nlc-frame, [data-frame^="frame_"] .nlc-frame::before, [data-frame^="frame_"] .nlc-frame::after,
   .shop-item, .shop-item::before, .shop-item::after, .founder-pack, .founder-pack::before, .founder-pack::after,
   .skin-peek, .skin-peek::before, .skin-peek::after, .shop-item-text h4, .founder-text h3,
-  .hero .hero-img, .preview-skin .portrait, .portrait-rim::before, .portrait-rim::after, .hero::after, .fx-rim > i, .fx-rim::after, .fx-glow {
+  .hero .hero-img, .portrait-rim::before, .portrait-rim::after, .hero::after, .fx-rim > i, .fx-rim::after, .fx-glow {
     animation: none !important;
   }
-  /* Parado, o retrato da loja nunca teve sombra; o do herói fica com o anel e a sombra de sempre */
-  .preview-skin[data-skin] .portrait-rim { display: none; }
   .shop-item:hover { transform: none; }
 }

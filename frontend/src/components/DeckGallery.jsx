@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { CARD_OPTIONS, heroOf } from '../utils/constants.js'
 import { useLanguage } from '../context/LanguageContext'
-import { cosmetics, skinPortrait, useCosmetics } from '../utils/cosmetics.js'
+import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
 import { averageMana, startSlot } from '../utils/deckStats.js'
+import { HeroStrip } from './CosmeticPreview.jsx'
 import DeckPreview, { heroLook } from './DeckPreview.jsx'
 import Icon from './icons.jsx'
 import { Portrait } from './PixelArt.jsx'
@@ -62,8 +63,8 @@ export default function DeckGallery({ slots, presets, usable, preferEmpty = fals
           return (
             <button key={slot} type="button" role="option" aria-selected={on} tabIndex={on ? 0 : -1} data-sfx="select"
               className={`deck-tile ${on ? 'is-on' : ''} ${deck ? '' : 'empty'}`} onClick={() => choose(slot)}>
-              <span className="deck-tile-face" data-skin={skin || undefined}>
-                {hero ? <Portrait who={skinPortrait(skin, hero.portrait)} face /> : <Icon name="chest" />}
+              <span className={`deck-tile-face ${hero && skin ? `is-dressed is-${hero.portrait}` : ''}`}>
+                {!hero ? <Icon name="chest" /> : skin ? <HeroStrip id={skin} /> : <Portrait who={hero.portrait} face />}
               </span>
               <span className="deck-tile-text">
                 <strong>{deck ? deck.name : t('presets.slot', { slot })}</strong>

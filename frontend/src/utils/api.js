@@ -403,10 +403,6 @@ export const moderationAPI = {
 export const cosmeticsAPI = {
   catalog: () => apiRequest('/api/cosmetics/catalog'),
   mine: () => apiRequest('/api/cosmetics/me', { headers: authHeader() }),
-  equip: (itemId) => apiRequest('/api/cosmetics/equip', {
-    method: 'PUT', headers: authHeader(), body: JSON.stringify({ itemId }),
-  }),
-  unequip: (slot) => apiRequest(`/api/cosmetics/equip/${encodeURIComponent(slot)}`, { method: 'DELETE', headers: authHeader() }),
   equipped: (usernames) => apiRequest(`/api/cosmetics/equipped?users=${encodeURIComponent(usernames.join(','))}`, { headers: authHeader() }),
 };
 

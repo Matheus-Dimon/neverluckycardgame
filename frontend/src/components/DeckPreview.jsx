@@ -1,17 +1,16 @@
 import React from 'react'
 import { CARD_OPTIONS, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS, UNIT_TYPES, heroOf } from '../utils/constants.js'
 import { useLanguage } from '../context/LanguageContext'
-import { itemOf, skinPortrait, useCosmetics } from '../utils/cosmetics.js'
+import { itemOf, useCosmetics } from '../utils/cosmetics.js'
 import { lookItems, lookPlaces } from '../utils/deckLook.js'
 import { averageMana, deckRuns, manaCurve, typeCounts } from '../utils/deckStats.js'
 import { groupCounts } from '../utils/effectGroups.js'
 import { showClassArt } from '../utils/helpers.js'
-import CosmeticPreview from './CosmeticPreview.jsx'
+import { HeroStrip } from './CosmeticPreview.jsx'
 import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import ItemName from './ItemName.jsx'
 import { AbilityIcon } from './PixelArt.jsx'
 import '../styles/cosmetics.css'
-import '../styles/cosmetic-fx.css' // the palette of each skin on the hero
 
 const find = (options, ids) => (ids || []).map(id => options.find(o => o.id === id)).filter(Boolean)
 
@@ -80,14 +79,9 @@ export default function DeckPreview({ slot, preset, emptyNote, children }) {
       <div className="deck-preview-top">
         {hero && (
           <div className="deck-hero" aria-hidden="true">
-            {weapon
-              ? <CosmeticPreview item={{ type: 'HERO_WEAPON', id: weapon }} />
-              : (
-                <span className="deck-hero-look" data-skin={skin || undefined}>
-                  <span className="deck-figure pixel-art"
-                    style={{ backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/hero-${skinPortrait(skin, hero.portrait)}.webp)` }} />
-                </span>
-              )}
+            {/* In the skin; the weapon that goes with it, in the corner */}
+            <HeroStrip id={skin || weapon || `skin_${hero.portrait}`} />
+            {skin && weapon && <span className="deck-hero-weapon"><HeroStrip id={weapon} /></span>}
           </div>
         )}
         <div className="deck-head">

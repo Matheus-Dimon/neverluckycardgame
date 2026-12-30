@@ -13,6 +13,7 @@ import { canSellHere } from '../native/platform'
 import FounderPack from '../components/FounderPack'
 import ItemName from '../components/ItemName'
 import SetCard from '../components/SetCard'
+import ShopShelves from '../components/ShopShelves'
 import NicknameBox from '../components/NicknameBox'
 import SupporterPack from '../components/SupporterPack'
 import RewardedAd from '../components/RewardedAd'
@@ -22,8 +23,9 @@ import { adsProvider } from '../ads/provider'
 import { trialOffer } from '../ads/adRules'
 import { analytics } from '../utils/analytics'
 import { sfx } from '../utils/sfx'
-import { TYPE_ORDER, cosmetics, formatPrice, useCosmetics } from '../utils/cosmetics'
+import { cosmetics, formatPrice, useCosmetics } from '../utils/cosmetics'
 import { heroOf } from '../utils/constants'
+import { cheapest, groupsOf, shelvesOf } from '../utils/shopShelves'
 import { HoloSpot } from '../holograms/index.js'
 import '../styles/presets.css'
 import '../styles/account.css'
@@ -32,7 +34,9 @@ import FxRim from '../components/FxRim.jsx'
 
 /**
  * The shop and the player's collection. Only looks: nothing here changes a match, and every item
- * is the exact one shown, never a random box. While the server says purchasesEnabled is false
+ * is the exact one shown, never a random box. Everything is behind closed categories
+ * (components/ShopShelves.jsx), and nothing is worn here: looks are chosen in the editing of a
+ * deck (components/DeckLookPicker.jsx), and only there. While the server says purchasesEnabled is false
  * every buy button says "coming soon" and does nothing; when it is true, buying is by Pix
  * (Checkout), and the item is the player's only when the server says the order is paid.
  */
@@ -183,37 +187,124 @@ export default function ShopPage({ onRenamed }) {
   }
   const productOf = (item) => shop.products.find(p => p.id === item.id)
 
-  // The three pieces of a set at once
-  const wearSet = async (set) => {
-    setBusy(set.id)
-    setError('')
-    try {
-      for (const id of set.items) if (!inUse.has(id)) await cosmetics.equip(id)
-      sfx.play('equip')
-    } catch (err) {
-      setError(serverMessage(err))
-    } finally {
-      setBusy(null)
-    }
+  const selling = tab === 'shop'
+  const isMine = (item) => ownedIds.has(item.id)
+
+  const card = (item) => {
+    const trial = !ownedIds.has(item.id) && trialOf(item.id)
+    const has = ownedIds.has(item.id) || !!trial
+    const wearing = inUse.has(item.id)
+    const offer = !has && selling && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
+    const hero = item.hero && heroOf(item.hero)
+    const weapon = item.type === 'HERO_WEAPON'
+    const peeks = (item.type === 'HERO_SKIN' || weapon) && !!hero
+    const frame = item.type === 'CARD_FRAME'
+    const emote = item.type === 'EMOTE' // used in the match, never worn
+    const slots = item.type === 'DECK_SLOTS' // more places for decks: only had
+    const holo = frame || emote
+    return (
+      <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
+        onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : holo ? () => setHoloFrame(item.id) : undefined}
+        onMouseLeave={peeks ? closePeek : holo ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
+        <FxRim />
+        <div className="shop-preview"
+          onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
+          <RarityFX rarity={item.rarity} />
+          <CosmeticPreview item={item} live={emote && holoFrame === item.id} />
+          {frame && holoFrame === item.id && <HoloSpot cardId="p1_010" frame={item.id} z={120} />}
+        </div>
+        <div className="shop-item-text">
+          <h4><ItemName item={item} /></h4>
+          <span className="shop-rarity">
+            {t(`shop.rarity.${item.rarity}`)}{hero ? ` · ${tr(hero.name)}` : ''}
+          </span>
+          <p>{item.description[language] || item.description.pt}</p>
+        </div>
+        <footer className="shop-item-actions">
+          {has ? (
+            <>
+              <span className="shop-owned">
+                <Icon name={trial ? 'hourglass' : 'check'} />{' '}
+                {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t(item.origin === 'FREE' ? 'shop.free' : 'shop.owned')}
+              </span>
+              {slots ? <small>{t('shop.slotsUse')}</small> : emote ? <small>{t('shop.emoteUse')}</small> : null}
+            </>
+          ) : item.soldAlone ? (
+            <>
+              <span className="shop-price">{formatPrice(item)}</span>
+              {canBuy && productOf(item) ? (
+                <button type="button" className="btn btn-small" onClick={() => setBuying(productOf(item))}>
+                  {t('shop.buy', { price: formatPrice(item) })}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-small" disabled title={t('shop.soonNote')}>
+                  {t('shop.soon')}
+                </button>
+              )}
+            </>
+          ) : weapon && item.origin === 'SHOP' && !item.priceBrlCents ? (
+            // Drawn and ready, but the owner has not priced it: nothing to buy yet
+            <span className="shop-origin">{t('shop.priceUnset')}</span>
+          ) : (
+            <span className="shop-origin">{t(`shop.origin.${item.origin}`)}</span>
+          )}
+        </footer>
+        {offer && (
+          <div className="shop-trial">
+            <button type="button" className="btn btn-small" disabled={busy === item.id || offer.left < 1}
+              onClick={() => tryItem(item)}>
+              <Icon name={offer.needsAd ? 'eye' : 'hourglass'} /> {offer.left < 1 ? t('trial.none') : t(offer.needsAd ? 'trial.tryAd' : 'trial.try')}
+            </button>
+            {offer.left > 0 && <small>{t('trial.left', { left: offer.left, cap: offer.cap })}</small>}
+          </div>
+        )}
+      </article>
+    )
   }
 
-  const wear = async (item, on) => {
-    setBusy(item.id)
-    setError('')
-    try {
-      if (on) await cosmetics.equip(item.id)
-      else await cosmetics.unequip(item.slot)
-      sfx.play(on ? 'equip' : 'deselect')
-    } catch (err) {
-      setError(serverMessage(err))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const groups = TYPE_ORDER
-    .map(type => [type, shown.filter(item => item.type === type)])
-    .filter(([, items]) => items.length > 0)
+  const support = [founderPack, supporterProduct, nicknameProduct].filter(Boolean)
+  const shelves = [
+    selling && sets.length > 0 && {
+      id: 'sets', icon: 'star', title: t('sets.title'), count: sets.length, owned: sets.filter(set => set.items.every(id => ownedIds.has(id))).length,
+      from: cheapest(sets.filter(set => !set.items.every(id => ownedIds.has(id)))),
+      render: () => (
+        <>
+          <p className="shop-promise">{t('sets.text')}</p>
+          <div className="shop-grid set-grid">
+            {sets.map(set => (
+              <SetCard key={set.id} set={set} canBuy={canBuy} ownedIds={ownedIds} inUse={inUse} onBuy={() => setBuying(set)} />
+            ))}
+          </div>
+        </>
+      ),
+    },
+    ...shelvesOf(shown, isMine).map(({ type, icon, items, owned: mine, from }) => ({
+      id: type, icon, title: t(`shop.type.${type}`), count: items.length, owned: selling ? mine : 0, from: selling ? from : 0,
+      render: () => groupsOf(items).map(({ hero, items: some }) => (
+        <div key={hero?.id || type} className="shop-group">
+          {hero && <h4 className="shop-group-hero">{tr(hero.name)} <small>{tr(hero.className)}</small></h4>}
+          <div className="shop-grid">{some.map(card)}</div>
+        </div>
+      )),
+    })),
+    selling && {
+      id: 'support', icon: 'candle', title: t('shop.shelf.support'), count: 0, owned: 0, from: cheapest(support),
+      render: () => (
+        <div className="shop-support">
+          {founderPack && (
+            <FounderPack pack={founderPack} canBuy={canBuy} owned={founderPack.items.every(id => ownedIds.has(id))}
+              onBuy={() => setBuying(founderPack)} />
+          )}
+          {supporterProduct && (
+            <SupporterPack product={supporterProduct} canBuy={canBuy} refresh={paidCount}
+              onBuy={() => setBuying(supporterProduct)} />
+          )}
+          <NicknameBox product={nicknameProduct} canBuy={canBuy} refresh={paidCount} onRenamed={onRenamed}
+            onBuy={() => setBuying(nicknameProduct)} />
+        </div>
+      ),
+    },
+  ].filter(Boolean)
 
   return (
     <div ref={page} className="presets-page shop-page">
@@ -238,121 +329,17 @@ export default function ShopPage({ onRenamed }) {
       {!canBuy && tab === 'shop' && <p className="shop-soon-note">{t(sellsHere ? 'shop.soonNote' : 'shop.appNote')}</p>}
       {canBuy && shop.test && tab === 'shop' && <p className="shop-soon-note">{t('checkout.testMode')}</p>}
 
-      {tab === 'shop' && founderPack && (
-        <FounderPack pack={founderPack} canBuy={canBuy} owned={founderPack.items.every(id => ownedIds.has(id))}
-          onBuy={() => setBuying(founderPack)} />
-      )}
-
-      {tab === 'shop' && supporterProduct && (
-        <SupporterPack product={supporterProduct} canBuy={canBuy} refresh={paidCount}
-          onBuy={() => setBuying(supporterProduct)} />
-      )}
-
-      {tab === 'shop' && (
-        <NicknameBox product={nicknameProduct} canBuy={canBuy} refresh={paidCount} onRenamed={onRenamed}
-          onBuy={() => setBuying(nicknameProduct)} />
-      )}
-
       <ErrorNote>{error}</ErrorNote>
       {notice && <p className="shop-notice" role="status">{notice}</p>}
       {!catalogLoaded && !error && <p className="shop-empty">{t('shop.loading')}</p>}
-      {catalogLoaded && tab === 'collection' && groups.length === 0 && <p className="shop-empty">{t('shop.emptyCollection')}</p>}
+      {catalogLoaded && !selling && shelves.length === 0 && <p className="shop-empty">{t('shop.emptyCollection')}</p>}
 
-      {tab === 'shop' && sets.length > 0 && (
-        <section className="shop-group">
-          <h3>{t('sets.title')}</h3>
-          <p className="shop-promise">{t('sets.text')}</p>
-          <div className="shop-grid set-grid">
-            {sets.map(set => (
-              <SetCard key={set.id} set={set} canBuy={canBuy} ownedIds={ownedIds} inUse={inUse} busy={busy === set.id}
-                onBuy={() => setBuying(set)} onWear={() => wearSet(set)} />
-            ))}
-          </div>
-        </section>
-      )}
+      <p className="shop-where">
+        <span>{t('shop.wearWhere')}</span>
+        <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'GO_TO_PRESETS' })}><Icon name="chest" /> {t('shop.toDecks')}</button>
+      </p>
 
-      {groups.map(([type, items]) => (
-        <section key={type} className="shop-group">
-          <h3>{t(`shop.type.${type}`)}</h3>
-          <div className="shop-grid">
-            {items.map(item => {
-              const trial = !ownedIds.has(item.id) && trialOf(item.id)
-              const has = ownedIds.has(item.id) || !!trial
-              const wearing = inUse.has(item.id)
-              const offer = !has && tab === 'shop' && trialOffer({ me, itemId: item.id, owned: false, provider: adsProvider })
-              const hero = item.hero && heroOf(item.hero)
-              const weapon = item.type === 'HERO_WEAPON'
-              const peeks = (item.type === 'HERO_SKIN' || weapon) && !!hero
-              const frame = item.type === 'CARD_FRAME'
-              const emote = item.type === 'EMOTE' // used in the match, never worn
-              const slots = item.type === 'DECK_SLOTS' // more places for decks: only had
-              const holo = frame || emote
-              return (
-                <article key={item.id} className={`panel shop-item rarity-${item.rarity.toLowerCase()} ${peeks ? 'has-peek' : ''}`}
-                  onMouseEnter={peeks ? (e) => openPeek(item, e.currentTarget) : holo ? () => setHoloFrame(item.id) : undefined}
-                  onMouseLeave={peeks ? closePeek : holo ? () => setHoloFrame(id => (id === item.id ? null : id)) : undefined}>
-                  <FxRim />
-                  <div className="shop-preview"
-                    onClick={peeks ? (e) => tapPeek(item, e.currentTarget.closest('.shop-item')) : undefined}>
-                    <RarityFX rarity={item.rarity} />
-                    <CosmeticPreview item={item} live={emote && holoFrame === item.id} />
-                    {frame && holoFrame === item.id && <HoloSpot cardId="p1_010" frame={item.id} z={120} />}
-                  </div>
-                  <div className="shop-item-text">
-                    <h4><ItemName item={item} /></h4>
-                    <span className="shop-rarity">
-                      {t(`shop.rarity.${item.rarity}`)}{hero ? ` · ${tr(hero.name)}` : ''}
-                    </span>
-                    <p>{item.description[language] || item.description.pt}</p>
-                  </div>
-                  <footer className="shop-item-actions">
-                    {has ? (
-                      <>
-                        <span className="shop-owned">
-                          <Icon name={trial ? 'hourglass' : 'check'} />{' '}
-                          {trial ? t('trial.until', { time: time(trial.expiresAt) }) : wearing ? t('shop.wearing') : t(item.origin === 'FREE' ? 'shop.free' : 'shop.owned')}
-                        </span>
-                        {slots ? <small>{t('shop.slotsUse')}</small> : emote ? <small>{t('shop.emoteUse')}</small> : (
-                          <button type="button" className="btn btn-small" disabled={busy === item.id} onClick={() => wear(item, !wearing)}>
-                            {wearing ? t('shop.unequip') : t('shop.equip')}
-                          </button>
-                        )}
-                      </>
-                    ) : item.soldAlone ? (
-                      <>
-                        <span className="shop-price">{formatPrice(item)}</span>
-                        {canBuy && productOf(item) ? (
-                          <button type="button" className="btn btn-small" onClick={() => setBuying(productOf(item))}>
-                            {t('shop.buy', { price: formatPrice(item) })}
-                          </button>
-                        ) : (
-                          <button type="button" className="btn btn-small" disabled title={t('shop.soonNote')}>
-                            {t('shop.soon')}
-                          </button>
-                        )}
-                      </>
-                    ) : weapon && item.origin === 'SHOP' && !item.priceBrlCents ? (
-                      // Drawn and ready, but the owner has not priced it: nothing to buy yet
-                      <span className="shop-origin">{t('shop.priceUnset')}</span>
-                    ) : (
-                      <span className="shop-origin">{t(`shop.origin.${item.origin}`)}</span>
-                    )}
-                  </footer>
-                  {offer && (
-                    <div className="shop-trial">
-                      <button type="button" className="btn btn-small" disabled={busy === item.id || offer.left < 1}
-                        onClick={() => tryItem(item)}>
-                        <Icon name={offer.needsAd ? 'eye' : 'hourglass'} /> {offer.left < 1 ? t('trial.none') : t(offer.needsAd ? 'trial.tryAd' : 'trial.try')}
-                      </button>
-                      {offer.left > 0 && <small>{t('trial.left', { left: offer.left, cap: offer.cap })}</small>}
-                    </div>
-                  )}
-                </article>
-              )
-            })}
-          </div>
-        </section>
-      ))}
+      {catalogLoaded && <ShopShelves key={tab} shelves={shelves} onTurn={() => { closePeek(); setHoloFrame(null) }} />}
 
       {peek && !buying && !watching && <SkinPeek key={peek.item.id} item={peek.item} anchor={peek.anchor} />}
 

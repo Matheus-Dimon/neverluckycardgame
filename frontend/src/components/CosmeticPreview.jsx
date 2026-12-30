@@ -1,15 +1,14 @@
 import React from 'react'
 import Card from './Card'
 import Icon from './icons'
-import { Portrait } from './PixelArt'
 import { HeroBadge, HeroTitle } from './CosmeticBits'
-import { BoardFX, SkinAura, SkinSparks } from './CosmeticFX'
+import { BoardFX } from './CosmeticFX'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
-import { skinPortrait } from '../utils/cosmeticLook.js'
 import EmoteEmblem from './EmoteEmblem.jsx'
 import { HoloSpot, holograms } from '../holograms/index.js'
 import { DANCES } from '../holograms/dances.js'
+import { SKIN_THEME } from '../holograms/themes.js'
 import { WEAPONS } from '../holograms/weapons.js'
 import '../styles/emotes.css'
 import { useLanguage } from '../context/LanguageContext'
@@ -39,8 +38,11 @@ function EmotePreview({ id, live }) {
   )
 }
 
-/** The hero holding the weapon: a strip of frames, downloaded only when its card comes near the screen. */
-function WeaponPreview({ id }) {
+/** Where the strip of that weapon or skin is (scripts/arte/weapons.mjs); skin_guerreiro: the hero as they were made. */
+export const stripUrl = (id) => `${import.meta.env.BASE_URL || '/'}holo/${id.startsWith('skin_') ? 'skins' : 'weapons'}/${id}.webp`
+
+/** The hero from head to foot, in the skin or with the weapon: a strip of frames, downloaded only when its card comes near the screen. */
+export function HeroStrip({ id }) {
   const box = React.useRef(null)
   const [near, setNear] = React.useState(typeof IntersectionObserver === 'undefined')
   React.useEffect(() => {
@@ -50,8 +52,8 @@ function WeaponPreview({ id }) {
     return () => seen.disconnect()
   }, [near])
   return (
-    <div ref={box} className="preview-weapon" style={{ '--weapon': WEAPONS[id]?.color }} aria-hidden="true">
-      <span className="weapon-strip" style={near ? { backgroundImage: `url(${import.meta.env.BASE_URL || '/'}holo/weapons/${id}.webp)` } : undefined} />
+    <div ref={box} className="preview-weapon" style={{ '--weapon': WEAPONS[id]?.color || SKIN_THEME[id]?.tint || '#8a7a60' }} aria-hidden="true">
+      <span className="weapon-strip" style={near ? { backgroundImage: `url(${stripUrl(id)})` } : undefined} />
     </div>
   )
 }
@@ -67,25 +69,9 @@ export default function CosmeticPreview({ item, live = false }) {
           <Card card={{ ...SAMPLE_CARD, id: 'p1_preview' }} inert />
         </div>
       )
-    case 'HERO_SKIN': {
-      const hero = heroOf(item.hero)
-      return (
-        <div className="preview-skin" data-skin={item.id}>
-          {hero && (
-            <div className="preview-skin-stage">
-              <SkinAura skin={item.id} />
-              <span className="portrait-lit">
-                <span className="portrait-rim" aria-hidden="true" />
-                <Portrait who={skinPortrait(item.id, hero.portrait)} mood="smug" face className="hero-img" />
-              </span>
-              <SkinSparks skin={item.id} />
-            </div>
-          )}
-        </div>
-      )
-    }
+    case 'HERO_SKIN':
     case 'HERO_WEAPON':
-      return <WeaponPreview id={item.id} />
+      return <HeroStrip id={item.id} />
     case 'BOARD':
       return (
         <div className="preview-board" data-board={item.id}>

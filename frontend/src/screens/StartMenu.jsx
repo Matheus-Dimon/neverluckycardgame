@@ -129,7 +129,7 @@ const StartMenu = ({ username, onLogout, onPortal = null }) => {
         <Cobweb /><Cobweb right />
         <Banner /><Banner right />
         <Lantern /><Lantern right />
-        <MenuHeroes ref={heroes} label={t('menu.heroes')} t={t} tr={tr} onShop={() => dispatch({ type: 'GO_TO_SHOP' })} />
+        <MenuHeroes ref={heroes} label={t('menu.heroes')} t={t} tr={tr} onDecks={() => dispatch({ type: 'GO_TO_PRESETS' })} onShop={() => dispatch({ type: 'GO_TO_SHOP' })} />
         <Brazier /><Brazier right />
         <AmbientFX className="menu-embers" />
         <NewsBanner />

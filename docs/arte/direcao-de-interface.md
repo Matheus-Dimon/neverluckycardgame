@@ -58,11 +58,17 @@ Protótipo aprovado: "NeverLucky — Novo Menu Principal". Antes e depois em `ba
   ficam as figuras de `public/holo`. Sair do menu devolve a placa de vídeo para a partida.
 - **Roupa e toque dos heróis** (`src/menu/wardrobe.js`, `HeroPlate.jsx`): cada um veste a skin e a arma gigante
   equipadas, olha para o ponteiro e, tocado, dá o golpe dele ou uma dança que a conta tem (muitos toques seguidos e ele
-  perde o equilíbrio). A placa que abre troca skin e arma ali mesmo e fica no lugar das novidades, para não cobrir
+  perde o equilíbrio). A placa que abre diz o que ele veste e leva aos decks ou à loja; fica no lugar das novidades, para não cobrir
   ninguém; no celular, logo abaixo deles. Eles **não falam** no menu. Com movimento reduzido, só a roupa muda.
 - **Decks** (`src/components/DeckGallery.jsx`, `DeckPreview.jsx`): uma estante de espaços e, ao lado, a prévia do
   escolhido (herói com o visual do deck, curva de mana, tipos, efeitos, passivas, poderes e cartas na ordem de compra).
   A montagem filtra por efeito (`DeckEffectFilter.jsx`, grupos em `src/utils/effectGroups.js`).
+- **Visual se escolhe num lugar só** (pedido do dono, 30/12/2026): na edição do deck (`DeckLookPicker.jsx`), pela última
+  tela da edição ou pelo botão "Editar visual". Loja, menu, montagem de partida e compra só mostram. Vale para skin,
+  arma, moldura, tabuleiro, título, selo e vitória; um teste confere que ninguém mais equipa (`menuStage.test.mjs`).
+- **Loja** (`src/components/ShopShelves.jsx`, ordem em `src/utils/shopShelves.js`): categorias que começam fechadas, uma
+  aberta por vez, com quantos itens há, quantos a pessoa tem e o menor preço na porta. O que está fechado não é montado
+  nem baixado. Categoria nova: uma linha em `SHELVES`.
 - **Novidades** (`src/config/menuNews.js`): uma lista, só com o que está no roadmap e sem datas. O anúncio, para
   quem pode ver, ocupa um slide no lugar dos avisos: nunca dois banners.
 - **Brasão** (`src/components/Crest.jsx`): `small` até 64 px, sem os detalhes que viram ruído.

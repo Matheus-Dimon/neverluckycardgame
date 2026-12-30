@@ -47,7 +47,7 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 | Sem conexão | Faixa "Sem conexão" na identidade de pedra (e "Conexão de volta" por 2,5 s). A partida online é lida de novo assim que a rede volta. |
 | Jogada repetida | Cada jogada online leva um `X-Move-Id`; se a resposta se perde e o app reenvia, o servidor responde sem aplicar de novo (`MoveLedger`, 64 jogadas por partida em memória). |
 | Retorno do Pix | O pedido em espera fica guardado no aparelho (só o número). Ao voltar do app do banco o jogo pergunta ao servidor na hora; se o Android tiver fechado o jogo, ele abre direto na loja com o pedido. Quem diz se foi pago é sempre o servidor. |
-| Compras | **Desligadas no app por padrão** (ver abaixo). Loja, coleção e equipar funcionam; o que foi comprado no site aparece no app. |
+| Compras | **Desligadas no app por padrão** (ver abaixo). Loja, coleção e escolha de visual nos decks funcionam; o que foi comprado no site aparece no app. |
 | Tela | Ocupa a tela toda respeitando barra de status, notch e barra de navegação (SystemBars `insetsHandling: native`). |
 
 ## Atualizações automáticas

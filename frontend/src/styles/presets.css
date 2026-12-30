@@ -50,7 +50,6 @@
 
 /* O visual guardado com o deck */
 .preset-look-none { margin: 0; color: var(--parchment-dim); font-size: 14px; font-style: italic; }
-.save-preset-look { display: block; margin-top: 8px; font-size: 14px; }
 
 /* The look of a deck, chosen while it is edited (DeckLookPicker) */
 .deck-look { width: 100%; max-width: 1000px; margin: 0 auto 10px; padding: 18px; text-align: center; }
@@ -76,10 +75,15 @@
 .deck-preview.panel { background-clip: border-box; } /* (the torches of the wall are not seen between it and its frame) */
 .deck-preview-top { display: flex; align-items: stretch; gap: 18px; }
 .deck-hero { display: flex; flex: 0 0 190px; align-items: flex-end; justify-content: center; height: 270px; border: 1px solid #000; background: rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8); overflow: hidden; }
-.deck-hero-look { display: contents; }
-/* The sheet of the hero has two frames side by side: only the first is shown */
-.deck-figure { display: block; height: 96%; aspect-ratio: 272 / 464; background: 0 100% / 200% 100% no-repeat; image-rendering: pixelated; }
 .deck-hero .weapon-strip { height: 230px; }
+.deck-hero { position: relative; }
+/* In a skin, the face is that of the moving picture, come close: --x and --y are where the head is in it */
+.deck-tile-face.is-dressed { --x: 0.42; --y: 0.4; position: relative; overflow: hidden; }
+.deck-tile-face.is-mago { --y: 0.35; }
+.deck-tile-face.is-arqueiro { --x: 0.65; --y: 0.36; }
+.deck-tile-face .weapon-strip { position: absolute; top: 50%; left: 50%; height: 190px; animation: none; transform: translate(calc(var(--x) * -100%), calc(var(--y) * -100%)); }
+.deck-hero-weapon { position: absolute; right: 4px; bottom: 4px; width: 84px; height: 96px; border: 1px solid #000; background: rgba(0, 0, 0, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 238, 205, 0.16); overflow: hidden; }
+.deck-hero .deck-hero-weapon .weapon-strip { height: 94px; animation: none; }
 .deck-head { flex: 1; min-width: 0; }
 .deck-head h3 { margin: 4px 0; font-size: 24px; letter-spacing: 0.04em; overflow-wrap: anywhere; }
 .deck-head p { margin: 3px 0; font-size: 15px; }
@@ -130,6 +134,8 @@
   .deck-preview-top { display: flow-root; }
   .deck-hero { float: left; width: 118px; height: 158px; margin: 0 12px 0 0; }
   .deck-hero .weapon-strip { height: 146px; }
+  .deck-hero-weapon { width: 56px; height: 64px; }
+  .deck-hero .deck-hero-weapon .weapon-strip { height: 62px; }
   .deck-head h3 { font-size: 19px; }
   .deck-head p { font-size: 14px; }
   .deck-head .preset-actions { clear: both; padding-top: 12px; margin: 0; }
@@ -143,14 +149,14 @@ button.deck-pick { cursor: pointer; }
 .deck-pick.is-on { border-color: var(--gold-light); box-shadow: inset 0 0 0 1px var(--gold-dark); }
 .deck-pick.is-locked { border-style: dashed; }
 .deck-pick.is-locked .deck-pick-art { filter: grayscale(0.8) brightness(0.65); }
-.deck-pick-art { display: grid; place-items: center; width: 100%; height: 112px; }
-.deck-pick-art .weapon-strip { height: 112px; animation-play-state: paused; }
+.deck-pick-art { display: grid; place-items: end center; width: 100%; height: 122px; overflow: hidden; }
+.deck-pick-art .weapon-strip { height: 140px; animation-play-state: paused; }
 .deck-pick:is(:hover, :focus-visible, .is-on) .weapon-strip { animation-play-state: running; }
-.deck-pick-face .portrait { width: 96px; height: 96px; image-rendering: pixelated; }
 .deck-pick-name { color: var(--gold-light); font-weight: 600; }
 .deck-pick-rarity { color: var(--parchment-dim); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
 .deck-pick-price { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: auto; color: var(--parchment); font-weight: 600; }
 .deck-pick-price small { flex-basis: 100%; color: var(--parchment-dim); font-weight: 400; }
+.deck-pick-art .preview-weapon { place-items: end center; }
 .deck-look-row .btn { min-height: 44px; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

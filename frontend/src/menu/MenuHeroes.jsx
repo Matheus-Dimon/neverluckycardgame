@@ -1,12 +1,12 @@
-import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { hologramSettings } from '../holograms/index.js'
 import { HEROES } from '../utils/constants.js'
-import { cosmetics } from '../utils/cosmetics.js'
+import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
 import { skinPortrait } from '../utils/cosmeticLook.js'
 import { emotesOf } from '../utils/emotes.js'
 import { quality } from '../utils/quality.js'
 import HeroPlate from './HeroPlate'
-import { useWardrobe } from './wardrobe.js'
+import { looksOf } from './wardrobe.js'
 import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of its own)
 
 /*
@@ -19,8 +19,8 @@ import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of
  * that picture), and the ones made meanwhile begin in that same pose.
  *
  * They wear what the player has on them (menu/wardrobe.js), look at the pointer, and whoever is touched shows
- * what they can do and opens their plate, where their clothes are changed (menu/HeroPlate.jsx). They say
- * nothing: heroes speak only in a match.
+ * what they can do and opens their plate, with what they wear and the way to change it (menu/HeroPlate.jsx).
+ * They say nothing: heroes speak only in a match.
  */
 const HEROES_IN_HALL = ['WARRIOR', 'MAGE', 'ARCHER'].map(id => HEROES.find(hero => hero.id === id)) // from left to right (engine/menuStage.js, CAST)
 const EVEN = 12, EVEN_MS = 40 // that many frames in a row, none longer than this: without effort
@@ -58,9 +58,9 @@ const same = (text) => text
 /* A picture has one gesture: it leaps to the front */
 const LEAP = [{ transform: 'none' }, { transform: 'translateY(4%) scale(1.05, 0.94)', offset: 0.25 }, { transform: 'translateY(-7%) scale(0.97, 1.06)', offset: 0.55 }, { transform: 'none' }]
 
-const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, onShop }, box) {
+const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, onDecks, onShop }, box) {
   const canvas = useRef(null), stage = useRef(null), pictures = useRef({}), touched = useRef(0)
-  const { worn, looks, put, refused } = useWardrobe()
+  const worn = useCosmetics(), looks = useMemo(() => looksOf(worn.equipped), [worn.equipped])
   const wears = useRef(looks)
   const [open, setOpen] = useState(null) // the portrait of who was touched
   const [on, setOn] = useState(wanted)
@@ -74,7 +74,7 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, 
   }, [])
 
   useEffect(() => { cosmetics.loadCatalog().catch(() => {}) }, [])
-  // The clothes they have on, whoever changed them (here, the shop, a deck)
+  // The clothes they have on, whoever changed them (a deck, another device)
   useEffect(() => { wears.current = looks; stage.current?.wear(looks) }, [looks])
 
   useEffect(() => {
@@ -166,7 +166,7 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, 
           ><span>{tr(name)}</span></button>
         ))}
       </div>
-      {hero && <HeroPlate key={open} hero={hero} look={looks[open]} worn={worn} put={put} refused={refused} onShop={onShop} onClose={shut} t={t} tr={tr} />}
+      {hero && <HeroPlate key={open} hero={hero} look={looks[open]} catalog={worn.catalog} onDecks={onDecks} onShop={onShop} onClose={shut} t={t} tr={tr} />}
     </>
   )
 })
