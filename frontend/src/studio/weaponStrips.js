@@ -121,4 +121,10 @@ export async function stripOf(id, how = {}) {
 
 /** For the script: the strip as a file, in base64. */
 window.__nlStripOf = stripOf
-window.__nlStrip = async (id, how) => (await stripOf(id, how)).toDataURL('image/webp', 0.8).split(',')[1]
+// (as good as it can be under the 200 KB each may weigh: what has the most round it is the heaviest)
+window.__nlStrip = async (id, how) => {
+  const strip = await stripOf(id, how)
+  let data = ''
+  for (const quality of [0.8, 0.72, 0.64, 0.56, 0.48]) if ((data = strip.toDataURL('image/webp', quality).split(',')[1]).length * 0.75 < 195 * 1024) break
+  return data
+}
