@@ -61,6 +61,11 @@ public class PresetService {
         return List.of("HERO_SKIN:" + hero, "HERO_WEAPON:" + hero, "CARD_FRAME", "BOARD", "TITLE", "BADGE", "VICTORY_ANIMATION");
     }
 
+    /** The hero's own weapon, chosen for a deck: "HERO_WEAPON:MAGE=". No entry at all is a deck saved before the weapons. */
+    private static boolean plainWeapon(String place, String item) {
+        return place.startsWith("HERO_WEAPON:") && item.isEmpty();
+    }
+
     /**
      * The look to keep, "SLOT=item": only what the account owns, in a place of the deck's look, one each.
      * Anything else is left out rather than refused, so a deck is always saved.
@@ -72,6 +77,7 @@ public class PresetService {
             if (entry == null) continue;
             String[] parts = entry.split("=", 2);
             if (parts.length != 2 || !places.contains(parts[0]) || kept.containsKey(parts[0])) continue;
+            if (plainWeapon(parts[0], parts[1])) kept.put(parts[0], "");
             looks.find(parts[1]).filter(CosmeticItem::wearable).filter(item -> item.slot().equals(parts[0]))
                     .filter(item -> cosmetics.owns(userId, item.id()))
                     .ifPresent(item -> kept.put(parts[0], item.id()));
@@ -81,7 +87,8 @@ public class PresetService {
 
     /**
      * Puts on the look saved with the deck: each of its places gets the deck's item, or the look of
-     * everyone when the deck has none there or the item is no longer owned. A deck with no look changes nothing.
+     * everyone when the deck has none there or the item is no longer owned. A deck with no look changes nothing,
+     * and one saved before the giant weapons, which says nothing of them, leaves the one worn in the hero's hands.
      */
     public Map<String, String> wear(Long userId, int slot) {
         Preset preset = presets.findByUserIdAndSlot(userId, slot)
@@ -96,6 +103,7 @@ public class PresetService {
         }
         for (String place : lookSlots(preset.getHero())) {
             String item = wanted.get(place);
+            if (item == null && place.startsWith("HERO_WEAPON:")) continue;
             equipped = item != null && cosmetics.canWear(userId, item) ? cosmetics.equip(userId, item) : cosmetics.unequip(userId, place);
         }
         return equipped;

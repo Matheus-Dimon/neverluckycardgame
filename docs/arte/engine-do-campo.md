@@ -4,6 +4,8 @@ A engine é a camada que desenha o campo inteiro da partida: masmorra, miniatura
 
 **Situação: fase 4, é o campo da partida.** Todas as partidas, em qualquer modo, são desenhadas por ela. O campo das cartas só existe como retorno.
 
+As armas gigantes dos heróis (cosméticos da loja) têm documento próprio: `armas-gigantes.md`.
+
 ## Voltar ao campo das cartas
 
 - **Num navegador:** abrir o jogo com `?engine=0` no endereço. É o passo único de retorno. A escolha fica guardada (`localStorage`, chave `neverlucky.engine`) e vale para as partidas seguintes. `?engine` liga de novo.

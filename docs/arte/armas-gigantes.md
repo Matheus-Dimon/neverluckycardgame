@@ -1,0 +1,93 @@
+# Armas gigantes
+
+Nove skins de arma, três por herói (Épica, Lendária e Mítica). São só visual: nenhuma regra lê a arma, e ela não muda número, alvo nem o momento em que um golpe acontece. Entram no mesmo sistema de cosméticos das skins de herói, num lugar próprio por herói (`HERO_WEAPON:<herói>`).
+
+## O que existe
+
+| Arma (PT / EN) | Id | Herói | Raridade | Rastro ou cauda | No impacto |
+| --- | --- | --- | --- | --- | --- |
+| Espadão Coração de Lava / Lavaheart Greatsword | `weapon_guerreiro_lava` | Sir Godofredo | Épica | rastro da lâmina em fogo escuro, com brasas | clarão, anel, brasas e faíscas |
+| Martelo Juízo de Pedra Negra / Blackstone Judgement Hammer | `weapon_guerreiro_juizo` | Sir Godofredo | Lendária | rastro da cabeça em fogo, com brasas | o mesmo, mais brasas subindo, rachadura no chão, poeira e tremor |
+| Lâmina do Amanhecer Eterno / Blade of the Everlasting Dawn | `weapon_guerreiro_amanhecer` | Sir Godofredo | Mítica | rastro de luz dourada, com estrelas | clarão, anel, estrelas e faíscas |
+| Cajado Cristal do Abismo / Abyssal Crystal Staff | `weapon_mago_abismo` | Zebedelfo | Épica | cauda roxa com pontos de luz rodando | clarão, anel, pontos de luz e faíscas |
+| Cajado da Alma Presa / Staff of the Bound Soul | `weapon_mago_alma` | Zebedelfo | Lendária | cauda verde com fiapos de alma | clarão, anel, almas e faíscas |
+| Cajado Fúria da Tempestade / Stormfury Staff | `weapon_mago_tempestade` | Zebedelfo | Mítica | cauda elétrica com estilhaços e raios | clarão, anel, estilhaços e faíscas |
+| Arco Chifre Flamejante / Flaming Horn Bow | `weapon_arqueiro_chifre` | Dom Robinaldo | Épica | cauda de fogo na flecha, com brasas | versão menor: clarão, anel, brasas e faíscas |
+| Besta Domadora de Muralhas / Wallbreaker Crossbow | `weapon_arqueiro_muralhas` | Dom Robinaldo | Lendária | virote e cauda maiores; coice e tremor ao disparar | clarão, anel, brasas e faíscas |
+| Arco Aurora Glacial / Glacial Aurora Bow | `weapon_arqueiro_aurora` | Dom Robinaldo | Mítica | cauda de gelo com flocos e duas fitas onduladas | versão menor: clarão, anel, flocos e faíscas |
+
+Além disso, cada arma tem o que vive em volta dela parada: brilho que pulsa, um halo e partículas próprias. O Amanhecer tem raios atrás da guarda e a Aurora tem uma cortina de luz entre as pontas.
+
+A lâmina ou cabeça deixa o rastro só quando Godofredo vai golpear, e só com a engine do campo ligada. A cauda do que voa e o impacto também aparecem no campo das cartas.
+
+## Onde está cada coisa
+
+Caminhos a partir de `frontend/src/`, salvo o catálogo.
+
+| O quê | Arquivo |
+| --- | --- |
+| Catálogo (nomes, descrições, raridade, preço) | `backend/.../cosmetics/CosmeticCatalog.java` |
+| Dados visuais de cada arma e o que o herói segura | `holograms/weapons.js` |
+| Modelos 3D | `holograms/model/arsenal.js` |
+| Posturas (o espadão descansa no ombro) | `engine/stances.js` |
+| O que vive em volta da arma parada | `engine/plotScene.js` (`ROUND`) |
+| Rastro da lâmina | `engine/trail.js` |
+| Cauda, impacto e coice | `vfx/weapons.js` |
+| Coice do herói com a besta | `engine/poses.js` |
+| Partículas sobre os hologramas | `holograms/stage.js` (`PARTICLES`) |
+| Cartão da loja e prévia ampliada | `components/CosmeticPreview.jsx`, `components/SkinPeek.jsx` |
+| Escolha da arma (herói e deck) | `components/HeroSetup.jsx`, `components/DeckLookPicker.jsx` |
+| Tiras animadas da loja | `studio/weaponStrips.js`, `frontend/scripts/arte/weapons.mjs`, `frontend/public/holo/weapons/` |
+| Textos da loja (três linhas por arma) | `utils/translationsShop.js` (`shop.weapon.fx`) |
+
+## Como a arma entra na figura
+
+- `armsOf(card, id)` troca a arma original pela gigante: nada da antiga fica nas costas ou na mão. O escudo de Godofredo continua.
+- Nos arcos, a flecha passa a ser a do arco novo (`<id>_arrow`). A besta é `heavy` e não leva flecha na outra mão.
+- A arma só vale para o herói dela (`weaponOf`), em qualquer skin desse herói. Unidades não usam.
+- Na História, o seu lado não usa skin nem arma, porque quem joga é John.
+
+## Escala e leitura
+
+As armas são grandes de propósito. O que segura a leitura:
+
+- o espadão e o martelo saem inclinados para fora do ombro, para não cobrir rosto nem escudo (`SLANT` em `holograms/weapons.js`);
+- o campo `way`, `from`, `to` de cada arma diz para onde ela aponta e até onde vai, e o teste confere o modelo contra `to`;
+- cada modelo tem um teto de triângulos sobre a figura sem arma (`frontend/tests/weapons.test.mjs`).
+
+Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou pose, olhe o campo cheio no celular e no computador. A prova no estúdio aceita as armas no endereço: `?studio&engine&weapons=weapon_guerreiro_juizo,weapon_mago_alma` (a minha e a do rival; `-` para nenhuma). Para abrir o estúdio, ver `engine-do-campo.md`.
+
+## Orçamento, qualidade baixa e movimento reduzido
+
+- **Partículas:** são as mesmas do resto do jogo. O que sai no golpe encolhe com `load()` (`vfx/target.js`), que depende da qualidade e do tamanho da tela. Em volta da arma parada, `engine/budget.js` (`motes`) decide quanto do que é dispensável aparece; no nível baixo fica só o que é fixo, parado, e a arma continua inteira.
+- **Qualidade baixa:** sem as fitas da Aurora e sem os raios estalando na cauda da Tempestade. Sobre os hologramas, a arma não ganha partículas.
+- **`prefers-reduced-motion`:** sem rastro, cauda, impacto nem faíscas e tremor do disparo; o que vive em volta da arma fica parado, e a tira da loja fica parada no primeiro quadro. A arma continua na mão.
+
+## Como adicionar a décima arma
+
+1. **Catálogo:** um `item(...)` com `CosmeticType.HERO_WEAPON` em `CosmeticCatalog.java`, com nome e descrição em PT e EN, raridade, preço `0, 0`, `Origin.SHOP` e o herói. O teste do front lê essa linha como texto, então siga o formato das outras.
+2. **Dados:** a entrada em `WEAPONS` (`holograms/weapons.js`). `ramp` tem de existir em `vfx/textures.js` e `particles` em `PARTICLES` de `holograms/stage.js`. Use um `air` que já exista; um novo pede entrada em `ROUND` (`engine/plotScene.js`) e em `SHEDS` (`vfx/weapons.js`).
+3. **Modelo:** a função em `holograms/model/arsenal.js` e a linha em `ARSENAL`. Arco que não seja `heavy` precisa também de `<id>_arrow`.
+4. **Textos:** `shop.weapon.fx.<id>` com `a`, `b` e `c`, em `pt` e `en` (`utils/translationsShop.js`).
+5. **Tira da loja:** gerar como abaixo.
+6. **Testes:** hoje eles exigem nove armas, três por herói, uma de cada raridade. Ajuste `frontend/tests/weapons.test.mjs`, `frontend/tests/weaponShop.test.mjs` e `CosmeticsTest.java`. Depois, `npm test` em `frontend/` e os testes do backend.
+
+## Refazer as tiras da loja
+
+A loja não carrega a engine: mostra uma tira de 16 quadros por arma. Sempre que um modelo, cor ou efeito parado mudar:
+
+```
+cd frontend
+npm run studio && node scripts/arte/weapons.mjs
+```
+
+Para uma só, em outra pasta: `node scripts/arte/weapons.mjs weapon_mago_alma --out=<pasta>` (depois do `npm run studio`).
+
+## Preço e publicação
+
+- Os preços estão **a definir**: o catálogo tem `0`, a loja mostra "Preço a definir" e nenhuma arma é vendida. Nenhum valor foi inventado, e a cobrança continua desligada.
+- O catálogo mora no servidor. Publique a nova versão do servidor **junto** com o front.
+
+## Capturas
+
+As imagens ficam em `docs/arte/baseline/skins-armas/`.

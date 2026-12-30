@@ -9,9 +9,16 @@ import { cosmetics } from './cosmetics.js'
 export const LOOK_TYPES = ['CARD_FRAME', 'BOARD', 'TITLE', 'BADGE', 'VICTORY_ANIMATION']
 export const lookPlaces = (heroId) => [`HERO_SKIN:${heroId}`, `HERO_WEAPON:${heroId}`, ...LOOK_TYPES]
 
-/** What is worn now, in the places of a deck with this hero: "SLOT=item". */
-export const currentLook = (equipped = {}, heroId) =>
-  lookPlaces(heroId).filter(place => equipped[place]).map(place => `${place}=${equipped[place]}`)
+/**
+ * A look as it is saved, "SLOT=item", from the items by place. The hero's own weapon is said out loud
+ * ("HERO_WEAPON:MAGE="): a deck that says nothing of it was saved before the giant ones, and leaves the
+ * one worn alone.
+ */
+export const savedLook = (items = {}, heroId) =>
+  lookPlaces(heroId).filter(place => items[place] || place.startsWith('HERO_WEAPON:')).map(place => `${place}=${items[place] || ''}`)
+
+/** What is worn now, in the places of a deck with this hero. */
+export const currentLook = (equipped, heroId) => savedLook(equipped, heroId)
 
 /** The items of a saved look, by place. */
 export const lookItems = (looks) => Object.fromEntries((looks || []).map(entry => entry.split('=')))

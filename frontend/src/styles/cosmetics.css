@@ -158,7 +158,7 @@
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
 }
 .skin-peek-stage .hero { width: 100%; }
-@media (max-width: 480px) { .skin-peek-stage .hero { flex-wrap: wrap; justify-content: center; } .skin-peek-stage .hero-info { flex-basis: 100%; } }
+@media (max-width: 480px) { .skin-peek-stage .hero { flex-wrap: wrap; justify-content: center; } .skin-peek-stage .hero-info { flex-basis: 100%; } .skin-peek-stage .hero-resources { position: static; } }
 .skin-peek-stage .hero .hero-frame,
 .skin-peek-stage .hero .hero-img { --hero-size: 88px; }
 .skin-peek-stage .hero-name { font-size: 15px; }

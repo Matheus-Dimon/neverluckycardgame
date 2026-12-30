@@ -119,6 +119,14 @@ class PresetTest {
         assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:ARCHER", "skin_arqueiro_ouro").containsEntry("HERO_WEAPON:ARCHER", "weapon_arqueiro_chifre")
                 .containsEntry("CARD_FRAME", "frame_solar").doesNotContainKey("BOARD");
 
+        // A look saved before the giant weapons says nothing of them: the one worn stays. Chosen plain, it comes off
+        presets.save(ana, 1, new PresetRequest("Antigo", Hero.ARCHER, PASSIVES, DECK, POWERS, List.of("CARD_FRAME=frame_solar")));
+        assertThat(presets.wear(ana, 1)).containsEntry("HERO_WEAPON:ARCHER", "weapon_arqueiro_chifre").doesNotContainKey("HERO_SKIN:ARCHER");
+        assertThat(presets.save(ana, 1, new PresetRequest("Simples", Hero.ARCHER, PASSIVES, DECK, POWERS,
+                List.of("HERO_WEAPON:ARCHER=", "HERO_SKIN:ARCHER=", "CARD_FRAME=frame_solar"))).looks())
+                .containsExactly("HERO_WEAPON:ARCHER=", "CARD_FRAME=frame_solar");
+        assertThat(presets.wear(ana, 1)).doesNotContainKey("HERO_WEAPON:ARCHER").containsEntry("CARD_FRAME", "frame_solar");
+
         // A deck with no look changes nothing
         presets.save(ana, 2, request("Sem visual", DECK));
         cosmetics.equip(ana, "board_cripta");

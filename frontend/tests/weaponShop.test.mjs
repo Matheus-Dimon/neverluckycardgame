@@ -51,4 +51,6 @@ test('the weapon is part of what a hero wears and of what a deck keeps', () => {
   assert.equal(lookOf(equipped, 'MAGE').weapon, null)
   // deckLook.js imports the API, which node cannot load alone: read as text
   assert.ok(read('../src/utils/deckLook.js').includes('[`HERO_SKIN:${heroId}`, `HERO_WEAPON:${heroId}`, ...LOOK_TYPES]'))
+  // The hero's own weapon is saved out loud: silence is a deck from before the giant ones (PresetService.wear)
+  assert.ok(read('../src/utils/deckLook.js').includes("items[place] || place.startsWith('HERO_WEAPON:')"))
 })

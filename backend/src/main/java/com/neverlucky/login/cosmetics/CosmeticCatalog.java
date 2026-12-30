@@ -81,7 +81,7 @@ public class CosmeticCatalog {
             // then the shop shows them and sells none (CosmeticItem.soldAlone needs a price)
             item("weapon_guerreiro_lava", CosmeticType.HERO_WEAPON, "Espadão Coração de Lava", "Lavaheart Greatsword",
                     "Uma lâmina de pedra negra rachada por dentro, com lava viva nas fissuras. Pulsa no ritmo da respiração do Godofredo.",
-                    "A blade of black stone cracked from within, with living lava in the fissures. It pulses with Godofredo's breath.",
+                    "A blade of black stone cracked from within, with living lava in the fissures. It pulses with Sir Godfrey's breath.",
                     "EPIC", 0, 0, Origin.SHOP, Hero.WARRIOR),
             item("weapon_guerreiro_juizo", CosmeticType.HERO_WEAPON, "Martelo Juízo de Pedra Negra", "Blackstone Judgement Hammer",
                     "Um bloco de pedra de calabouço com um núcleo de fogo preso no centro, do tamanho do torso do herói.",
@@ -93,7 +93,7 @@ public class CosmeticCatalog {
                     "MYTHIC", 0, 0, Origin.SHOP, Hero.WARRIOR),
             item("weapon_mago_abismo", CosmeticType.HERO_WEAPON, "Cajado Cristal do Abismo", "Abyssal Crystal Staff",
                     "Um cristal roxo do tamanho da cabeça do Zebedelfo, preso por garras de ferro. Pulsa como um coração.",
-                    "A purple crystal the size of Zebedelfo's head, held in iron claws. It beats like a heart.",
+                    "A purple crystal the size of Zebedelph's head, held in iron claws. It beats like a heart.",
                     "EPIC", 0, 0, Origin.SHOP, Hero.MAGE),
             item("weapon_mago_alma", CosmeticType.HERO_WEAPON, "Cajado da Alma Presa", "Staff of the Bound Soul",
                     "Ossos retorcidos segurando um crânio oco, e dentro dele uma alma verde que nunca para de tentar sair.",

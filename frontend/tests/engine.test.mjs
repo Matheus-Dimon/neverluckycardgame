@@ -481,7 +481,7 @@ test('the engine draws the matches unless it is told not to, the answer holds, a
       if (to.startsWith('engine/')) users.push(from)
     }
   }
-  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx'])
+  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx', 'studio/weaponStrips.js'])
   // The menu takes only its three heroes, and once it is on screen: never with itself
   const hall = readFileSync(join(src, 'menu/MenuHeroes.jsx'), 'utf8')
   assert.ok(/import\('\.\.\/engine\/menuStage\.js'\)/.test(hall) && !/from '\.\.\/engine\//.test(hall))

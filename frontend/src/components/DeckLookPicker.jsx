@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import ItemName from './ItemName'
 import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
-import { lookItems, lookPlaces } from '../utils/deckLook.js'
+import { lookItems, savedLook, lookPlaces } from '../utils/deckLook.js'
 import '../styles/presets.css'
 
 // Worn hero by hero: the place names whose it is
@@ -31,9 +31,7 @@ export default function DeckLookPicker({ heroId, value, onChange }) {
   const optionsOf = (place) => catalog.filter(item => `${item.type}${PER_HERO.includes(item.type) ? `:${item.hero}` : ''}` === place
     && (mine.has(item.id) || item.origin === 'FREE'))
   const pick = (place, itemId) => {
-    const next = { ...chosen, [place]: itemId }
-    if (!itemId) delete next[place]
-    onChange(lookPlaces(heroId).filter(p => next[p]).map(p => `${p}=${next[p]}`))
+    onChange(savedLook({ ...chosen, [place]: itemId }, heroId))
   }
 
   const places = lookPlaces(heroId).filter(place => optionsOf(place).length)
