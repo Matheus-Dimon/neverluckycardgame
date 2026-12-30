@@ -138,6 +138,7 @@ const overCards = {
   has: (id) => overCards.active() && id != null && stage.has(id),
   act: (move) => (overCards.active() ? stage.act(move) : false),
   cueOf: (id) => (overCards.active() ? stage.cueOf(id) : null),
+  weaponOf: (key) => (overCards.active() ? stage.weaponOf(key) : null),
   bodyOf: (key) => (key && overCards.active() ? stage.bodyOf(key) : null),
   stir: () => { if (overCards.active()) stage.stir() },
   cast: (spell) => (overCards.active() ? stage.cast(spell) : null),
@@ -164,6 +165,8 @@ export const holograms = {
   act: (move) => figures().act(move),
   /** The same, of a hero who has just cast ('hero:<player1|player2>'), or null. */
   cueOf: (id) => figures().cueOf(id),
+  /** The giant weapon that side's hero ('player1' | 'player2') is seen with (weapons.js), or null. */
+  weaponOf: (key) => figures().weaponOf(key),
   /** Where the body of who stands on 'card:<id>' or 'hero:<player1|player2>' is, on screen; null without a figure there. */
   bodyOf: (key) => figures().bodyOf(key),
   /** The board changed what a unit may do (data-spent, BattlefieldLane): whoever must kneel or rise does it now. */
@@ -182,7 +185,7 @@ export const holograms = {
   diagnostics: () => ({ mode: readMode(), on: hologramSettings.on, autoOff: hologramSettings.autoOff, lastIssue, stage: stage?.diagnostics() ?? null }),
   /** Cards that may come to the field soon: their reliefs are made ahead, when the browser is idle. */
   prefetch: (cardIds) => figures().prefetch(cardIds),
-  /** What each side wears: { mine: { skin, frame }, theirs: { skin, frame } }. */
+  /** What each side wears: { mine: { skin, frame, weapon }, theirs: { skin, frame, weapon } }. */
   setLooks: (looks) => { pendingLooks = looks; stage?.setLooks(looks) },
   /** The same, as it was last told (what the engine of the battlefield reads). */
   looks: () => pendingLooks,
@@ -195,8 +198,9 @@ export const looksForStage = () => pendingLooks
  * show it, or the hero of `portrait`, whole, from head to foot. The figure stands on this element's
  * lower edge, standing. name: what a hero answers to in `holograms.cast` and `hasHero`. yaw: turns
  * the figure to that angle (radians) instead of its own three quarters; it never turns by itself.
+ * weapon: the giant one a hero wears (weapons.js).
  */
-export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, side = 'mine', z = null, yaw = null, className = '' }) {
+export function HoloSpot({ cardId, portrait = null, name = null, skin = null, frame = null, weapon = null, side = 'mine', z = null, yaw = null, className = '' }) {
   const on = useHolograms(true)
   if (!on) return null
   return React.createElement('span', {
@@ -206,6 +210,7 @@ export function HoloSpot({ cardId, portrait = null, name = null, skin = null, fr
     'data-holo-name': name || undefined,
     'data-holo-skin': skin || undefined,
     'data-holo-frame': frame || undefined,
+    'data-holo-weapon': weapon || undefined,
     'data-holo-side': side,
     'data-holo-z': z || undefined,
     'data-holo-yaw': yaw ?? undefined,

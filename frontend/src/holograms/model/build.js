@@ -213,7 +213,7 @@ class Model {
         const side = bone === BONE.armR || bone === BONE.foreR ? 1 : -1
         point = armPose(point, side, bone === BONE.foreR || bone === BONE.foreL, this.d, side > 0 ? rest.r : rest.l)
       }
-      const color = rampColor(RAMP_NAMES[data[a * 4 + 1]], data[a * 4 + 2] === MAT.glow ? 5 : 4)
+      const color = rampColor(RAMP_NAMES[data[a * 4 + 1]], data[a * 4 + 2] === MAT.glow || data[a * 4 + 2] === MAT.pulse ? 5 : 4)
       out.push([point[0] * k, point[1] * k, point[2] * k, color[0] / 255, color[1] / 255, color[2] / 255])
     }
     return out

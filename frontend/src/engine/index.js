@@ -57,7 +57,7 @@ const webgl = (canvas) => new THREE.WebGLRenderer({ canvas, antialias: true, alp
 const wait = (ms) => new Promise(done => setTimeout(done, ms))
 
 /* Another figure, another look or another side is another miniature */
-const lookOf = ({ card, side, skin, frame }) => `${card?.id ?? card}|${side}|${skin}|${frame}`
+const lookOf = ({ card, side, skin, frame, weapon }) => `${card?.id ?? card}|${side}|${skin}|${frame}|${weapon || ''}`
 const actOf = ({ act }) => (act === 'ready' ? ACT.may : act === 'summoned' ? ACT.waits : ACT.none)
 const signOf = (one, victim) => (one.picked ? SIGN.picked : one.aim === 'target' ? (one.side === 'mine' ? SIGN.helped : SIGN.target) : one.selected ? SIGN.acts : one.id === victim ? SIGN.victim : SIGN.none)
 
@@ -621,6 +621,7 @@ export class Engine {
     const { plots } = this, { unit: { side }, breath, actor } = mini, { hand, orb, staff, bolt } = mini.magic
     plots.magic(side, hand, orb, staff, bolt)
     plots.stands(side, mini.point(0, 0, 0))
+    if (mini.weapon) plots.wields(side, mini.blade, mini.mesh.visible ? 1 - mini.uniforms.uDissolve.value : 0)
     if (breath.exhales && breath.way.mist && time !== null && (!actor?.busy || actor.lies)) plots.breathes(side, mini.mouth, 0.35 + 0.65 * breath.pant, time)
   }
 

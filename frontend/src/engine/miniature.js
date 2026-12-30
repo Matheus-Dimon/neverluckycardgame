@@ -7,10 +7,12 @@
  */
 import * as THREE from 'three'
 import { GAIT, restPose, standing, strideDrop, writePose } from '../holograms/body.js'
+import { HOLD } from '../holograms/model/gear.js'
 import { modelGeometry, modelTextures, modelUniforms, sceneMaterial, shadowMaterial, skinTexture } from '../holograms/model/material.js'
 import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
+import { weaponOf } from '../holograms/weapons.js'
 import { Actor } from './actors.js'
 import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
@@ -52,6 +54,7 @@ function lipsOf({ position, data, surface, neck }) {
   return [high, front]
 }
 
+const clamp = (v, least, most) => Math.max(least, Math.min(most, v))
 const hash = (text) => { let h = 7; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973 }
 
 /** The meshes and textures of the figures, by card and cut. */
@@ -62,10 +65,10 @@ export class Figures {
     this.textures = modelTextures(models.texturePixels())
   }
 
-  /** fine: the closer cut (heroes); arms: what it carries to the field over what its portrait shows (stances.js). */
+  /** fine: the closer cut (heroes); arms: what it carries to the field over what its portrait shows (holograms/weapons.js). */
   of(card, fine = false, arms = null) {
     const spec = this.models.specOf(card)
-    const id = `${spec}|${fine ? 0 : 1}|${arms ? 'arms' : ''}`
+    const id = `${spec}|${fine ? 0 : 1}|${arms ? arms.wears || 'arms' : ''}`
     let shared = this.made.get(id)
     if (!shared) {
       const body = this.models.buildBody(spec, fine ? 0 : 1, arms)
@@ -104,7 +107,7 @@ export class Miniature {
     this.key = unit.id
     this.phase = hash(unit.id) * 10
     this.hero = !!unit.hero
-    this.shared = figures.of(unit.card, this.hero && budget.fine, this.hero ? armsOf(unit.card) : null)
+    this.shared = figures.of(unit.card, this.hero && budget.fine, this.hero ? armsOf(unit.card, unit.weapon) : null)
     this.shared.users++
     const { body, spec } = this.shared
     const theme = themeOf(unit)
@@ -112,7 +115,8 @@ export class Miniature {
     this.facing = (this.hero ? FACING.hero : FACING)[unit.side] - (unit.side === 'mine' ? body.yaw || 0 : 0) // (one made turned aside too)
     this.ground = this.hero ? 0 : LIFT // how high it stands: a hero on the floor itself
     if (this.hero) {
-      this.stance = stanceOf(unit.card)
+      this.weapon = weaponOf(unit.card, unit.weapon) // the giant one, if they wear it
+      this.stance = stanceOf(unit.card, unit.weapon)
       this.poise = wait(this.stance, 0) // how they are now, and how they are asked to be
       this.asked = waiting()
       this.waited = unit.side === 'mine' ? 0 : loopOf(this.stance) * 0.45 // seconds into their loop: the two never do the same at once
@@ -268,6 +272,7 @@ export class Miniature {
     if (this.unit.frozen) still = true // the ice holds it
     const t = still ? 0 : time, { uniforms: u, phase: ph } = this
     u.uTime.value = time
+    u.uLive.value = still ? 0 : 1
     u.uDrift.value = still ? ph : t * 1.7 + ph
     if (this.hero) this.guard(seconds, still, breath)
     else {
@@ -336,21 +341,38 @@ export class Miniature {
   get magic() {
     const { poise, stance, shared: { body } } = this, { orb, bolt } = poise
     if (orb < 0.02 && bolt < 0.02) return { hand: HERE, orb: 0, staff: HERE, bolt: 0 }
-    const arms = ['left', 'right'].map((arm, n) => (n ? poise.r : poise.l).map((v, i) => v + this.pose[arm][i] * body.joints[arm]))
+    const arms = [this.arm(-1), this.arm(1)]
     const l = handAt(body.shoulder, -1, arms[0]), r = handAt(body.shoulder, 1, arms[1])
     let near = [l[0], l[1] + 0.09, l[2] + 0.04], far = r
     if (stance === 'staff') {
       // The end of the staff, which turns with the forearm
-      const { arm, top } = STAFF_MADE, up = carried([0, top - handAt(body.shoulder, 1, arm)[1], 0], 1, arms[1], arm)
+      const { arm, top } = STAFF_MADE, high = this.weapon ? this.weapon.hub : top - handAt(body.shoulder, 1, arm)[1], up = carried([0, high, 0], 1, arms[1], arm)
       far = r.map((v, i) => v + up[i])
     } else near = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 0.05, (l[2] + r[2]) / 2 + 0.07]
-    // The trunk bends and turns over the hips, and what hangs on it goes with it (material.js)
-    const h = (body.shoulder[1] - body.hip) / Math.max(body.height - body.hip, 0.1), b = this.uniforms.uBend.value * h, w = poise.twist * h
-    const at = ([x, y, z]) => {
-      const up = y - this.pose.dip + this.uniforms.uChest.value.y - body.hip, y1 = up * Math.cos(b) - z * Math.sin(b), z1 = up * Math.sin(b) + z * Math.cos(b)
-      return this.point(x * Math.cos(w) + z1 * Math.sin(w), body.hip + y1, -x * Math.sin(w) + z1 * Math.cos(w))
-    }
-    return { hand: at(near), orb, staff: at(far), bolt }
+    return { hand: this.held(near), orb, staff: this.held(far), bolt }
+  }
+
+  /** The angles of an arm as it is drawn now, side -1 the left one, 1 the right one. */
+  arm(side) {
+    const { uRestL, uRestR, uArmL, uArmR } = this.uniforms, rest = (side < 0 ? uRestL : uRestR).value, more = (side < 0 ? uArmL : uArmR).value
+    return [clamp(rest.x + more.x, -1.2, 2.9), clamp(rest.y + more.y, -0.6, 2.5), clamp(rest.z + more.z, 0, 2.5)] // (as material.js)
+  }
+
+  /** Where a point of what hangs from the shoulders is in the hall: the trunk bends and turns over the hips, and it goes along (material.js). */
+  held([x, y, z]) {
+    const { uniforms: u, shared: { body } } = this, h = (body.shoulder[1] - body.hip) / Math.max(body.height - body.hip, 0.1), b = u.uBend.value * h, w = u.uTwist.value * h
+    const up = y - u.uPose.value.y + u.uChest.value.y - body.hip, y1 = up * Math.cos(b) - z * Math.sin(b), z1 = up * Math.sin(b) + z * Math.cos(b)
+    return this.point(x * Math.cos(w) + z1 * Math.sin(w), body.hip + y1, -x * Math.sin(w) + z1 * Math.cos(w))
+  }
+
+  /** Where the giant weapon is as it is drawn now, in the hall: { from, to, hub } (weapons.js); null: they wear none. */
+  get blade() {
+    const { weapon, shared: { body } } = this
+    if (!weapon) return null
+    const { side, way } = weapon, arm = this.arm(side), hand = handAt(body.shoulder, side, arm), long = Math.hypot(...way)
+    const u = carried([side * way[0] / long, way[1] / long, way[2] / long], side, arm, weapon.kind === 'staff' ? STAFF_MADE.arm : HOLD[weapon.kind === 'bow' ? 'bow' : 'sword'].angles)
+    const at = (k) => this.held(hand.map((v, i) => v + u[i] * k))
+    return { from: at(weapon.from), to: at(weapon.to), hub: at(weapon.hub) }
   }
 
   /** Where what they breathe out leaves them, and which way it goes, as they are drawn now: { at, way }, always the same two. */

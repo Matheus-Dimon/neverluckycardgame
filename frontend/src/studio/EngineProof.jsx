@@ -10,6 +10,7 @@ import { hologramSettings, holograms } from '../holograms/index.js'
 import { heroOf } from '../utils/constants.js'
 import { skinPortrait } from '../utils/cosmeticLook.js'
 import { quality } from '../utils/quality.js'
+import { WEAPONS } from '../holograms/weapons.js'
 import { afterSomeBlows, choosing, withStates } from './engineScenes.js'
 
 /*
@@ -20,6 +21,7 @@ import { afterSomeBlows, choosing, withStates } from './engineScenes.js'
  * of today comes back with one button, in the middle of the match. The tools that take the pictures talk
  * to window.__nlEngine, and set the scene there (set) or by the address:
  *   &q=0|1|2 the level · &boards=mine,theirs the halls (board_solar,board_astral)
+ *   &weapons=mine,theirs the giant weapons (weapon_mago_abismo, or - for none): each brings its hero
  * and these, which show a copy of the match that takes no move:
  *   &spent some have struck · &states guarded, frozen and just come · &aim=attack|heal|spell somebody is
  *   choosing a target
@@ -57,6 +59,7 @@ function Proof() {
   const [states, setStates] = useState(asked.has('states'))
   const [aim, setAim] = useState({ kind: asked.get('aim') || '', from: null })
   const [boards, setBoards] = useState(() => { const [mine = '', theirs = ''] = (asked.get('boards') || '').split(','); return { mine, theirs } })
+  const [weapons, setWeapons] = useState(() => { const [mine = '', theirs = ''] = (asked.get('weapons') || '').split(','); return { mine, theirs } })
   const [note, setNote] = useState('montando o campo…')
   const engine = useRef(null)
   const copy = blows || states || !!aim.kind // of the match, with some of its units changed
@@ -68,12 +71,13 @@ function Proof() {
     window.__nlEngine = {
       ready: false, boards: Object.keys(BOARDS), engine: () => engine.current,
       diagnostics: () => engine.current?.diagnostics() ?? null, boxOf: (...which) => engine.current?.boxOf(...which) ?? null,
-      /** The same as the buttons: { spent, states, aim, boards: { mine, theirs } }, what is not said stays as it is. */
-      set({ spent, states, aim, boards }) {
+      /** The same as the buttons: { spent, states, aim, boards: { mine, theirs }, weapons: { mine, theirs } }, what is not said stays as it is. */
+      set({ spent, states, aim, boards, weapons }) {
         if (spent !== undefined) setBlows(spent)
         if (states !== undefined) setStates(states)
         if (aim !== undefined) setAim({ kind: aim, from: null })
         if (boards !== undefined) setBoards(boards)
+        if (weapons !== undefined) setWeapons(weapons)
       },
     }
     boardOfPerf(() => gone).then(found => {
@@ -125,11 +129,11 @@ function Proof() {
   }, [game, blows, states, aim])
   const looks = useMemo(() => {
     const own = holograms.looks() || {}
-    return { mine: { ...own.mine, board: boards.mine || null }, theirs: { ...own.theirs, board: boards.theirs || null } }
-  }, [boards, game])
+    return { mine: { ...own.mine, board: boards.mine || null, weapon: weapons.mine || null }, theirs: { ...own.theirs, board: boards.theirs || null, weapon: weapons.theirs || null } }
+  }, [boards, weapons, game])
   const portraits = state && {
-    mine: skinPortrait(looks.mine.skin, heroOf(state.player1.hero)?.portrait || 'guerreiro'),
-    theirs: skinPortrait(looks.theirs.skin, heroOf(state.player2.hero)?.portrait || 'necromante'),
+    mine: WEAPONS[weapons.mine]?.of || skinPortrait(looks.mine.skin, heroOf(state.player1.hero)?.portrait || 'guerreiro'),
+    theirs: WEAPONS[weapons.theirs]?.of || skinPortrait(looks.theirs.skin, heroOf(state.player2.hero)?.portrait || 'necromante'),
   }
 
   const pick = (who) => {
@@ -168,6 +172,7 @@ function Proof() {
     </label>
   )
   const halls = [['', 'padrão'], ...Object.keys(BOARDS).map(id => [id, id.replace('board_', '').replace('_', ' ')])]
+  const arms = [['', 'a do herói'], ...Object.keys(WEAPONS).map(id => [id, id.replace('weapon_', '').replace('_', ' ')])]
   return (
     <GameContext.Provider value={{ state }}>
       {root && shown && state && createPortal(
@@ -187,6 +192,8 @@ function Proof() {
           {choice('mirando', aim.kind, (kind) => setAim({ kind, from: null }), AIMS)}
           {choice('meu tabuleiro', boards.mine, (mine) => setBoards({ ...boards, mine }), halls)}
           {choice('do rival', boards.theirs, (theirs) => setBoards({ ...boards, theirs }), halls)}
+          {choice('minha arma', weapons.mine, (mine) => setWeapons({ ...weapons, mine }), arms)}
+          {choice('arma do rival', weapons.theirs, (theirs) => setWeapons({ ...weapons, theirs }), arms)}
           <button style={button(false)} onClick={lose}>derrubar o contexto</button>
         </>}
         {note ? <span>{note}</span> : shown && spent && <span style={{ opacity: 0.75 }}>{spent.level} · {spent.fps} quadros/s · {spent.calls} chamadas · {spent.canvas}{spent.lost ? ' · contexto perdido' : ''}</span>}

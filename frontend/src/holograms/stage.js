@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { cardById, heroCard, plan, standIn } from './figures.js'
 import { danceOf } from './dances.js'
 import { SCHOOLS, themeOf } from './themes.js'
+import { armsOf, weaponOf } from './weapons.js'
 import { looksForStage } from './index.js'
 import { Losses, Watchdog } from './watchdog.js'
 import { quality } from '../utils/quality.js'
@@ -619,12 +620,13 @@ export class HologramStage {
       const spot = el.classList.contains('holo-spot')
       const hero = el.dataset.holoHero // 'player1' or 'player2'
       const portrait = hero ? el.dataset.holoArt : spot ? el.dataset.holoPortrait : null // a hero's figure
-      let key, cardId, side, skin, frame
+      let key, cardId, side, skin, frame, weapon = null
       if (hero) {
         cardId = el.dataset.holoArt
         key = `c:hero:${hero}`
         side = hero === 'player1' ? 'mine' : 'theirs'
         skin = looks[side]?.skin || null
+        weapon = looks[side]?.weapon || null
         frame = looks[side]?.frame || null
       } else if (spot) {
         if (!this.spotKeys.has(el)) this.spotKeys.set(el, `s:${++this.spotCount}`)
@@ -632,6 +634,7 @@ export class HologramStage {
         cardId = el.dataset.holoCard
         side = el.dataset.holoSide || 'mine'
         skin = el.dataset.holoSkin || null
+        weapon = el.dataset.holoWeapon || null
         frame = el.dataset.holoFrame || null
       } else {
         cardId = el.dataset.cardId
@@ -645,7 +648,7 @@ export class HologramStage {
       const card = portrait ? heroCard(portrait) : cardById(cardId) || (spot ? null : standIn(cardId, side))
       if (!card || card.kind === 'spell') continue
       seen.add(key)
-      const themeKey = `${side}|${skin}|${frame}${portrait ? `|${portrait}` : ''}`
+      const themeKey = `${side}|${skin}|${frame}${portrait ? `|${portrait}|${weapon}` : ''}`
       let entry = this.entries.get(key)
       // A unit that is falling is not raised again while its card is still on the way out
       if ((!entry || entry.state === 'out') && !hero && !spot && el.closest('.is-petrifying, .is-dying')) continue
@@ -656,11 +659,11 @@ export class HologramStage {
         this.dispose(entry)
         entry = null
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, spent: isSpent(el), instant: keepShown || this.rebuilt || this.reduced })
+        entry = this.make(key, card, { side, skin, frame, weapon, themeKey, spot, spent: isSpent(el), instant: keepShown || this.rebuilt || this.reduced })
       }
       if (!entry) {
         if (!this.ensureRenderer()) return
-        entry = this.make(key, card, { side, skin, frame, themeKey, spot, spent: isSpent(el), instant: this.rebuilt || this.reduced })
+        entry = this.make(key, card, { side, skin, frame, weapon, themeKey, spot, spent: isSpent(el), instant: this.rebuilt || this.reduced })
       }
       if (entry.el !== el) entry.rect = null
       entry.el = el
@@ -700,8 +703,8 @@ export class HologramStage {
   }
 
   /* ── A figure ── */
-  make(key, card, { side, skin, frame, themeKey, spot, spent = false, instant = false }) {
-    const theme = themeOf({ side, skin, frame })
+  make(key, card, { side, skin, frame, weapon: worn = null, themeKey, spot, spent = false, instant = false }) {
+    const theme = themeOf({ side, skin, frame }), weapon = weaponOf(card, worn)
     const p = plan(card)
     const tint = new THREE.Color(theme.tint)
     const own = tint.clone() // the body's: a hero who casts takes on the colour of the spell
@@ -717,7 +720,7 @@ export class HologramStage {
       uLegs: { value: new THREE.Vector2() }, uWalk: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() },
       // The models' own (model/material.js): the arms' rest, the outline's width, the runes and the pedestal held rigid
       uRestL: { value: new THREE.Vector3() }, uRestR: { value: new THREE.Vector3() }, uOutline: { value: 1.2 },
-      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
+      uRune: { value: RUNE }, uSquash: { value: new THREE.Vector2(1, 1) }, uLive: { value: this.reduced ? 0 : 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
       ...downUniforms(),
     }
     const group = new THREE.Group()
@@ -744,10 +747,12 @@ export class HologramStage {
       key, card, plan: p, theme, themeKey, spot, side, group, tilt, yaw, root, u, mats: [], basics, down,
       state: instant ? 'live' : 'in', fadeAt: performance.now(), action: null, hit: null, visible: false, covered: false,
       x: null, y: null, H: 80, phase: hash(key.length * 7 + key.charCodeAt(key.length - 1)) * 10, el: null,
-      ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant,
+      ready: false, rig: null, sway: 0, swayV: 0, lastX: null, theme0: theme, tint, glow, ringColor, instant, weapon,
     }
     entry.ornament = this.ornament(entry, theme.ornament, ringColor, glow, basic)
     if (theme.particles && this.level < 2) entry.particles = this.particles(entry, theme.particles, tint, glow)
+    // What lives round a giant weapon, unless a look already fills the air
+    else if (weapon && this.level < 2) entry.particles = this.particles(entry, weapon.particles, new THREE.Color(weapon.color), new THREE.Color(weapon.core))
     group.visible = false
     this.scene.add(group)
     this.entries.set(key, entry)
@@ -763,8 +768,8 @@ export class HologramStage {
       modelsReady.then(() => { if (entry.group && entry.step === step) this.dress(entry) })
       return
     }
-    const spec = models.specOf(entry.card)
-    if (spec) this.body(`${spec}|${step - 1}`, spec, step - 1, (shared) => this.wear(entry, step, shared))
+    const spec = models.specOf(entry.card), { weapon } = entry, arms = weapon && armsOf(entry.card, weapon.id)
+    if (spec) this.body(`${spec}|${step - 1}${weapon ? `|${weapon.id}` : ''}`, spec, step - 1, (shared) => this.wear(entry, step, shared), arms)
   }
 
   /** A built figure goes onto its entry, and shows once its shaders are ready. */
@@ -850,16 +855,19 @@ export class HologramStage {
     return { body, geometry: modelGeometry(body), skin: skinTexture(body.skin), refs: 0, used: performance.now() }
   }
 
+  /** The giant weapon that side's hero is seen with (weapons.js), or null. */
+  weaponOf(key) { return (this.has(`hero:${key}`) && this.entries.get(`c:hero:${key}`).weapon) || null }
+
   /**
-   * The model `key` at `lod`, made once and shared by every unit of that card, then handed to
+   * The model `key` at `lod` (arms: with those in its hands, weapons.js), made once and shared by every unit of that card, then handed to
    * `ready`. Builds wait their turn and run one per task, so that a board that fills at once never
    * holds the page.
    */
-  body(id, key, lod, ready) {
+  body(id, key, lod, ready, arms = null) {
     const shared = this.bodies.get(id)
     if (shared) { ready(shared); return }
     let job = this.queue.get(id)
-    if (!job) this.queue.set(id, (job = { key, lod, ready: [] }))
+    if (!job) this.queue.set(id, (job = { key, lod, arms, ready: [] }))
     job.ready.push(ready)
     this.buildTimer ||= setTimeout(this.buildNext, 0)
   }
@@ -872,15 +880,15 @@ export class HologramStage {
     this.queue.delete(id)
     // One that cannot be built must not hold up the ones behind it
     try {
-      const shared = this.built(id, job.key, job.lod)
+      const shared = this.built(id, job.key, job.lod, job.arms)
       job.ready.forEach(fn => fn(shared))
     } catch (error) { this.note(`model ${job.key}: ${error.message}`) }
     if (this.queue.size) this.buildTimer ||= setTimeout(this.buildNext, 0)
   }
 
-  built(id, key, lod) {
+  built(id, key, lod, arms = null) {
     let shared = this.bodies.get(id)
-    if (!shared) this.bodies.set(id, (shared = this.modelShared(models.buildBody(key, lod))))
+    if (!shared) this.bodies.set(id, (shared = this.modelShared(models.buildBody(key, lod, arms))))
     return shared
   }
 

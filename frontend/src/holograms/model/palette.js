@@ -93,4 +93,5 @@ export const MAT = {
   plain: 0, skin: 1, cloth: 2, leather: 3, metal: 4, gold: 5, bone: 6, stone: 7,
   scale: 8, glow: 9, face: 10, hair: 11, wood: 12, rune: 13, fur: 14,
   art: 15, // a sculpted figure: its own pictures (sculpt.js)
+  pulse: 16, // light that is alive: it beats, and runs along what gives it (arsenal.js)
 }

@@ -4,7 +4,7 @@
  * player picks comes out, and no rule is on either side of it. A move is never held here: whoever gets
  * onPick decides what it does, as with a click on a card.
  *
- * looks: { mine: { skin, frame, board }, theirs }; portraits: { mine, theirs }, the hero of each side.
+ * looks: { mine: { skin, frame, board, weapon }, theirs }; portraits: { mine, theirs }, the hero of each side.
  * onPick({ card, owner } | { hero }): owner and hero are 'player1' or 'player2'.
  * onReady(engine, follow): the field is on screen, and from now on the engine shows the fight too
  * (present.js). The board above this one draws what follows from a change in its own layout effect, and

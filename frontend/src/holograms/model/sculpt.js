@@ -5,6 +5,7 @@
  * Model (build.js) in the same skeleton as ever: one bone per vertex, arms hung straight and posed.
  * Plain arrays, so that scripts/holo-check.mjs runs it in Node.
  */
+import { ARSENAL } from './arsenal.js'
 import { BACK, HOLD, ITEMS } from './gear.js'
 import { MAT, RAMP_NAMES } from './palette.js'
 import { BONE, armUnpose } from './rig.js'
@@ -47,6 +48,9 @@ const LIMBS = new Set([...ARMS, BONE.thighL, BONE.shinL, BONE.thighR, BONE.shinR
 /* How free each arm is to move, by what it holds (gear.js HOLD): a pole stays on its side */
 const POLES = new Set(['staff', 'spear', 'halberd', 'banner', 'scythe', 'pitchfork', 'trident', 'lance', 'cane', 'shovel', 'mop'])
 const freedom = (item) => (POLES.has(item) ? 0.45 : item === 'bow' ? 0.5 : item === 'shield' || item === 'sword' ? 0.7 : 0.6)
+
+/* What somebody holds: an ordinary thing, or a giant weapon of the shop */
+const made = (thing) => ITEMS[thing.item] || ARSENAL[thing.item]
 
 /* The numbers of sculpt.mjs's string: base 64 digits of five bits (the sixth: another follows), sign last */
 function reader(text) {
@@ -204,7 +208,7 @@ function surface(fig, part, lod) {
 
 /*
  * Puts the parts of a figure into the Model. Returns the pose of its arms, as bodies.js does; the
- * joints it was drawn with go into m.rig and into m.d. arms: what is put in its hands (engine/stances.js)
+ * joints it was drawn with go into m.rig and into m.d. arms: what is put in its hands (weapons.js)
  * in the place of what is drawn on its back or by its side (carried: which parts); with sheathes, those
  * are still seen while the sword is put away.
  */
@@ -238,7 +242,7 @@ export function sculptBody(m, fig, lod, hero, arms = null) {
   }
   m.worn = arms?.sheathes ? 1 : 0
   for (const [thing, side] of [[arms?.right, 1], [arms?.left, -1]]) {
-    if (thing) ITEMS[thing.item].make(m, side, HOLD[ITEMS[thing.item].hold].angles, thing)
+    if (thing) made(thing).make(m, side, HOLD[made(thing).hold].angles, thing)
     m.worn = 0
   }
   if (arms?.back) {
@@ -251,6 +255,9 @@ export function sculptBody(m, fig, lod, hero, arms = null) {
     top: top || tallest,
   })
   const arm = (side) => {
+    // (a weapon from the shop is held as it was made, not as the portrait's own hand was drawn)
+    const thing = arms?.wears && (side > 0 ? arms.right : arms.left)
+    if (thing) return { angles: HOLD[made(thing).hold].angles, free: freedom(made(thing).hold) }
     const held = fig.k[side > 0 ? 1 : 0]
     return { angles: rest[side], free: held ? freedom(held) : hero ? 1 : 0.85 }
   }

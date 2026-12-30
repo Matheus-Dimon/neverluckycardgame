@@ -72,7 +72,7 @@ const hold = (m, side, angles, o) => {
 }
 
 /** Adds pieces made around the posed hand to its forearm. */
-function holder(m, side, angles) {
+export function holder(m, side, angles) {
   const bone = side > 0 ? BONE.foreR : BONE.foreL
   return (g, o) => m.add(warp(g, (x, y, z) => armUnpose([x, y, z], side, true, m.d, angles)), { bone, prop: true, ...o })
 }

@@ -15,6 +15,9 @@
  * spent: how that guard is when they can hardly keep it up. How far down it has come, breath.js says.
  */
 
+import { familyOf, weaponOf } from '../holograms/weapons.js'
+export { armsOf, familyOf } from '../holograms/weapons.js'
+
 const { sin, PI, max } = Math
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 const mix = (a, b, k) => a + (b - a) * k
@@ -48,6 +51,26 @@ const SWORD = {
     [10.6, { drawn: 1 }], // and out again
     [10.95, { l: [0.6, 0.3, 0.8], r: [1.5, 0.95, 0.12], twist: -0.35, bend: 0.1, dip: 0.08, split: 0.55 }],
     [11.5, {}],
+  ],
+}
+/* One too big for any back: between two swings it rests on the shoulder, and never leaves the hand */
+const SHOULDER = [0.55, 0.28, 2.1]
+const GREATSWORD = {
+  lead: -1,
+  loop: 13,
+  spent: { l: [0.3, 0.16, 0.5], r: [0.2, 0.3, 0.3], bend: 0.34, twist: 0.06, dip: 0.09, split: 0.6, nod: 0.24 },
+  keys: [
+    [0, { l: [0.6, 0.08, 0.8], r: [0.34, 0.62, 0.9], bend: 0.08, twist: 0.1, dip: 0.05, split: 0.55, nod: 0.04, drawn: 1 }],
+    [2.4, {}],
+    [3.2, { l: [1.12, -0.06, 0.42], r: [0.2, 0.62, 1.05], bend: 0.14, twist: 0.3, dip: 0.1, nod: 0.12 }], // the shield goes up
+    [4.1, {}],
+    [4.9, { l: [0.5, 0.35, 0.8], r: [1.9, 0.34, 0.6], bend: -0.12, twist: -0.25, dip: 0.02, nod: -0.06 }], // it is heavy: it goes up slowly
+    [5.2, { r: [0.7, 0.05, 0.25], bend: 0.26, twist: 0.36, dip: 0.12 }], // and comes down by itself
+    [5.9, {}],
+    [6.7, { l: [0.3, 0.18, 1], r: SHOULDER, bend: -0.06, twist: 0.05, dip: 0.02, split: 0.3, nod: -0.03 }], // on the shoulder
+    [9.4, { nod: 0.04 }],
+    [10.2, { l: [0.6, 0.3, 0.8], r: [1.1, 0.8, 0.3], twist: -0.3, bend: 0.1, dip: 0.08, split: 0.55 }], // out again, across
+    [11.2, {}],
   ],
 }
 /* The shoulder of the bow goes first, and the other hand comes back to the cheek */
@@ -154,7 +177,7 @@ const BEAST = {
   ],
 }
 
-const STANCES = { sword: SWORD, bow: BOW, staff: STAFF, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
+const STANCES = { sword: SWORD, greatsword: GREATSWORD, bow: BOW, staff: STAFF, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
 export const KINDS = Object.keys(STANCES)
 
 /* What each loop is made of, worked out once: every moment with all of its parts */
@@ -165,32 +188,10 @@ for (const stance of Object.values(STANCES)) {
   stance.spent = { ...REST, ...stance.spent }
 }
 
-/** The first word of a portrait: the hero, whatever they wear ('guerreiro-solar' → 'guerreiro'). */
-export const familyOf = (card) => String(card?.portrait || '').split('-')[0]
-
 /* Who fights how; the others gather magic between their hands */
 const OF = { guerreiro: 'sword', vitor: 'sword', arqueiro: 'bow', mago: 'staff', necromante: 'staff', esqueleto: 'spear', orc: 'fists', john: 'fists', barao: 'fists', zumbis: 'beast', golem: 'beast', aranha: 'beast', hidra: 'beast', dragao: 'beast' }
-/** How a hero stands: one of KINDS. */
-export const stanceOf = (card) => OF[familyOf(card)] || 'cast'
-
-/*
- * What a hero has in their hands on the battlefield, where their picture shows it on their back or by
- * their side: carried, the parts of the sculpted figure it takes the place of (holograms/model/sculpt.js).
- * sheathes: that one, a sword, is seen again on the back while the hand has let go of it.
- */
-const SWORD_ART = { sheathes: true, carried: [4, 5] }
-const ARMS = {
-  guerreiro: { ...SWORD_ART, right: { item: 'sword', len: 0.6, wide: 0.075, guard: 'bone' }, left: { item: 'shield', kind: 'heater', face: 'blood', rim: 'silver', emblem: 'cross', size: 1.2 } },
-  'guerreiro-solar': { ...SWORD_ART, right: { item: 'sword', len: 0.6, wide: 0.075, blade: 'gold', guard: 'silver' }, left: { item: 'shield', kind: 'heater', face: 'white', rim: 'gold', emblem: 'sun', size: 1.2 } },
-  vitor: { sheathes: true, right: { item: 'sword', len: 0.6, wide: 0.075, guard: 'brass' }, left: { item: 'shield', kind: 'kite', face: 'blue', rim: 'gold', emblem: 'cross', size: 1.1 }, back: { item: 'swordBack', guard: 'brass' } },
-  arqueiro: { carried: [4, 5], left: { item: 'bow', len: 0.86 }, right: { item: 'arrow', fletch: 'moss' } },
-  'arqueiro-esmeralda': { carried: [4, 5], left: { item: 'bow', len: 0.86, wood: 'gold' }, right: { item: 'arrow', fletch: 'emerald', head: 'gold' } },
-  mago: { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'leather', head: 'orb', glow: 'glowViolet' } },
-  'mago-astral': { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'gold', head: 'ice', glow: 'frost' } },
-  necromante: { carried: [4, 10, 11], right: { item: 'staff', wood: 'brown', head: 'skull', glow: 'glowGreen' } },
-  esqueleto: { carried: [3, 9, 10], right: { item: 'spear' }, left: { item: 'shield', kind: 'round', face: 'brown', rim: 'iron', size: 1.2 } },
-}
-export const armsOf = (card) => ARMS[card?.portrait] || ARMS[familyOf(card)] || null
+/** How a hero stands: one of KINDS. A giant weapon from the shop (holograms/weapons.js) may ask for a stance of its own. */
+export const stanceOf = (card, weapon = null) => weaponOf(card, weapon)?.kind || OF[familyOf(card)] || 'cast'
 
 /** What a stance says of a moment, to be filled by `wait`. */
 export const waiting = () => ({ l: [0, 0, 0], r: [0, 0, 0], ...REST, hop: 0 })

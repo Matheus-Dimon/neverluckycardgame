@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { weaponOf } from '../holograms/weapons.js'
 import { LIGHT } from './light.js'
 import { REACH, plotOf } from './plots.js'
 import { SOLID } from './props.js'
@@ -193,7 +194,20 @@ function standing(look, { x, z, scale, wide, long }) {
 
 /* ── What is in its air ── */
 
-const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8 }
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17 }
+/*
+ * What lives round a giant weapon (holograms/weapons.js, air), wherever the arm takes it: [kind, how many are
+ * always seen, how many can be spared (budget.js, motes)].
+ */
+const ROUND = {
+  ember: [['halo', 2, 0], ['cinder', 4, 10]],
+  spark: [['halo', 2, 0], ['fleck', 3, 6], ['cinder', 2, 4]],
+  mote: [['halo', 2, 0], ['circle', 4, 8], ['fleck', 1, 3]],
+  soul: [['halo', 2, 0], ['soul', 2, 2], ['cinder', 2, 5]],
+  storm: [['halo', 2, 0], ['arc', 3, 2], ['circle', 2, 4]],
+  snow: [['halo', 2, 0], ['flake', 3, 9], ['fleck', 1, 3]],
+}
+const ROUND_MOST = 18 // of all that, at most, by hero
 const AIR_VERT = `${WIND}
 attribute vec4 iPlace; // the middle of its plot: x, z; the scale of its hero; whose it is
 attribute vec4 iKind; // what it is, its own number (0 to 1), how far across and along it may go
@@ -202,6 +216,7 @@ uniform float uTime;
 uniform vec3 uRight, uUp;
 uniform vec4 uHand[2]; // where the free hand is, and how much magic is in it
 uniform vec4 uStaff[2]; // the same of the end of the staff, or of the other hand
+uniform vec4 uArmFrom[2], uArmTo[2], uArmHub[2]; // where the giant weapon begins, ends and glows most; from.w: how much of it is seen
 uniform vec4 uMouth[${2 * SIGHS}]; // each breath let out: where from, and when
 uniform vec4 uSigh[${2 * SIGHS}]; // which way it went, and how hard they were breathing
 varying vec2 vAt;
@@ -252,13 +267,53 @@ void main() {
     mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * gone * gone * 0.3 * s;
     size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
     seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
+  } else if (kind >= 9 && kind != 16) {
+    vec4 from = uArmFrom[who], to = uArmTo[who];
+    vec3 hub = uArmHub[who].xyz;
+    if (kind == 9 || kind == 11) {
+      // An ember leaves it and goes up, or a flake of snow comes off it: each time from another place of it
+      float age = uTime * (kind == 9 ? 0.5 : 0.34) * (0.7 + 0.6 * fract(own * 9.0)) + own, life = fract(age);
+      mid = mix(from.xyz, to.xyz, fract(own * 7.3 + floor(age) * 0.618));
+      mid += vec3(sin(life * 7.0 + turn) * 0.05, life * (kind == 9 ? 0.36 : -0.42), cos(turn * 2.0) * 0.05) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.4 * s;
+      size *= kind == 9 ? 1.15 - 0.6 * life : 1.05;
+      seen = smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.5, life);
+    } else if (kind == 10 || kind == 17) {
+      // Round what glows most: motes in a ring, or souls that never go twice the same way
+      float a = turn * 5.0 + uTime * (kind == 10 ? 1.5 : 1.05) * (0.8 + 0.4 * fract(own * 4.0)), far = (kind == 10 ? 0.17 : 0.2) + 0.06 * fract(own * 5.3);
+      mid = hub + vec3(cos(a), (kind == 10 ? 0.45 : 0.8) * sin(a * 0.7 + turn * 3.0), sin(a)) * far * s;
+      size = kind == 10 ? size * 1.15 : vec2(0.05, 0.075);
+      seen = 0.7 + 0.3 * sin(uTime * 2.0 + turn * 5.0);
+    } else if (kind == 12) {
+      float age = uTime * (0.55 + 0.3 * own) + own * 3.0;
+      mid = mix(from.xyz, to.xyz, fract(own * 6.1 + floor(age) * 0.618)) + vec3(sin(turn + floor(age)), cos(turn * 3.0 + floor(age)), 0.6) * 0.045 * s;
+      size *= 2.3;
+      seen = pow(sin(fract(age) * 3.14159), 5.0);
+    } else if (kind == 13) {
+      // Its own light on the air, breathing with it
+      mid = mix(from.xyz, to.xyz, 0.12 + 0.76 * own);
+      size = vec2(0.34);
+      seen = 0.8 + 0.2 * sin(uTime * 1.9635);
+    } else if (kind == 14) {
+      mid = hub;
+      size = vec2(0.42);
+    } else {
+      // A curtain of light from one end to the other
+      vAt = position.xy;
+      vColor = iColor;
+      vWhat = vec4(iKind.xy, from.w, uTime);
+      mid = mix(from.xyz, to.xyz, 0.5 + 0.46 * position.y) + uRight * (position.x * 0.17 + 0.05 * sin(uTime * 0.9 + position.y * 3.0)) * s;
+      gl_Position = from.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid, 1.0);
+      return;
+    }
+    seen *= from.w;
   } else {
-    // A small bolt: from the staff to somewhere near it, another every little while
+    // A small bolt: from the staff to somewhere near it, another every little while; or out of a storm somebody carries
     float beat = floor(uTime * 9.0 + own * 5.0), n = fract(sin(beat * 12.9 + own * 78.2) * 43758.5), a = n * 6.28318;
-    mid = staff.xyz;
-    seen = staff.w * step(0.42, fract(n * 7.0));
+    mid = kind == 7 ? staff.xyz : uArmHub[who].xyz;
+    seen = (kind == 7 ? staff.w : uArmFrom[who].w) * step(0.42, fract(n * 7.0));
     vec2 way = vec2(cos(a), sin(a)), aside = vec2(way.y, -way.x);
-    float long_ = (0.1 + 0.11 * fract(n * 13.0)) * s;
+    float long_ = (0.1 + 0.11 * fract(n * 13.0)) * (kind == 7 ? 1.0 : 1.25) * s;
     vec2 at = way * (position.y + 1.0) * long_ + aside * position.x * long_ * 0.34;
     vAt = position.xy;
     vColor = iColor;
@@ -268,7 +323,7 @@ void main() {
   }
   vAt = position.xy;
   vColor = iColor;
-  vWhat = vec4(iKind.xy, seen, floor(uTime * 8.0));
+  vWhat = vec4(iKind.xy, seen, kind == 14 ? uTime : floor(uTime * 8.0));
   gl_Position = seen < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid + (uRight * position.x * size.x + uUp * position.y * size.y) * s, 1.0);
 }`
 /* Premultiplied: the mist covers, and what shines adds its light, in the same pass */
@@ -303,7 +358,35 @@ void main() {
     float core = step(r, 0.24), ball = step(r, 0.44), halo = max(0.0, 1.0 - r) * 0.42;
     vec3 c = core > 0.5 ? mix(vColor, vec3(1.0), 0.72) : ball > 0.5 ? vColor : vColor * halo;
     gl_FragColor = vec4(c * seen, max(ball * 0.85, halo * 0.3) * seen);
-  } else if (kind == 7) {
+  } else if (kind == 13) {
+    vec2 p = floor(vAt * 14.0 + 0.5) / 14.0;
+    float a = floor(pow(max(0.0, 1.0 - length(p)), 1.6) * 7.0 + 0.5) / 7.0 * 0.3 * seen;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor * a, a * 0.12);
+  } else if (kind == 14) {
+    // Twelve rays that turn, one long and one short, as a sun that comes up behind the hilt
+    vec2 p = floor(vAt * 26.0 + 0.5) / 26.0;
+    float r = length(p), turns = (atan(p.y, p.x) / 6.28318 + vWhat.w * 0.045) * 12.0, along = abs(fract(turns) - 0.5) * 2.0;
+    float far = mod(floor(turns), 2.0) < 0.5 ? 1.0 : 0.72, a = step(along, 0.62 * (1.0 - r / far)) * step(0.2, r) * step(r, far) * (1.0 - r * 0.6) * 0.5 * seen;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor * a, a * 0.25);
+  } else if (kind == 15) {
+    vec2 p = vec2(vAt.x, floor(vAt.y * 40.0 + 0.5) / 40.0);
+    float folds = noise(vec2(p.y * 3.2 + vWhat.w * 0.35, vWhat.w * 0.22)), at = (folds - 0.5) * 0.9, wide = 0.16 + 0.3 * noise(vec2(p.y * 5.0 - vWhat.w * 0.5, 3.0));
+    float a = max(0.0, 1.0 - abs(p.x - at) / wide) * smoothstep(1.0, 0.72, abs(p.y));
+    a = floor(a * 4.0 + 0.5) / 4.0 * 0.46 * seen;
+    if (a < 0.01) discard;
+    vec3 c = mix(vColor, vec3(0.36, 1.0, 0.72), smoothstep(0.25, 0.75, noise(vec2(p.y * 2.2 - vWhat.w * 0.3, 9.0))));
+    gl_FragColor = vec4(c * a, a * 0.3);
+  } else if (kind == 17) {
+    // A face of light with its trail over it
+    vec2 p = floor(vAt * 8.0 + 0.5) / 8.0;
+    float r = length(vec2(p.x * (1.0 + 0.9 * max(p.y, 0.0)), p.y > -0.3 ? (p.y + 0.3) * 0.75 : (p.y + 0.3) * 1.5));
+    if (r > 0.8) discard;
+    bool eyes = abs(abs(p.x) - 0.25) < 0.13 && abs(p.y + 0.25) < 0.13;
+    vec3 c = eyes ? vColor * 0.12 : r < 0.42 ? mix(vColor, vec3(1.0), 0.55) : vColor;
+    gl_FragColor = vec4(c * seen * 0.85, seen * 0.6);
+  } else if (kind == 7 || kind == 16) {
     // A broken line: another at each beat
     float along = floor((vAt.y * 0.5 + 0.5) * 6.0), k = fract((vAt.y * 0.5 + 0.5) * 6.0);
     float a = (hash(vec2(along, vWhat.w)) - 0.5) * 1.3 * step(0.5, along), b = (hash(vec2(along + 1.0, vWhat.w)) - 0.5) * 1.3;
@@ -311,8 +394,8 @@ void main() {
     if (off > 0.2) discard;
     gl_FragColor = vec4((off < 0.09 ? mix(vColor, vec3(1.0), 0.65) : vColor * 0.7) * seen, 0.5 * seen);
   } else {
-    if (kind == 4 && min(abs(vAt.x), abs(vAt.y)) > 0.24) discard;
-    if (kind == 2 && abs(vAt.x) + abs(vAt.y) > 1.1) discard;
+    if ((kind == 4 || kind == 12) && min(abs(vAt.x), abs(vAt.y)) > 0.24) discard;
+    if ((kind == 2 || kind == 11) && abs(vAt.x) + abs(vAt.y) > 1.1) discard;
     gl_FragColor = vec4(vColor * seen * 0.95, seen * 0.45);
   }
 }`
@@ -338,6 +421,9 @@ export class PlotScene {
     this.feet = [new THREE.Vector2(99, 99), new THREE.Vector2(99, 99)] // mine, theirs
     this.hands = { value: SIDES.map(() => new THREE.Vector4()) }
     this.staffs = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.armFrom = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.armTo = { value: SIDES.map(() => new THREE.Vector4()) }
+    this.armHub = { value: SIDES.map(() => new THREE.Vector4()) }
     this.mouths = { value: Array.from({ length: 2 * SIGHS }, () => new THREE.Vector4(0, 0, 0, -99)) }
     this.sighs = { value: this.mouths.value.map(() => new THREE.Vector4()) }
     this.next = [0, 0] // the one of its breaths that the next takes the place of, by side
@@ -350,8 +436,8 @@ export class PlotScene {
     this.solid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, uniforms: { ...light, uTime: this.time }, side: THREE.DoubleSide }))
     this.solid.frustumCulled = false
     this.solid.renderOrder = 4
-    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1 + SIGHS * WISPS), { iPlace: 4, iKind: 4, iColor: 3 }, {
-      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs, uMouth: this.mouths, uSigh: this.sighs },
+    this.air = many([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 2 * (PUFFS + SPARKS + BOLTS + MOONS + 1 + SIGHS * WISPS + ROUND_MOST), { iPlace: 4, iKind: 4, iColor: 3 }, {
+      vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, uniforms: { uTime: this.time, uRight: this.right, uUp: this.up, uHand: this.hands, uStaff: this.staffs, uArmFrom: this.armFrom, uArmTo: this.armTo, uArmHub: this.armHub, uMouth: this.mouths, uSigh: this.sighs },
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     })
     this.air.renderOrder = 6
@@ -366,9 +452,9 @@ export class PlotScene {
   set(heroes, placeOf, room = Infinity) {
     let changed = false
     for (const hero of heroes) {
-      const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
+      const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.weapon || ''}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
-      this.of[hero.side] = { key, look: plotOf(hero), spot: { x, z, scale, wide, long: REACH.z * scale } }
+      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
     }
     if (changed) this.build()
@@ -390,7 +476,7 @@ export class PlotScene {
     parts.forEach(part => part.dispose())
     // What is in the air: first what is always seen, then what can be spared, a little of each hero at a time
     const always = [], spare = []
-    for (const { who, look, spot } of plots) {
+    for (const { who, look, spot, weapon } of plots) {
       const place = [spot.x, spot.z, spot.scale, who]
       const add = (list, kind, own, hex, dim = 1) => list.push({ iPlace: place, iKind: [AIR[kind], own, spot.wide, spot.long], iColor: rgb(hex).map(v => v * dim) })
       const puffs = Math.round(PUFFS * look.mist)
@@ -400,6 +486,10 @@ export class PlotScene {
       for (let i = 0; i < SIGHS * WISPS; i++) always.push({ iPlace: place, iKind: [AIR.sigh, (i * 0.618034 + 0.2) % 1, who * SIGHS + (i % SIGHS), 0], iColor: rgb(VAPOUR) })
       for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
       for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
+      if (!weapon) { this.armFrom.value[who].w = 0; continue }
+      for (const [kind, held, more] of ROUND[weapon.air]) for (let i = 0; i < held + more; i++) add(i < held ? always : spare, kind, kind === 'halo' ? i : (i * 0.618034 + 0.31) % 1, i % 3 === 2 || kind === 'arc' ? weapon.core : weapon.color)
+      if (weapon.rays) add(always, 'rays', 0, weapon.color)
+      if (weapon.aurora) add(always, 'aurora', 0, weapon.color)
     }
     spare.sort((a, b) => a.iKind[1] - b.iKind[1])
     ;[...always, ...spare].forEach((one, i) => put(this.air, i, one))
@@ -420,6 +510,14 @@ export class PlotScene {
     const who = SIDES.indexOf(side)
     this.hands.value[who].set(hand.x, hand.y, hand.z, orb)
     this.staffs.value[who].set(staff.x, staff.y, staff.z, bolt)
+  }
+
+  /** Where the giant weapon of a hero is now, { from, to, hub } (miniature.js, blade), and how much of it is seen (0 to 1). */
+  wields(side, { from, to, hub }, much) {
+    const who = SIDES.indexOf(side)
+    this.armFrom.value[who].set(from.x, from.y, from.z, much)
+    this.armTo.value[who].set(to.x, to.y, to.z, 0)
+    this.armHub.value[who].set(hub.x, hub.y, hub.z, 0)
   }
 
   /** The hero of that side lets their breath out at that time (seconds): `at` the mouth, that `way` ({ x, y, z } both), as `hard` (0 to 1) as they breathe. */

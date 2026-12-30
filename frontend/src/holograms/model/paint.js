@@ -298,7 +298,7 @@ const DECO = {
 function kindOf(part, d) {
   if (part.paint) return part.paint
   const { mat, bone, box } = part
-  if (mat === MAT.glow || mat === MAT.face) return null
+  if (mat === MAT.glow || mat === MAT.pulse || mat === MAT.face) return null
   if (mat === MAT.metal || mat === MAT.gold) return bone === BONE.torso && !part.prop && box.tall > 0.14 && box.wide > 0.14 ? 'breast' : 'metal'
   if (mat === MAT.hair) return 'hair'
   if (mat === MAT.fur) return 'fur'

@@ -63,7 +63,7 @@ const fullOf = (state, player, before) => (before && before.game === state.gameI
   || Math.max(state[player].hp, state.tutorialMode ? 0 : STARTING_HP, (player === 'player1' && state.challenge?.fullHp) || 0)
 
 /**
- * state: the match's; looks: { mine: { skin, frame, board }, theirs: ... }; portraits: the hero of each
+ * state: the match's; looks: { mine: { skin, frame, board, weapon }, theirs: ... }; portraits: the hero of each
  * side; before: what this returned the last time (it tells who had struck, see readLane, and how whole a hero was).
  */
 export function fieldOf(state, { looks, portraits, before = null } = {}) {
@@ -71,7 +71,7 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
   const aim = aimOf(state)
   const units = [], heroes = [], lanes = {}, boards = {}
   for (const [side, player] of Object.entries(SIDES)) {
-    const { skin = null, frame = null, board = null } = looks?.[side] || {}
+    const { skin = null, frame = null, board = null, weapon = null } = looks?.[side] || {}
     const who = state[player]
     boards[side] = board
     for (const lane of LANES) {
@@ -98,7 +98,7 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
     if (who.hp > 0) {
       const full = fullOf(state, player, before)
       heroes.push({
-        id: `hero:${player}`, side, hero: true, skin, frame, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),
+        id: `hero:${player}`, side, hero: true, skin, frame, weapon, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),
         full, health: Math.min(1, who.hp / full), // how much of them is left shows in how they stand and breathe (breath.js)
         // The hero is who acts when a power or a spell is being aimed
         selected: side === 'mine' && (aim?.kind === 'power' || aim?.kind === 'spell'),

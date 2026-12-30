@@ -222,6 +222,7 @@ uniform highp sampler2D uSkin; // the figure's own pixel art (paint.js)
 uniform sampler2D uArt; // a sculpted figure's pictures (sculpt.js), once they arrive
 uniform float uArtReady;
 uniform vec3 uTint, uRing, uStoneTint;
+uniform float uLive; // 0: nothing moves
 uniform float uAlpha, uFlash, uCharge, uTime, uReveal, uDissolve, uBase, uHeight, uMode, uScan, uTop, uRune, uStone;
 varying vec2 vUv;
 varying vec3 vN;
@@ -286,6 +287,11 @@ void main() {
     t = floor((t - 3.0) * 1.3 + 3.5);
     t += step(0.82, pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 8.0)) * 2.0;
   } else if (mat == 9) t = floor(3.5 + 2.4 * pow(max(n.z, 0.0), 3.0));
+  else if (mat == 16) {
+    // It beats as a heart does, slowly, and its light runs up what gives it
+    float hour = uTime * uLive, runs = noise(vec2(vBind.x * 26.0 + vBind.z * 19.0, vBind.y * 15.0 - hour * 1.5));
+    t = floor(2.7 + 0.75 * sin(hour * 1.9635) + 1.7 * runs + 1.5 * pow(max(n.z, 0.0), 2.0));
+  }
   if (mat == 13) {
     // The rune ring on the plinth, in the colour of the side: a thin line and short glyphs outside it
     vec2 glyphs = floor(vec2(vUv.x * 30.0, vUv.y * 2.0));
@@ -303,7 +309,7 @@ void main() {
       // The warm light on the far edge, so the figure comes off the dark table
       if (n.x > 0.75 && n.y > -0.5) own = own * 1.2 + vec3(0.055, 0.035, 0.015);
     }
-  } else if (mat != 10 || vBindN.z > 0.2) {
+  } else if (mat != 16 && (mat != 10 || vBindN.z > 0.2)) {
     vec4 paint = texelFetch(uSkin, cell, 0);
     if (paint.a > 0.75) own = paint.rgb; // eyes that give light
     else if (paint.a > 0.25) own = paint.rgb * (light > 0.68 ? 1.12 : light > 0.42 ? 0.86 : 0.56);
@@ -313,11 +319,11 @@ void main() {
     }
   }
   // The warm light the cards catch on their far edge
-  if (mat != 13 && mat != 10 && mat != 15 && n.x > 0.8 && n.y > -0.5) t += 1.5;
+  if (mat != 13 && mat != 10 && mat != 15 && mat != 16 && n.x > 0.8 && n.y > -0.5) t += 1.5;
   t = floor(clamp(t, 0.0, 6.0) + 0.5);
   vec3 c = own.x >= 0.0 ? own : texelFetch(uRamps, ivec2(int(t), int(ramp + 0.5)), 0).rgb;
 #ifdef NL_SCENE
-  if (mat != 13) c = nlFigure(c, nWorld, vWorld, light);
+  if (mat != 13 && mat != 16) c = nlFigure(c, nWorld, vWorld, light);
 #endif
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
   // A narrow light of the side on the upper edge of the silhouette
@@ -467,7 +473,7 @@ export function modelUniforms(shared, textures, body, skin, ring) {
     uRestR: { value: new THREE.Vector3(...body.rest.r) },
     uSquash: { value: new THREE.Vector2(1, 1) },
     uRune: { value: 1 }, uStone: { value: 0 }, uStoneTint: { value: new THREE.Vector3(0.95, 0.9, 0.82) },
-    uOutline: { value: 1.2 }, uDrawn: { value: 1 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() },
+    uOutline: { value: 1.2 }, uDrawn: { value: 1 }, uLive: { value: 1 }, uChest: { value: new THREE.Vector4() }, uWind: { value: new THREE.Vector4() },
     ...downUniforms(),
     ...shared,
     uRamps: { value: textures.ramps },
