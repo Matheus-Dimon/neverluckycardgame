@@ -3,7 +3,7 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import ErrorNote from '../components/ErrorNote'
 import Icon from '../components/icons'
-import PresetCard from '../components/PresetCard'
+import DeckGallery from '../components/DeckGallery'
 import usePresets from '../hooks/usePresets'
 import { cosmetics, useCosmetics } from '../utils/cosmetics'
 import { currentLook } from '../utils/deckLook'
@@ -65,24 +65,21 @@ export default function PresetsPage() {
       ) : !presets ? (
         <p className="presets-status">{t('presets.loading')}</p>
       ) : (
-        <div className="preset-grid">
-          {slots.map(slot => {
-            const preset = presets.find(p => p.slot === slot)
-            return (
-              <PresetCard key={slot} slot={slot} preset={preset}>
-                {preset ? (
-                  <>
-                    <button className="btn btn-small" onClick={() => edit(preset)}>{t('presets.edit')}</button>
-                    {!lesson && <button className="btn btn-small" disabled={lookBusy === preset.slot} title={t('presets.keepLookNote')} onClick={() => keepLook(preset)}>{t('presets.keepLookButton')}</button>}
-                    {!lesson && <button className="btn btn-small btn-danger" onClick={() => handleRemove(preset)}>{t('presets.remove')}</button>}
-                  </>
-                ) : (
-                  <button className="btn" onClick={() => edit({ slot })}>{t('presets.create')}</button>
-                )}
-              </PresetCard>
-            )
-          })}
-        </div>
+        <DeckGallery
+          slots={slots}
+          presets={presets}
+          preferEmpty={lesson}
+          emptyNote={t('presets.emptyCreate')}
+          actions={(preset, slot) => preset ? (
+            <>
+              <button className="btn btn-primary deck-main" onClick={() => edit(preset)}>{t('presets.edit')}</button>
+              {!lesson && <button className="btn btn-small" disabled={lookBusy === preset.slot} title={t('presets.keepLookNote')} onClick={() => keepLook(preset)}>{t('presets.keepLookButton')}</button>}
+              {!lesson && <button className="btn btn-small btn-danger deck-remove" onClick={() => handleRemove(preset)}>{t('presets.remove')}</button>}
+            </>
+          ) : (
+            <button className="btn btn-primary deck-main" onClick={() => edit({ slot })}>{t('presets.create')}</button>
+          )}
+        />
       )}
 
       <div className="presets-back">

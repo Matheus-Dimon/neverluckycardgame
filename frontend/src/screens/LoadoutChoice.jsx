@@ -2,7 +2,7 @@ import React, { useContext } from 'react'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from '../components/icons'
-import PresetCard from '../components/PresetCard'
+import DeckGallery from '../components/DeckGallery'
 import SurrenderButton from '../components/SurrenderButton'
 import TurnTimer from '../components/TurnTimer'
 import usePresets, { isReady } from '../hooks/usePresets'
@@ -73,20 +73,17 @@ export default function LoadoutChoice() {
       ) : !presets ? (
         <p className="presets-status">{t('presets.loading')}</p>
       ) : (
-        <div className="preset-grid">
-          {slots.map(slot => {
-            const preset = presets.find(p => p.slot === slot)
-            return (
-              <PresetCard key={slot} slot={slot} preset={preset}>
-                {preset && (!ranked || isReady(preset)) && (
-                  <button className="btn btn-small" disabled={sending} onClick={() => play(preset)}>
-                    {t(sending ? 'common.sending' : (preset.heroPowers?.length || 0) < CHOSEN_POWERS ? 'presets.addPower' : 'presets.playThis')}
-                  </button>
-                )}
-              </PresetCard>
-            )
-          })}
-        </div>
+        <DeckGallery
+          slots={slots}
+          presets={presets}
+          usable={ranked ? isReady : undefined}
+          emptyNote={t('presets.emptyPlay')}
+          actions={preset => preset && (!ranked || isReady(preset)) ? (
+            <button className="btn btn-primary deck-main" disabled={sending} onClick={() => play(preset)}>
+              {t(sending ? 'common.sending' : (preset.heroPowers?.length || 0) < CHOSEN_POWERS ? 'presets.addPower' : 'presets.playThis')}
+            </button>
+          ) : preset && <p className="preset-look-none">{t('presets.notReady')}</p>}
+        />
       )}
 
       <div className="presets-back">
