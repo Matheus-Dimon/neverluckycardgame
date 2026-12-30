@@ -5,7 +5,7 @@ import { load } from './bundle.mjs'
 
 const { KINDS, stanceOf, armsOf, waiting, wait, loopOf, draw, STAFF_MADE, carried, handAt, HERO_PORTRAITS } = await load(`
 export * from './engine/stances.js'
-export const HERO_PORTRAITS = ['guerreiro', 'guerreiro-solar', 'arqueiro', 'arqueiro-esmeralda', 'mago', 'mago-astral']
+export const HERO_PORTRAITS = ['guerreiro', 'guerreiro-solar', 'arqueiro', 'arqueiro-esmeralda', 'mago', 'mago-astral', 'mago-sombra']
 `)
 const joints = (w) => [...w.l, ...w.r, w.bend, w.twist, w.dip, w.split, w.nod]
 const over = (kind, what, step = 1 / 60) => { for (let t = 0; t <= loopOf(kind); t += step) what(wait(kind, t), t) }
@@ -62,7 +62,7 @@ test('the archer hops on the spot, aims with the arm out and lowers it; the mage
 
 test('each hero fights with what is theirs, whatever they wear, and the others have a stance too', () => {
   const kinds = Object.fromEntries(HERO_PORTRAITS.map(portrait => [portrait, stanceOf({ portrait })]))
-  assert.deepEqual(kinds, { guerreiro: 'sword', 'guerreiro-solar': 'sword', arqueiro: 'bow', 'arqueiro-esmeralda': 'bow', mago: 'staff', 'mago-astral': 'staff' })
+  assert.deepEqual(kinds, { guerreiro: 'sword', 'guerreiro-solar': 'sword', arqueiro: 'bow', 'arqueiro-esmeralda': 'bow', mago: 'staff', 'mago-astral': 'staff', 'mago-sombra': 'staff' })
   for (const portrait of HERO_PORTRAITS) assert.ok(armsOf({ portrait }), portrait)
   assert.ok(armsOf({ portrait: 'guerreiro' }).sheathes)
   for (const portrait of ['john', 'dragao', 'lich', 'nobody', undefined]) assert.ok(KINDS.includes(stanceOf({ portrait })))

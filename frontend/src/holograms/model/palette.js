@@ -55,6 +55,10 @@ const RAMPS = {
   glowBlue: ['#062a3a', '#0d4c6c', '#1a78a8', '#2aa8e0', '#5ad0ff', '#b8ecff', '#ffffff'],
   glowRed: ['#3a0608', '#6a0a10', '#a3141c', '#e0283a', '#ff5a4a', '#ffb0a0', '#ffffff'],
   glowAmber: ['#3a2006', '#6a3a0a', '#a35a0c', '#e08a1a', '#ffb43c', '#ffe08a', '#fffbe0'],
+  // The cloth of the two skins of Zebedelfo (last: the sculpted figures name their ramps by number)
+  shade: ['#010103', '#040309', '#0a0715', '#130d26', '#20143e', '#382268', '#6a44b4'],
+  wraith: ['#0c0714', '#251a3c', '#4a3874', '#7360a8', '#a08cd2', '#c9b8f2', '#f0e8ff'],
+  nebula: ['#0a0416', '#220b3c', '#4a1668', '#8a2a94', '#cc56b0', '#ff9ad2', '#ffe2f4'],
 }
 
 export const RAMP_NAMES = Object.keys(RAMPS)

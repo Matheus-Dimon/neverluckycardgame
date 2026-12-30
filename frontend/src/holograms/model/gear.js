@@ -241,6 +241,21 @@ function staff(m, side, angles, { wood = 'leather', head = 'orb', glow = 'glowVi
       add(move(turn(solid([[-0.05, 0], [0, 0.03], [0.075, 0]], 5), 'y', 0.4), ...c), { ramp: glow, mat: MAT.glow, line: 0.7 })
       for (const s of [-1, 1]) add(move(turn(solid([[-0.02, 0], [0, 0.016], [0.05, 0]], 4), 'z', -s * 0.7), c[0] + s * 0.035, c[1] - 0.012, c[2]), { ramp: glow, mat: MAT.glow, line: 0.5 })
     }
+  } else if (head === 'eclipse') {
+    // Claws of shadow round a black sun: only its edge gives light
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.3, x = Math.cos(a), z = Math.sin(a)
+      add(tube([[high[0], high[1] - 0.03, high[2]], [c[0] + x * 0.085, c[1] - 0.02, c[2] + z * 0.085], [c[0] + x * 0.1, c[1] + 0.07, c[2] + z * 0.1], [c[0] + x * 0.05, c[1] + 0.17, c[2] + z * 0.05]], [0.017, 0.014, 0.011, 0.001], { seg: 5 }), { ramp: 'shade', mat: MAT.bone, line: 0.6 })
+    }
+    add(move(ball(0.05, 0.052, 0.05, { seg: 10, rows: 7 }), c[0], c[1] + 0.03, c[2]), { ramp: 'shade', mat: MAT.plain, line: 0.5, shade: 0.6 })
+    for (const lean of [-0.5, 0.6]) add(move(turn(turn(tube(Array.from({ length: 18 }, (_, i) => [Math.cos((i / 18) * TAU) * 0.068, 0, Math.sin((i / 18) * TAU) * 0.068]), 0.008, { seg: 5, closed: true }), 'x', 1.2), 'y', lean), c[0], c[1] + 0.03, c[2]), { ramp: glow, mat: MAT.pulse, line: 0.3 })
+  } else if (head === 'orrery') {
+    // A moon that holds a star, and the ring of what goes round it
+    const moon = Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + ((i / 12) * 2 - 1) * 2.35; return [c[0] + Math.cos(a) * 0.092, c[1] + 0.05 + Math.sin(a) * 0.092, c[2]] })
+    add(tube(moon, moon.map((_, i) => 0.002 + 0.02 * Math.sin((i / 12) * Math.PI)), { seg: 6 }), { ramp: metal, mat: MAT.gold })
+    add(move(solid([[-0.055, 0], [0, 0.03], [0.085, 0]], 5), c[0], c[1] + 0.055, c[2]), { ramp: glow, mat: MAT.pulse, line: 0.6 })
+    add(move(turn(tube(Array.from({ length: 20 }, (_, i) => [Math.cos((i / 20) * TAU) * 0.13, 0, Math.sin((i / 20) * TAU) * 0.13]), 0.005, { seg: 4, closed: true }), 'z', 0.45), c[0], c[1] + 0.05, c[2]), { ramp: metal, mat: MAT.gold, line: 0.3 })
+    for (const [a, r, ramp] of [[0.5, 0.019, 'nebula'], [3.4, 0.014, 'frost']]) add(move(turn(move(ball(r, r, r, { seg: 7, rows: 5 }), Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13), 'z', 0.45), c[0], c[1] + 0.05, c[2]), { ramp, mat: MAT.glow, line: 0.4 })
   } else if (head === 'brazier') {
     // A cage of iron with coals in it
     for (let i = 0; i < 5; i++) {

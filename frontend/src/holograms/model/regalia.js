@@ -3,7 +3,7 @@
  * fire. Solids in the units of the sculpted heroes (feet on 0, the eyes near 1.17, the top of the head near
  * 1.36), hung from the head or from the trunk. What is MAT.pulse is alive (material.js).
  */
-import { aim, ball, box, loft, move, prism, stretch, tube, turn } from './loft.js'
+import { aim, ball, box, loft, move, prism, sheet, stretch, tube, turn } from './loft.js'
 import { BONE } from './rig.js'
 import { MAT } from './palette.js'
 
@@ -145,6 +145,135 @@ function cinderCrown(m) {
   for (const s of [-1, 1]) for (const [x, y, z, tall] of [[0.19, 0.87, 0.06, 0.12], [0.26, 0.85, 0.02, 0.17], [0.22, 0.88, -0.05, 0.14]]) { body(move(ball(0.034, 0.024, 0.034, { seg: 6, rows: 4 }), s * x, y, z), { ramp: 'soot', mat: MAT.stone }); body(move(flame(tall, 0.026, s * 0.025), s * x, y + 0.01, z), alive('fire', 0.4)) }
 }
 
+/* The hood of Zebedelfo is deeper than a head: its brow is near z 0.17, its point near 1.52, and at 1.3 it is 0.18 wide */
+
+/** A horn, a claw or a tongue of shadow: a path that gets thinner to nothing, buried where it begins. */
+const tongue = (path, r, seg = 6) => tube(path, path.map((_, i) => (i ? r * (1 - (i - 1) / (path.length - 2)) ** 0.8 : r * 0.6) + 0.001), { seg })
+/** A crescent of radius r with its horns up, `thick` at its middle. open: how far round it goes to each side. */
+const crescent = (r, thick, open = 2.3, n = 15) => {
+  const arc = Array.from({ length: n }, (_, i) => -PI / 2 + ((i / (n - 1)) * 2 - 1) * open)
+  return tube(arc.map(a => [cos(a) * r, sin(a) * r, 0]), arc.map((_, i) => 0.0015 + thick * sin((i / (n - 1)) * PI)), { seg: 7 })
+}
+/** A cut stone, longer below than above. */
+const gem = (r, up, down = up, seg = 4) => solid([[-down, 0], [0, r], [up, 0]], seg)
+/** A cape from the shoulders to the heels, that the wind takes: wide at the floor, its edge as `edge` says (0 to 1 across → how much higher). */
+const cloak = (m, { ramp, lining, wide, edge }) => m.add(sheet((u, v) => {
+  const s = 1 - 2 * u, y = 0.07 + 0.89 * v + (v < 0.01 ? edge(u) : 0)
+  return [s * (wide + (0.17 - wide) * v ** 0.8), y, -0.135 - 0.075 * (1 - v) + s * s * 0.05 - 0.022 * cos(s * 11) * (1 - v * 0.7)]
+}, 14, 5), { bone: BONE.cape, ramp, lining, mat: MAT.cloth, two: true, inner: 1, prop: true })
+
+/** The shadows: a cowl that ends in horns, torn over the eyes, with an eye that opens in the cloth. */
+function shadeCowl(m) {
+  const add = on(m, BONE.head), CLOTH = { ramp: 'shade', mat: MAT.cloth }, HORN = { ramp: 'shade', mat: MAT.bone }, LIT = alive('glowViolet', 0.4)
+  // The torn lip: a beak between the eyes, and long shreds that close the hood at the sides
+  for (const [a, long, w] of [[0, 0.1, 0.034], [0.3, 0.035, 0.03], [0.58, 0.075, 0.034], [0.86, 0.21, 0.04], [1.14, 0.33, 0.044], [1.42, 0.25, 0.042]]) for (const s of a ? [-1, 1] : [1]) {
+    const at = (r, y) => round(s * a, r, y, 0.95), low = long * (s < 0 ? 0.88 : 1)
+    add(tube([at(0.12, 1.42), at(0.18, 1.345), at(0.194, 1.285), at(0.19, 1.285 - low)], [w * 0.6, w, w * 0.8, 0.002], { seg: 6, flat: 0.4, thin: [sin(s * a), 0, cos(a)] }), CLOTH)
+  }
+  for (const s of [-1, 1]) {
+    // Horns of the same cloth: out, up and in again, with the light running through their rings
+    const horn = [[s * 0.12, 1.38, 0], [s * 0.22, 1.42, -0.01], [s * 0.3, 1.52, 0], [s * 0.315, 1.65, 0.02], [s * 0.255, 1.77, 0.05], [s * 0.17, 1.81, 0.08]]
+    add(tube(horn, [0.062, 0.056, 0.045, 0.033, 0.02, 0.002], { seg: 8 }), HORN)
+    for (const k of [1, 2, 3]) add(tube([horn[k], horn[k].map((c, i) => c + (horn[k + 1][i] - c) * 0.12)], [0.061, 0.05, 0.038][k - 1], { seg: 8, caps: false }), LIT)
+    add(move(flame(0.15, 0.03, -s * 0.03), s * 0.18, 1.785, 0.075), LIT)
+    // A smaller pair, behind the ears
+    add(tongue([[s * 0.15, 1.27, -0.04], [s * 0.25, 1.27, -0.07], [s * 0.34, 1.33, -0.08], [s * 0.385, 1.46, -0.07]], 0.036), HORN)
+    // There is no face: two eyes in the dark, and their light running out of the hood
+    add(move(turn(ball(0.042, 0.02, 0.013, { seg: 9, rows: 5 }), 'z', s * 0.4), s * 0.06, 1.198, 0.13), alive('glowViolet', 0))
+    add(tube([[s * 0.085, 1.212, 0.134], [s * 0.125, 1.238, 0.176], [s * 0.163, 1.285, 0.186], [s * 0.18, 1.35, 0.172]], [0.016, 0.0125, 0.0075, 0.001], { seg: 5 }), alive('glowViolet', 0))
+  }
+  // The eye of the hood, and its lashes
+  for (const s of [-1, 1]) add(tube([[-0.096, 1.385, 0.15], [-0.04, 1.385 + s * 0.05, 0.185], [0.04, 1.385 + s * 0.05, 0.185], [0.096, 1.385, 0.15]], [0.003, 0.0125, 0.0125, 0.003], { seg: 5 }), HORN)
+  add(move(ball(0.07, 0.04, 0.022, { seg: 10, rows: 6 }), 0, 1.385, 0.168), alive('glowViolet', 0.4))
+  add(move(ball(0.011, 0.037, 0.009, { seg: 6, rows: 5 }), 0, 1.385, 0.187), { ramp: 'shade', mat: MAT.plain, line: 0, shade: 0.5 })
+  for (const a of [-1, -0.5, 0, 0.5, 1]) add(aim(solid([[0, 0.012], [0.07 - 0.015 * abs(a), 0]], 4), [sin(a), cos(a), 0.2], [sin(a) * 0.08, 1.385 + cos(a) * 0.055, 0.166]), LIT)
+  // The hood burns without light: black tongues, and violet ones among them, down to the nape
+  for (const [i, [x, y, z, tall, r, back]] of [[0, 1.47, 0.0, 0.34, 0.058, 0.15], [-0.075, 1.44, -0.02, 0.23, 0.046, 0.35], [0.075, 1.44, -0.02, 0.25, 0.046, 0.35], [0, 1.44, -0.09, 0.3, 0.056, 0.7], [-0.09, 1.36, -0.11, 0.24, 0.046, 0.9], [0.09, 1.36, -0.11, 0.26, 0.046, 0.9], [0, 1.31, -0.16, 0.24, 0.05, 1.3]].entries()) {
+    add(aim(flame(tall, r, 0.04 * (i % 2 ? 1 : -1)), [x * 3, 1, -back], [x, y, z]), CLOTH)
+    if (i % 3 !== 1) add(aim(flame(tall * 0.62, r * 0.6, 0.03), [x * 4 + 0.12, 1, -back + 0.3], [x + 0.02, y + 0.02, z + 0.035]), LIT)
+  }
+}
+
+/** Neither is there a beard: locks of pale shadow that curl as smoke does, and go out in light. */
+function shadeBeard(m) {
+  const add = on(m, BONE.head)
+  for (const [x, z, long, r, bend] of [[0, 0.075, 0.42, 0.046, 0.03], [-0.045, 0.07, 0.34, 0.042, -0.045], [0.048, 0.07, 0.37, 0.042, 0.04], [-0.088, 0.05, 0.24, 0.036, -0.06], [0.09, 0.05, 0.27, 0.036, 0.062], [0.022, 0.095, 0.26, 0.034, -0.05], [-0.024, 0.09, 0.3, 0.032, 0.045]]) {
+    const at = (k, out, dz) => [x * 1.3 + bend * out, 1.06 - long * k, z + dz]
+    const path = [[x * 0.8, 1.07, z - 0.06], at(0.14, 0, 0.012), at(0.46, -0.75, 0.05), at(0.78, 0.35, 0.05), at(1, 1.7, 0.065), at(0.93, 2.7, 0.08)]
+    add(tube(path.slice(0, 5), [r * 0.5, r, r * 0.76, r * 0.44, r * 0.16], { seg: 6 }), { ramp: 'wraith', mat: MAT.hair, shade: (_, y) => 0.4 + 0.5 * Math.min(1, Math.max(0, (y - 0.72) / 0.28)) })
+    add(tube(path.slice(3), [r * 0.48, r * 0.26, 0.001], { seg: 6 }), alive('glowViolet', 0.35))
+  }
+}
+
+/** Its shoulders come undone in shadow, and a fan of it stands behind the head. */
+function shadeVeil(m) {
+  const add = on(m, BONE.torso), CLOTH = { ramp: 'shade', mat: MAT.cloth }, LIT = alive('glowViolet', 0.35)
+  // A mantle in shreds
+  add(loft([{ y: 0.79, a: 0.33, b: 0.17, bk: 0.17 }, { y: 0.87, a: 0.29, b: 0.155, bk: 0.155 }, { y: 0.94, a: 0.19, b: 0.115, bk: 0.115 }], { seg: 20, bottom: false, top: false, jag: 0.075 }), { ...CLOTH, two: true, inner: 0.4 })
+  for (const s of [-1, 1]) {
+    // The collar: blades of cloth, each with a vein of light
+    for (const [out, tall, from] of [[0.2, 0.34, 0.1], [0.36, 0.4, 0.15], [0.5, 0.32, 0.19], [0.58, 0.18, 0.22]]) {
+      const path = [[s * from, 0.88, -0.1], [s * (from + (out - from) * 0.45), 0.9 + tall * 0.55, -0.17], [s * out, 0.92 + tall, -0.15]]
+      add(tube(path, [0.05, 0.04, 0.001], { seg: 6, flat: 0.35, thin: [0, 0, 1] }), CLOTH)
+      add(tube(path.map(([x, y, z], i) => [x, y, z + [0.024, 0.02, 0.004][i]]), [0.007, 0.008, 0.001], { seg: 4 }), LIT)
+    }
+    // Shreds that rise from the shoulders and curl in
+    for (const [x, y, z, dx, dy, r] of [[0.17, 0.88, 0.05, 0.06, 0.2, 0.03], [0.235, 0.86, 0.0, 0.13, 0.24, 0.036], [0.28, 0.82, 0.03, 0.14, 0.13, 0.03]]) add(tongue([[s * x, y, z], [s * (x + dx * 0.6), y + dy * 0.3, z], [s * (x + dx), y + dy * 0.72, z - 0.01], [s * (x + dx * 0.7), y + dy * 1.2, z - 0.02]], r), CLOTH)
+  }
+  // The clasp: a crescent lying on its back over a coal of the same fire
+  add(move(crescent(0.056, 0.014), 0, 0.85, 0.175), { ramp: 'wraith', mat: MAT.metal })
+  add(move(ball(0.026, 0.032, 0.018, { seg: 8, rows: 6 }), 0, 0.858, 0.178), LIT)
+  cloak(m, { ramp: 'shade', lining: 'shade', wide: 0.46, edge: u => [0, 0.2, 0.05, 0.26, 0.02, 0.15, 0.24, 0.03, 0.2, 0.06, 0.28, 0, 0.17, 0.05, 0.1][Math.round(u * 14)] })
+}
+
+/** The stars: a moon stands on the hood, and the orbits of a small sky go round behind it. */
+function moonCrown(m) {
+  const add = on(m, BONE.head), GOLD = { ramp: 'gold', mat: MAT.gold }, STAR = alive('frost', 0.5)
+  add(move(crescent(0.15, 0.04, 2.56, 21), 0, 1.68, 0.02), GOLD)
+  add(move(gem(0.034, 0.105, 0.09, 5), 0, 1.695, 0.02), STAR)
+  for (const s of [-1, 1]) add(move(aim(solid([[0, 0.022], [0.062, 0]], 4), [s, 0.08, 0]), 0, 1.695, 0.02), STAR)
+  // The circlet, a stone on the brow, and stars that hang from it down both sides
+  const band = (a) => round(a, 0.199 - 0.012 * cos(a), 1.255 + 0.1 * Math.max(0, cos(a)) ** 1.4, 0.95)
+  add(tube(Array.from({ length: 17 }, (_, i) => band(((i / 16) * 2 - 1) * 1.75)), 0.0095, { seg: 5 }), GOLD)
+  add(move(gem(0.034, 0.055, 0.066), 0, 1.372, 0.19), STAR)
+  for (const s of [-1, 1]) for (const [k, a] of [0.42, 0.8, 1.15, 1.5].entries()) {
+    const [x, y, z] = band(s * a), drop = [0.035, 0.075, 0.12, 0.175][k]
+    add(tube([[x, y, z], [x * 1.02, y - drop, z * 1.02]], 0.003, { seg: 4 }), { ...GOLD, line: 0.2 })
+    add(move(gem(0.014, 0.024, 0.03), x * 1.02, y - drop, z * 1.02), k % 2 ? alive('nebula', 0.4) : STAR)
+  }
+  // The orbits, each leaning its own way, with who goes round on them
+  const behind = (g) => move(g, 0, 1.36, -0.17)
+  for (const [r, t, lean, side, worlds] of [[0.41, 0.0105, 1.45, 0.12, [[0.6, 0.046, 'nebula'], [3.5, 0.03, 'frost']]], [0.325, 0.0075, 1.2, -0.42, [[2.4, 0.036, 'sun'], [5.4, 0.024, 'frost']]], [0.25, 0.006, 1.3, 0.55, [[1.4, 0.022, 'nebula']]]]) {
+    const tilt = (g) => behind(turn(turn(g, 'x', lean), 'z', side))
+    add(tilt(ring(r, t, 36)), GOLD)
+    for (const [a, big, ramp] of worlds) {
+      const [x, z] = [cos(a) * r, sin(a) * r]
+      add(tilt(move(ball(big, big, big, { seg: 9, rows: 6 }), x, 0, z)), alive(ramp, 0.5))
+      if (big > 0.04) add(tilt(move(ring(big * 1.65, 0.005, 16), x, 0, z)), { ...GOLD, line: 0.2 })
+    }
+  }
+  for (let i = 0; i < 12; i++) add(behind(turn(turn(move(prism([[-0.012, 0], [0.012, 0], [0, i % 3 ? 0.04 : 0.085]], 0.008), 0, 0.418, 0), 'z', (i / 12) * TAU + 0.12), 'x', 1.45 - PI / 2)), GOLD)
+}
+
+/** Moons on the shoulders, a chain of stars between them and a cape of night, lined with a nebula. */
+function starMantle(m) {
+  const add = on(m, BONE.torso), GOLD = { ramp: 'gold', mat: MAT.gold }, STAR = alive('frost', 0.45)
+  for (const s of [-1, 1]) {
+    add(move(turn(crescent(0.085, 0.026, 2.4), 'z', -s * 0.5), s * 0.275, 0.955, 0), GOLD)
+    add(move(gem(0.021, 0.055, 0.04, 5), s * 0.285, 0.965, 0), STAR)
+    for (const [x, z, long, ramp] of [[0.19, 0.125, 0.15, 'frost'], [0.25, 0.1, 0.23, 'nebula'], [0.3, 0.045, 0.17, 'frost']]) {
+      add(tube([[s * x, 0.86, z], [s * (x + 0.014), 0.86 - long, z + 0.012]], 0.0035, { seg: 4 }), { ...GOLD, line: 0.2 })
+      add(move(gem(0.017, 0.027, 0.036), s * (x + 0.014), 0.85 - long, z + 0.012), alive(ramp, 0.4))
+    }
+  }
+  const chain = Array.from({ length: 9 }, (_, i) => { const k = (i / 8) * 2 - 1; return [k * 0.2, 0.83 + 0.05 * k * k, 0.165 - 0.045 * k * k] })
+  add(tube(chain, 0.006, { seg: 5 }), GOLD)
+  add(move(turn(ring(0.042, 0.0075, 18), 'x', PI / 2), 0, 0.79, 0.17), GOLD)
+  add(move(gem(0.02, 0.036, 0.036, 5), 0, 0.79, 0.172), alive('nebula', 0.5))
+  // (scalloped, a star at each point of it)
+  cloak(m, { ramp: 'sapphire', lining: 'nebula', wide: 0.44, edge: u => 0.075 * abs(sin(u * PI * 3.5)) })
+}
+
 /* ── Dom Robinaldo ── */
 
 /** Every arrow on the back is already burning. */
@@ -194,4 +323,4 @@ function goldPlate(m) {
   for (let i = 0; i < 12; i++) add(move(turn(prism([[-0.013, 0.044], [0.013, 0.044], [0, i % 2 ? 0.075 : 0.1]], 0.014), 'z', (i / 12) * TAU), 0, 0.8, 0.136), SUN)
 }
 
-export const REGALIA = { frozenPot, frostMantle, sunHelm, castIron, coalMantle, fireBeard, cinderCrown, burningQuiver, flameCrest, laurel, goldPlate }
+export const REGALIA = { frozenPot, frostMantle, sunHelm, castIron, coalMantle, fireBeard, cinderCrown, shadeCowl, shadeBeard, shadeVeil, moonCrown, starMantle, burningQuiver, flameCrest, laurel, goldPlate }

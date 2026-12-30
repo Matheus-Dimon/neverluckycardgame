@@ -1,7 +1,7 @@
 /*
  * Draws every pixel art image of the game. Run "npm run pixel-art" after changing a drawing.
  * The images are in the repository: the site's build does not need this. They are lossless WebP
- * (webp.mjs), but for the icons, which stay PNG.
+ * (webp.mjs), but for the icons, which stay PNG. "npm run pixel-art -- mago mago-sombra": only those portraits.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -22,19 +22,26 @@ const out = fileURLToPath(new URL('../../src/images/pixel/', import.meta.url))
 mkdirSync(out, { recursive: true })
 const save = (name, images, w, h, dir = out) => later(`${dir}${name}.webp`, sheet(images, w, h), w * images.length, h)
 
+const wanted = process.argv.slice(2)
+const asked = (who) => !wanted.length || wanted.includes(who)
+
 // Portraits: one file per character, with the moods side by side
 const moods = {}
 for (const [who, [draw, faces]] of Object.entries({ ...CAST, ...HEROES })) {
   moods[who] = faces
-  save(`retrato-${who}`, faces.map(mood => draw(mood).render()), W * D, H * D)
+  if (asked(who)) save(`retrato-${who}`, faces.map(mood => draw(mood).render()), W * D, H * D)
 }
 for (const [who, draw] of Object.entries(MONSTERS)) {
   moods[who] = ['calm']
-  save(`retrato-${who}`, [draw().render()], W * D, H * D)
+  if (asked(who)) save(`retrato-${who}`, [draw().render()], W * D, H * D)
+}
+writeFileSync(`${out}pixel.json`, JSON.stringify({ moods, icons: ICONS }, null, 2) + '\n')
+if (wanted.length) {
+  await writeAll()
+  process.exit()
 }
 for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W * D, SCENE_H * D)
 writeFileSync(`${out}icones.png`, png(sheet(ICONS.map(icon), SIZE * D, SIZE * D), SIZE * D * ICONS.length, SIZE * D))
-writeFileSync(`${out}pixel.json`, JSON.stringify({ moods, icons: ICONS }, null, 2) + '\n')
 
 // Cards: one file for each, named after its id
 const cards = fileURLToPath(new URL('../../src/images/cards/', import.meta.url))

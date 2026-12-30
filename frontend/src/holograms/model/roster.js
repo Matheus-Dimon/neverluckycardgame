@@ -234,6 +234,8 @@ const HEROES = {
     stole: 'gold', mantle: { ramp: 'violet', thick: 0.9, smooth: true }, right: { item: 'staff', wood: 'leather', head: 'orb', glow: 'glowViolet' } },
   'hero-mago-astral': { deco: [['stars', 'hem'], ['stars', 'hat', 'silver']], ...MAGO, ...robe('sapphire', 'gold'), hat: { kind: 'hood', ramp: 'sapphire', trim: 'gold', peak: 0.1 }, extra: ['hoodSkull', 'emberBeard', 'robeStars'],
     face: { ...MAGO.face, eyes: '#a8ecf4' }, stole: 'gold', mantle: { ramp: 'sapphire', thick: 0.9, smooth: true }, right: { item: 'staff', wood: 'gold', head: 'ice', glow: 'frost' } },
+  'hero-mago-sombra': { ...MAGO, ...robe('night', 'iron'), hat: { kind: 'hood', ramp: 'night', trim: 'iron', peak: 0.1 }, face: { ...MAGO.face, eyes: '#d08aff' },
+    stole: 'night', mantle: { ramp: 'night', thick: 0.9, smooth: true }, right: { item: 'staff', wood: 'night', head: 'orb', glow: 'glowViolet' } },
   'hero-arqueiro': { ...ARQUEIRO, torso: 'moss', tunic: { ramp: 'moss', to: 'knee', jag: 0.04 }, arms: { kind: 'bracer', ramp: 'moss', cuff: 'leather', glove: 'leather' },
     hat: [{ kind: 'hood', ramp: 'moss', peak: 0.055, trim: 'leather' }, { kind: 'mask', ramp: 'night' }], extra: 'hoodArrow', cape: { ramp: 'moss', jag: 0.045 },
     mantle: { ramp: 'moss', thick: 0.86, smooth: true }, left: { item: 'bow', len: 0.9 }, back: 'quiver' },

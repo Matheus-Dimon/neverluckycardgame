@@ -5,7 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { DRESS, dressOf, REGALIA, SHIELD_LOOKS, WEAPONS, WEAPON_IDS, armsOf, wornBy, shieldOf, buildBody, dyed, classOf, SKIN_THEME } = await load(`
+const { DRESS, dressOf, REGALIA, SHIELD_LOOKS, WEAPONS, WEAPON_IDS, armsOf, wornBy, shieldOf, buildBody, dyed, classOf, SKIN_THEME, skinPortrait } = await load(`
 export { DRESS, dressOf } from './holograms/dress.js'
 export { REGALIA } from './holograms/model/regalia.js'
 export { SHIELD_LOOKS } from './holograms/model/bulwark.js'
@@ -13,10 +13,11 @@ export { WEAPONS, WEAPON_IDS, armsOf, wornBy, shieldOf } from './holograms/weapo
 export { buildBody } from './holograms/model/build.js'
 export { dyed, classOf } from './holograms/model/dye.js'
 export { SKIN_THEME } from './holograms/themes.js'
+export { skinPortrait } from './utils/cosmeticLook.js'
 `)
 const at = (path) => new URL(path, import.meta.url)
 const warrior = { hero: true, portrait: 'guerreiro' }
-const cardOf = (id) => ({ hero: true, portrait: id === 'skin_guerreiro_solar' ? 'guerreiro-solar' : DRESS[id].of })
+const cardOf = (id) => ({ hero: true, portrait: skinPortrait(id, DRESS[id].of) })
 const lookOf = (arms) => arms.left?.look || arms.right?.look
 
 test('a skin dresses its own hero and nobody else, in things that exist', () => {

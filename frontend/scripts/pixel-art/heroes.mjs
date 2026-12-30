@@ -1,4 +1,4 @@
-import { Picture, ramp } from './engine.mjs'
+import { Picture, ramp, trace } from './engine.mjs'
 import { C, any, blob, both, but, ears, ell, face, hood, mirror, neck, noise, poly, shade, shoulders, skull, strands, stroke } from './faces.mjs'
 
 /*
@@ -13,6 +13,9 @@ const SILVER = ramp('#0a0c14', '#232a3a', '#465166', '#76849a', '#a9b8c8', '#d8e
 const SAPPHIRE = ramp('#04060f', '#0a1430', '#142a5c', '#1f4590', '#3a6cc4', '#6aa2ea', '#b8dcff')
 const FROST = ramp('#06101a', '#103048', '#1c5a7c', '#3292b4', '#62c6e0', '#a8ecf4', '#f0ffff')
 const EMERALD = ramp('#030a06', '#0a2414', '#124a26', '#1c7a3a', '#2fae55', '#6ade86', '#c4ffd2')
+const SHADE = ramp('#030206', '#0a0512', '#150a26', '#260f44', '#41196e', '#6d32a8', '#b070f0')
+const VIOLET_SKY = ramp('#060416', '#140f38', '#2a1f6a', '#4a3aa0', '#7a68d0', '#b0a4f4', '#e4e0ff')
+const NEBULA = ramp('#0a0416', '#220b3c', '#4a1668', '#8a2a94', '#cc56b0', '#ff9ad2', '#ffe2f4')
 const sparkle = (p, x, y, r, color) => p.paint(any(poly([[x, y - r], [x + r * 0.3, y], [x, y + r], [x - r * 0.3, y]]), poly([[x - r, y], [x, y - r * 0.3], [x + r, y], [x, y + r * 0.3]])), color).glow(x, y, r * 3, color, 0.6)
 
 const CX = 48
@@ -98,10 +101,83 @@ function guerreiro(mood, k = WARRIOR) {
 }
 
 // Two hundred years studying fire. The tower is gone and nobody asks about the others who lived in it
-const MAGE = { staff: C.leather, orb: C.violet, orbGlow: '#b86bff', robe: C.violet, lining: C.night, band: C.gold, embers: ['#ffb04a', '#e0521f', '#ff6a20'], eye: '#c07aff', burnt: true, rim: '#8a6bc0' }
-// Skin "Astral": a robe of night sky stitched with gold, an orb of frost and eyes that never go out
+const MAGE = { staff: C.leather, orb: C.violet, orbGlow: '#b86bff', robe: C.violet, lining: C.night, band: C.gold, embers: ['#ffb04a', '#e0521f', '#ff6a20'], eye: '#c07aff', burnt: true, stud: '#5a1c10', char: C.brown, smoke: ['#6c6676', '#aaa4b4'], rim: '#8a6bc0' }
+/** A piece of the figure drawn under that name, so that the sculptor (sculpt.mjs) knows what it is. */
+const piece = (p, part, inst, draw) => {
+  const before = [p.part, p.inst]
+  p.part = part; p.inst = inst
+  draw()
+  ;[p.part, p.inst] = before
+}
+/** A crescent of radius r, open to where `turn` points. */
+const crescent = (x, y, r, turn, open = 0.5) => but(ell(x, y, r, r), ell(x + Math.cos(turn) * r * open, y + Math.sin(turn) * r * open, r * 0.84, r * 0.84))
+// Skin "das Sombras": the fire went out and what was behind it came forward. The hood ends in horns of
+// shadow and closes in a beak over a face that is only eyes; the beard goes to smoke before its end
+const MAGE_SHADE = {
+  ...MAGE, staff: C.iron, orb: SHADE, orbGlow: '#a04aff', robe: SHADE, band: C.night, eye: '#d08aff', burnt: false, embers: ['#e2b4ff', '#8a3ae0', '#a04aff'],
+  stud: '#a04aff', char: SHADE, smoke: ['#5b2c92', '#c08aff'], rim: '#b47aff', cowl: { top: 1, w: 31, opening: [18, 24], peak: 0 },
+  // Tongues of shadow standing behind the hood, as a fire would
+  behind: (p) => piece(p, 'halo', 'shade', () => {
+    // Each one: where it is rooted, where it bends and where it ends, and how thick it starts
+    const tongues = [[25, 70, 11, 62, 13, 47, 7], [24, 56, 8, 46, 12, 30, 7], [27, 42, 12, 32, 9, 14, 7], [30, 28, 24, 14, 33, 0, 6]].flatMap(([x0, y0, x1, y1, x2, y2, wide]) =>
+      [-1, 1].map(s => { const X = (x) => CX + s * (48 - x); return stroke([[X(x0), y0, wide], [X((x0 + x1) / 2 - 2), (y0 + y1) / 2 + 1, wide * 0.72], [X(x1), y1, wide * 0.42], [X(x2), y2, 0.4]]) }))
+    p.add({ shape: any(...tongues), colors: SHADE, round: 5, light: 0.12, contrast: 1.1, relief: strands(2, 2, 6, 21), shadow: 0 })
+    for (const [x, y] of [[12, 47], [12, 30], [10, 14], [33, 2], [63, 2]]) p.glow(x, y, 13, '#8a3ae0', 0.55)
+  }),
+  crown: (p) => {
+    if (trace.on) return
+    piece(p, 'hood', 'horns', () => {
+      // Horns of the same cloth, curling in at the ends
+      for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 21, 27, 6], [CX + s * 28, 18, 4.6], [CX + s * 29.5, 9, 3], [CX + s * 25, 2.5, 0.8]]), colors: SHADE, round: 4, light: 0.06, relief: (x, y) => Math.sin(y * 1.5 + x * 0.3) * 0.9, drop: [1, 3] })
+      // The beak of the hood, down to between the eyes, torn along its lip
+      p.add({ shape: poly([[26, 40], [30, 27], [40, 18], [48, 15], [56, 18], [66, 27], [70, 40], [65.5, 37], [63, 41], [58.5, 37], [55, 42], [51.5, 40], [48, 47], [44.5, 40], [41, 42], [37.5, 37], [33, 41], [30.5, 37]]), colors: SHADE, round: 5, light: 0, relief: (x, y) => noise((x - 48) / 3, y / 12, 9) * 2.4 - Math.abs(x - 48) * 0.06, drop: [0, 5], shadow: 0.85 })
+    })
+    p.hair([[27, 39], [30.5, 36], [33, 40], [37.5, 36], [41, 41], [44.5, 39], [48, 46], [51.5, 39], [55, 41], [58.5, 36], [63, 40], [65.5, 36], [69, 39]], '#c08aff')
+    // An eye that opens in the cloth, and the signs that go up from it
+    p.paint(poly([[41, 27], [48, 22.4], [55, 27], [48, 31.6]]), '#0a0412').paint(both(poly([[42, 27], [48, 23.2], [54, 27], [48, 30.8]]), ell(48, 27, 3.2, 3.6)), '#b45aff').paint(ell(48, 27, 0.8, 3), '#fff0ff').glow(48, 27, 15, '#b45aff', 1)
+    for (const s of [-1, 1]) {
+      p.hair([[CX + s * 8.5, 24], [CX + s * 12, 21], [CX + s * 13, 25], [CX + s * 17, 24]], '#b45aff').hair([[CX + s * 20, 28], [CX + s * 22, 33], [CX + s * 20.5, 37]], '#8a3ae0')
+      p.glow(CX + s * 14, 24, 7, '#8a3ae0', 0.6).glow(CX + s * 25, 3, 9, '#c08aff', 0.9)
+    }
+  },
+  extra: (p) => {
+    // The beard goes to shadow from the moustache down, in shreds
+    p.stain((x, y) => p.rampAt(x, y) === C.white && y > 66 && noise(x / 1.6, y / 7, 27) * 26 < (y - 66) * 1.25, SHADE, 0.1)
+    // What is left of the face is the light of its eyes, running up and out
+    for (const s of [-1, 1]) p.hair([[CX + s * 10, 49], [CX + s * 14, 46], [CX + s * 16, 41]], '#e2b4ff').hair([[CX + s * 9, 50], [CX + s * 13, 48]], '#ffffff').glow(CX + s * 8, 50, 13, '#a04aff', 0.85)
+    // Runes down the mantle, and the cracks they come through
+    for (const s of [-1, 1]) for (const [x, y] of [[31, 98], [36, 106], [29, 109]]) p.hair([[CX + s * x, y - 3], [CX + s * (x + 2), y], [CX + s * x, y + 1], [CX + s * (x + 1.5), y + 4]], '#b45aff').glow(CX + s * x, y, 6, '#8a3ae0', 0.7)
+    for (const [x, y, r] of [[16, 62, 2.6], [80, 74, 2.2], [12, 84, 1.8]]) p.paint(crescent(x, y, r, x), '#c08aff').glow(x, y, r * 3.5, '#8a3ae0', 0.7)
+  },
+}
+// Skin "Astral": a robe of night sky stitched with gold, an orb of frost and eyes that never go out. The
+// hood is a piece of the sky itself: a nebula turns in the cloth, a moon stands on it and the orbits go round
 const MAGE_ASTRAL = {
-  ...MAGE, staff: SUN, orb: FROST, orbGlow: '#6ae0ff', robe: SAPPHIRE, band: SUN, eye: '#6ae0ff', burnt: false, embers: ['#bff4ff', '#6ac8ff', '#6ae0ff'], rim: '#6ac8ff',
+  ...MAGE, staff: SUN, orb: FROST, orbGlow: '#6ae0ff', robe: SAPPHIRE, band: SUN, eye: '#6ae0ff', burnt: false, embers: ['#bff4ff', '#6ac8ff', '#6ae0ff'], stud: '#1a3a6a', char: C.blue, smoke: ['#4f74a8', '#bfe4f8'], rim: '#6ac8ff',
+  cowl: { top: 5, w: 30.5, opening: [18.5, 25], peak: 0 },
+  // The orbits: two rings of gold behind the head, with the signs of the hours and what goes round on them
+  behind: (p) => piece(p, 'halo', 'orbits', () => {
+    const ring = (r, wide) => but(ell(CX, 44, r, r), ell(CX, 44, r - wide, r - wide))
+    const spokes = Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, far = i % 2 ? 42 : 45; return stroke([[CX + Math.cos(a) * 34, 44 + Math.sin(a) * 34, i % 2 ? 0.6 : 1], [CX + Math.cos(a) * far, 44 + Math.sin(a) * far, 0.4]]) })
+    p.add({ shape: both(any(ring(41, 2.6), ring(35, 1.5), ...spokes), (x, y) => y < 80), colors: SUN, round: 1.6, light: 0.06, shadow: 0 })
+    for (const [turn, r, colors, color] of [[-2.55, 4.4, NEBULA, '#ff7ac8'], [-0.95, 3, FROST, '#6ae0ff'], [2.75, 3.2, SUN, '#ffd25a']]) {
+      const x = CX + Math.cos(turn) * 39.5, y = 44 + Math.sin(turn) * 39.5
+      p.add({ shape: ell(x, y, r, r), colors, round: r, light: 0.16, shadow: 0.4 }).glow(x, y, r * 3, color, 0.7)
+    }
+  }),
+  crown: (p) => {
+    // The nebula in the cloth: rose where it is thickest, ice at its edge, turning round the brow
+    const cloud = (x, y) => { const d = Math.hypot(x - 48, y - 30), a = Math.atan2(y - 30, x - 48) + d * 0.09; return noise(Math.cos(a) * 1.9 + 9, Math.sin(a) * 1.9 + d / 13, 17) * 0.7 + noise(x / 3, y / 3, 5) * 0.3 }
+    const cloth = (x, y) => p.rampAt(x, y) === SAPPHIRE && y < 88
+    p.stain((x, y) => cloth(x, y) && cloud(x, y) > 0.58, NEBULA, -0.1).stain((x, y) => cloth(x, y) && cloud(x, y) > 0.53 && cloud(x, y) <= 0.58, VIOLET_SKY, -0.04)
+    if (trace.on) return
+    // The moon over the brow, its horns up, and the star it holds
+    p.add({ shape: crescent(48, 15, 12, -Math.PI / 2, 0.42), colors: SUN, round: 3, light: 0.2, drop: [1, 4], shadow: 0.8 })
+    sparkle(p, 48, 9.5, 5.4, '#eafcff')
+    p.glow(48, 11, 15, '#6ae0ff', 0.45)
+    p.add({ shape: poly([[48, 24], [51.4, 30], [48, 37], [44.6, 30]]), colors: FROST, round: 2, light: 0.3, drop: [0, 3] }).glow(48, 30, 11, '#6ae0ff', 1)
+    for (const s of [-1, 1]) for (const [x, y] of [[10, 29], [16, 36], [18.4, 45]]) p.add({ shape: ell(CX + s * x, y, 1.3, 1.3), colors: FROST, round: 1, light: 0.3, shadow: 0.3 }).glow(CX + s * x, y, 4, '#6ae0ff', 0.6)
+  },
   extra: (p) => {
     for (const [x, y] of [[18, 98], [28, 104], [66, 96], [74, 106], [60, 104], [30, 26], [66, 24], [52, 12], [24, 46], [73, 56]]) p.paint(ell(x, y, 0.8, 0.8), '#fff6c8').glow(x, y, 4, '#bfe8ff', 0.5)
     for (const pts of [[[18, 98], [28, 104], [36, 100]], [[66, 96], [74, 106], [60, 104]], [[24, 46], [30, 26], [52, 12], [66, 24], [73, 56]]]) p.hair(pts, '#5a86c8')
@@ -114,6 +190,7 @@ function mago(mood, k = MAGE) {
   p.add({ shape: stroke([[86, 40, 2.6], [83, 112, 3.2]]), colors: k.staff, round: 3, relief: strands(1.6, 2, 8, 3), shadow: 0 })
   for (const [x, y] of [[75, 33], [96, 33], [81, 27], [91, 27]]) p.add({ shape: stroke([[86, 45, 2.6], [x, y, 1.8], [x + (86 - x) * 0.3, y - 14, 0.5]]), colors: k.staff, round: 2, shadow: 0 })
   p.add({ shape: ell(86, 31, 6, 6.5), colors: k.orb, round: 5, light: 0.22, shadow: 0 }).hair([[82, 28], [86, 31], [84, 35]], '#fff0ff').hair([[86, 31], [90, 29]], '#fff0ff').glow(86, 31, 21, k.orbGlow, 1)
+  if (!trace.on) k.behind?.(p) // (the figure in 3D wears these: src/holograms/model/regalia.js)
   hood(p, { colors: k.robe, top: 6, w: 28, back: true })
   shoulders(p, { colors: k.robe, top: 86, w: 41, seed: 12 })
   // White hair that falls out of the hood
@@ -133,19 +210,20 @@ function mago(mood, k = MAGE) {
   // The stole and its clasp
   for (const s of [-1, 1]) {
     p.add({ shape: poly([[CX + s * 19, 86], [CX + s * 27, 88], [CX + s * 22, 114], [CX + s * 13, 114]]), colors: k.band, round: 4, light: -0.1, drop: [1, 3] })
-    for (const [x, y] of [[20.6, 94], [18.6, 103]]) p.paint(poly([[CX + s * x, y - 2.4], [CX + s * (x + 2), y], [CX + s * x, y + 2.4], [CX + s * (x - 2), y]]), k.burnt ? '#5a1c10' : '#1a3a6a')
+    for (const [x, y] of [[20.6, 94], [18.6, 103]]) p.paint(poly([[CX + s * x, y - 2.4], [CX + s * (x + 2), y], [CX + s * x, y + 2.4], [CX + s * (x - 2), y]]), k.stud)
   }
   for (const s of [-1, 1]) p.add({ shape: stroke([[CX + s * 2.4, mood === 'angry' ? 48 : 46, 1.5], [CX + s * 10, mood === 'angry' ? 43 : 43.5, 2.3], [CX + s * 17, 43, 1], [CX + s * 20, 47, 0.4]]), colors: C.white, round: 2.4, light: 0, relief: strands(1.6, 2, 2, 4), drop: [1, 2] })
   // The hood, deep and pointed, and a circlet with a skull
-  hood(p, { colors: k.robe, top: 3, w: 29, opening: [18.5, 25], peak: -2 })
+  hood(p, { colors: k.robe, top: 3, w: 29, opening: [18.5, 25], peak: -2, ...k.cowl })
   p.add({ shape: both(but(blob([[48, 22], [68, 36], [69, 52], [64, 80], [32, 80], [27, 52], [28, 36]]), blob([[48, 27], [65, 39], [66, 52], [60, 84], [36, 84], [30, 52], [31, 39]])), (x, y) => y < 78), colors: k.band, round: 2, light: -0.06, shadow: 0.5 })
-  skull(p, { cx: 48, cy: 26, scale: 0.36, lights: k.eye, jaw: false, cracks: false, colors: k.burnt ? C.bone : k.band })
+  if (!k.crown) skull(p, { cx: 48, cy: 26, scale: 0.36, lights: k.eye, jaw: false, cracks: false, colors: C.bone })
   p.darken(both(ell(48, 52, 17.5, 24), (x, y) => y < 47), (x, y) => Math.min(1, 0.44 + (y - 28) * 0.03))
+  k.crown?.(p)
   // The beard is too long for any hood
   p.add({ shape: both(beard, (x, y) => y > 70 + Math.abs(x - 48) * 0.35), colors: C.white, round: 7, relief: strands(5.6, 1.4, 14, 14), light: -0.08, contrast: 1.2, drop: [1, 4], shadow: 0.7 })
   // Charred where it burnt, glowing where it still burns
   const burn = (x) => 89.5 + noise(x / 2.4, 3, 7) * 6
-  p.stain(both(beard, (x, y) => y > burn(x)), k.burnt ? C.brown : C.blue, k.burnt ? -0.36 : -0.02)
+  p.stain(both(beard, (x, y) => y > burn(x)), k.char, k.burnt ? -0.36 : -0.02)
   if (k.burnt) p.stain(both(beard, (x, y) => y > burn(x) + 6), C.iron, -0.08)
   // the edge of the burn is still alight
   p.paint(both(beard, (x, y) => Math.abs(y - burn(x)) < 0.8), k.embers[1])
@@ -157,8 +235,8 @@ function mago(mood, k = MAGE) {
   for (const [x, y, r] of [[58, 107, 0.9], [45, 108, 0.8], [39, 91, 0.6], [61, 90, 0.7], [36, 84, 0.5], [64, 80, 0.6]]) p.paint(ell(x, y, r, r * 1.2), k.embers[0]).speck(x + 0.4, y - 0.8, '#fff6d0').glow(x, y, 3.6, k.embers[2], 0.6)
   // The thread of smoke nobody mentions any more: one curl, up past the ear
   const wisp = [[57, 94], [62.5, 89.5], [66.5, 83], [63.5, 76], [65.5, 69.5], [69.5, 65], [68.5, 59.5], [65.5, 57.5]]
-  p.paint(stroke(wisp.map(([x, y], i) => [x, y, 0.55 + Math.sin((i / (wisp.length - 1)) * Math.PI) * 0.85])), k.burnt ? '#6c6676' : '#4f74a8')
-  p.hair(wisp.slice(1, -1).map(([x, y]) => [x - 0.5, y - 0.5]), k.burnt ? '#aaa4b4' : '#bfe4f8')
+  p.paint(stroke(wisp.map(([x, y], i) => [x, y, 0.55 + Math.sin((i / (wisp.length - 1)) * Math.PI) * 0.85])), k.smoke[0])
+  p.hair(wisp.slice(1, -1).map(([x, y]) => [x - 0.5, y - 0.5]), k.smoke[1])
   k.extra?.(p)
   return p.candle(46, 50, 38).rim(k.rim)
 }
@@ -226,11 +304,12 @@ function arqueiro(mood, k = ARCHER) {
 
 const MOODS = ['calm', 'smug', 'happy', 'angry', 'surprised']
 /** The colours of the skins, for the rest of their bodies (lower.mjs). */
-export const KITS = { 'guerreiro-solar': WARRIOR_SOLAR, 'mago-astral': MAGE_ASTRAL, 'arqueiro-esmeralda': ARCHER_EMERALD }
+export const KITS = { 'guerreiro-solar': WARRIOR_SOLAR, 'mago-astral': MAGE_ASTRAL, 'mago-sombra': MAGE_SHADE, 'arqueiro-esmeralda': ARCHER_EMERALD }
 export const HEROES = {
   guerreiro: [guerreiro, MOODS], mago: [mago, MOODS], arqueiro: [arqueiro, MOODS],
-  // The legendary skins: see SKIN_PORTRAIT in src/utils/cosmetics.js
+  // The skins with a drawing of their own: see SKIN_PORTRAIT in src/utils/cosmeticLook.js
   'guerreiro-solar': [(mood) => guerreiro(mood, WARRIOR_SOLAR), MOODS],
   'mago-astral': [(mood) => mago(mood, MAGE_ASTRAL), MOODS],
+  'mago-sombra': [(mood) => mago(mood, MAGE_SHADE), MOODS],
   'arqueiro-esmeralda': [(mood) => arqueiro(mood, ARCHER_EMERALD), MOODS],
 }

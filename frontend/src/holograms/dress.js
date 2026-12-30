@@ -28,6 +28,15 @@ export const DRESS = {
     of: 'mago', off: [14, 18], wears: ['fireBeard', 'cinderCrown'], staff: { wood: 'soot', head: 'brazier', glow: 'fire' },
     dye: { keep: FACE.mago, burn: 0.55, metal: ['#0b0808', '#231a19', '#463532', '#7d6358', '#c9ab94'], cloth: ['#060405', '#150e10', '#2a1d1d', '#463230', '#70544a'], gold: ['#2a0a04', '#86270a', '#db5f12', '#ffa234', '#ffeaa4'] },
   },
+  // (these two have a portrait of their own; the one of the shadows is made darker still, and its face is not there)
+  skin_mago_sombra: {
+    of: 'mago', off: [14, 18], wears: ['shadeCowl', 'shadeBeard', 'shadeVeil'], staff: { wood: 'shade', head: 'eclipse', glow: 'glowViolet' },
+    dye: {
+      metal: ['#0c0714', '#2a1b42', '#4d3a78', '#8a74ba', '#d6c6f6'], cloth: ['#010103', '#070510', '#110b20', '#21153c', '#4a2f80'], gold: ['#05040a', '#150f22', '#2c2146', '#574585', '#a08ad8'],
+      also: { parts: FACE.mago, metal: ['#000000', '#030206', '#07050c', '#0c0914', '#15101f'], cloth: ['#000000', '#030206', '#07050c', '#0c0914', '#15101f'], gold: ['#000000', '#030206', '#07050c', '#0c0914', '#15101f'] },
+    },
+  },
+  skin_mago_astral: { of: 'mago', wears: ['moonCrown', 'starMantle'], staff: { wood: 'gold', head: 'orrery', glow: 'frost' } },
   skin_arqueiro_cinzas: {
     of: 'arqueiro', wears: ['burningQuiver', 'flameCrest'], bow: { wood: 'soot', string: 'fire' }, arrow: { fletch: 'fire', head: 'fire' },
     dye: { keep: FACE.arqueiro, burn: 0.4, metal: ['#0a0607', '#221416', '#43282a', '#7a4a44', '#c98a70'], cloth: ['#0c0304', '#2a080a', '#5a1210', '#9a2413', '#e0581e'], gold: ['#070506', '#161011', '#2c2020', '#4a3632', '#785a4c'] },

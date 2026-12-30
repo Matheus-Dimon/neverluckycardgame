@@ -61,7 +61,9 @@ Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou
 
 ## Skins: roupa, elmo e escudo
 
-Seis skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo, Cinzas do Zebedelfo, Cinzas e Dourado do Robinaldo. Astral, Esmeralda e Sombras seguem como eram.
+Oito skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo; Sombras, Astral e Cinzas do Zebedelfo; Cinzas e Dourado do Robinaldo. A Esmeralda segue como era.
+
+Sombras e Astral têm também retrato próprio (`mago-sombra` e `mago-astral` em `scripts/pixel-art/heroes.mjs`). O que no retrato é halo, chifre ou lua não entra na figura esculpida (`trace.on`): no campo, são peças de `REGALIA`. Depois de mudar o desenho: `npm run pixel-art -- mago-sombra mago-astral` e `npm run holo-art -- hero-mago-sombra hero-mago-astral`.
 
 - **Tinta** (`dye`): a figura é esculpida do pixel art. Quem usa o retrato do herói é o mesmo desenho pintado de novo por classe (metal, pano, ouro); `keep` deixa o rosto como foi desenhado e `burn` abre brasas no escuro.
 - **Peças** (`wears`): elmos, mantos, barba em chamas, coroas e aljava em `REGALIA`. `off` esconde a parte do desenho que a peça substitui.

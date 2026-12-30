@@ -17,13 +17,13 @@ export const SIDE_TINT = { mine: '#e0c078', theirs: '#c4483a' } // --gold-light,
  */
 export const SKIN_THEME = {
   skin_guerreiro_inverno: { tint: '#9fe4ff', glow: '#ffffff', particles: 'snow' },
-  skin_mago_sombra: { tint: '#b07aff', glow: '#f0d0ff', particles: 'void' },
+  skin_mago_sombra: { tint: '#b07aff', glow: '#f0d0ff', particles: 'void', loud: 0.85 },
   skin_arqueiro_ouro: { tint: '#ffd25a', glow: '#fff3c0', particles: 'coins' },
   skin_guerreiro_cinzas: { tint: '#ff8a2a', glow: '#ffd27a', particles: 'embers', loud: 0.85 },
   skin_mago_cinzas: { tint: '#ff9a4a', glow: '#ffe0a0', particles: 'smoke', loud: 0.85 },
   skin_arqueiro_cinzas: { tint: '#ff4a2a', glow: '#ffe08a', particles: 'flames', loud: 0.85 },
   skin_guerreiro_solar: { tint: '#ffd25a', glow: '#fff6c8', particles: 'rays' },
-  skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars' },
+  skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars', loud: 0.85 },
   skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves' },
 }
 

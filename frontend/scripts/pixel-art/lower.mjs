@@ -129,6 +129,7 @@ export const HERO_STANCE = {
   'guerreiro-solar': ['plate', (k) => ({ leg: k.plate, cloth: C.white, trim: k.trim }), { arms: 'plate' }],
   mago: ['robe', { cloth: C.violet, sash: C.gold }, { arms: 'sleeve', skin: C.pale, staff: C.leather }],
   'mago-astral': ['robe', (k) => ({ cloth: k.robe, sash: C.gold, boot: C.blue }), { arms: 'sleeve', skin: C.pale, staff: C.gold }],
+  'mago-sombra': ['robe', (k) => ({ cloth: k.robe, sash: C.night, boot: C.black }), { arms: 'sleeve', skin: C.pale, staff: C.iron }],
   arqueiro: ['leather', { cloth: C.moss, leg: C.brown }, { arms: 'bracer', skin: C.leather, coat: true }],
   'arqueiro-esmeralda': ['leather', (k) => ({ cloth: k.cloth, leg: C.brown }), { arms: 'bracer', skin: C.leather, coat: true }],
   john: ['leather', { cloth: C.fur, cape: C.fur, leg: C.soot }, { arms: 'bracer', coat: true }],

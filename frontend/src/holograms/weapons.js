@@ -50,6 +50,7 @@ const ARMS = {
   'arqueiro-esmeralda': { carried: [4, 5], left: { item: 'bow', len: 0.86, wood: 'gold' }, right: { item: 'arrow', fletch: 'emerald', head: 'gold' } },
   mago: { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'leather', head: 'orb', glow: 'glowViolet' } },
   'mago-astral': { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'gold', head: 'ice', glow: 'frost' } },
+  'mago-sombra': { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'night', head: 'orb', glow: 'glowViolet' } },
   necromante: { carried: [4, 10, 11], right: { item: 'staff', wood: 'brown', head: 'skull', glow: 'glowGreen' } },
   esqueleto: { carried: [3, 9, 10], right: { item: 'spear' }, left: { item: 'shield', kind: 'round', face: 'brown', rim: 'iron', size: 1.2 } },
 }

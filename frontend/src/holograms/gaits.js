@@ -115,6 +115,7 @@ export const GAITS = {
   'hero-arqueiro': 'legs',
   'hero-guerreiro-solar': 'legs',
   'hero-mago-astral': 'robe',
+  'hero-mago-sombra': 'robe',
   'hero-arqueiro-esmeralda': 'legs',
   'hero-esqueleto': 'legs',
   'hero-zumbis': 'legs',

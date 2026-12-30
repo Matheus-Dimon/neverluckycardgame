@@ -15,7 +15,7 @@ export { sheetOf, litAt } from './engine/trail.js'
 export * as poses from './engine/poses.js'
 `)
 const stage = readFileSync(new URL('../src/holograms/stage.js', import.meta.url), 'utf8')
-const PORTRAITS = { guerreiro: ['guerreiro', 'guerreiro-solar'], mago: ['mago', 'mago-astral'], arqueiro: ['arqueiro', 'arqueiro-esmeralda'] }
+const PORTRAITS = { guerreiro: ['guerreiro', 'guerreiro-solar'], mago: ['mago', 'mago-astral', 'mago-sombra'], arqueiro: ['arqueiro', 'arqueiro-esmeralda'] }
 const each = (what) => { for (const id of WEAPON_IDS) for (const portrait of PORTRAITS[WEAPONS[id].of]) what(id, { hero: true, portrait }, `${id} on ${portrait}`) }
 
 test('there are three for each hero, with colours, an air and a paint that exist', () => {

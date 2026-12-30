@@ -12,6 +12,7 @@ export const itemOf = (catalog, id) => catalog.find(item => item.id === id)
 export const SKIN_PORTRAIT = {
   skin_guerreiro_solar: 'guerreiro-solar',
   skin_mago_astral: 'mago-astral',
+  skin_mago_sombra: 'mago-sombra',
   skin_arqueiro_esmeralda: 'arqueiro-esmeralda',
 }
 /** The portrait to draw: the skin's, if it has one, or the hero's own. */
