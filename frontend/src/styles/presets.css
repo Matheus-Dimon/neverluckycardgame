@@ -25,24 +25,6 @@
 
 .new-loadout { margin-bottom: 24px; }
 
-.preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 18px; margin-bottom: 24px; }
-.preset-card { display: flex; flex-direction: column; padding: 16px; }
-.preset-card:nth-child(2) { margin-top: 10px; }
-.preset-slot, .preset-section { color: var(--gold); font: 700 12px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
-.preset-section { margin: 14px 0 4px; }
-.preset-name { margin: 4px 0 0; font-size: 20px; letter-spacing: 0.04em; overflow-wrap: anywhere; }
-.preset-hero { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 15px; line-height: 1.45; }
-.preset-hero .portrait { flex: none; box-sizing: border-box; width: 60px; border: 2px solid #000; outline: 2px solid var(--gold-dark); background: #1a1210; }
-.preset-hero .preset-section { margin: 0; }
-.preset-hero .icon { color: var(--gold); }
-.preset-empty { display: grid; place-items: center; min-height: 110px; color: #857a66; font-size: 18px; font-style: italic; }
-.preset-list, .preset-deck { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.6; }
-.preset-list .icon { color: var(--gold); }
-.preset-deck { columns: 2; column-gap: 12px; font-size: 13px; }
-.preset-deck li { break-inside: avoid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preset-deck li span { display: inline-block; min-width: 16px; color: #f0a45c; font-weight: 600; }
-.preset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
-.preset-card.empty .preset-actions { justify-content: center; }
 
 .save-preset { width: 100%; max-width: 1000px; margin: 0 auto 10px; padding: 18px; text-align: center; }
 .save-preset h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: 0.06em; }
@@ -61,8 +43,6 @@
 .deck-timer p { margin: 6px 0 0; color: var(--parchment-dim); font-size: 15px; text-shadow: 0 1px 3px #000; }
 
 @media (max-width: 860px) {
-  .preset-grid { grid-template-columns: 1fr; }
-  .preset-card:nth-child(2) { margin-top: 0; }
   .presets-page { padding: 14px; }
   .setup-footer { gap: 9px; margin: 14px -14px -14px; padding: 18px 58px 12px 14px; }
   .setup-footer .btn { --px: 16px; font-size: 14px; }
@@ -79,3 +59,93 @@
 .deck-look-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
 .deck-look-label { flex: 0 0 100%; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
 .deck-look-row .btn.is-on { border-color: var(--gold-light); color: var(--gold-light); }
+
+/* The saved decks: a shelf of tiles and the preview of the chosen one (DeckGallery, DeckPreview) */
+.deck-gallery { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; gap: 18px; margin-bottom: 24px; }
+.deck-shelf { display: flex; flex-direction: column; gap: 10px; }
+.deck-tile { position: relative; display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 8px 28px 8px 8px; color: var(--parchment-dim); font: 13px/1.35 var(--body-font); text-align: left; background: var(--wall) 0 0 / 200px, var(--stone-2); background-blend-mode: overlay; border: 2px solid #000; box-shadow: inset 0 0 0 1px rgba(255, 238, 205, 0.12); cursor: pointer; }
+.deck-tile.is-on { border-color: var(--gold); color: var(--parchment); box-shadow: inset 0 0 0 1px var(--gold-dark), 0 0 0 1px #000; }
+.deck-tile.empty { border-style: dashed; }
+.deck-tile-face { display: grid; flex: none; place-items: center; width: 56px; height: 56px; border: 1px solid #000; background: #1a1210; color: var(--iron); font-size: 26px; }
+.deck-tile-face .portrait { width: 100%; height: 100%; image-rendering: pixelated; }
+.deck-tile-text { display: flex; flex-direction: column; min-width: 0; }
+.deck-tile strong { overflow: hidden; color: var(--gold-light); font: 700 14px/1.25 var(--carved-font); text-overflow: ellipsis; white-space: nowrap; }
+.deck-tile-mark { position: absolute; top: 6px; right: 8px; color: var(--gold-light); }
+.deck-stage { min-width: 0; }
+.deck-preview { padding: 18px; }
+.deck-preview-top { display: flex; align-items: stretch; gap: 18px; }
+.deck-hero { display: flex; flex: 0 0 190px; align-items: flex-end; justify-content: center; height: 270px; border: 1px solid #000; background: rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8); overflow: hidden; }
+.deck-hero-look { display: contents; }
+/* The sheet of the hero has two frames side by side: only the first is shown */
+.deck-figure { display: block; height: 96%; aspect-ratio: 272 / 464; background: 0 100% / 200% 100% no-repeat; image-rendering: pixelated; }
+.deck-hero .weapon-strip { height: 230px; }
+.deck-head { flex: 1; min-width: 0; }
+.deck-head h3 { margin: 4px 0; font-size: 24px; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.deck-head p { margin: 3px 0; font-size: 15px; }
+.deck-slot, .deck-part h4 { color: var(--gold); font: 700 12px var(--carved-font); letter-spacing: 0.08em; text-transform: uppercase; }
+.preset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.preset-actions .btn { min-height: 44px; }
+.preset-actions .deck-main { flex: 1 0 100%; font-size: 18px; }
+.preset-actions .deck-remove { margin-left: auto; }
+.deck-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 8px; }
+.deck-part-cards, .deck-part:first-child { grid-column: 1 / -1; }
+.deck-part h4 { margin: 14px 0 8px; }
+.deck-curve, .deck-counts, .deck-abilities, .deck-thumbs { margin: 0; padding: 0; list-style: none; }
+.deck-curve { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 460px; text-align: center; font-size: 13px; }
+.deck-curve li { display: flex; flex-direction: column; }
+.deck-curve b { min-height: 18px; color: var(--gold-light); }
+.deck-curve span { display: flex; align-items: flex-end; height: 64px; border: 1px solid #000; background: rgba(0, 0, 0, 0.5); }
+.deck-curve i { display: block; width: 100%; background: var(--gold-dark); box-shadow: inset 0 2px 0 var(--gold-light); }
+.deck-curve small { color: #f0a45c; font-weight: 600; }
+.deck-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 14px; }
+.deck-counts li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid #000; background: rgba(0, 0, 0, 0.4); }
+.deck-counts b { color: var(--gold-light); }
+.deck-counts .icon, .deck-abilities .icon { color: var(--gold); }
+.deck-abilities { font-size: 15px; line-height: 1.7; }
+.deck-abilities li { display: flex; align-items: center; gap: 8px; }
+.deck-abilities .pixel-icon { flex: none; width: 24px; height: 24px; }
+.deck-order { margin: 0 0 8px; color: var(--parchment-dim); font-size: 13px; font-style: italic; }
+.deck-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.deck-thumbs li { position: relative; aspect-ratio: 3 / 4; border: 1px solid #000; outline: 1px solid var(--gold-dark); outline-offset: -2px; }
+.deck-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; image-rendering: pixelated; }
+.deck-thumb-cost, .deck-thumb-count { position: absolute; padding: 0 5px; background: rgba(0, 0, 0, 0.82); font: 700 13px var(--carved-font); }
+.deck-thumb-cost { top: 0; left: 0; color: #f0a45c; }
+.deck-thumb-count { right: 0; bottom: 0; color: var(--gold-light); }
+.deck-preview-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 320px; text-align: center; }
+.deck-preview-empty > .icon { width: 64px; height: 64px; color: var(--gold-dark); }
+.deck-preview-empty p { max-width: 36ch; color: var(--parchment-dim); }
+.deck-preview-empty .deck-main { flex: 0 1 280px; }
+.deck-preview-empty .preset-actions { justify-content: center; align-self: stretch; }
+
+@media (max-width: 860px) {
+  .deck-gallery { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  /* A strip that scrolls inside itself, the preview below */
+  .deck-shelf { flex-direction: row; overflow-x: auto; padding: 4px; scroll-snap-type: x proximity; }
+  .deck-tile { flex: 0 0 190px; scroll-snap-align: start; }
+}
+@media (max-width: 600px) {
+  .deck-preview { padding: 12px; }
+  .deck-preview-top { flex-direction: column; gap: 10px; }
+  .deck-hero { flex: none; height: 210px; }
+  .deck-hero .weapon-strip { height: 180px; }
+  .deck-parts { grid-template-columns: minmax(0, 1fr); }
+  .preset-actions .btn-small { flex: 1 1 auto; }
+}
+
+/* Skins and giant weapons of the deck's hero, as picture tiles (DeckLookPicker) */
+.deck-pick { display: flex; flex: 0 1 150px; flex-direction: column; align-items: center; gap: 4px; align-self: stretch; min-width: 130px; min-height: 44px; padding: 8px; color: var(--parchment); font: 13px/1.3 var(--body-font); background: rgba(0, 0, 0, 0.45); border: 2px solid #000; box-shadow: inset 0 0 0 1px rgba(255, 238, 205, 0.12); }
+button.deck-pick { cursor: pointer; }
+.deck-pick.is-on { border-color: var(--gold-light); box-shadow: inset 0 0 0 1px var(--gold-dark); }
+.deck-pick.is-locked { border-style: dashed; }
+.deck-pick.is-locked .deck-pick-art { filter: grayscale(0.8) brightness(0.65); }
+.deck-pick-art { display: grid; place-items: center; width: 100%; height: 112px; }
+.deck-pick-art .weapon-strip { height: 112px; animation-play-state: paused; }
+.deck-pick:is(:hover, :focus-visible, .is-on) .weapon-strip { animation-play-state: running; }
+.deck-pick-face .portrait { width: 96px; height: 96px; image-rendering: pixelated; }
+.deck-pick-name { color: var(--gold-light); font-weight: 600; }
+.deck-pick-rarity { color: var(--parchment-dim); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
+.deck-pick-price { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: auto; color: var(--parchment); font-weight: 600; }
+.deck-pick-price small { flex-basis: 100%; color: var(--parchment-dim); font-weight: 400; }
+.deck-look-row .btn { min-height: 44px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

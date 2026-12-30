@@ -108,6 +108,14 @@
 .deck-mana-label { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; font-size: 13px; opacity: 0.85; }
 .deck-mana-filter .btn { min-width: 2.4em; justify-content: center; }
 .deck-mana-filter .deck-mana-order { margin-left: auto; }
+/* The effect filter: one button that unfolds the effects as chips (DeckEffectFilter) */
+.deck-effect-filter { margin: -4px 0 14px; }
+.deck-effect-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.deck-effect-bar .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.deck-effect-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 40vh; margin-top: 8px; padding: 10px; overflow-y: auto; }
+.deck-effect-list .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.deck-effect-list .btn small { opacity: 0.75; font-size: 12px; }
+.deck-effect-filter .btn.is-on { --slab: #7a6234; --slab-low: #392a13; --letters: #fbeac0; --sink: 1px; }
 .deck-sort-button { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 13px; margin-bottom: 30px; }
 .deck-card { padding: 9px; }
