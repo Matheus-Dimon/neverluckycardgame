@@ -90,8 +90,12 @@ export default function ShopPage({ onRenamed }) {
   }
   useEffect(() => {
     if (!peek) return
-    window.addEventListener('scroll', closePeek, true)
-    return () => window.removeEventListener('scroll', closePeek, true)
+    // Only when the item leaves its place: cards above that are laid out late make the browser correct
+    // the scroll with the item still under the pointer, and the holograms use the event to draw again
+    const { top } = peek.anchor.getBoundingClientRect()
+    const onScroll = () => { if (Math.abs(peek.anchor.getBoundingClientRect().top - top) > 8) closePeek() }
+    window.addEventListener('scroll', onScroll, true)
+    return () => window.removeEventListener('scroll', onScroll, true)
   }, [peek])
   useEffect(() => () => clearTimeout(peekTimer.current), [])
 
