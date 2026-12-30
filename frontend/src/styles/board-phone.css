@@ -32,9 +32,9 @@
   .board-root .stat-pile .card-back--tiny { width: 10px; }
   .board-root :is(.stat-hp, .stat-armor) { display: flex; align-items: center; order: 3; gap: 3px; font: 900 19px/1 var(--carved-font); text-shadow: 0 1px 2px #000; }
   .board-root .stat-armor { font-size: 15px; }
-  /* A mana é uma gema no canto do retrato */
+  /* A mana é uma gema no canto do retrato, por cima das partículas da skin (.skin-fx-front) */
   .board-root .hero .hero-frame { --hero-size: 38px; }
-  .board-root .hero-resources { position: absolute; z-index: 3; left: 27px; bottom: 1px; }
+  .board-root .hero-resources { position: absolute; z-index: 5; left: 27px; bottom: 1px; }
   .board-root .hero-mana { width: 21px; height: 21px; font-size: 12px; }
   /* A placa do título, pequena e dentro do painel: pendurada na borda, cobria a vida da fileira de cima */
   .board-root .hero .hero-info .hero-title { position: static; order: 4; flex: 0 0 100%; margin: 0; padding: 0; font-size: clamp(6px, 1.65vmin, 8px); text-align: left; white-space: nowrap; }

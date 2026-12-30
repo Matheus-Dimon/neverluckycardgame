@@ -69,6 +69,7 @@ Sombras e Astral têm também retrato próprio (`mago-sombra` e `mago-astral` em
 - **Peças** (`wears`): elmos, mantos, barba em chamas, coroas e aljava em `REGALIA`. `off` esconde a parte do desenho que a peça substitui.
 - **Escudo:** cada skin do Godofredo e cada arma dele tem um `look` próprio em `bulwark.js`. Com as duas, manda a arma.
 - **Força do efeito:** `loud` em `holograms/themes.js` diz quanto do efeito aparece no campo.
+- **Aura:** o que vive em volta do corpo de Sombras e Astral no campo é `AURA` em `engine/plotScene.js` (tipo, quantos são fixos, quantos a qualidade baixa dispensa). Acompanha o herói e some antes de chegar ao rosto. Nos retratos é `SKIN_FX` em `components/CosmeticFX.jsx`.
 
 ## Orçamento, qualidade baixa e movimento reduzido
 

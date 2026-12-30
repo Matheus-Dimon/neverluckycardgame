@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { layout: L, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE, MATCH_ENGINE, keptAs } = await load(`
+const { layout: L, measure, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE, MATCH_ENGINE, keptAs } = await load(`
 export * as layout from './engine/layout.js'
+export { measure } from './engine/area.js'
 export * as budget from './engine/budget.js'
 export { Rig } from './engine/camera.js'
 export { Vector3 } from 'three'
@@ -29,16 +30,34 @@ const SCREENS = {
   '1920x1080': { width: 1177, height: 822, area: { x: 264, y: 14, width: 888, height: 799 } },
   '768x1024': { width: 733, height: 773, area: { x: 153, y: 17, width: 561, height: 747 } },
   // Phones, with the panels as board-phone.css has them (as printed by scripts/campo/overlaps.mjs)
-  '844x390': { width: 832, height: 297, area: { x: 168, y: 5, width: 562, height: 288 } },
-  '915x412': { width: 903, height: 315, area: { x: 181, y: 5, width: 620, height: 306 } },
-  '640x360': { width: 628, height: 272, area: { x: 158, y: 5, width: 368, height: 263 } },
-  '568x320': { width: 556, height: 245, area: { x: 158, y: 5, width: 296, height: 236 } },
+  '844x390': { width: 832, height: 293, area: { x: 168, y: 5, width: 562, height: 288 } },
+  '915x412': { width: 903, height: 311, area: { x: 181, y: 5, width: 620, height: 306 } },
+  '640x360': { width: 628, height: 268, area: { x: 158, y: 5, width: 368, height: 263 } },
+  '568x320': { width: 556, height: 241, area: { x: 158, y: 5, width: 296, height: 236 } },
   '412x915': { width: 391, height: 631, area: { x: 11, y: 69, width: 369, height: 500 } },
   '390x844': { width: 369, height: 573, area: { x: 10, y: 68, width: 349, height: 443 } },
   '360x640': { width: 339, height: 485, area: { x: 8, y: 66, width: 324, height: 357 } },
   '360x560': { width: 339, height: 415, area: { x: 7, y: 65, width: 326, height: 289 } },
 }
 const PHONES = ['844x390', '915x412', '640x360', '568x320', '412x915', '390x844', '360x640', '360x560']
+
+test('the hall ends where the hand begins, so that it never hides the mana of a card', () => {
+  const at = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) })
+  const table = (handTop) => ({
+    ...at(0, 0, 568, 320), clientLeft: 3, clientTop: 3, clientWidth: 562, classList: { contains: () => false },
+    querySelectorAll: (what) => what === '.board-section' ? [at(5, 6, 470, 124), at(5, 124, 470, 247)] : [at(160, 6, 470, 124), at(160, 124, 470, 247)],
+    querySelector: (what) => what === '.hand' && handTop !== null ? at(5, handTop, 470, handTop + 62) : null,
+  })
+  const before = globalThis.document
+  globalThis.document = { querySelector: () => null }
+  try {
+    const down = (handTop) => { const { page, height } = measure(table(handTop)); return page.top + height }
+    assert.equal(down(247), 247) // a phone: the hand is right under the rows
+    assert.equal(down(249), 249)
+    assert.equal(down(260), 251) // with room between them, the hall goes a little past the rows, as it always did
+    assert.equal(down(null), 251)
+  } finally { globalThis.document = before }
+})
 
 /** Every number of a full field, as boxes on the canvas, with the head of its unit. */
 function fullField(view) {

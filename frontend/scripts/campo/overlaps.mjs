@@ -7,8 +7,9 @@
  *   node scripts/campo/overlaps.mjs 390x844 844x390 --dist=dist-antes --out=<dir for the pictures>
  *
  * --states=repouso,escolhida,mira,rival: only some of them. --engine=0: the field of cards, without the engine.
+ * --looks=skin_mago_sombra,skin_mago_astral: what my hero and the rival's wear (a tall one takes more room).
  * --port=<n>: to run several at once (it takes that port and the one 100 above it). It ends with 1 if a life
- * is covered or cut, or a button cannot be touched whole.
+ * or a number of the hand is covered or cut, a button cannot be touched whole, or the aim does not open.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -21,7 +22,16 @@ const SIZES = args.filter(a => /^\d+x\d+$/.test(a))
 const VIEWS = SIZES.length ? SIZES : ['360x560', '360x640', '390x844', '412x915', '568x320', '640x360', '844x390', '915x412', '768x1024', '1366x768']
 const PORT = Number(option('port', 4183)), OUT = option('out', null) && resolve(root, option('out'))
 const STATES = (option('states', 'repouso,escolhida,mira,rival')).split(',')
+const LOOKS = option('looks', null)?.split(','), HERO = { guerreiro: 'WARRIOR', mago: 'MAGE', arqueiro: 'ARCHER' }
 if (OUT) mkdirSync(OUT, { recursive: true })
+
+/* With --looks: the page asks what each one wears, and is answered here as the server would */
+const heroIn = (skin) => HERO[skin.split('_')[1]], worn = (skin) => ({ [`HERO_SKIN:${heroIn(skin)}`]: skin }), RIVAL = 'Rival de Teste'
+const ANSWERS = LOOKS && `localStorage.setItem('authToken', 'perf'); { const real = window.fetch, said = ${JSON.stringify({ '/api/cosmetics/me': { owned: [], trials: [], equipped: worn(LOOKS[0]) }, '/api/cosmetics/equipped': { [RIVAL]: worn(LOOKS[1]) }, '/api/cosmetics/catalog': { items: [], purchasesEnabled: false } })}
+  window.fetch = (url, how) => { const at = Object.keys(said).find(path => String(url.url || url).includes(path)); return at ? Promise.resolve(new Response(JSON.stringify(said[at]), { headers: { 'content-type': 'application/json' } })) : real(url, how) } }`
+const FILLED = LOOKS ? `window.__nlPerf.fill({ more: { isMultiplayer: true, gameId: 2, opponentName: '${RIVAL}' } })` : 'window.__nlPerf.fill()'
+const DRESSED = LOOKS && `{ const { player1, player2 } = window.__nlPerf.state()
+  window.__nlPerf.act({ type: 'PERF_SCENARIO', payload: { player1: { ...player1, hero: '${heroIn(LOOKS[0])}' }, player2: { ...player2, hero: '${heroIn(LOOKS[1])}' } } }) }`
 
 /* In the page: every box that matters, and what is wrong between them */
 const PAGE = `(() => {
@@ -68,6 +78,18 @@ const PAGE = `(() => {
   const cut = items.filter(i => i.kind === 'text' && i.el.scrollWidth > i.el.clientWidth + 1 && getComputedStyle(i.el).overflow !== 'visible').map(i => i.name + ' (' + i.el.clientWidth + '/' + i.el.scrollWidth + ')')
   // What a touch in the middle of it reaches
   const under = items.filter(i => i.kind === 'button' || i.kind === 'life').filter(i => { const at = document.elementFromPoint((i.left + i.right) / 2, (i.top + i.bottom) / 2); return !(at && (i.el.contains(at) || at.contains(i.el))) }).map(i => i.name)
+  // The numbers of the cards in the hand, whole: the message of the aim is the only thing that lies over them
+  const lost = new Set()
+  if (!document.querySelector('.targeting-message')) for (const n of document.querySelectorAll('.hand .nlc-mana, .hand .nlc-stat')) {
+    const b = n.getBoundingClientRect(), x = (b.left + b.right) / 2, card = n.closest('.card')
+    if ([b.top + 1, b.bottom - 1].some(y => !card.contains(document.elementFromPoint(x, y)))) lost.add(n.className.includes('mana') ? 'mana das cartas da mão' : 'números das cartas da mão')
+  }
+  under.push(...lost)
+  // The mana on the corner of the portrait, and what a skin has floating before it (no touch reaches that: asked of the styles)
+  for (const front of document.querySelectorAll('.skin-fx-front')) {
+    const mana = front.closest('.hero')?.querySelector('.hero-resources'), z = (el) => Number(getComputedStyle(el).zIndex) || 0
+    if (mana && getComputedStyle(mana).position === 'absolute' && z(mana) <= z(front)) under.push('mana sob as partículas da skin')
+  }
   const small = items.filter(i => i.kind === 'button').map(i => ({ name: i.name, w: Math.round(i.right - i.left), h: Math.round(i.bottom - i.top) })).filter(i => Math.min(i.w, i.h) < 40)
   const size = (list) => list.length ? Math.round(Math.min(...list.map(p => p.bottom - p.top))) : null
   return { view: drawn.view, field: window.__nlPerf.field(), plates: plates.length, over, out, cut, under, small,
@@ -80,7 +102,8 @@ const ARMED = `window.__nlPerf.crowd(); document.querySelectorAll('.hero-info').
 const WAYS = {
   repouso: ARMED,
   escolhida: `window.__nlPerf.act({ type: 'SELECT_ATTACKER', payload: { cardId: window.__nlPerf.state().player1.field.melee[3].id } })`,
-  mira: `document.querySelectorAll('.board-bottom .hero-power').forEach(b => { if (!document.querySelector('.targeting-message')) b.click() })`,
+  // (one power at a time: those with no target are spent at once, and the next would undo the aim before it shows)
+  mira: `(async () => { for (const b of document.querySelectorAll('.board-bottom .hero-power')) { if (document.querySelector('.targeting-message')) break; b.click(); await new Promise(r => setTimeout(r, 150)) } })()`,
   rival: `window.__nlPerf.act({ type: 'CANCEL_TARGETING' }); window.__nlPerf.fill({ more: { turn: 2, isMultiplayer: true, gameId: 1, opponentName: 'Zebedelfo da Silva', turnEndsAt: Date.now() + 70000, turnSeconds: 75 } })`,
 }
 
@@ -91,10 +114,12 @@ try {
   for (const size of VIEWS) {
     const view = viewOf(size)
     const cdp = await harness.launch({ ...view, deviceScaleFactor: 1.5 })
+    if (LOOKS) await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: ANSWERS })
     await cdp.send('Page.navigate', { url: `http://localhost:${PORT}/?perf&engine=${option('engine', 1)}&q=0` })
     await until(() => cdp.evaluate('!!window.__nlPerf && !!document.querySelector(".board-root .field-row") && window.__nlPerf.state().turn === 1'), 120000, 'the board')
     await sleep(500)
-    await cdp.evaluate('window.__nlPerf.fill()')
+    await cdp.evaluate(FILLED)
+    if (LOOKS) { await sleep(500); await cdp.evaluate(DRESSED); await sleep(2500) } // (the figures of the looks are made)
     await until(() => cdp.evaluate('(window.__nlPerf.drawn()?.plates || []).filter(p => p.kind === "life").length >= 28'), 60000, 'the full field').catch(async e => console.log(`  ${e.message}: ${await cdp.evaluate('window.__nlPerf.field() + " " + (window.__nlPerf.drawn()?.plates.length)')}`))
     for (const state of STATES) {
       await cdp.evaluate(WAYS[state])
@@ -104,7 +129,9 @@ try {
       await until(() => cdp.evaluate("document.querySelectorAll('.hand .card').length === window.__nlPerf.state().player1.hand.length"), 20000, 'the hand').catch(() => {})
       await sleep(500)
       const r = await cdp.evaluate(PAGE)
-      const lives = r.over.filter(o => o.life).length + r.out.filter(o => o.life).length + r.under.length
+      const missed = state === 'mira' && !await cdp.evaluate("!!document.querySelector('.targeting-message')")
+      if (missed) console.log(`${size} mira: o recado da mira não abriu, nada foi medido nela`)
+      const lives = r.over.filter(o => o.life).length + r.out.filter(o => o.life).length + r.under.length + missed
       bad += lives
       console.log(`${size} ${state} [${r.field}] sobreposições ${r.over.length} (com vida ${r.over.filter(o => o.life).length}), fora/cortados ${r.out.length}, encobertos ${r.under.length}, alvos < 40px ${r.small.length}; vida no campo ${r.lives.campo}px, dos heróis ${r.lives.herois.join('/')}px, carta da mão ${r.hand}px${r.finger ? '' : ' (mouse)'}`)
       if (state === STATES[0] && r.view) console.log(`    { width: ${r.view.width}, height: ${r.view.height}, area: { x: ${Math.round(r.view.area.x)}, y: ${Math.round(r.view.area.y)}, width: ${Math.round(r.view.area.width)}, height: ${Math.round(r.view.area.height)} } }`)

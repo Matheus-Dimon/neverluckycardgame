@@ -110,7 +110,7 @@ Pela forma, não só pela cor. A regra é a de `utils/combatState.js`, a mesma d
 
 Fora da vez do dono, ninguém tem anel. Quem cura mostra o número numa cruz dourada, no lugar do pentágono vermelho de ataque. As fileiras têm uma espada ou um arco gravado no chão, no lugar dos nomes escritos. Os números ficam por cima de tudo, inclusive do cristal, da redoma e do gelo.
 
-O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel.
+O custo da carta aparece na descrição, como hoje. O título e a vida do herói continuam no painel; no celular a vida aparece também aos pés de cada herói (`lifeAt`).
 
 As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê de costas. As do inimigo encaram o jogador. Os dois heróis também encaram o inimigo, em posição de batalha.
 
@@ -119,6 +119,17 @@ As unidades do jogador encaram o inimigo, em pé e ajoelhadas: a câmera as vê 
 Inimigos em cima, jogador embaixo. O herói inimigo fica à direita, recuado e um pouco menor, de frente para quem joga; as fileiras dele formam uma guarda rasa à frente e, com menos unidades, se juntam para o lado do senhor. O herói do jogador fica à esquerda das próprias fileiras. As contas estão em `layout.js` (`heroOfSide`, `rowCentre`, `LORD`, `GUARD`), e tudo o que aponta para um herói lê o lugar dele dali: área de toque, mira, marcas, chão temático, números, golpes e balões. Quem corre até um herói passa pelos vãos entre as unidades (`runBetween`).
 
 Onde a aba das próximas compras não cabe ao lado das fileiras (celular), ela fica na coluna que a formação deixa vazia à esquerda (`nookOf`).
+
+### No celular
+
+A regra é uma só, em pé e deitado: **a vida de cada alvo fica sempre à vista, e nada fica por cima de um botão**. O campo muda em `layout.js` (`PHONE`, `platesOf`), e os painéis, os poderes e os comandos em `styles/board-phone.css`, que é o último estilo do tabuleiro.
+
+- **Números:** a vida é a maior das duas placas da unidade e é desenhada por último. As duas nunca encostam nas da unidade vizinha.
+- **Deitado:** os comandos e a aba das próximas compras formam uma coluna à direita, e a aba começa fechada.
+- **Mão:** a tela do campo termina onde a mão começa (`area.js`). Quando passava uns pixels dela, cobria o topo do custo de mana, e um 6 parecia 0.
+- **Botões:** pelo menos 40 px de lado. As cartas da mão podem ficar mais estreitas do que isso quando são mais de cinco.
+
+`npm run build && node scripts/campo/overlaps.mjs` abre o campo cheio em nove tamanhos de tela, mais o computador, e quatro situações (parado, unidade escolhida, mirando, vez do rival), e lista o que está por cima de quê. Termina com erro se uma vida ou um número da mão estiver coberto, se um botão não puder ser tocado ou se a mira não abrir. Com `--looks=skin_mago_sombra,skin_mago_astral` os dois heróis vestem essas skins: rode assim ao criar uma skin alta. A medida é num celular emulado, não num aparelho.
 
 ## Os heróis enquanto esperam
 

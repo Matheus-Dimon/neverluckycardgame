@@ -19,9 +19,11 @@ export function measure(root) {
   const rows = [...root.querySelectorAll('.board-section')], lanes = [...root.querySelectorAll('.field-row')]
   if (!rows.length || !lanes.length) return null
   // The hall reaches the stone frame of the table; the hand keeps its own place under it
-  const frame = box(root), sections = around(rows), free = around(lanes)
+  const frame = box(root), sections = around(rows), free = around(lanes), hand = box(root.querySelector('.hand'))
   const all = { x: frame.left + root.clientLeft, y: frame.top + root.clientTop, width: root.clientWidth }
-  all.height = sections.y + sections.height + 4 - all.y
+  // (on a phone the hand is right under the rows: over it, the hall would hide the top of the mana of its cards)
+  const end = sections.y + sections.height
+  all.height = (hand?.top > end - 1 ? Math.min(end + 4, hand.top) : end + 4) - all.y
   // The panel of the next draws lies over the right end of the field on some screens: where there is room to spare, the rows stay clear of it
   const panel = document.querySelector('.next-draws'), draws = box(panel)
   // In a tight field it is somewhere else, unless the player dragged it: it counts as if it were still at the right edge
