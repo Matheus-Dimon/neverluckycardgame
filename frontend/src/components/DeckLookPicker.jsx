@@ -48,7 +48,7 @@ function HeroRow({ place, items, mine, chosen, heroId, onPick }) {
         const inside = (
           <>
             <span className="deck-pick-art" aria-hidden="true"><Picture type={type} item={item} heroId={heroId} /></span>
-            <span className="deck-pick-name">{item ? <ItemName item={item} /> : t('setup.heroWeaponDefault')}</span>
+            <span className="deck-pick-name">{item ? <ItemName item={item} /> : t(`menu.hero.own.${type === 'HERO_SKIN' ? 'skin' : 'weapon'}`)}</span>
             {item && <small className="deck-pick-rarity">{t(`shop.rarity.${item.rarity}`)}</small>}
             {locked && (
               <span className="deck-pick-price">

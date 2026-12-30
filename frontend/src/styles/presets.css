@@ -73,6 +73,7 @@
 .deck-tile-mark { position: absolute; top: 6px; right: 8px; color: var(--gold-light); }
 .deck-stage { min-width: 0; }
 .deck-preview { padding: 18px; }
+.deck-preview.panel { background-clip: border-box; } /* (the torches of the wall are not seen between it and its frame) */
 .deck-preview-top { display: flex; align-items: stretch; gap: 18px; }
 .deck-hero { display: flex; flex: 0 0 190px; align-items: flex-end; justify-content: center; height: 270px; border: 1px solid #000; background: rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8); overflow: hidden; }
 .deck-hero-look { display: contents; }
@@ -125,9 +126,12 @@
 }
 @media (max-width: 600px) {
   .deck-preview { padding: 12px; }
-  .deck-preview-top { flex-direction: column; gap: 10px; }
-  .deck-hero { flex: none; height: 210px; }
-  .deck-hero .weapon-strip { height: 180px; }
+  /* The hero beside the name, and the buttons under both: the deck itself begins on the first screen */
+  .deck-preview-top { display: flow-root; }
+  .deck-hero { float: left; width: 118px; height: 158px; margin: 0 12px 0 0; }
+  .deck-hero .weapon-strip { height: 146px; }
+  .deck-head h3 { font-size: 19px; }
+  .deck-head .preset-actions { clear: both; padding-top: 12px; margin: 0; }
   .deck-parts { grid-template-columns: minmax(0, 1fr); }
   .preset-actions .btn-small { flex: 1 1 auto; }
 }

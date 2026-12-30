@@ -17,14 +17,14 @@ export default function HeroPlate({ hero, look, worn, put, refused, onShop, onCl
   return (
     <section className="menu-plate" aria-label={tr(hero.name)}>
       <header>
-        <h2>{tr(hero.name)}</h2>
-        <p>{tr(hero.className)}</p>
+        <p><strong>{tr(hero.name)}</strong> {tr(hero.className)}</p>
+        <button type="button" className="btn btn-small" onClick={onShop}><Icon name="coins" /> {t('menu.hero.shop')}</button>
         <button type="button" className="menu-plate-shut" data-sfx="back" aria-label={t('menu.hero.close')} onClick={onClose}><Icon name="close" /></button>
       </header>
       {Object.entries(WORN).map(([kind, type]) => {
         const all = wearable(worn, type, hero.id), at = Math.max(0, all.findIndex(item => (item?.id || null) === look[kind])), item = all[at]
         const turn = (by) => put(`${type}:${hero.id}`, all[(at + by + all.length) % all.length]?.id || null)
-        const label = t(`shop.type.${type}`)
+        const label = t(`menu.hero.${kind}`)
         return (
           <div className="menu-plate-row" key={kind} role="group" aria-label={label}>
             <span className="menu-plate-place">{label}</span>
@@ -35,7 +35,6 @@ export default function HeroPlate({ hero, look, worn, put, refused, onShop, onCl
         )
       })}
       {refused && <p className="menu-plate-refused" role="alert">{t('menu.hero.refused')}</p>}
-      <button type="button" className="btn btn-small" onClick={onShop}><Icon name="coins" /> {t('menu.hero.shop')}</button>
     </section>
   )
 }

@@ -33,10 +33,13 @@ const frames = (n = 1, ms = 34) => { for (let i = 0; i < n; i++) { now += ms; co
 const sleep = (ms) => new Promise(done => setTimeout(done, ms))
 const until = async (fn, what) => { for (let i = 0; i < 400; i++) { if (fn()) return; await sleep(10) } assert.fail(`never: ${what}`) }
 
-const { MenuStage, CAST, MenuHeroes, hologramSettings } = await load(`
+const { MenuStage, CAST, MenuHeroes, hologramSettings, heroCard, WEAPONS, wearable, looksOf } = await load(`
 export { MenuStage, CAST } from './engine/menuStage.js'
 export { default as MenuHeroes } from './menu/MenuHeroes.jsx'
 export { hologramSettings } from './holograms/index.js'
+export { heroCard } from './holograms/figures.js'
+export { WEAPONS } from './holograms/weapons.js'
+export { wearable, looksOf } from './menu/wardrobe.js'
 `)
 
 /** A stage on a renderer that writes down, in order, what is asked of it. busy: how many times, for each thing, the graphics card says it has not finished. */
@@ -159,4 +162,107 @@ test('a context that is lost gives the place back to the pictures, once', async 
   assert.equal(told.length, 2)
   assert.match(told[1], /context/)
   assert.deepEqual(notes.slice(-2), ['dispose', 'free'])
+})
+
+/* ── What they wear, and being touched ── */
+
+const LOOKS = { guerreiro: { skin: 'skin_guerreiro_solar', weapon: 'weapon_guerreiro_lava' }, mago: { skin: null, weapon: null }, arqueiro: { skin: 'skin_arqueiro_ouro', weapon: null } }
+const ready = async (more) => {
+  const all = made(more)
+  await until(() => all.stage.raised, 'raised')
+  frames(9)
+  await until(() => all.told.length, 'ready')
+  return all
+}
+
+test('they stand in the skins and with the weapons that are worn, and only who changes clothes is made again', async () => {
+  const { stage } = await ready({ looks: LOOKS })
+  const [warrior, mage, archer] = stage.minis
+  assert.equal(warrior.unit.card.id, heroCard('guerreiro-solar').id)
+  assert.deepEqual(warrior.weapon, { ...warrior.weapon, ...WEAPONS.weapon_guerreiro_lava })
+  assert.equal(mage.weapon, null)
+  assert.deepEqual([archer.unit.skin, archer.unit.card.id], ['skin_arqueiro_ouro', heroCard('arqueiro').id])
+  // Chosen quickly, one after the other: they end in the last one, and the others are the same figures
+  stage.wear({ ...LOOKS, mago: { skin: 'skin_mago_astral', weapon: 'weapon_mago_abismo' } })
+  const last = { ...LOOKS, mago: { skin: null, weapon: 'weapon_mago_alma' } }
+  stage.wear(last)
+  await until(() => !stage.changing, 'changed')
+  assert.deepEqual([stage.minis[0], stage.minis[2]], [warrior, archer])
+  assert.deepEqual(stage.minis[1].weapon, { ...stage.minis[1].weapon, ...WEAPONS.weapon_mago_alma })
+  assert.equal(stage.minis[1].unit.skin, null)
+  assert.equal(mage.root.parent, null, 'who it was before stays in the hall')
+  assert.equal(stage.minis[1].root.position.x, 0)
+  stage.dispose()
+})
+
+test('touched, each one strikes, shoots or casts, dances what it is told, and stands again in their place', async (t) => {
+  t.mock.method(performance, 'now', () => now) // the clock of the frames
+  const { stage } = await ready({ looks: LOOKS })
+  for (const mini of stage.minis) {
+    const { portrait } = mini.one
+    assert.ok(stage.act(portrait), portrait)
+    assert.ok(mini.actor.act)
+    assert.equal(stage.act(portrait), false, 'one thing at a time')
+    frames(5)
+    assert.ok(mini.actor.act, 'over at once')
+  }
+  frames(150)
+  stage.minis.forEach(mini => assert.equal(mini.actor, null, `${mini.one.portrait} never ends`))
+  assert.ok(stage.act('mago', 'emote_aceno'))
+  assert.ok(stage.minis[1].actor.dance)
+  frames(90)
+  stage.minis.forEach(mini => {
+    assert.equal(mini.actor, null, `${mini.one.portrait} never rests`)
+    assert.equal(Math.abs(mini.lean.rotation.x), 0, 'they lean back only on the field')
+    assert.equal(Math.abs(mini.lean.position.z), 0)
+  })
+  assert.equal(stage.act('nobody'), false)
+  // Touched again and again, they lose their balance, and recover it
+  const [warrior] = stage.minis
+  now += 5000
+  for (let i = 0; i < 6 && !warrior.actor?.reel; i++) { stage.act('guerreiro'); if (warrior.actor.act) warrior.actor.act = null }
+  assert.ok(warrior.actor.reel)
+  frames(60)
+  assert.equal(warrior.actor, null)
+  stage.dispose()
+})
+
+test('they look at the pointer and then back, and who is under it is outlined', async () => {
+  const { stage } = await ready()
+  const stood = stage.minis.map(mini => mini.yaw.rotation.y), plain = stage.minis[0].uniforms.uOutline.value
+  stage.look(300)
+  stage.over('guerreiro')
+  frames(40)
+  assert.ok(stage.minis.every((mini, n) => mini.yaw.rotation.y > stood[n] + 0.05))
+  assert.ok(stage.minis[0].uniforms.uOutline.value !== plain && stage.minis[1].uniforms.uOutline.value === plain)
+  stage.look(null)
+  stage.over(null)
+  frames(90)
+  stage.minis.forEach((mini, n) => assert.ok(Math.abs(mini.yaw.rotation.y - stood[n]) < 0.01))
+  assert.equal(stage.minis[0].uniforms.uOutline.value, plain)
+  stage.dispose()
+})
+
+test('with reduced motion they change clothes in one new picture, and make no gesture', async () => {
+  const { stage, notes } = await ready({ calm: true })
+  frames(9)
+  assert.equal(stage.act('mago'), false)
+  stage.look(200)
+  await stage.wear(LOOKS)
+  assert.deepEqual(stage.minis[0].weapon, { ...stage.minis[0].weapon, ...WEAPONS.weapon_guerreiro_lava })
+  frames(9)
+  const drawn = notes.filter(note => note === 'draw').length
+  frames(40)
+  assert.equal(notes.filter(note => note === 'draw').length, drawn)
+  assert.equal(queue.length, 0)
+  stage.dispose()
+})
+
+test('the plate offers what the account has for that hero, their own look first', () => {
+  const item = (id, type, hero, origin = 'SHOP') => ({ id, type, hero, origin })
+  const catalog = [item('a', 'HERO_SKIN', 'MAGE'), item('b', 'HERO_SKIN', 'WARRIOR'), item('c', 'HERO_SKIN', 'MAGE'), item('d', 'HERO_WEAPON', 'MAGE'), item('e', 'HERO_SKIN', 'MAGE', 'FREE'), item('f', 'HERO_SKIN', 'MAGE')]
+  const worn = { catalog, owned: [{ itemId: 'a' }, { itemId: 'b' }, { itemId: 'd' }], trials: [{ itemId: 'f' }] }
+  assert.deepEqual(wearable(worn, 'HERO_SKIN', 'MAGE').map(one => one?.id || null), [null, 'a', 'e', 'f'])
+  assert.deepEqual(wearable(worn, 'HERO_WEAPON', 'WARRIOR'), [null])
+  assert.deepEqual(looksOf({ 'HERO_SKIN:MAGE': 'a', 'HERO_WEAPON:ARCHER': 'x', BOARD: 'y' }), { guerreiro: { skin: null, weapon: null }, mago: { skin: 'a', weapon: null }, arqueiro: { skin: null, weapon: 'x' } })
 })
