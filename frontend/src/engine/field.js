@@ -99,7 +99,7 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
       const full = fullOf(state, player, before)
       heroes.push({
         id: `hero:${player}`, side, hero: true, skin, frame, weapon, card: heroCard(portraits?.[side] || (side === 'mine' ? 'guerreiro' : 'necromante')),
-        full, health: Math.min(1, who.hp / full), // how much of them is left shows in how they stand and breathe (breath.js)
+        full, life: who.hp, health: Math.min(1, who.hp / full), // how much of them is left shows in how they stand and breathe (breath.js)
         // The hero is who acts when a power or a spell is being aimed
         selected: side === 'mine' && (aim?.kind === 'power' || aim?.kind === 'spell'),
         aim: aim?.of({ hero: player }) ?? null,

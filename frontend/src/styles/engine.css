@@ -22,12 +22,15 @@
  * in the column that the rival's rows leave empty (layout.js, nookOf). Folded, they take no more than that; dragged, they
  * are where the player left them.
  */
-.board-root.field-tight .next-draws { left: var(--nook-x, 4px); right: auto; border: 2px solid #4a3f33; border-image: none; }
-.board-root.field-tight .next-draws:not(.is-open) { top: var(--nook-y, 50%); }
-.board-root.field-tight .next-draws:not(.is-open) .next-draws-head { flex-wrap: wrap; justify-content: center; gap: 3px 1px; width: 48px; padding: 5px 2px; }
-.board-root.field-tight .next-draws:not(.is-open) .next-draws-head .icon:first-child { flex: 1 0 100%; }
-.board-root.field-tight .next-draws-fold { transform: scaleX(-1); } /* it opens to the right */
-.board-root.field-tight .next-draws:not(.is-open) .next-draws-head .next-draws-fold { width: 11px; height: 11px; }
+/* (not on a phone lying down: there the tab is in the column of the controls, board-phone.css) */
+@media not all and (orientation: landscape) and (max-height: 560px) {
+  .board-root.field-tight .next-draws { left: var(--nook-x, 4px); right: auto; border: 2px solid #4a3f33; border-image: none; }
+  .board-root.field-tight .next-draws:not(.is-open) { top: var(--nook-y, 50%); }
+  .board-root.field-tight .next-draws:not(.is-open) .next-draws-head { flex-wrap: wrap; justify-content: center; gap: 3px 1px; width: 48px; padding: 5px 2px; }
+  .board-root.field-tight .next-draws:not(.is-open) .next-draws-head .icon:first-child { flex: 1 0 100%; }
+  .board-root.field-tight .next-draws-fold { transform: scaleX(-1); } /* it opens to the right */
+  .board-root.field-tight .next-draws:not(.is-open) .next-draws-head .next-draws-fold { width: 11px; height: 11px; }
+}
 /* What is behind the hall stands as in it, for what the tutorial outlines there: my hero at the left, the rival's at the right */
 .board-root[data-field="engine"] .board-top .field-row { flex-direction: row-reverse; }
 .board-root[data-field="engine"] .board-bottom .field-row { flex-direction: row; }

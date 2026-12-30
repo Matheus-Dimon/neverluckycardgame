@@ -113,6 +113,7 @@ export function present(engine) {
     }),
     fall: (key) => { if (drawn()) fight.fall(key) },
     diagnostics: () => engine.diagnostics(),
+    drawn: () => (drawn() ? engine.drawn : null),
     hurt: (key, heal) => { if (drawn()) fight.flinch(`hero:${key}`, heal, 4) },
     /** The figures of cards that may come soon are made ahead, one at a time, while the page has nothing to do. */
     prefetch(cardIds) {

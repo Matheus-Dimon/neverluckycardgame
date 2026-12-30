@@ -29,7 +29,7 @@ import { Rig } from './camera.js'
 import { Fight } from './fight.js'
 import { Effects } from './fx/index.js'
 import { ACT, SIGN, groundMarks } from './ground.js'
-import { BASE, LEAN, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, pickAt, pixelAtOne, pixelsPerUnit, PLOT, plateAt, plateHeight, plateWidth, project, reachOf, slotOf } from './layout.js'
+import { BASE, LEAN, LIFT, arrangement, boxesOf, fitCamera, headOf, heroOfSide, lifeAt, pickAt, pixelAtOne, pixelsPerUnit, platesOf, PLOT, project, reachOf, slotOf } from './layout.js'
 import { lightUniforms } from './light.js'
 import { Figures, Miniature } from './miniature.js'
 import { Pace } from './pace.js'
@@ -410,6 +410,7 @@ export class Engine {
       const spot = heroOfSide(a, hero.side)
       this.tell(mini, hero)
       mini.stand(spot, spot.scale)
+      if (a.phone && !hero.fallen) this.heroLife(hero, spot, mini, plates)
     }
     // From the far row to the near one: a number of a near row is drawn over the ones behind
     for (const unit of [...field.units].sort((x, y) => a.z[x.row] - a.z[y.row])) {
@@ -419,7 +420,8 @@ export class Engine {
       mini.rises = false // (once: framed again, it is just there)
       if (!unit.bare) this.number(unit, slot, mini, plates)
     }
-    this.plates.set(plates)
+    // No life is ever under anything, not even another number
+    this.plates.set([...plates.filter(p => p.kind !== 'life'), ...plates.filter(p => p.kind === 'life')])
     this.rig.lean()
     this.arena.setTurn(field.turn === 'mine')
     this.lay()
@@ -453,22 +455,29 @@ export class Engine {
   number(unit, slot, mini, plates) {
     const { arrangement: a, camera, view } = this
     const at = (point) => project(camera, point, view.width, view.height)
-    const per = pixelsPerUnit(camera, slot, view.width, view.height)
-    const height = plateHeight(per), width = plateWidth(height)
-    const left = at(plateAt(a, slot, 'left')), right = at(plateAt(a, slot, 'right'))
+    const { attack, life } = platesOf(a, pixelsPerUnit(camera, slot, view.width, view.height)), { height } = life
+    const front = at({ x: slot.x, y: 0.04, z: slot.z + a.front }), left = { x: front.x + attack.x, y: front.y }, right = { x: front.x + life.x, y: front.y }
     const tag = { mini, home: at({ x: slot.x, y: 0, z: slot.z + a.front }), dx: 0, dy: 0 }
     this.tags.push(tag)
-    const add = (cell, x, y, w, h) => { if (cell) plates.push({ cell, x, y, width: w, height: h, tag }) }
+    const add = (kind, cell, x, y, w, h) => { if (cell) plates.push({ kind, cell, x, y, width: w, height: h, tag }) }
     // The signs of what it does: the first between the numbers, or over them where there is no room; the others up the side
-    const gap = right.x - left.x - width, roomy = gap >= 15
+    const gap = right.x - left.x - (attack.width + life.width) / 2, roomy = gap >= 15
     const size = roomy ? Math.min(17, gap - 1) : 12
     const signs = unit.signs.slice(0, roomy ? 3 : 1)
     signs.forEach((effect, i) => {
-      const x = i === 0 ? (left.x + right.x) / 2 : right.x + width / 2 - size / 2, y = i === 0 ? (roomy ? left.y + 1 : left.y - height / 2 - 3) : right.y - height / 2 - 2 - (i - 0.5) * (size + 1)
-      add(this.plates.sign(effect, size), x, y, size + 2, size + 2)
+      const x = i === 0 ? (left.x + right.x) / 2 : right.x + life.width / 2 - size / 2, y = i === 0 ? (roomy ? left.y + 1 : left.y - height / 2 - 3) : right.y - height / 2 - 2 - (i - 0.5) * (size + 1)
+      add('sign', this.plates.sign(effect, size), x, y, size + 2, size + 2)
     })
-    add(this.plates.number(unit.left.kind, unit.left.value, width, height), left.x, left.y, width + 4, height + 4)
-    add(this.plates.number('life', unit.life, width, height), right.x, right.y, width + 4, height + 4)
+    add('attack', this.plates.number(unit.left.kind, unit.left.value, attack.width, attack.height), left.x, left.y, attack.width + 4, attack.height + 4)
+    add('life', this.plates.number('life', unit.life, life.width, life.height), right.x, right.y, life.width + 4, life.height + 4)
+  }
+
+  /** On a phone the panels are far from who they are about: the life of a hero is at their feet as well. */
+  heroLife(hero, spot, mini, plates) {
+    const { view } = this, place = lifeAt(hero.side, spot), home = project(this.camera, place, view.width, view.height)
+    const height = 24, width = hero.life > 99 ? 30 : 25, tag = { mini, rise: place.y, front: place.z - spot.z, home, dx: 0, dy: 0 }
+    this.tags.push(tag)
+    plates.push({ kind: 'life', cell: this.plates.number('life', hero.life, width, height), x: home.x, y: home.y, width: width + 4, height: height + 4, tag })
   }
 
   /** The camera or somebody moved: every number goes along with its unit, and the effects see it as it is now. */
@@ -476,7 +485,7 @@ export class Engine {
     this.aimFx()
     const { camera, view, arrangement: a } = this
     for (const tag of this.tags) {
-      const { x, z, lift } = tag.mini.now, now = project(camera, { x, y: lift, z: z + a.front }, view.width, view.height)
+      const { x, z, lift } = tag.mini.now, now = project(camera, { x, y: lift + (tag.rise || 0), z: z + (tag.front ?? a.front) }, view.width, view.height)
       tag.dx = now.x - tag.home.x
       tag.dy = now.y - tag.home.y
     }
@@ -660,6 +669,19 @@ export class Engine {
     const head = project(camera, headOf(a, slot), view.width, view.height), foot = project(camera, { x: slot.x, y: 0, z: slot.z + BASE.radius }, view.width, view.height)
     const wide = per * a.spacing * 1.1, top = head.y - 8, bottom = foot.y + 14
     return { x: page.left + head.x - wide / 2, y: page.top + top, width: wide, height: bottom - top }
+  }
+
+  /** Where every figure and every number is seen on the page (CSS px): for the check of what covers what (scripts/campo/). */
+  get drawn() {
+    const { left, top } = this.page, edges = (l, r, t, b) => ({ left: left + l, right: left + r, top: top + t, bottom: top + b })
+    return {
+      view: this.view,
+      figures: this.places.map(({ id, figure: f }) => ({ id, ...edges(f.left, f.right, f.top, f.bottom) })),
+      plates: (this.plates.list || []).map(({ x, y, width: w, height: h, tag, kind }) => {
+        const { id, side, lane, index } = tag.mini.unit
+        return { id, side, lane, index, kind, ...edges(x + tag.dx - w / 2, x + tag.dx + w / 2, y + tag.dy - h / 2, y + tag.dy + h / 2) }
+      }),
+    }
   }
 
   /** What it is spending: for the measurement and for whoever reports a problem. */

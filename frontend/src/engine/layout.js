@@ -20,8 +20,8 @@ export const ROWS = ['theirs.ranged', 'theirs.melee', 'mine.melee', 'mine.ranged
  * room on the screen), and the wider it is the more room each unit gets, its numbers going from before
  * its base to its sides (plates, front). Found by trying: the biggest figures that keep that true.
  */
-const STANDING = { aspect: 0.78, spacing: 1, theirRanged: 5.75, theirMelee: 2.1, myMelee: 1.3, myRanged: 4.5, heroColumn: 1.02, unit: 1.6, hero: 1.95, plates: 0.225, front: 0.34, pitch: 46, fov: 15 }
-const SHORT = { aspect: 1.16, spacing: 1, theirRanged: 4.35, theirMelee: 1.6, myMelee: 1.06, myRanged: 3.75, heroColumn: 0.96, unit: 1.2, hero: 1.5, plates: 0.24, front: 0.34, pitch: 46, fov: 10 }
+const STANDING = { aspect: 0.78, spacing: 1, theirRanged: 5.75, theirMelee: 2.1, myMelee: 1.3, myRanged: 4.5, heroColumn: 1.02, unit: 1.6, hero: 1.95, plates: 0.225, front: 0.34, pitch: 46, fov: 10 }
+const SHORT = { aspect: 1.16, spacing: 1, theirRanged: 4.35, theirMelee: 1.6, myMelee: 1.06, myRanged: 3.75, heroColumn: 0.96, unit: 1.2, hero: 1.5, plates: 0.24, front: 0.34, pitch: 46, fov: 7 }
 const TALL = { aspect: 1.11, spacing: 1.06, theirRanged: 5.4, theirMelee: 2, myMelee: 0.95, myRanged: 3.5, heroColumn: 1.6, unit: 1.42, hero: 2.2, plates: 0.3, front: 0.34, pitch: 46, fov: 24 }
 const WIDE = { aspect: 1.5, spacing: 1.22, theirRanged: 4.9, theirMelee: 1.6, myMelee: 1.24, myRanged: 3.82, heroColumn: 1.95, unit: 1.38, hero: 1.8, plates: 0.34, front: 0.34, pitch: 46, fov: 24 }
 const LYING = { aspect: 2.1, spacing: 1.72, theirRanged: 4.5, theirMelee: 1.5, myMelee: 1.2, myRanged: 3.75, heroColumn: 2.1, unit: 1.36, hero: 1.7, plates: 0.52, front: 0.12, pitch: 46, fov: 24 }
@@ -31,8 +31,27 @@ const LORD = { back: 0.86, size: 0.9 }
 /* How near to their hero the rival's rows gather while there is room to spare: a part of the way there */
 const GUARD = { 'theirs.melee': 0.6, 'theirs.ranged': 0.4 }
 
+/*
+ * A phone: a free area this low, or this narrow (CSS px). There the life of a unit is the bigger of its two
+ * numbers, that of a hero is seen at their feet too, and what is left over at the sides goes to the slots.
+ */
+const PHONE = { height: 360, width: 430, lying: 1.2, fov: 12 }
+
 /** The arrangement for a free area of this size (CSS px). */
 export function arrangement(width, height) {
+  const a = shaped(width, height), low = height < PHONE.height
+  a.phone = low || width < PHONE.width
+  if (!low || width < height * PHONE.lying) return a // (standing up nothing is left over, and the empty column has the tab of the next draws: nookOf)
+  // Seen from further away, so that the far rows are as wide as the near ones; and as much between the slots as there is room for beside them, with nobody any smaller for it
+  a.fov = PHONE.fov
+  const near = distanceOf(a, width, height), at = (spacing) => ({ ...a, spacing })
+  let spacing = a.spacing, most = a.spacing * 1.6
+  for (let i = 0; i < 12; i++) { const s = (spacing + most) / 2; if (distanceOf(at(s), width, height) <= near * 1.004) spacing = s; else most = s }
+  return at(spacing)
+}
+const distanceOf = (a, width, height) => fitCamera(a, { width, height }).userData.distance
+
+function shaped(width, height) {
   const shapes = [STANDING, width < SMALL ? SHORT : TALL, WIDE, LYING]
   const at = Math.max(shapes[0].aspect, Math.min(shapes.at(-1).aspect, width / height || 1))
   const i = Math.max(0, shapes.findIndex((s, n) => n > 0 && at <= s.aspect) - 1)
@@ -131,6 +150,8 @@ export function heroOfSide(a, side) {
 /* The base of a unit, and the two numbers at its front: attack (or healing) and life */
 export const BASE = { radius: 0.42, height: 0.1 }
 export const plateAt = (a, place, which) => ({ x: place.x + (which === 'left' ? -1 : 1) * a.plates, y: 0.04, z: place.z + a.front })
+/* The life of a hero, on a phone: at my hero's feet, on the edge of their ground; the rival's, on the hem of who stands behind the heads of their guard */
+export const lifeAt = (side, place) => (side === 'theirs' ? { x: place.x, y: 0.5, z: place.z + 0.2 } : { x: place.x, y: 0.04, z: place.z + PLOT.radius * 0.72 })
 
 /*
  * The figures lean back a little from their flat bases: seen from this high they would be squashed, and
@@ -284,13 +305,13 @@ export function boxesOf(a, camera, { width, height }, { units, heroes }, places 
     return { id: hero.id, z: place.z, figure: { ...spread(head, (pixelsPerUnit(camera, place, width, height) * a.heroColumn) / 2, 4, 0), bottom: front.y } }
   })
   for (const unit of units) {
-    const slot = places(unit) || slotOf(a, unit.row, unit.index, unit.count), per = pixelsPerUnit(camera, slot, width, height), tall = plateHeight(per)
+    const slot = places(unit) || slotOf(a, unit.row, unit.index, unit.count), per = pixelsPerUnit(camera, slot, width, height), { attack, life } = platesOf(a, per)
     const lift = slot.y || 0, raised = (point) => at({ ...point, y: point.y + lift })
-    const left = raised(plateAt(a, slot, 'left')), right = raised(plateAt(a, slot, 'right')), foot = raised({ x: slot.x, y: 0, z: slot.z + BASE.radius })
+    const front = raised({ x: slot.x, y: 0.04, z: slot.z + a.front }), foot = raised({ x: slot.x, y: 0, z: slot.z + BASE.radius })
     list.push({
       id: unit.id, z: slot.z,
       figure: { ...spread(raised(headOf(a, slot, slot.tall)), (per * a.spacing) / 2, 4, 0), bottom: foot.y },
-      numbers: { left: left.x - plateWidth(tall) / 2, right: right.x + plateWidth(tall) / 2, top: left.y - tall / 2, bottom: left.y + tall / 2 },
+      numbers: { left: front.x + attack.x - attack.width / 2, right: front.x + life.x + life.width / 2, top: front.y - life.height / 2, bottom: front.y + life.height / 2 },
     })
   }
   return list.sort((p, q) => p.z - q.z)
@@ -303,3 +324,17 @@ export const pickAt = (boxes, x, y) => (boxes.find(b => inside(b.numbers, x, y))
 /** A number plate in CSS px: by the room a slot gives, never under what reads at 1×. */
 export const plateHeight = (perUnit) => Math.round(Math.max(18, Math.min(26, perUnit * 0.36)))
 export const plateWidth = (height) => Math.round(height * 0.86)
+const EDGE = 3 // px: the dark line round two plates side by side
+
+/**
+ * The two numbers of a unit, in CSS px: { attack, life }, each { x: how far from the middle of the base, width, height }.
+ * perUnit: how many px a unit of the world takes there. They sit as far apart as the arrangement says, as long as neither
+ * lies on the other nor on those of the slots beside them; with no room for all of that, what there is is shared out.
+ */
+export function platesOf(a, perUnit) {
+  const height = plateHeight(perUnit), width = plateWidth(height), slot = perUnit * a.spacing
+  const life = a.phone ? { width: width + 1, height: height + 2 } : { width, height }, attack = a.phone ? { width: width - 1, height: height - 1 } : { width, height }
+  const both = (life.width + attack.width) / 2 + EDGE, most = slot - both
+  const apart = both <= most ? Math.max(both, Math.min(most, 2 * a.plates * perUnit)) : slot / 2
+  return { attack: { x: -apart / 2, ...attack }, life: { x: apart / 2, ...life } }
+}

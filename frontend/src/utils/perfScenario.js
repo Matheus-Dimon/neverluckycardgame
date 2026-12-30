@@ -5,7 +5,7 @@
  * browser and reads the numbers. Nothing here touches the rules: it sets a state the reducer then
  * plays as usual. With &story=1 to 10 it is that chapter's match of the Story instead, from its toss on.
  */
-import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, HERO_POWER_OPTIONS } from './constants.js'
+import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS } from './constants.js'
 import { isSpell } from './cards.js'
 import { CHAPTERS } from './story.js'
 import { holograms } from '../holograms/index.js'
@@ -96,6 +96,15 @@ export function installPerfScenario(dispatch, getState) {
         document.querySelector('.board-top, .board-section:not(.board-bottom)')?.setAttribute('data-frame', LOOKS.theirs.frame)
       }, 50)
     },
+    /** After fill(): as crowded as the panels get, for scripts/campo/: both heroes with armour, four powers and two passives, eight cards in the hand. */
+    crowd() {
+      const { player1, player2 } = getState(), powers = (side) => HERO_POWER_OPTIONS[side].slice(0, CHOSEN_POWERS + 1), passives = (side) => HERO_PASSIVE_OPTIONS[side].slice(0, 2).map(p => p.id)
+      const more = CARD_OPTIONS.P1.filter(c => !isSpell(c)).slice(3, 5).map(c => ({ ...c, id: `${c.id}_perfhand${++serial}` }))
+      dispatch({ type: 'PERF_SCENARIO', payload: {
+        player1: { ...player1, hp: 28, armor: 12, hand: [...player1.hand.slice(0, 6), ...more], heroPowers: powers('P1'), passiveSkills: passives('P1') },
+        player2: { ...player2, hp: 27, armor: 15, handSize: 7, heroPowers: powers('P2'), passiveSkills: passives('P2') },
+      } })
+    },
     /** One card in the hand, with the mana for it: any of the game, by its id. Returns the id it has there. */
     give(cardId) {
       const { player1 } = getState(), card = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2].find(c => c.id === cardId)
@@ -131,6 +140,8 @@ export function installPerfScenario(dispatch, getState) {
     field: () => (presenter.current ? 'engine' : 'cards'),
     spot: (key) => holograms.bodyOf(key),
     engine: () => presenter.current?.figures.diagnostics(),
+    /** What the engine draws where, on the page (CSS px): the figure of everyone and every number. For scripts/campo/. */
+    drawn: () => presenter.current?.figures.drawn() || null,
     holograms: () => holograms.diagnostics(),
     isShown: (id) => holograms.has(id),
   }
