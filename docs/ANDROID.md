@@ -23,8 +23,8 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 
 - **Endereço do servidor:** o mesmo `VITE_API_URL` do site (sem ele, o Render de produção). Nada
   novo fica escrito no código. O WebSocket sai do mesmo endereço.
-- **Versão:** a de `frontend/package.json` (hoje 2.4.0). `versionName` = essa versão e
-  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.4.0 → 20400). Para publicar uma nova versão,
+- **Versão:** a de `frontend/package.json` (hoje 2.5.0). `versionName` = essa versão e
+  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.5.0 → 20500). Para publicar uma nova versão,
   suba a versão no `package.json`: o menu do jogo e o `/version.json` do site mostram a mesma.
 - **Assinatura:** a chave de upload **nunca** fica no repositório. O build lê
   `~/.neverlucky-android/keystore.properties` (ou o arquivo apontado por
