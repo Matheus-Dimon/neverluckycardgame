@@ -63,8 +63,9 @@ Protótipo aprovado: "NeverLucky — Novo Menu Principal". Antes e depois em `ba
 - **Decks** (`src/components/DeckGallery.jsx`, `DeckPreview.jsx`): uma estante de espaços e, ao lado, a prévia do
   escolhido (herói com o visual do deck, curva de mana, tipos, efeitos, passivas, poderes e cartas na ordem de compra).
   A montagem filtra por efeito (`DeckEffectFilter.jsx`, grupos em `src/utils/effectGroups.js`).
-- **Visual se escolhe num lugar só** (pedido do dono, 30/12/2026): na edição do deck (`DeckLookPicker.jsx`), pela última
-  tela da edição ou pelo botão "Editar visual". Loja, menu, montagem de partida e compra só mostram. Vale para skin,
+- **Visual se escolhe num lugar só** (pedido do dono, 30/12/2026): na edição do deck, numa tela só para isso
+  (`LookSetup.jsx`), a última da edição ou pelo botão "Editar visual". Cada opção tem a sua amostra, e a prévia grande
+  (`DeckLookStage.jsx`) mostra tudo junto; as skins e armas bloqueadas só podem ser vistas nela. Loja, menu, montagem de partida e compra só mostram. Vale para skin,
   arma, moldura, tabuleiro, título, selo e vitória; um teste confere que ninguém mais equipa (`menuStage.test.mjs`).
 - **Loja** (`src/components/ShopShelves.jsx`, ordem em `src/utils/shopShelves.js`): categorias que começam fechadas, uma
   aberta por vez, com quantos itens há, quantos a pessoa tem e o menor preço na porta. O que está fechado não é montado

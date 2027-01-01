@@ -19,7 +19,7 @@ export default function HeroSetup() {
   const { state, dispatch } = useContext(GameContext)
   const { t, tr } = useLanguage()
   const step = useSetupStep('Hero')
-  // The look worn now, only shown: it is chosen in the editing of a deck (DeckLookPicker)
+  // The look worn now, only shown: it is chosen in the editing of a deck (LookSetup)
   const { equipped } = useCosmetics()
   useEffect(() => {
     cosmetics.loadCatalog().catch(() => {})

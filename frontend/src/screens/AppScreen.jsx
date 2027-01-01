@@ -6,6 +6,7 @@ import HeroSetup from '../components/HeroSetup'
 import TalentSetup from '../components/TalentSetup'
 import DeckSetup from '../components/DeckSetup'
 import HeroPowerSetup from '../components/HeroPowerSetup'
+import LookSetup from '../components/LookSetup'
 import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
@@ -44,7 +45,8 @@ import { useSurrender } from '../components/SurrenderButton'
 import { useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
 
-// The steps before an online match starts: leaving one of them gives the match up
+// The steps before an online match starts: leaving one of them gives the match up. Not here: DECK_LOOK, the end of the
+// editing of a saved deck, which no match follows (its preview has the graphics card to itself)
 const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'TALENTS', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
 
 function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onPortal }) {
@@ -166,6 +168,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
     case 'HERO_POWER_OPTIONS':
       screen = <HeroPowerSetup />
       key = 'HERO_POWER_OPTIONS'
+      break
+    case 'DECK_LOOK':
+      screen = <LookSetup />
+      key = 'DECK_LOOK'
       break
     case 'TURN_CHOICE':
       screen = <TurnChoice />

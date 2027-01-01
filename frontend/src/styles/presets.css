@@ -51,13 +51,12 @@
 /* O visual guardado com o deck */
 .preset-look-none { margin: 0; color: var(--parchment-dim); font-size: 14px; font-style: italic; }
 
-/* The look of a deck, chosen while it is edited (DeckLookPicker) */
-.deck-look { width: 100%; max-width: 1000px; margin: 0 auto 10px; padding: 18px; text-align: center; }
-.deck-look h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: 0.06em; }
+/* The look of a deck, chosen while it is edited (DeckLookPicker; the screen around it: look-setup.css) */
+.deck-look { box-sizing: border-box; width: 100%; margin: 0 0 10px; padding: 18px; text-align: center; }
 .deck-look p { margin: 6px 0; }
-.deck-look-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.deck-look-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.deck-look-row + .deck-look-row { margin-top: 18px; }
 .deck-look-label { flex: 0 0 100%; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
-.deck-look-row .btn.is-on { border-color: var(--gold-light); color: var(--gold-light); }
 
 /* The saved decks: a shelf of tiles and the preview of the chosen one (DeckGallery, DeckPreview) */
 .deck-gallery { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; gap: 18px; margin-bottom: 24px; }
@@ -143,12 +142,14 @@
   .preset-actions .btn-small { flex: 1 1 auto; }
 }
 
-/* Skins and giant weapons of the deck's hero, as picture tiles (DeckLookPicker) */
+/* Each item of the look as a picture tile (DeckLookPicker) */
 .deck-pick { display: flex; flex: 0 1 150px; flex-direction: column; align-items: center; gap: 4px; align-self: stretch; min-width: 130px; min-height: 44px; padding: 8px; color: var(--parchment); font: 13px/1.3 var(--body-font); background: rgba(0, 0, 0, 0.45); border: 2px solid #000; box-shadow: inset 0 0 0 1px rgba(255, 238, 205, 0.12); }
 button.deck-pick { cursor: pointer; }
 .deck-pick.is-on { border-color: var(--gold-light); box-shadow: inset 0 0 0 1px var(--gold-dark); }
 .deck-pick.is-locked { border-style: dashed; }
 .deck-pick.is-locked .deck-pick-art { filter: grayscale(0.8) brightness(0.65); }
+.deck-pick.is-locked:is(:hover, :focus-visible, .is-seen) .deck-pick-art { filter: none; }
+.deck-pick.is-seen { border-color: var(--parchment-dim); }
 .deck-pick-art { display: grid; place-items: end center; width: 100%; height: 122px; overflow: hidden; }
 .deck-pick-art .weapon-strip { height: 140px; animation-play-state: paused; }
 .deck-pick:is(:hover, :focus-visible, .is-on) .weapon-strip { animation-play-state: running; }
@@ -157,7 +158,18 @@ button.deck-pick { cursor: pointer; }
 .deck-pick-price { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: auto; color: var(--parchment); font-weight: 600; }
 .deck-pick-price small { flex-basis: 100%; color: var(--parchment-dim); font-weight: 400; }
 .deck-pick-art .preview-weapon { place-items: end center; }
-.deck-look-row .btn { min-height: 44px; }
+/* Frame, board, title and seal: what is put on, in the middle of the tile */
+.deck-look-row:not([data-type^="HERO_"]) .deck-pick-art { place-items: center; }
+/* (room around the card for what sticks out of some frames) */
+.deck-look-row[data-type="CARD_FRAME"] .deck-pick-art { height: 142px; }
+.deck-pick-art .preview-frame { width: 84px; height: 118px; }
+.deck-pick-art .preview-frame .card.card-hand { --card-h: 112px; --u: calc(112px / 176); }
+.deck-look-row:is([data-type="BOARD"], [data-type="TITLE"]) .deck-pick { flex-basis: 200px; }
+.deck-look-row:is([data-type="TITLE"], [data-type="BADGE"]) .deck-pick-art { height: 78px; }
+.deck-pick-art .preview-board:not([data-board]) { background: var(--wall) 0 0 / 160px, #2a2521; background-blend-mode: overlay, normal; }
+.deck-pick-art .board-strip { animation-play-state: paused; }
+.deck-pick:is(:hover, :focus-visible, .is-on) .board-strip { animation-play-state: running; }
+.hero-badge.is-none { border: 2px dashed var(--iron); }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 600px) {

@@ -38,7 +38,7 @@ Caminhos a partir de `frontend/src/`, salvo o catálogo.
 | Coice do herói com a besta | `engine/poses.js` |
 | Partículas sobre os hologramas | `holograms/stage.js` (`PARTICLES`) |
 | Cartão da loja e prévia ampliada | `components/CosmeticPreview.jsx`, `components/SkinPeek.jsx` |
-| Escolha da arma (só na edição do deck) | `components/DeckLookPicker.jsx`, aberto por `components/HeroPowerSetup.jsx` |
+| Escolha da arma (só na edição do deck) | `components/DeckLookPicker.jsx`, na tela `components/LookSetup.jsx` (prévia grande: `DeckLookStage.jsx`) |
 | O que cada skin muda no corpo | `holograms/dress.js`, `holograms/model/dye.js`, `holograms/model/regalia.js` |
 | Grande escudo do Godofredo | `holograms/model/bulwark.js` |
 | Tiras animadas da loja | `studio/weaponStrips.js`, `frontend/scripts/arte/weapons.mjs`, `frontend/public/holo/weapons/`, `frontend/public/holo/skins/` |

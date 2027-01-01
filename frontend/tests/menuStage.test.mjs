@@ -267,5 +267,5 @@ test('each hero of the menu wears what is worn in their places, and clothes are 
   const read = (name) => readFileSync(new URL(name.replaceAll('\\', '/'), src), 'utf8')
   // Nobody asks for one thing to be worn: the server dresses the player in the whole look of a deck (PresetService.wear)
   assert.deepEqual(files.filter(name => /cosmetics(API)?\.(un)?equip\(/.test(read(name))), [])
-  assert.deepEqual(files.filter(name => /<DeckLookPicker\b/.test(read(name))).map(name => name.split(/[\\/]/).pop()), ['HeroPowerSetup.jsx'])
+  assert.deepEqual(files.filter(name => /<DeckLookPicker\b/.test(read(name))).map(name => name.split(/[\\/]/).pop()), ['LookSetup.jsx'])
 })

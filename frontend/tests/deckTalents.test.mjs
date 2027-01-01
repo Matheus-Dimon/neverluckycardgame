@@ -50,6 +50,18 @@ test('editing opens with the tree of the deck, and another hero starts from an e
   const look = run(start, ['EDIT_PRESET', { ...one, at: 'look' }])
   assert.ok(look.heroChosen && look.talentsChosen)
   assert.deepEqual(look.selectedTalents, { w_u1a: 1 })
+  assert.equal(look.gamePhase, 'DECK_LOOK')
+  // One still short of powers asks for them first, and only then shows the look
+  const short = run(start, ['EDIT_PRESET', { ...one, heroPowers: one.heroPowers.slice(1), at: 'look' }])
+  assert.equal(short.gamePhase, 'HERO_POWER_OPTIONS')
+  assert.equal(run(short, ['CONFIRM_POWERS']).gamePhase, 'HERO_POWER_OPTIONS')
+  assert.equal(run(short, ['SET_SELECTED_HERO_POWERS', one.heroPowers], ['CONFIRM_POWERS']).gamePhase, 'DECK_LOOK')
+})
+
+test('the powers of a deck are followed by its look; those of a match made on the spot are not', () => {
+  assert.equal(run(start, ['EDIT_PRESET', one], ['CONFIRM_POWERS']).gamePhase, 'DECK_LOOK')
+  const spot = run(start, ['GO_TO_PASSIVE_SKILLS'], ['CREATE_NEW_LOADOUT'], ['SET_SELECTED_HERO_POWERS', one.heroPowers])
+  assert.equal(run(spot, ['CONFIRM_POWERS']), spot)
 })
 
 test('a tree that breaks the rules, or of another hero, counts as an empty one', () => {

@@ -3,7 +3,7 @@ import { DECK_CHAPTERS } from './tutorialSetup.js'
 
 /*
  * The tutorial, opened from the main menu once logged in, chapter by chapter: the saved decks page,
- * the five screens where a deck is put together and saved (tutorialSetup.js), the screen that
+ * the six screens where a deck is put together and saved (tutorialSetup.js), the screen that
  * starts a match with it, and then a duel with that deck, where the rules are taught as they come
  * up. A 'read' step is only an explanation; a 'do' one waits for the player: for the move in
  * watchFor, or for done(state, before) to be true. skippable: a lesson the cards in hand may not

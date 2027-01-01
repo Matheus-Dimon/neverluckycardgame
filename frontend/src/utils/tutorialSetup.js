@@ -82,10 +82,10 @@ export const DECK_CHAPTERS = [
     steps: [
       {
         type: 'read',
-        title: { pt: 'As Cinco Telas', en: 'The Five Screens' },
+        title: { pt: 'As Seis Telas', en: 'The Six Screens' },
         text: {
-          pt: 'Um deck é montado em cinco telas, sempre nesta ordem: herói, talentos, passivas, cartas e poderes. No fim, você dá um nome, escolhe o visual e salva.',
-          en: 'A deck is put together on five screens, always in this order: hero, talents, passives, cards and powers. At the end, you name it, choose its look and save it.',
+          pt: 'Um deck é montado em seis telas, sempre nesta ordem: herói, talentos, passivas, cartas, poderes e visual. Na última, você dá um nome e salva.',
+          en: 'A deck is put together on six screens, always in this order: hero, talents, passives, cards, powers and look. On the last one, you name it and save it.',
         },
       },
       {
@@ -247,8 +247,8 @@ export const DECK_CHAPTERS = [
         confirms: true,
         title: { pt: 'Confirme o Deck', en: 'Confirm the Deck' },
         text: {
-          pt: 'Falta só uma tela.',
-          en: 'Only one screen to go.',
+          pt: 'Faltam só duas telas.',
+          en: 'Only two screens to go.',
         },
         hint: { pt: 'Clique no botão dourado, embaixo', en: 'Click the golden button, at the bottom' },
         highlights: ['.setup-footer .btn-primary'],
@@ -259,7 +259,7 @@ export const DECK_CHAPTERS = [
   {
     icon: 'flame',
     setup: true,
-    title: { pt: 'Poderes e Salvar', en: 'Powers and Saving' },
+    title: { pt: 'Poderes', en: 'Powers' },
     steps: [
       {
         type: 'do',
@@ -273,13 +273,32 @@ export const DECK_CHAPTERS = [
         done: (state) => state.selectedHeroPowers.length === CHOSEN_POWERS,
       },
       {
-        type: 'read',
-        title: { pt: 'Nome e Visual', en: 'Name and Look' },
+        type: 'do',
+        confirms: true,
+        title: { pt: 'Confirme os Poderes', en: 'Confirm the Powers' },
         text: {
-          pt: 'Embaixo, dê um nome ao deck e escolha o visual dele: skin do herói, moldura, tabuleiro, título, selo e vitória. Ele é vestido sempre que você jogar com este deck. Os cosméticos que você ganhar ou comprar aparecem ali.',
-          en: 'Below, name the deck and choose its look: hero skin, frame, board, title, seal and victory. It is put on whenever you play with this deck. The cosmetics you earn or buy show up there.',
+          pt: 'As regras do deck estão prontas. Agora só falta a aparência.',
+          en: 'The rules of the deck are ready. Only its looks are left.',
         },
-        highlights: ['.deck-look'],
+        hint: { pt: 'Clique no botão dourado, embaixo', en: 'Click the golden button, at the bottom' },
+        highlights: ['.setup-footer .btn-primary'],
+        done: (state) => state.gamePhase === 'DECK_LOOK',
+      },
+    ],
+  },
+  {
+    icon: 'star',
+    setup: true,
+    title: { pt: 'Visual e Salvar', en: 'Look and Saving' },
+    steps: [
+      {
+        type: 'read',
+        title: { pt: 'O Visual e o Nome', en: 'The Look and the Name' },
+        text: {
+          pt: 'Aqui você escolhe o que o herói veste neste deck, e a prévia mostra como fica: skin, arma, moldura, tabuleiro, título e selo. Os que têm cadeado são só para ver. No fim da tela, dê um nome ao deck.',
+          en: 'Here you choose what the hero wears in this deck, and the preview shows how it turns out: skin, weapon, frame, board, title and seal. Those with a padlock are only for looking. At the end of the screen, name the deck.',
+        },
+        highlights: ['.look-stage'],
       },
       {
         type: 'do',

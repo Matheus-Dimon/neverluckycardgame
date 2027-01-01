@@ -62,7 +62,8 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
       () => act('SET_SELECTED_DECK_CARDS', [...state.selectedDeckCards]),
       () => act('GO_TO_HERO_POWER_OPTIONS'),
       () => act('SET_SELECTED_HERO_POWERS', m.HERO_POWER_OPTIONS.P1.slice(0, 3).map(p => p.id)),
-      // What HeroPowerSetup does once the server has kept the deck
+      () => act('CONFIRM_POWERS'),
+      // What LookSetup does once the server has kept the deck
       () => {
         saved = { slot: 1, hero: state.selectedHero, talents: m.encodeBuild(state.selectedTalents), passiveSkills: state.selectedPassiveSkills, deckCards: state.selectedDeckCards, heroPowers: state.selectedHeroPowers }
         act('TUTORIAL_TO_LOADOUT')
@@ -97,7 +98,7 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
 
 test('each setup screen ends in a step that lets its button work', () => {
   const setupSteps = m.CHAPTERS.filter(chapter => chapter.setup).flatMap(chapter => chapter.steps)
-  assert.equal(setupSteps.filter(step => step.confirms).length, 5)
+  assert.equal(setupSteps.filter(step => step.confirms).length, 6)
   assert.ok(setupSteps.at(-1).confirms)
 })
 

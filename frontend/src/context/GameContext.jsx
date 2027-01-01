@@ -1102,8 +1102,9 @@ export function reducer(state=initialState, action){
       return {
         ...state,
         // at 'look' and 'talents': straight to that screen, for who only came to change it
-        gamePhase: at === 'look' ? 'HERO_POWER_OPTIONS' : 'PASSIVE_SKILLS',
-        // looks: the deck's look, chosen on the last screen (DeckLookPicker); null: none kept yet
+        // (a deck still short of powers asks for them first)
+        gamePhase: at !== 'look' ? 'PASSIVE_SKILLS' : heroPowers.length === CHOSEN_POWERS ? 'DECK_LOOK' : 'HERO_POWER_OPTIONS',
+        // looks: the deck's look, chosen on the last screen (LookSetup); null: none kept yet
         presetEdit: { slot, name, ranked, looks, at },
         selectedHero: hero,
         heroChosen: at === 'look' || at === 'talents',
@@ -1143,6 +1144,11 @@ export function reducer(state=initialState, action){
 
     case 'CONFIRM_TALENTS': {
       return { ...state, talentsChosen: true }
+    }
+
+    // While a saved deck is edited, the powers are followed by its look
+    case 'CONFIRM_POWERS': {
+      return state.presetEdit && state.selectedHeroPowers.length === CHOSEN_POWERS ? { ...state, gamePhase: 'DECK_LOOK' } : state
     }
 
     case 'CONFIRM_HERO': {

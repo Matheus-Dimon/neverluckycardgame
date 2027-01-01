@@ -69,8 +69,11 @@ export function BoardStrip({ id }) {
   return <div ref={box} className="preview-board" data-board={id} aria-hidden="true"><span className="board-strip" style={strip} /></div>
 }
 
-/** The item as it looks in a match, drawn by the same pieces the board uses. */
-export default function CosmeticPreview({ item, live = false }) {
+/**
+ * The item as it looks in a match, drawn by the same pieces the board uses. With no id (a frame, board, title
+ * or seal): the place with nothing put on it. heroId: whose name a title goes under.
+ */
+export default function CosmeticPreview({ item, live = false, heroId = 'WARRIOR' }) {
   const { tr, language } = useLanguage()
 
   switch (item.type) {
@@ -84,16 +87,16 @@ export default function CosmeticPreview({ item, live = false }) {
     case 'HERO_WEAPON':
       return <HeroStrip id={item.id} />
     case 'BOARD':
-      return <BoardStrip id={item.id} />
+      return item.id ? <BoardStrip id={item.id} /> : <div className="preview-board" aria-hidden="true" />
     case 'TITLE':
       return (
         <div className="preview-title">
-          <span className="hero-name">{tr(heroOf('WARRIOR').name)}</span>
-          <HeroTitle id={item.id}>{item.name[language] || item.name.pt}</HeroTitle>
+          <span className="hero-name">{tr(heroOf(heroId).name)}</span>
+          <HeroTitle id={item.id}>{item.id && (item.name[language] || item.name.pt)}</HeroTitle>
         </div>
       )
     case 'BADGE':
-      return <div className="preview-badge"><HeroBadge id={item.id} /></div>
+      return <div className="preview-badge">{item.id ? <HeroBadge id={item.id} /> : <span className="hero-badge is-none" />}</div>
     case 'EMOTE':
       return <EmotePreview id={item.id} live={live} />
     case 'DECK_SLOTS': {
