@@ -71,5 +71,5 @@ Protótipo aprovado: "NeverLucky — Novo Menu Principal". Antes e depois em `ba
   nem baixado. Categoria nova: uma linha em `SHELVES`.
 - **Novidades** (`src/config/menuNews.js`): uma lista, só com o que está no roadmap e sem datas. O anúncio, para
   quem pode ver, ocupa um slide no lugar dos avisos: nunca dois banners.
-- **Brasão** (`src/components/Crest.jsx`): `small` até 64 px, sem os detalhes que viram ruído.
+- **Brasão e letreiro** (`src/components/Crest.jsx`, `src/screens/StartMenu.jsx`): a arte do dono, recortada por `scripts/brand/build.mjs`. `small` (estandartes) é só a imagem; no tamanho grande a lava respira e solta faíscas.
 - **Não entrou:** nível, experiência, elo e capítulo do protótipo, porque o menu não tem esses números de verdade.

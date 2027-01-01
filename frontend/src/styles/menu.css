@@ -46,15 +46,12 @@ body:has(.menu) .dungeon { visibility: hidden; }
   box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.16), inset 0 -2px 0 #0b0705, inset 0 -3px 0 rgba(255, 110, 45, 0.2), 0 6px 16px rgba(0, 0, 0, 0.55);
 }
 .menu-lintel::after { content: ''; position: absolute; inset: auto 16px 6px; height: 6px; background: var(--nail) 0 0 / 54px 6px repeat-x; opacity: 0.55; }
-.menu-name h1 {
-  display: flex; margin: 0; background: none; filter: none; font: 900 29px/1 var(--carved-font); letter-spacing: 0.13em; text-transform: uppercase;
+.menu-name { display: flex; align-items: center; gap: 15px; min-width: 0; margin-bottom: 3px; }
+.menu-name h1 { flex: none; margin: 0; background: none; filter: none; line-height: 0; }
+.menu-name h1 img { width: 202px; height: auto; filter: brightness(1.28) saturate(1.12) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 9px rgba(255, 110, 40, 0.3)); }
+.menu-name p {
+  margin: 0; padding: 5px 0 5px 15px; border-left: 1px solid var(--brass); color: #d9bd8b; font: italic 400 15px/1.2 var(--carved-font); letter-spacing: 0.03em; text-shadow: 0 1px 2px #000;
 }
-.menu-name h1 span { color: var(--bone); -webkit-text-fill-color: currentColor; text-shadow: 0 -1px 0 #000, 0 2px 0 #1a0f0a, 0 3px 6px #000; }
-.menu-name h1 .is-lucky {
-  background: linear-gradient(180deg, #ffd58a 8%, #ff7a2c 52%, #cf3312 94%); -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 2px 0 #1a0805) drop-shadow(0 0 7px rgba(255, 90, 31, 0.45));
-}
-.menu-name p { margin: 4px 0 5px; color: var(--bone-dim); font: 700 11px/1 var(--carved-font); letter-spacing: 0.135em; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
 .btn.corner-sound:is(body:has(.menu) *) { top: calc(8px + env(safe-area-inset-top, 0px)); right: 14px; bottom: auto; min-width: 44px; min-height: 44px; }
 body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
 
@@ -194,13 +191,11 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
 .menu-player { display: flex; align-items: center; gap: 11px; flex: none; margin: 0 0 11px; padding: 2px 4px; }
 .menu-player strong { overflow: hidden; color: var(--bone); font: 700 17px/1.2 var(--carved-font); letter-spacing: 0.03em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
 .menu-arms { flex: 1 0 auto; display: grid; place-items: center; padding: 14px 0 8px; }
-.menu-arms .crest { width: min(200px, 26dvh); height: auto; filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.7)); }
+.menu-arms .crest { width: min(216px, 29dvh); filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.7)); }
 .menu-account footer { flex: none; padding: 8px 6px 7px; background: rgba(12, 8, 6, 0.66); text-align: center; }
 .menu-account footer :is(.legal-links, .community-links) { margin: 0 0 5px; color: var(--bone-dim); font-size: 13px; }
 .menu-account footer a { color: var(--bone-dim); white-space: nowrap; }
 .start-menu-version { color: #b3a58d; font-size: 12px; letter-spacing: 0.08em; }
-.crest-lava { animation: menu-lava 4.2s ease-in-out infinite; }
-.crest-heat { animation: menu-ember 4.2s ease-in-out infinite; }
 
 /* ── A bar folded to its icons ───────────────────────────── */
 @media (min-width: 901px) {
@@ -213,7 +208,7 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
   .is-modes-folded .menu-modes .is-grand .slab-socket { width: 46px; height: 46px; }
   .is-account-folded .menu-player { justify-content: center; }
   .is-account-folded .menu-arms { padding-bottom: 0; }
-  .is-account-folded .menu-arms .crest { width: 58px; }
+  .is-account-folded .menu-arms .crest { width: 60px; }
 }
 
 /* ── The hall ────────────────────────────────────────────── */
@@ -338,17 +333,16 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
 
 @keyframes menu-fire { from { transform: scale(1, 0.94) skewX(-2deg); } to { transform: scale(0.95, 1.07) skewX(2.500deg); } }
 @keyframes menu-ember { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
-@keyframes menu-lava { 0%, 100% { opacity: 1; } 50% { opacity: 0.82; } }
 @keyframes menu-swing { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
 @keyframes menu-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.992, 1.014); } }
 
 /* ── Sizes ───────────────────────────────────────────────── */
 @media (min-width: 1500px) and (min-height: 850px) {
   .menu { grid-template-rows: 76px minmax(0, 1fr); grid-template-columns: 370px minmax(0, 1fr) 316px; }
-  .menu-name h1 { font-size: 36px; }
-  .menu-name p { margin-top: 5px; font-size: 13px; }
+  .menu-name h1 img { width: 250px; }
+  .menu-name p { font-size: 18px; }
   .btn.corner-sound:is(body:has(.menu) *) { top: calc(15px + env(safe-area-inset-top, 0px)); }
-  .menu-arms .crest { width: 248px; }
+  .menu-arms .crest { width: 268px; }
   .menu.is-modes-folded { grid-template-columns: 84px minmax(0, 1fr) 316px; }
   .menu.is-account-folded { grid-template-columns: 370px minmax(0, 1fr) 84px; }
   .menu.is-modes-folded.is-account-folded { grid-template-columns: 84px minmax(0, 1fr) 84px; }
@@ -397,8 +391,9 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
     grid-template: "lintel" 58px "hall" auto "modes" auto "account" auto / minmax(0, 1fr); height: auto; min-height: 100dvh;
   }
   .menu-lintel { padding: 0 14px; }
-  .menu-name h1 { font-size: 24px; }
-  .menu-name p { font-size: 11px; letter-spacing: 0.06em; }
+  .menu-name { gap: 11px; max-width: calc(100% - 56px); }
+  .menu-name h1 img { width: min(184px, 52vw); }
+  .menu-name p { max-width: 7.2em; padding: 3px 0 3px 11px; font-size: 13px; }
   .menu-fold { display: none; }
   .menu-bar { height: auto; padding: 14px 14px 18px; overflow: visible; }
   .menu-bar.is-left, .menu-bar.is-right { box-shadow: inset 0 1px 0 rgba(255, 200, 150, 0.12), 0 -1px 0 #0b0705; }
@@ -432,7 +427,7 @@ body:has(.menu) .sound-panel { top: 66px; bottom: auto; }
   .menu-account footer .legal-links a { display: inline-block; padding: 12px 5px; }
   .slab-words strong { font-size: 14px; }
   .menu-arms { padding: 20px 0 14px; }
-  .menu-arms .crest { width: 170px; }
+  .menu-arms .crest { width: 200px; }
 }
 @media (min-width: 561px) and (max-width: 900px) {
   .menu-great { grid-template-columns: 1fr 1fr; }

@@ -17,6 +17,7 @@ import { openLegal } from '../native/platform'
 import { monetization, useMonetization } from '../utils/monetization'
 import { analytics } from '../utils/analytics'
 import { TUTORIAL_DONE_KEY } from '../utils/tutorialChapters'
+import lettering from '../images/brand/letreiro.webp'
 import '../styles/board.css' // (the embers)
 import '../styles/menu.css'
 
@@ -100,7 +101,7 @@ const StartMenu = ({ username, onLogout, onPortal = null }) => {
 
       <header className="menu-lintel">
         <div className="menu-name">
-          <h1 aria-label="NeverLucky"><span>Never</span><span className="is-lucky">Lucky</span></h1>
+          <h1><img src={lettering} width="760" height="202" alt="NeverLucky" draggable="false" /></h1>
           <p>{t('menu.tagline')}</p>
         </div>
       </header>

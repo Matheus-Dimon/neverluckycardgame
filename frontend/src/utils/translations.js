@@ -104,7 +104,7 @@ const translations = {
         decks: "Trocar visual nos decks",
         shop: "Ver na loja"
       },
-      crest: "Brasão do NeverLucky: um dado de pedra negra partido ao meio pela lava",
+      crest: "Brasão do NeverLucky: um dado de pedra negra rachado pela lava, num escudo com louros",
       about: {
         ranked: "Rivais do seu nível. Vença e suba de divisão.",
         story: "A jornada de John, capítulo a capítulo."
@@ -776,7 +776,7 @@ const translations = {
         decks: "Change look in the decks",
         shop: "See the shop"
       },
-      crest: "The arms of NeverLucky: a die of black stone split in two by lava",
+      crest: "The arms of NeverLucky: a die of black stone cracked by lava, on a shield with laurels",
       about: {
         ranked: "Rivals of your level. Win and climb.",
         story: "John's journey, chapter by chapter."

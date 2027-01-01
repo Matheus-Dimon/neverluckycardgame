@@ -1,0 +1,28 @@
+/* The arms of NeverLucky (components/Crest.jsx). Only transform and opacity ever move. */
+.crest { position: relative; display: block; width: var(--crest); aspect-ratio: 560 / 628; }
+.crest img { position: relative; display: block; width: 100%; height: 100%; user-select: none; }
+/* The light it throws on the wall behind */
+.crest-heat { position: absolute; inset: -14% -18%; background: radial-gradient(46% 40% at 50% 62%, rgba(255, 104, 30, 0.42), rgba(214, 58, 14, 0.16) 55%, transparent 78%); animation: crest-breath 4.2s ease-in-out infinite; }
+/* The picture again, added to itself where the lava is */
+.crest-lava {
+  position: absolute; inset: 0; background-size: 100% 100%; mix-blend-mode: screen; animation: crest-breath 2.9s ease-in-out infinite;
+  -webkit-mask-image: radial-gradient(44% 24% at 50% 73%, #000 30%, transparent 92%); mask-image: radial-gradient(44% 24% at 50% 73%, #000 30%, transparent 92%);
+}
+.crest-sparks { position: absolute; inset: 0; pointer-events: none; }
+.crest-sparks i { position: absolute; bottom: 24%; left: 50%; width: 3px; height: 3px; background: #ffb347; box-shadow: 0 0 5px 1px rgba(255, 104, 30, 0.85); opacity: 0; animation: crest-spark 3.6s linear infinite; }
+.crest-sparks i:nth-child(1) { left: 24%; }
+.crest-sparks i:nth-child(2) { left: 62%; animation-delay: -0.7s; animation-duration: 4.3s; }
+.crest-sparks i:nth-child(3) { left: 41%; animation-delay: -1.5s; animation-duration: 3.1s; }
+.crest-sparks i:nth-child(4) { left: 74%; animation-delay: -2.2s; }
+.crest-sparks i:nth-child(5) { left: 33%; animation-delay: -2.9s; animation-duration: 4.8s; }
+.crest-sparks i:nth-child(6) { left: 52%; animation-delay: -3.3s; animation-duration: 3.9s; }
+.crest-sparks i:nth-child(7) { left: 68%; animation-delay: -1.1s; animation-duration: 5.2s; }
+.crest-sparks i:nth-child(8) { left: 46%; animation-delay: -4.1s; animation-duration: 4.5s; }
+.crest-sparks i:nth-child(9) { left: 29%; animation-delay: -0.3s; animation-duration: 5.5s; }
+.crest-sparks i:nth-child(3n) { width: 2px; height: 2px; background: #ffe6a6; }
+@keyframes crest-breath { 0%, 100% { opacity: 0.25; } 38% { opacity: 0.95; } 62% { opacity: 0.6; } 78% { opacity: 0.9; } }
+@keyframes crest-spark { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 55% { transform: translate(9px, -74px); } 80% { opacity: 0.7; } 100% { opacity: 0; transform: translate(-5px, -140px); } }
+@media (prefers-reduced-motion: reduce) {
+  .crest-heat, .crest-lava { animation: none; opacity: 0.55; }
+  .crest-sparks { display: none; }
+}
