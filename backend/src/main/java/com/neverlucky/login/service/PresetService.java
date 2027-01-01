@@ -48,12 +48,15 @@ public class PresetService {
     private final CardCatalogService catalog;
     private final CosmeticService cosmetics;
     private final CosmeticCatalog looks;
+    private final TalentService heroTrees;
 
-    public PresetService(PresetRepository presets, CardCatalogService catalog, CosmeticService cosmetics, CosmeticCatalog looks) {
+    public PresetService(PresetRepository presets, CardCatalogService catalog, CosmeticService cosmetics, CosmeticCatalog looks,
+                         TalentService heroTrees) {
         this.presets = presets;
         this.catalog = catalog;
         this.cosmetics = cosmetics;
         this.looks = looks;
+        this.heroTrees = heroTrees;
     }
 
     /** The places a deck's look covers: what is worn in every match, and the skin of the deck's hero. */
@@ -115,8 +118,14 @@ public class PresetService {
                 .filter(extra -> cosmetics.owns(userId, extra.getKey())).mapToInt(Map.Entry::getValue).sum();
     }
 
+    /** A tree that a change of the rules made invalid counts as an empty one: the deck can still be played. */
+    private static PresetDTO view(Preset preset) {
+        boolean valid = TalentTree.valid(preset.getHero(), preset.getTalents());
+        return PresetDTO.from(preset, valid ? preset.getTalents() : List.of());
+    }
+
     public List<PresetDTO> list(Long userId) {
-        return presets.findByUserIdOrderBySlot(userId).stream().map(PresetDTO::from).toList();
+        return presets.findByUserIdOrderBySlot(userId).stream().map(PresetService::view).toList();
     }
 
     /** Whether the player has a setup that can go straight into a match: the ranked queue asks for one. */
@@ -146,7 +155,7 @@ public class PresetService {
     }
 
     public PresetDTO get(Long userId, int slot) {
-        return presets.findByUserIdAndSlot(userId, slot).map(PresetDTO::from)
+        return presets.findByUserIdAndSlot(userId, slot).map(PresetService::view)
                 .orElseThrow(() -> new IllegalArgumentException("No preset saved in slot " + slot));
     }
 
@@ -165,8 +174,15 @@ public class PresetService {
         preset.setPassiveSkills(request.passiveSkills());
         preset.setDeckCards(request.deckCards());
         preset.setHeroPowers(request.heroPowers());
+        if (request.talents() != null) {
+            if (!TalentTree.valid(preset.getHero(), request.talents())) throw new IllegalArgumentException("Invalid talent tree");
+            preset.setTalents(List.copyOf(request.talents()));
+        } else if (preset.getId() == null || !TalentTree.valid(preset.getHero(), preset.getTalents())) {
+            // Saved by the game from before, new or with another hero: the tree that game shows, the hero's
+            preset.setTalents(heroTrees.list(userId).getOrDefault(preset.getHero(), List.of()));
+        }
         if (request.looks() != null) preset.setLooks(keptLook(userId, preset.getHero(), request.looks()));
-        return PresetDTO.from(presets.save(preset));
+        return view(presets.save(preset));
     }
 
     public void delete(Long userId, int slot) {

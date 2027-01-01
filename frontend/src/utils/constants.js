@@ -3,7 +3,7 @@ import heroiP2 from '../images/herói p2.jpg'
 
 export { CARD_EFFECTS, CARD_OPTIONS, UNIT_TYPES } from './cards.js'
 
-export const STARTING_HP = 30
+export const STARTING_HP = 40
 export const STARTING_MANA = 1
 export const STARTING_MANAP2 = 3
 export const MAX_MANA = 10

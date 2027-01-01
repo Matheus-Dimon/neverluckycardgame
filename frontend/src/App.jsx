@@ -108,10 +108,6 @@ const App = () => {
     });
   }
 
-  // The talents of the account, ready before any setup asks for them (offline: this device's copy)
-  // (loaded apart: the talent trees are game data the portal does not need)
-  useEffect(() => { if (isLoggedIn) import('./utils/talentSync').then(({ syncTalents }) => syncTalents()).catch(() => {}) }, [isLoggedIn]);
-
   const handleLoginSuccess = (userData) => {
     setCurrentUser(userData);
     setIsLoggedIn(true);

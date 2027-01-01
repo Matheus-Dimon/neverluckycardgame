@@ -9,10 +9,16 @@ Iniciar. Código em `desktop/` (Electron). A mesma conta, a mesma coleção e o 
 ## Atualizações automáticas
 
 - **O jogo:** o programa abre o site que está no ar. Cada deploy já é a versão nova para todo mundo, sem
-  instalar nada. Com o programa aberto há muito tempo, F5 carrega a versão nova.
+  instalar nada. Quem está com o programa aberto desde antes do deploy vê o aviso "Nova versão disponível" ao
+  entrar na conta ou voltar ao menu, e o botão carrega a versão nova (F5 também).
 - **O programa em si** (janela, ícone, Electron): suba `version` em `desktop/package.json` e faça push na
   master. O `.github/workflows/desktop.yml` gera o instalador e publica no GitHub; os programas já
   instalados baixam sozinhos (ao abrir e a cada 4 h) e instalam ao fechar.
+- **O aviso do programa antigo:** o site diz no `/version.json` qual é o programa mais novo (o `version` de
+  `desktop/package.json`, no momento do build). Quem entra com um mais antigo vê o aviso: da 1.0.4 em diante o
+  botão baixa, instala e reabre o programa; antes dela, abre o download do instalador. Se a atualização não
+  andar, dá para continuar, porque o jogo dentro do programa já é o que está no ar.
+  Promova o site na Vercel só depois de a versão nova aparecer nos releases do GitHub.
 
 ## Como fica
 

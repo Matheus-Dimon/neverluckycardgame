@@ -9,7 +9,6 @@ import usePresets, { isReady } from '../hooks/usePresets'
 import useSetupStep from '../hooks/useSetupStep'
 import { gameAPI } from '../utils/api'
 import { CHOSEN_POWERS } from '../utils/constants'
-import { encodeBuild, loadBuild } from '../utils/talents'
 import { wearDeckLook } from '../utils/deckLook'
 import '../styles/presets.css'
 
@@ -29,7 +28,7 @@ export default function LoadoutChoice() {
       dispatch({ type: 'APPLY_PRESET', payload: preset })
       dispatch({ type: 'CREATE_NEW_LOADOUT' })
     } else if (online) {
-      confirm(() => gameAPI.usePreset(state.gameId, preset.slot, encodeBuild(loadBuild(preset.hero))), t('presets.sendError'))
+      confirm(() => gameAPI.usePreset(state.gameId, preset.slot), t('presets.sendError'))
     } else {
       dispatch({ type: 'APPLY_PRESET', payload: preset })
       dispatch({ type: 'START_GAME' })

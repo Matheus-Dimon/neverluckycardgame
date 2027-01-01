@@ -11,8 +11,7 @@ const log = console.log; console.log = console.error = () => {}
 const [mode, level, seed] = [process.argv[2], Number(process.argv[3]), Number(process.argv[4])]
 const saved = JSON.parse(readFileSync(new URL('./admin.json', import.meta.url)))
 const setup = savedSetupOf(m, saved, seed)
-m.saveBuild(setup.hero, setup.build)
-let state = m.reducer(m.reducer(undefined, { type: '@@simulation' }), { type: 'APPLY_PRESET', payload: { hero: setup.hero, passiveSkills: setup.passives, deckCards: setup.deck, heroPowers: setup.powers } })
+let state = m.reducer(m.reducer(undefined, { type: '@@simulation' }), { type: 'APPLY_PRESET', payload: { hero: setup.hero, talents: m.encodeBuild(setup.build), passiveSkills: setup.passives, deckCards: setup.deck, heroPowers: setup.powers } })
 state = m.reducer(state, { type: 'START_CHALLENGE', payload: { level, story: mode === 'story' } })
 state = m.reducer(state, { type: 'CHOOSE_TURN', payload: { playsFirst: setup.first } })
 state = m.reducer(state, { type: 'START_FIRST_TURN' })

@@ -27,7 +27,6 @@ class BotDecksTest {
 
     @Autowired private BotService bots;
     @Autowired private PresetService presets;
-    @Autowired private TalentService talents;
     @Autowired private UserRepository users;
 
     @Test
@@ -72,9 +71,9 @@ class BotDecksTest {
         assertThat(bots.setupFor("Bot Morgana", 7L).deck()).isEqualTo(OTHER_DECK);
         assertThat(bots.setupFor("Bot Varek", 7L).hero()).isEqualTo(Hero.WARRIOR);
 
-        // With the account's tree for the deck's hero
+        // With the deck's own tree
         List<String> tree = BotBrain.setup(Hero.WARRIOR, BotBrain.Style.TEMPO).talents();
-        talents.save(id, Hero.WARRIOR, tree);
+        presets.save(id, 2, new PresetRequest("Guerreiro", Hero.WARRIOR, PASSIVES, DECK, POWERS, tree, null));
         assertThat(bots.setupFor("Bot Varek", 8L).talents()).isEqualTo(tree);
 
         presets.delete(id, 1);

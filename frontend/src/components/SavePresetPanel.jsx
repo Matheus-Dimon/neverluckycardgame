@@ -3,6 +3,7 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import { CHOSEN_POWERS, DECK_MAX, DECK_MIN } from '../utils/constants.js'
+import { defaultBuild, encodeBuild } from '../utils/talents.js'
 import usePresets from '../hooks/usePresets'
 import '../styles/presets.css'
 
@@ -27,6 +28,8 @@ export default function SavePresetPanel() {
       await save(slot, {
         name: presetName,
         hero: state.selectedHero,
+        // Made on the spot: the tree this match is played with; another is chosen in the editing of the deck
+        talents: encodeBuild(state.selectedTalents || defaultBuild(state.selectedHero)),
         passiveSkills: state.selectedPassiveSkills,
         deckCards: state.selectedDeckCards,
         heroPowers: state.selectedHeroPowers,

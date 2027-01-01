@@ -15,7 +15,7 @@ export default function PresetsPage() {
   const { t } = useLanguage()
   const { presets, failed, load, remove, slots, count } = usePresets()
   const [error, setError] = useState('')
-  // at 'look': the same editing, opened on its last screen, where the look is
+  // at 'look' or 'talents': the same editing, opened on the screen where that is chosen
   const edit = (preset, at) => dispatch({ type: 'EDIT_PRESET', payload: { ...preset, at } })
 
   const handleRemove = async (preset) => {
@@ -53,6 +53,7 @@ export default function PresetsPage() {
           actions={(preset, slot) => preset ? (
             <>
               <button className="btn btn-primary deck-main" onClick={() => edit(preset)}>{t('presets.edit')}</button>
+              {!lesson && <button className="btn btn-small" onClick={() => edit(preset, 'talents')}><Icon name="star" /> {t('presets.editTalents')}</button>}
               {!lesson && <button className="btn btn-small" onClick={() => edit(preset, 'look')}><Icon name="star" /> {t('presets.editLook')}</button>}
               {!lesson && <button className="btn btn-small btn-danger deck-remove" onClick={() => handleRemove(preset)}>{t('presets.remove')}</button>}
             </>

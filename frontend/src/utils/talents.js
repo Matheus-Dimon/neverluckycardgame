@@ -370,32 +370,17 @@ export const decodeBuild = (list) => Object.fromEntries((list || []).map(entry =
   return [id, Number(rank)]
 }))
 
-/** The build the rivals of the solo duel use, and the ranked bot (BotBrain mirrors it). */
+/** The tree a saved deck came with, as a build; an empty one when it is missing or breaks the rules. */
+export function deckBuild({ hero, talents } = {}) {
+  const build = decodeBuild(talents)
+  return validBuild(hero, build) ? build : {}
+}
+
+/**
+ * The build the rivals of the solo duel use, and the ranked bot (BotBrain mirrors it). Also the one of who
+ * puts a setup together on the spot: talents are only chosen in the editing of a deck (TalentSetup).
+ */
 export const defaultBuild = (heroId, style = 'tempo') => ({ ...treeOf(heroId)?.builds[style] })
-
-/* ── The player's builds, one per hero: this device's copy (talentSync.js) ─────────────── */
-const KEY = 'neverlucky.talents'
-
-export function loadBuilds() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || '{}')
-    return Object.fromEntries(Object.keys(TREES).map(hero => [hero, validBuild(hero, saved[hero]) ? saved[hero] : {}]))
-  } catch {
-    return Object.fromEntries(Object.keys(TREES).map(hero => [hero, {}]))
-  }
-}
-
-export const loadBuild = (heroId) => loadBuilds()[heroId] || {}
-
-export function saveBuild(heroId, build) {
-  try {
-    const all = loadBuilds()
-    all[heroId] = build
-    localStorage.setItem(KEY, JSON.stringify(all))
-  } catch {
-    // Private mode without storage: the build lasts until the page is closed
-  }
-}
 
 /** The hero powers that deal damage: the talents' powerDamage adds to each of their targets. */
 export const DAMAGING_POWERS = ['damage', 'strike', 'smite', 'double_shot', 'damage_all_enemies', 'frost', 'pierce', 'drain', 'face']

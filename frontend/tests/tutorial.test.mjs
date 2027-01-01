@@ -10,7 +10,7 @@ const m = await load(`
   export { CHAPTERS } from './utils/tutorialChapters.js'
   export { CURVE, completeDeck, deckChecklist } from './utils/tutorialSetup.js'
   export { HEROES, CARD_OPTIONS, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS } from './utils/constants.js'
-  export { TREES, TALENT_POINTS, changeRank, defaultBuild, spent, validBuild } from './utils/talents.js'
+  export { TREES, TALENT_POINTS, changeRank, encodeBuild, spent } from './utils/talents.js'
 `)
 const deckSteps = m.CHAPTERS.filter(chapter => !chapter.duel).flatMap(chapter => chapter.steps)
 const duelSteps = m.CHAPTERS.filter(chapter => chapter.duel).flatMap(chapter => chapter.steps)
@@ -40,7 +40,7 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
   for (const hero of m.HEROES) {
     let state = begin()
     const act = (type, payload) => { state = m.reducer(state, { type, payload }) }
-    const note = (payload) => act('TUTORIAL_NOTE', payload)
+    const plant = () => act('SET_SELECTED_TALENTS', { ...build })
     const build = {}
     // Only a click that adds points: another talent of the same row just swaps places with the one taken
     const put = (node) => { const next = m.changeRank(hero.id, build, node.id, 1); if (!next || m.spent(hero.id, next) <= m.spent(hero.id, build)) return false; for (const id of Object.keys(build)) delete build[id]; Object.assign(build, next); return true }
@@ -51,11 +51,11 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
     const acts = [
       () => act('EDIT_PRESET', { slot: 1 }),
       () => act('SET_SELECTED_HERO', hero.id),
-      () => note({ tree: true }),
-      () => { while (m.spent(hero.id, build) < 2) assert.ok(nodes.filter(n => n.tier === 1).some(put)); note({ build: { ...build } }) },
-      () => { assert.ok(nodes.filter(n => n.tier === 2).some(put)); note({ build: { ...build } }) },
-      () => { while (m.spent(hero.id, build) < m.TALENT_POINTS) assert.ok(nodes.some(put), 'a dead end'); note({ build: { ...build }, tree: false }) },
       () => act('CONFIRM_HERO'),
+      () => { while (m.spent(hero.id, build) < 2) assert.ok(nodes.filter(n => n.tier === 1).some(put)); plant() },
+      () => { assert.ok(nodes.filter(n => n.tier === 2).some(put)); plant() },
+      () => { while (m.spent(hero.id, build) < m.TALENT_POINTS) assert.ok(nodes.some(put), 'a dead end'); plant() },
+      () => act('CONFIRM_TALENTS'),
       () => { act('SET_SELECTED_PASSIVE_SKILLS', m.HERO_PASSIVE_OPTIONS.P1.slice(0, 3).map(p => p.id)); act('GO_TO_DECK_SETUP') },
       () => act('SET_SELECTED_DECK_CARDS', m.CARD_OPTIONS.P1.filter(card => card.mana <= 2).slice(0, 3).map(card => card.id)),
       () => act(helper.action(state).type, helper.action(state).payload),
@@ -64,7 +64,7 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
       () => act('SET_SELECTED_HERO_POWERS', m.HERO_POWER_OPTIONS.P1.slice(0, 3).map(p => p.id)),
       // What HeroPowerSetup does once the server has kept the deck
       () => {
-        saved = { slot: 1, hero: state.selectedHero, passiveSkills: state.selectedPassiveSkills, deckCards: state.selectedDeckCards, heroPowers: state.selectedHeroPowers }
+        saved = { slot: 1, hero: state.selectedHero, talents: m.encodeBuild(state.selectedTalents), passiveSkills: state.selectedPassiveSkills, deckCards: state.selectedDeckCards, heroPowers: state.selectedHeroPowers }
         act('TUTORIAL_TO_LOADOUT')
       },
       // LoadoutChoice, with the deck just saved
@@ -82,6 +82,7 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
     assert.ok(saved.deckCards.length >= 15 && saved.deckCards.length <= 20)
     assert.equal(state.gamePhase, 'PLAYING')
     assert.equal(state.player1.hero, hero.id)
+    assert.deepEqual(state.player1.build, build)
     assert.equal(state.tutorialSetup, null)
     assert.equal(state.player2.hp, 20)
     assert.ok(state.player2.deck.every(card => card.mana <= 3))
@@ -96,7 +97,7 @@ test('a player who does what each step asks, with any hero, saves a whole deck a
 
 test('each setup screen ends in a step that lets its button work', () => {
   const setupSteps = m.CHAPTERS.filter(chapter => chapter.setup).flatMap(chapter => chapter.steps)
-  assert.equal(setupSteps.filter(step => step.confirms).length, 4)
+  assert.equal(setupSteps.filter(step => step.confirms).length, 5)
   assert.ok(setupSteps.at(-1).confirms)
 })
 

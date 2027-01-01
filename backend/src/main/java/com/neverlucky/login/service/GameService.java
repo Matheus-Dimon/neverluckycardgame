@@ -32,7 +32,9 @@ public class GameService {
     static final int INITIAL_HAND   = 4;
     static final int MAX_LANE_SIZE  = 7;
     static final int MAX_ARMOR      = 30;
-    static final int MAX_LIFESTEAL_HP   = 45;
+    static final int MAX_LIFESTEAL_HP   = 55;
+    /** The life of each hero before passives and talents (STARTING_HP in frontend/src/utils/constants.js). */
+    static final int STARTING_HP        = 40;
     // What an effect without a number does (old cards); the others say it: BATTLECRY_DRAW_2
     static final int BATTLECRY_DAMAGE   = 1;
     static final int BATTLECRY_HEAL     = 3;
@@ -88,10 +90,6 @@ public class GameService {
     // The time of the turns. Optional for the same reason: without one, the system's.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private Clock clock;
-
-    // The saved talent trees, for a deck taken when the time to choose runs out. Optional too.
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private TalentService talents;
 
     // The bots' decks, from the owner's test account. Optional too: without it, BotBrain's.
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -306,7 +304,10 @@ public class GameService {
         return finishSetupStep(game, viewerId);
     }
 
-    /** Confirms the whole setup at once with one of the player's saved presets. */
+    /**
+     * Confirms the whole setup at once with one of the player's saved presets, which brings its own talent
+     * tree. talents: the tree the game from before that sends beside it (one for each hero); null otherwise.
+     */
     public GameDTO usePreset(Long gameId, String playerKey, int slot, List<String> talents, Long userId) {
         PresetDTO preset = presets.get(userId, slot);
         // Checked again, all of it: a preset saved under older rules must not bring them into the
@@ -315,7 +316,7 @@ public class GameService {
         presets.requireValidDeck(preset.deckCards());
         presets.requireValidPowers(preset.heroPowers());
         Game game = findGameInSetup(gameId);
-        applyPreset(game, resolveState(game, playerKey), preset, talents);
+        applyPreset(game, resolveState(game, playerKey), preset, talents == null ? preset.talents() : talents);
 
         return finishSetupStep(game, userId);
     }
@@ -473,7 +474,7 @@ public class GameService {
 
     /**
      * Time is up: whoever has not chosen a deck plays with the first saved one that is ready, and with
-     * the talent tree saved for its hero. Somebody with no ready deck left (deleted after entering the
+     * its talent tree. Somebody with no ready deck left (deleted after entering the
      * queue) gets a basic one, so the match always goes on; if they are gone, their turns run out
      * (MAX_IDLE_TURNS). Returns whether the time was up.
      */
@@ -492,9 +493,7 @@ public class GameService {
             if (user.isBot() || (skillsDone(ps) && deckDone(ps) && powersDone(ps))) continue;
             Optional<PresetDTO> ready = presets.firstReady(user.getId());
             if (ready.isPresent()) {
-                List<String> build = talents == null ? List.of()
-                        : talents.list(user.getId()).getOrDefault(ready.get().hero(), List.of());
-                applyPreset(game, ps, ready.get(), build);
+                applyPreset(game, ps, ready.get(), ready.get().talents());
             } else {
                 applyBasicSetup(game, ps);
             }
@@ -907,7 +906,7 @@ public class GameService {
 
     private PlayerState emptyPlayerState() {
         PlayerState ps = new PlayerState();
-        ps.setHp(30);
+        ps.setHp(STARTING_HP);
         ps.setMana(1);
         ps.setMaxMana(1);
         ps.setArmor(0);

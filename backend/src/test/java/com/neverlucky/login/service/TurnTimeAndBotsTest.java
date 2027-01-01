@@ -38,13 +38,14 @@ class TurnTimeAndBotsTest {
 
     private static final String TAUNT = "p1_001";
     /** A deck the setup accepts; tauntDeck then puts the one of these tests in its place. */
+    private static final List<String> PASSIVES = List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero");
+    private static final List<String> POWERS = List.of("p1_fireblast", "p1_resurrect", "p1_call");
     private static final List<String> DECK = IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", i)).toList();
 
     @Autowired private GameService games;
     @Autowired private CardCatalogService catalog;
     @Autowired private BotService bots;
     @Autowired private PresetService presets;
-    @Autowired private TalentService talents;
     @Autowired private FriendService friends;
     @Autowired private UserService userService;
     @Autowired private GameRepository gameRepository;
@@ -118,8 +119,7 @@ class TurnTimeAndBotsTest {
 
     @Test
     void whoDoesNotChooseADeckInTimePlaysWithTheFirstReadyOne() {
-        savePreset(ana, 2);
-        talents.save(ana, Hero.WARRIOR, List.of("w_u1a:1"));
+        presets.save(ana, 2, new PresetRequest("Deck", Hero.WARRIOR, PASSIVES, DECK, POWERS, List.of("w_u1a:1"), null));
         Long game = games.createQueueGame(ana, bia).getId();
         GameDTO before = games.getGame(game);
         assertThat(before.getTurnSeconds()).isEqualTo(45);
@@ -389,9 +389,7 @@ class TurnTimeAndBotsTest {
     }
 
     private void savePreset(Long user, int slot) {
-        presets.save(user, slot, new PresetRequest("Deck", Hero.WARRIOR,
-                List.of("passive_card_draw", "passive_armor_start", "passive_hp_hero"), DECK,
-                List.of("p1_fireblast", "p1_resurrect", "p1_call")));
+        presets.save(user, slot, new PresetRequest("Deck", Hero.WARRIOR, PASSIVES, DECK, POWERS));
     }
 
     /** A ranked match with both decks chosen, at the question of who begins. */

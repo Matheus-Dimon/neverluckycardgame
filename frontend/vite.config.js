@@ -22,6 +22,11 @@ function commitOfBuild() {
 const COMMIT = commitOfBuild();
 // The game's version (package.json): shown on the menu, and the Android app's versionName/versionCode
 const { version: VERSION, minAppVersion: MIN_APP } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+// The newest version of the Windows program: the page tells the older ones to update (src/native/updateCheck.js).
+// A build made without the rest of the repository says nothing of it
+const DESKTOP = (() => {
+  try { return JSON.parse(readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version; } catch { return undefined; }
+})();
 const BUILT_AT = new Date().toISOString();
 
 const versionFile = () => ({
@@ -31,7 +36,7 @@ const versionFile = () => ({
     this.emitFile({
       type: 'asset',
       fileName: 'version.json',
-      source: JSON.stringify({ commit: COMMIT, version: VERSION, builtAt: BUILT_AT }, null, 2) + '\n',
+      source: JSON.stringify({ commit: COMMIT, version: VERSION, builtAt: BUILT_AT, desktop: DESKTOP }, null, 2) + '\n',
     });
   },
 });

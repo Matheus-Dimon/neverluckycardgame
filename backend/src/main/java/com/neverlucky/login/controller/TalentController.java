@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-/** The logged-in player's talent trees. The owner always comes from the token. */
+/**
+ * One talent tree for each hero, as the game kept them until each deck had its own (PresetService). Only
+ * the apps not yet updated still ask for them. The owner always comes from the token.
+ */
 @RestController
 @RequestMapping("/api/talents")
 public class TalentController {

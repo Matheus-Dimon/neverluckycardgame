@@ -1,17 +1,15 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect } from 'react'
 import { HEROES } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
-import { TALENT_POINTS, encodeBuild, loadBuilds, signaturePower, spent } from '../utils/talents.js'
-import { keepTalents, syncTalents } from '../utils/talentSync.js'
+import { defaultBuild, encodeBuild, signaturePower } from '../utils/talents.js'
 import { cosmetics, skinPortrait, useCosmetics } from '../utils/cosmetics.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { AbilityIcon, Portrait } from './PixelArt.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
-import TalentTree from './TalentTree.jsx'
 import Tile from './Tile.jsx'
 import '../styles/heroes.css'
 import '../styles/cosmetic-fx.css' // the palette of each skin on the portrait
@@ -27,27 +25,13 @@ export default function HeroSetup() {
     cosmetics.loadCatalog().catch(() => {})
     cosmetics.loadMine().catch(() => {}) // offline or logged out: every hero as drawn
   }, [])
-  const { selectedHero, challenge } = state
-  // The talents of each hero, from the account; the tree opens over the chosen hero
-  const [saved] = useState(loadBuilds)
-  // The tutorial starts from an empty tree, and keeps what is made there only for who had none
-  const lesson = !!state.tutorialSetup
-  const [builds, setBuilds] = useState(lesson ? {} : saved)
-  const [treeOf, setTreeOf] = useState(null)
-  const changeBuild = (heroId, build) => {
-    if (!lesson || !spent(heroId, saved[heroId] || {})) keepTalents(heroId, build)
-    setBuilds(all => ({ ...all, [heroId]: build }))
-  }
-  // What another device changed since this one opened the game
-  useEffect(() => {
-    if (!lesson) syncTalents().then(() => setBuilds(loadBuilds())).catch(() => {}) // offline: the copy of this device
-  }, [lesson])
-  useEffect(() => {
-    if (lesson) dispatch({ type: 'TUTORIAL_NOTE', payload: { tree: !!treeOf, build: builds[selectedHero] || {} } })
-  }, [lesson, treeOf, builds, selectedHero, dispatch])
+  const { selectedHero, selectedTalents, challenge, presetEdit } = state
+  // The tree decides which power the hero brings. Here it is only shown: a deck being edited has its own, chosen
+  // on the next screen (TalentSetup); a setup made on the spot is played with the hero's ready one
+  const buildOf = (heroId) => (!presetEdit ? defaultBuild(heroId) : heroId === selectedHero ? selectedTalents || {} : {})
 
   const handleNext = () => {
-    if (step.online) step.confirm(() => gameAPI.selectHero(state.gameId, selectedHero, encodeBuild(builds[selectedHero])), t('setup.heroError'))
+    if (step.online) step.confirm(() => gameAPI.selectHero(state.gameId, selectedHero, encodeBuild(buildOf(selectedHero))), t('setup.heroError'))
     else dispatch({ type: 'CONFIRM_HERO' })
   }
 
@@ -55,13 +39,13 @@ export default function HeroSetup() {
     <div className="hero-setup">
       <SetupHeader icon="helm" texts="setup.hero" step={step}>
         {challenge?.story && <p className="setup-note">{t('setup.heroStoryNote')}</p>}
+        {!presetEdit && <p className="setup-note">{t('setup.heroTalentsNote')}</p>}
       </SetupHeader>
 
       <div className="hero-grid">
         {HEROES.map(hero => {
           const selected = hero.id === selectedHero
-          const build = builds[hero.id] || {}
-          const power = signaturePower(hero.id, build) || hero.power
+          const power = signaturePower(hero.id, buildOf(hero.id)) || hero.power
           const skin = equipped[`HERO_SKIN:${hero.id}`] || null
           return (
             <Tile
@@ -90,35 +74,17 @@ export default function HeroSetup() {
                 <strong><Icon name="shield" /> {tr(hero.passive.name)}</strong>
                 <p>{tr(hero.passive.description)}</p>
               </div>
-              <button
-                type="button"
-                className="btn btn-small hero-card-talents"
-                disabled={step.confirmed || step.sending}
-                onKeyDown={e => e.stopPropagation()}
-                onClick={e => { e.stopPropagation(); dispatch({ type: 'SET_SELECTED_HERO', payload: hero.id }); setTreeOf(hero.id) }}
-              >
-                <Icon name="star" /> {t('talents.open')} · {t('talents.summary', { spent: spent(hero.id, build), total: TALENT_POINTS })}
-              </button>
               {selected && <div className="selected-badge"><Icon name="check" /></div>}
             </Tile>
           )
         })}
       </div>
 
-      {treeOf && (
-        <TalentTree
-          heroId={treeOf}
-          build={builds[treeOf] || {}}
-          onChange={build => changeBuild(treeOf, build)}
-          onClose={() => setTreeOf(null)}
-        />
-      )}
-
       <SetupFooter
         step={step}
         ready={!!selectedHero}
         missingLabel={t('setup.heroMissing')}
-        confirmLabel={t(step.online ? 'setup.heroConfirm' : 'setup.heroNext')}
+        confirmLabel={t(step.online ? 'setup.heroConfirm' : presetEdit ? 'setup.heroNextTalents' : 'setup.heroNext')}
         confirmIcon={step.online ? 'check' : 'next'}
         onConfirm={handleNext}
       />

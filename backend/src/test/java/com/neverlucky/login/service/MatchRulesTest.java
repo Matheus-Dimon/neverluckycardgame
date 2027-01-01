@@ -90,8 +90,8 @@ class MatchRulesTest {
         arrange((me, enemy) -> enemy.getMeleeField().add(card(SKELETON))); // 3 of defense
 
         GameDTO after = fireblast(enemyUnits().get(0).getUniqueId());
-        assertThat(after.getPlayer1State().getHp()).isEqualTo(29);
-        assertThat(after.getPlayer2State().getHp()).isEqualTo(30);
+        assertThat(after.getPlayer1State().getHp()).isEqualTo(39);
+        assertThat(after.getPlayer2State().getHp()).isEqualTo(40);
     }
 
     @Test
@@ -101,7 +101,7 @@ class MatchRulesTest {
 
         assertRefused(() -> attack(warrior, ranged), "melee unit first");
         assertRefused(() -> attackHero(warrior), "melee unit first");
-        assertThat(attackHero(archer).getPlayer2State().getHp()).isEqualTo(26);
+        assertThat(attackHero(archer).getPlayer2State().getHp()).isEqualTo(36);
 
         // No cleric has Taunt since 18 December 2026: the taunt is a 2/7 melee guard
         String taunt = onEnemyField("p1_051");
@@ -143,13 +143,13 @@ class MatchRulesTest {
         assertThat(unit(after.getPlayer1State(), warrior).getDefense()).isEqualTo(6);
         assertThat(after.getLastAction().type()).isEqualTo(GameActionDTO.Type.HEAL);
         assertRefused(() -> attackHero(cleric), "cannot attack");
-        assertThat(attackHero(onMyField(CLERIC)).getPlayer1State().getHp()).isEqualTo(33);
+        assertThat(attackHero(onMyField(CLERIC)).getPlayer1State().getHp()).isEqualTo(43);
     }
 
     @Test
     void lifestealNeverTakesHealthAway() {
-        arrange((me, enemy) -> me.setHp(50));
-        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(50);
+        arrange((me, enemy) -> me.setHp(60));
+        assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(60);
         arrange((me, enemy) -> me.setHp(20));
         assertThat(attackHero(onMyField(VAMPIRIC_ARCHER)).getPlayer1State().getHp()).isEqualTo(25);
     }
@@ -223,7 +223,7 @@ class MatchRulesTest {
         arrange((me, enemy) -> me.getHand().add(card(CLERIC)));
         String cleric = last(me().getHand()).getUniqueId();
 
-        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(32); // the battlecry heals 2
+        assertThat(games.playCard(game, cleric, "player1", null, true, ana).getPlayer1State().getHp()).isEqualTo(42); // the battlecry heals 2
     }
 
     // ── turns and end of the match ──────────────────────────────────────────

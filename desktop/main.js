@@ -2,7 +2,8 @@
  * NeverLucky for Windows: the site in a window of its own. The game is always the one that is live
  * (every deploy of the site is already the new version here, with nothing to install); what updates
  * through the installer is only this shell, by itself, from the GitHub releases
- * (.github/workflows/desktop.yml).
+ * (.github/workflows/desktop.yml). On logging in, the page tells whoever has an older version and asks
+ * for the update, by opening an address that never leaves here (isUpdate).
  *
  * The page is an ordinary web page: no Node, no preload, sandboxed, and only the game's own address
  * opens in it; every other link goes to the system's browser.
@@ -10,13 +11,31 @@
 const { app, BrowserWindow, Menu, session, shell } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('node:path')
-const { SITE, isGame, isSafeOutside } = require('./links.js')
+const { INSTALLER, SITE, isGame, isSafeOutside, isUpdate } = require('./links.js')
 
 const UPDATE_EVERY = 4 * 60 * 60 * 1000
 const ALLOWED = new Set(['clipboard-sanitized-write', 'fullscreen'])
 let win = null
 
 const openOutside = (url) => { if (isSafeOutside(url)) shell.openExternal(url) }
+
+/** The player asked to update: downloads the newest version, closes, installs it and opens again. */
+let updating = false
+async function updateNow() {
+  if (updating) return
+  updating = true
+  try {
+    const found = app.isPackaged ? await autoUpdater.checkForUpdates() : null
+    if (!found?.isUpdateAvailable) throw new Error('No update to download')
+    await found.downloadPromise
+    autoUpdater.quitAndInstall(true, true)
+  } catch {
+    openOutside(INSTALLER) // by hand, then
+  } finally {
+    updating = false
+    win?.setProgressBar(-1)
+  }
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -30,7 +49,11 @@ function createWindow() {
   const page = win.webContents
   // The site reads this to leave out the ads and the download link (frontend/src/native/platform.js)
   page.setUserAgent(`${page.getUserAgent()} NeverLuckyDesktop/${app.getVersion()}`)
-  page.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' } })
+  page.setWindowOpenHandler(({ url }) => {
+    if (isUpdate(url) && isGame(page.getURL())) updateNow()
+    else openOutside(url)
+    return { action: 'deny' }
+  })
   page.on('will-navigate', (event, url) => {
     if (isGame(url)) return
     event.preventDefault()
@@ -66,6 +89,7 @@ else {
     if (app.isPackaged) {
       const check = () => autoUpdater.checkForUpdates().catch(() => {})
       autoUpdater.on('error', () => {})
+      autoUpdater.on('download-progress', ({ percent }) => { if (updating) win?.setProgressBar(percent / 100) })
       check()
       setInterval(check, UPDATE_EVERY)
     }

@@ -6,7 +6,7 @@ export const INITIAL_HAND = 4
 
 /** Same limits as in the backend's GameService. The solo duel has none. */
 export const MAX_ARMOR = 30
-export const MAX_LIFESTEAL_HP = 45
+export const MAX_LIFESTEAL_HP = 55
 
 export const unitsOf = (player) => [...player.field.melee, ...player.field.ranged]
 

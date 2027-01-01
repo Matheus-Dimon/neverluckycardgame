@@ -3,7 +3,6 @@
  * done on in the game, saving it, and starting a match with it. Each 'do' step has its own done(state), true for as long as what it asks for is there,
  * so whoever is ahead of it is never made to wait. confirms: the steps in which the button that
  * ends the screen works; in the others it waits for the lesson (see SetupFooter).
- * The screens tell what is not in the state (the open tree, its points) in state.tutorialSetup.
  */
 import { CARD_OPTIONS, CHOSEN_POWERS, DECK_MAX, DECK_MIN, HERO_PASSIVE_OPTIONS, HERO_POWER_OPTIONS } from './constants.js'
 import { PATH_POINTS, TALENT_POINTS, TIER_GATE, TREES, spent } from './talents.js'
@@ -47,8 +46,8 @@ export function completeDeck(chosen) {
 
 const sorted = (deck) => deck.every((id, i) => !i || manaOf(deck[i - 1]) <= manaOf(id))
 const lesson = (state) => state.tutorialSetup || {}
-const points = (state) => spent(state.selectedHero, lesson(state).build || {})
-const atCrossroads = (state) => !!TREES[state.selectedHero]?.nodes.some(node => node.tier === 2 && lesson(state).build?.[node.id])
+const points = (state) => spent(state.selectedHero, state.selectedTalents || {})
+const atCrossroads = (state) => !!TREES[state.selectedHero]?.nodes.some(node => node.tier === 2 && state.selectedTalents?.[node.id])
 
 export const DECK_CHAPTERS = [
   {
@@ -83,10 +82,10 @@ export const DECK_CHAPTERS = [
     steps: [
       {
         type: 'read',
-        title: { pt: 'As Quatro Telas', en: 'The Four Screens' },
+        title: { pt: 'As Cinco Telas', en: 'The Five Screens' },
         text: {
-          pt: 'Um deck é montado em quatro telas, sempre nesta ordem: herói e talentos, passivas, cartas e poderes. No fim, você dá um nome, escolhe o visual e salva.',
-          en: 'A deck is put together on four screens, always in this order: hero and talents, passives, cards and powers. At the end, you name it, choose its look and save it.',
+          pt: 'Um deck é montado em cinco telas, sempre nesta ordem: herói, talentos, passivas, cartas e poderes. No fim, você dá um nome, escolhe o visual e salva.',
+          en: 'A deck is put together on five screens, always in this order: hero, talents, passives, cards and powers. At the end, you name it, choose its look and save it.',
         },
       },
       {
@@ -101,14 +100,23 @@ export const DECK_CHAPTERS = [
       },
       {
         type: 'do',
-        title: { pt: 'Abra a Árvore de Talentos', en: 'Open the Talent Tree' },
+        confirms: true,
+        title: { pt: 'Confirme o Herói', en: 'Confirm the Hero' },
         text: {
-          pt: `Cada herói tem ${TALENT_POINTS} pontos de talento. São eles que fazem o seu herói ser diferente do herói dos outros.`,
-          en: `Each hero has ${TALENT_POINTS} talent points. They are what makes your hero different from everyone else's.`,
+          pt: 'O botão na parte de baixo da tela leva à próxima etapa. É sempre ele que faz o setup andar.',
+          en: 'The button at the bottom of the screen takes you to the next stage. It is always the one that moves the setup on.',
         },
-        hint: { pt: 'Clique em "Talentos", no cartão do seu herói', en: 'Click "Talents", on the card of your hero' },
-        highlights: ['.hero-card.selected .hero-card-talents'],
-        done: (state) => !!lesson(state).tree,
+        hint: { pt: 'Clique no botão dourado, embaixo', en: 'Click the golden button, at the bottom' },
+        highlights: ['.setup-footer .btn-primary'],
+        done: (state) => state.heroChosen,
+      },
+      {
+        type: 'read',
+        title: { pt: 'A Árvore de Talentos', en: 'The Talent Tree' },
+        text: {
+          pt: `Cada deck tem a sua árvore, com ${TALENT_POINTS} pontos. São eles que fazem o seu herói ser diferente do herói dos outros, e dois decks do mesmo herói podem ter árvores diferentes.`,
+          en: `Each deck has its own tree, with ${TALENT_POINTS} points. They are what makes your hero different from everyone else's, and two decks of the same hero can have different trees.`,
+        },
       },
       {
         type: 'do',
@@ -142,24 +150,24 @@ export const DECK_CHAPTERS = [
         type: 'do',
         title: { pt: 'Termine a Árvore', en: 'Finish the Tree' },
         text: {
-          pt: 'Distribua o resto como quiser. Você pode voltar aqui e mudar tudo antes de qualquer partida.',
-          en: 'Spend the rest as you like. You can come back here and change everything before any match.',
+          pt: 'Distribua o resto como quiser. Trocar de ideia não custa nada.',
+          en: 'Spend the rest as you like. Changing your mind costs nothing.',
         },
-        hint: { pt: `Use os ${TALENT_POINTS} pontos e feche a árvore`, en: `Use the ${TALENT_POINTS} points and close the tree` },
+        hint: { pt: `Use os ${TALENT_POINTS} pontos`, en: `Use the ${TALENT_POINTS} points` },
         checklist: (state) => [{ label: { pt: 'Pontos usados', en: 'Points used' }, now: points(state), need: TALENT_POINTS }],
-        done: (state) => points(state) >= TALENT_POINTS && !lesson(state).tree,
+        done: (state) => points(state) >= TALENT_POINTS,
       },
       {
         type: 'do',
         confirms: true,
-        title: { pt: 'Confirme o Herói', en: 'Confirm the Hero' },
+        title: { pt: 'Confirme os Talentos', en: 'Confirm the Talents' },
         text: {
-          pt: 'O botão na parte de baixo da tela leva à próxima etapa. É sempre ele que faz o setup andar.',
-          en: 'The button at the bottom of the screen takes you to the next stage. It is always the one that moves the setup on.',
+          pt: 'A árvore fica guardada neste deck. Para mudar depois, abra Decks e use "Editar talentos".',
+          en: 'The tree is kept in this deck. To change it later, open Decks and use "Edit talents".',
         },
         hint: { pt: 'Clique no botão dourado, embaixo', en: 'Click the golden button, at the bottom' },
         highlights: ['.setup-footer .btn-primary'],
-        done: (state) => state.heroChosen,
+        done: (state) => state.talentsChosen,
       },
     ],
   },

@@ -9,7 +9,7 @@ export const SOURCE = `
   export * as rogue from './utils/rogue.js'
   export { boonOf } from './utils/boons.js'
   export { rivalIn } from './utils/rivals.js'
-  export { TREES, changeRank, decodeBuild, defaultBuild, saveBuild, spent } from './utils/talents.js'
+  export { TREES, changeRank, decodeBuild, defaultBuild, encodeBuild, spent } from './utils/talents.js'
   export { CARD_OPTIONS, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, HEROES } from './utils/constants.js'
 `
 
@@ -82,10 +82,9 @@ export async function fight(m, { mode, level, player, seed, hp, scale, saved, ri
   store.clear()
   const { skill, talents } = PLAYERS[player]
   const setup = saved ? savedSetupOf(m, saved, seed) : setupOf(m, seed)
-  if (saved) m.saveBuild(setup.hero, setup.build)
-  else if (talents) m.saveBuild(setup.hero, m.defaultBuild(setup.hero))
+  const build = saved ? setup.build : talents ? m.defaultBuild(setup.hero) : {}
   let state = m.reducer(m.reducer(undefined, { type: '@@simulation' }), { type: 'APPLY_PRESET', payload: {
-    hero: setup.hero, passiveSkills: setup.passives, deckCards: setup.deck, heroPowers: setup.powers,
+    hero: setup.hero, talents: m.encodeBuild(build), passiveSkills: setup.passives, deckCards: setup.deck, heroPowers: setup.powers,
   } })
   state = m.reducer(state, { type: 'START_CHALLENGE', payload: { level, story: mode === 'story' } })
   const end = await play(m, state, skill, setup.first, hp || (scale && Math.round(m.rivalIn(state.challenge).hp * scale)), rivalSkill)

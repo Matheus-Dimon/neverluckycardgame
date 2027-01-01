@@ -2,10 +2,10 @@ import React, { useContext, useEffect, useState } from 'react'
 import { CHOSEN_POWERS, HERO_POWER_OPTIONS } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
-import { gameAPI, presetsAPI } from '../utils/api.js'
-import { sfx } from '../utils/sfx.js'
+import { gameAPI } from '../utils/api.js'
 import { cosmetics, useCosmetics } from '../utils/cosmetics.js'
-import { currentLook, lookPlaces, wearDeckLook } from '../utils/deckLook.js'
+import { currentLook, lookPlaces } from '../utils/deckLook.js'
+import useSaveDeck from '../hooks/useSaveDeck.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import Icon from './icons.jsx'
 import { AbilityIcon } from './PixelArt.jsx'
@@ -21,7 +21,7 @@ export default function HeroPowerSetup() {
   const pool = HERO_POWER_OPTIONS.P1
   const selected = state.selectedHeroPowers || []
   const step = useSetupStep('HeroPowers')
-  const [savingPreset, setSavingPreset] = useState(false)
+  const { saving, saveDeck } = useSaveDeck()
   const { presetEdit } = state
   const [deckHadPowers] = useState(selected.length === CHOSEN_POWERS)
   const { equipped } = useCosmetics()
@@ -31,7 +31,7 @@ export default function HeroPowerSetup() {
     .filter(entry => lookPlaces(state.selectedHero).includes(entry.split('=')[0]))
 
   const toggle = (id) => {
-    if (step.confirmed || step.sending || savingPreset) return
+    if (step.confirmed || step.sending || saving) return
     const newSelected = selected.includes(id)
       ? selected.filter(x => x !== id)
       : [...selected, id]
@@ -39,34 +39,9 @@ export default function HeroPowerSetup() {
     dispatch({ type: 'SET_SELECTED_HERO_POWERS', payload: newSelected })
   }
 
-  const savePreset = async () => {
-    setSavingPreset(true)
-    try {
-      const saved = await presetsAPI.save(presetEdit.slot, {
-        name: presetEdit.name.trim() || `Deck ${presetEdit.slot}`,
-        hero: state.selectedHero,
-        passiveSkills: state.selectedPassiveSkills,
-        deckCards: state.selectedDeckCards,
-        heroPowers: selected,
-        looks: deckLooks,
-      })
-      // The heroes of the menu are seen in it at once
-      if (!state.tutorialGuide) await wearDeckLook(saved)
-      // In the tutorial, the next lesson is playing with it
-      dispatch({ type: state.tutorialGuide ? 'TUTORIAL_TO_LOADOUT' : 'GO_TO_PRESETS' })
-    } catch (error) {
-      console.error('Failed to save preset:', error)
-      sfx.play('error')
-      alert(t('presets.saveError'))
-      setSavingPreset(false)
-    }
-  }
-
   const handleStart = () => {
     if (presetEdit) {
-      savePreset()
-    } else if (state.tutorialSetup) {
-      dispatch({ type: 'TUTORIAL_NOTE', payload: { ready: true } })
+      saveDeck(deckLooks)
     } else if (step.online) {
       step.confirm(
         () => gameAPI.selectHeroPowers(state.gameId, selected),
@@ -135,12 +110,10 @@ export default function HeroPowerSetup() {
         </div>
         {presetEdit.at !== 'look' && lookPicker}
         </>
-      ) : !state.tutorialSetup && (
-        <SavePresetPanel />
-      )}
+      ) : <SavePresetPanel />}
 
       <SetupFooter
-        step={{ ...step, sending: step.sending || savingPreset }}
+        step={{ ...step, sending: step.sending || saving }}
         ready={selected.length === CHOSEN_POWERS}
         missingLabel={t('setup.powersMissing', { count: CHOSEN_POWERS - selected.length })}
         confirmLabel={t(presetEdit ? 'presets.saveButton' : step.online ? 'setup.powersConfirm' : 'setup.powersStart')}

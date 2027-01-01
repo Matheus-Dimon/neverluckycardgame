@@ -40,6 +40,11 @@ public class Preset {
     @Column(nullable = false)
     private List<String> heroPowers;
 
+    /** The deck's own talent tree, as ["w_hide:3", ...]; empty when no point is spent. */
+    @Convert(converter = StringListConverter.class)
+    @Column(nullable = false)
+    private List<String> talents = List.of();
+
     /** The look worn with this deck, "SLOT=item" comma-separated (PresetService.LOOK_SLOTS); null: none. */
     @Column(length = 600)
     private String looks;

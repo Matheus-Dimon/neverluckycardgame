@@ -160,7 +160,12 @@ const translations = {
       heroMissing: "Escolha um herói",
       heroConfirm: "Confirmar Herói",
       heroNext: "Próximo: Escolher Passivas",
+      heroNextTalents: "Próximo: Escolher Talentos",
+      heroTalentsNote: "Aqui cada herói luta com a árvore de talentos pronta dele. Para escolher os seus, monte um deck em Decks: cada um guarda a própria árvore.",
       heroError: "Erro ao enviar o herói. Tente novamente.",
+      talentsTitle: "Talentos do Deck",
+      talentsSubtitle: "Esta árvore é só deste deck • {{count}}/16 pontos usados",
+      talentsNext: "Próximo: Escolher Passivas",
       confirmed: "Confirmado: aguardando o outro jogador...",
       passivesTitle: "Escolha Suas Habilidades Passivas",
       passivesSubtitle: "Escolha exatamente 3 habilidades • {{count}}/3 selecionadas",
@@ -215,7 +220,7 @@ const translations = {
     presets: {
       addPower: "Escolher o 3º poder",
       title: "Decks Salvos",
-      subtitle: "Guarde até {{count}} configurações de herói, passivas, deck e poderes na sua conta",
+      subtitle: "Guarde até {{count}} decks na sua conta, cada um com herói, talentos, passivas, cartas, poderes e visual",
       slot: "Espaço {{slot}}",
       slotEmpty: "Espaço {{slot}} (vazio)",
       empty: "Vazio",
@@ -242,7 +247,10 @@ const translations = {
       saveTitle: "Salvar esta configuração (opcional)",
       look: "Visual",
       editLook: "Editar visual",
-      lookLater: "A skin, a arma e os outros visuais são escolhidos em Decks, no botão Editar visual.",
+      talents: "Talentos",
+      noTalents: "Nenhum ponto usado",
+      editTalents: "Editar talentos",
+      lookLater: "Os talentos e o visual são escolhidos em Decks, nos botões Editar talentos e Editar visual.",
       lookNone: "Nenhum guardado: joga com o que você estiver usando",
       lookDefault: "O de todos, sem itens",
       lookTitle: "Visual do deck",
@@ -261,7 +269,7 @@ const translations = {
       notReady: "Este deck ainda não está completo.",
       lookInShop: "na Loja",
       lookLocked: "Bloqueado",
-      saveDetails: "Herói, passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.",
+      saveDetails: "Herói, talentos, passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.",
       saveButton: "Salvar configuração",
       replace: "Substituir \"{{name}}\"",
       confirmReplace: "Substituir \"{{name}}\"? A configuração antiga será perdida.",
@@ -416,7 +424,7 @@ const translations = {
     rogue: {
       title: "Calabouço",
       subtitle: "Roguelike: desça andar por andar com um só herói. A vida perdida não volta sozinha e a primeira derrota encerra a expedição.",
-      rules: "Escolha herói, 3 poderes, 3 passivas, o deck e a árvore de talentos. Cada andar vencido dá +1 ponto de talento, cura 40% da vida perdida e dá uma única recompensa, à sua escolha: um aprimoramento que dura a expedição inteira (para o herói, para as unidades ou de tática, como começar com mais mana), uma carta a mais ou forjar uma unidade. Nos andares ímpares também dá para descansar; nos pares, descartar uma carta. A cada 5 andares, o aprimoramento é uma relíquia, bem mais forte. Os rivais e as ofertas de cada andar são sempre os mesmos, sem sorte. Sair de uma luta no meio conta como derrota. O ranking guarda a melhor expedição de cada jogador.",
+      rules: "Escolha um deck salvo, que já traz os talentos, ou monte um na hora. Cada andar vencido dá +1 ponto de talento, cura 40% da vida perdida e dá uma única recompensa, à sua escolha: um aprimoramento que dura a expedição inteira (para o herói, para as unidades ou de tática, como começar com mais mana), uma carta a mais ou forjar uma unidade. Nos andares ímpares também dá para descansar; nos pares, descartar uma carta. A cada 5 andares, o aprimoramento é uma relíquia, bem mais forte. Os rivais e as ofertas de cada andar são sempre os mesmos, sem sorte. Sair de uma luta no meio conta como derrota. O ranking guarda a melhor expedição de cada jogador.",
       best: "Melhor expedição",
       bestFloor: "Andares (melhor)",
       floor: "Andar {{floor}}",
@@ -608,6 +616,23 @@ const translations = {
       cancel: "Cancelar"
     },
 
+    // The notice of a newer version, in the app and in the Windows program (UpdateGate.jsx)
+    update: {
+      title: "Nova versão disponível",
+      must: "Saiu uma versão nova do NeverLucky. Atualize para jogar: assim todo mundo joga com as mesmas regras.",
+      shell: "Saiu uma versão nova do programa NeverLucky para Windows. Atualize para continuar jogando.",
+      versions: "A sua: {{now}} · A nova: {{next}}",
+      now: "Atualizar agora",
+      download: "Baixar a nova versão",
+      working: "Baixando a atualização...",
+      percent: "Baixando a atualização: {{percent}}%",
+      shellWorking: "Baixando. O programa fecha e abre de novo sozinho quando terminar.",
+      outside: "O download abre fora do jogo. Instale a versão nova por cima da atual: a sua conta e os seus decks continuam.",
+      failed: "Não foi possível baixar a atualização. Confira a conexão e tente de novo.",
+      again: "Tentar de novo",
+      anyway: "Continuar com esta versão"
+    },
+
     // The talent tree of each hero (see talents.js)
     talents: {
       title: "Árvore de Talentos",
@@ -621,7 +646,7 @@ const translations = {
       rank: "{{rank}}/{{max}}",
       reset: "Recomeçar",
       close: "Pronto",
-      note: "Três caminhos: dano, cartas e mana; em todos, a segunda e a quarta etapa protegem o herói. Os 16 pontos completam um caminho (10 pontos) e três etapas de outro. Em cada etapa você escolhe um dos três talentos, e a etapa seguinte abre com os pontos gastos no mesmo caminho. Um caminho completo libera um de três poderes especiais, sem custo de pontos, no lugar do poder do herói. Vale em todas as partidas com este herói.",
+      note: "Três caminhos: dano, cartas e mana; em todos, a segunda e a quarta etapa protegem o herói. Os 16 pontos completam um caminho (10 pontos) e três etapas de outro. Em cada etapa você escolhe um dos três talentos, e a etapa seguinte abre com os pontos gastos no mesmo caminho. Um caminho completo libera um de três poderes especiais, sem custo de pontos, no lugar do poder do herói.",
       capstone: "Fim do caminho: um poder especial",
       capstoneChoice: "Só um poder especial na árvore toda, no lugar do poder do herói",
       newPower: "Novo poder do herói",
@@ -671,7 +696,7 @@ const translations = {
           title: "Estratégia",
           controlBoard: "Controle o campo com unidades corpo a corpo",
           rangedThreats: "Use as de longa distância para eliminar ameaças",
-          clerics: "Clérigos curam além de 30 HP",
+          clerics: "Clérigos curam além de 40 HP",
           planAhead: "Planeje seus turnos com antecedência"
         }
       }
@@ -832,7 +857,12 @@ const translations = {
       heroMissing: "Choose a hero",
       heroConfirm: "Confirm Hero",
       heroNext: "Next: Choose Passives",
+      heroNextTalents: "Next: Choose Talents",
+      heroTalentsNote: "Here each hero fights with their ready-made talent tree. To choose your own, build a deck in Decks: each one keeps its own tree.",
       heroError: "The hero could not be sent. Try again.",
+      talentsTitle: "Talents of the Deck",
+      talentsSubtitle: "This tree belongs to this deck only • {{count}}/16 points used",
+      talentsNext: "Next: Choose Passives",
       confirmed: "Confirmed: waiting for the other player...",
       passivesTitle: "Choose Your Passive Skills",
       passivesSubtitle: "Choose exactly 3 skills • {{count}}/3 selected",
@@ -887,7 +917,7 @@ const translations = {
     presets: {
       addPower: "Choose the 3rd power",
       title: "Saved Decks",
-      subtitle: "Keep up to {{count}} setups of hero, passives, deck and powers in your account",
+      subtitle: "Keep up to {{count}} decks in your account, each with its hero, talents, passives, cards, powers and look",
       slot: "Slot {{slot}}",
       slotEmpty: "Slot {{slot}} (empty)",
       empty: "Empty",
@@ -914,7 +944,10 @@ const translations = {
       saveTitle: "Save this setup (optional)",
       look: "Look",
       editLook: "Edit look",
-      lookLater: "The skin, the weapon and the other looks are chosen in Decks, on the Edit look button.",
+      talents: "Talents",
+      noTalents: "No point used",
+      editTalents: "Edit talents",
+      lookLater: "The talents and the look are chosen in Decks, on the Edit talents and Edit look buttons.",
       lookNone: "None kept: it plays with whatever you are wearing",
       lookDefault: "Everyone's, with no items",
       lookTitle: "Look of the deck",
@@ -933,7 +966,7 @@ const translations = {
       notReady: "This deck is not finished yet.",
       lookInShop: "in the Shop",
       lookLocked: "Locked",
-      saveDetails: "Hero, passives, deck and powers are kept in your account for the next matches.",
+      saveDetails: "Hero, talents, passives, deck and powers are kept in your account for the next matches.",
       saveButton: "Save setup",
       replace: "Replace \"{{name}}\"",
       confirmReplace: "Replace \"{{name}}\"? The old setup will be lost.",
@@ -1088,7 +1121,7 @@ const translations = {
     rogue: {
       title: "Dungeon",
       subtitle: "Roguelike: go down floor by floor with a single hero. Lost life does not come back on its own and the first defeat ends the run.",
-      rules: "Pick a hero, 3 powers, 3 passives, the deck and the talent tree. Each floor won gives +1 talent point, heals 40% of the lost life and gives a single reward of your choice: an improvement that lasts the whole run (for the hero, for the units or of tactics, such as starting with more mana), an extra card or forging a unit. On odd floors you can also rest; on even ones, throw a card away. Every 5 floors the improvement is a relic, far stronger. The rivals and the offers of each floor are always the same, no luck. Leaving a fight halfway counts as a defeat. The ranking keeps each player's best run.",
+      rules: "Pick a saved deck, which brings its talents, or build one on the spot. Each floor won gives +1 talent point, heals 40% of the lost life and gives a single reward of your choice: an improvement that lasts the whole run (for the hero, for the units or of tactics, such as starting with more mana), an extra card or forging a unit. On odd floors you can also rest; on even ones, throw a card away. Every 5 floors the improvement is a relic, far stronger. The rivals and the offers of each floor are always the same, no luck. Leaving a fight halfway counts as a defeat. The ranking keeps each player's best run.",
       best: "Best run",
       bestFloor: "Floors (best)",
       floor: "Floor {{floor}}",
@@ -1280,6 +1313,23 @@ const translations = {
       cancel: "Cancel"
     },
 
+    // The notice of a newer version, in the app and in the Windows program (UpdateGate.jsx)
+    update: {
+      title: "New version available",
+      must: "A new version of NeverLucky is out. Update to play: that way everyone plays by the same rules.",
+      shell: "A new version of the NeverLucky program for Windows is out. Update to keep playing.",
+      versions: "Yours: {{now}} · New: {{next}}",
+      now: "Update now",
+      download: "Download the new version",
+      working: "Downloading the update...",
+      percent: "Downloading the update: {{percent}}%",
+      shellWorking: "Downloading. The program closes and opens again by itself when it is done.",
+      outside: "The download opens outside the game. Install the new version over this one: your account and your decks stay.",
+      failed: "The update could not be downloaded. Check the connection and try again.",
+      again: "Try again",
+      anyway: "Continue with this version"
+    },
+
     // The talent tree of each hero (see talents.js)
     talents: {
       title: "Talent Tree",
@@ -1293,7 +1343,7 @@ const translations = {
       rank: "{{rank}}/{{max}}",
       reset: "Start over",
       close: "Done",
-      note: "Three paths: damage, cards and mana; in all of them, the second and fourth steps protect the hero. The 16 points complete one path (10 points) and three steps of another. At each step you choose one of the three talents, and the next step opens with the points spent in the same path. A complete path unlocks one of three special powers, at no point cost, instead of the hero's power. It counts in every match with this hero.",
+      note: "Three paths: damage, cards and mana; in all of them, the second and fourth steps protect the hero. The 16 points complete one path (10 points) and three steps of another. At each step you choose one of the three talents, and the next step opens with the points spent in the same path. A complete path unlocks one of three special powers, at no point cost, instead of the hero's power.",
       capstone: "End of the path: a special power",
       capstoneChoice: "Only one special power in the whole tree, instead of the hero's power",
       newPower: "New hero power",
@@ -1343,7 +1393,7 @@ const translations = {
           title: "Strategy",
           controlBoard: "Control the board with melee units",
           rangedThreats: "Use ranged units to eliminate threats safely",
-          clerics: "Clerics can heal beyond 30 HP",
+          clerics: "Clerics can heal beyond 40 HP",
           planAhead: "Plan your turns in advance"
         }
       }

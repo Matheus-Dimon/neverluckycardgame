@@ -312,7 +312,7 @@ Na ranqueada a preparação também tem relógio, para ninguém ficar preso quan
 
 | etapa | tempo | quando acaba |
 |---|---|---|
-| escolha do deck | 45 s | entra o primeiro deck salvo que estiver pronto, com os talentos salvos; sem nenhum, um deck básico (o dos bots) |
+| escolha do deck | 45 s | entra o primeiro deck salvo que estiver pronto, com os talentos dele; sem nenhum, um deck básico (o dos bots) |
 | quem começa | 20 s | quem não respondeu fica com o lado que o outro não pediu; se ninguém respondeu, é sorteado |
 
 Uma ranqueada em andamento sem relógio nenhum (de antes dos relógios, por exemplo) ganha um em até

@@ -39,6 +39,7 @@ class PresetTest {
             IntStream.rangeClosed(1, 15).mapToObj(i -> String.format("p1_%03d", 31 - i)).toList();
 
     @Autowired private PresetService presets;
+    @Autowired private TalentService heroTrees;
     @Autowired private GameService games;
     @Autowired private UserRepository users;
     @Autowired private CosmeticService cosmetics;
@@ -58,7 +59,7 @@ class PresetTest {
     void keepsTheChosenOrderAndBelongsToOneAccountOnly() {
         presets.save(ana, 2, request("Controle", DECK));
 
-        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", Hero.ARCHER, PASSIVES, DECK, POWERS, null));
+        assertThat(presets.list(ana)).containsExactly(new PresetDTO(2, "Controle", Hero.ARCHER, PASSIVES, DECK, POWERS, List.of(), null));
         assertThat(presets.list(bia)).isEmpty();
         assertThatThrownBy(() -> presets.get(bia, 2)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -118,12 +119,12 @@ class PresetTest {
         lent.setExpiresAt(Instant.now().plus(1, ChronoUnit.DAYS));
         lent = trials.save(lent);
         List<String> look = List.of("HERO_SKIN:WARRIOR=skin_guerreiro_inverno");
-        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, look)).looks()).containsExactlyElementsOf(look);
+        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, null, look)).looks()).containsExactlyElementsOf(look);
         assertThat(presets.wear(ana, 1)).containsEntry("HERO_SKIN:WARRIOR", "skin_guerreiro_inverno");
         lent.setExpiresAt(Instant.now().minusSeconds(1));
         trials.save(lent);
         assertThat(presets.wear(ana, 1)).doesNotContainKey("HERO_SKIN:WARRIOR");
-        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, look)).looks()).isNullOrEmpty();
+        assertThat(presets.save(ana, 1, new PresetRequest("Dia", Hero.WARRIOR, PASSIVES, DECK, POWERS, null, look)).looks()).isNullOrEmpty();
     }
 
     @Test
@@ -137,7 +138,7 @@ class PresetTest {
                 "BOARD=board_solar",                       // not hers: left out
                 "HERO_SKIN:MAGE=skin_mago_sombra",         // another hero's place: left out
                 "CARD_FRAME=frame_bronze");                // the place is already taken
-        PresetDTO saved = presets.save(ana, 1, new PresetRequest("Ouro", Hero.ARCHER, PASSIVES, DECK, POWERS, look));
+        PresetDTO saved = presets.save(ana, 1, new PresetRequest("Ouro", Hero.ARCHER, PASSIVES, DECK, POWERS, null, look));
         assertThat(saved.looks()).containsExactly("HERO_SKIN:ARCHER=skin_arqueiro_ouro", "HERO_WEAPON:ARCHER=weapon_arqueiro_chifre", "CARD_FRAME=frame_solar");
 
         // Saving again without a look keeps the one it had
@@ -148,9 +149,9 @@ class PresetTest {
                 .containsEntry("CARD_FRAME", "frame_solar").doesNotContainKey("BOARD");
 
         // A look saved before the giant weapons says nothing of them: the one worn stays. Chosen plain, it comes off
-        presets.save(ana, 1, new PresetRequest("Antigo", Hero.ARCHER, PASSIVES, DECK, POWERS, List.of("CARD_FRAME=frame_solar")));
+        presets.save(ana, 1, new PresetRequest("Antigo", Hero.ARCHER, PASSIVES, DECK, POWERS, null, List.of("CARD_FRAME=frame_solar")));
         assertThat(presets.wear(ana, 1)).containsEntry("HERO_WEAPON:ARCHER", "weapon_arqueiro_chifre").doesNotContainKey("HERO_SKIN:ARCHER");
-        assertThat(presets.save(ana, 1, new PresetRequest("Simples", Hero.ARCHER, PASSIVES, DECK, POWERS,
+        assertThat(presets.save(ana, 1, new PresetRequest("Simples", Hero.ARCHER, PASSIVES, DECK, POWERS, null,
                 List.of("HERO_WEAPON:ARCHER=", "HERO_SKIN:ARCHER=", "CARD_FRAME=frame_solar"))).looks())
                 .containsExactly("HERO_WEAPON:ARCHER=", "CARD_FRAME=frame_solar");
         assertThat(presets.wear(ana, 1)).doesNotContainKey("HERO_WEAPON:ARCHER").containsEntry("CARD_FRAME", "frame_solar");
@@ -196,6 +197,49 @@ class PresetTest {
         assertThat(presets.get(ana, 1).deckCards()).hasSize(20).contains("p1_040", "p1_031");
     }
 
+    // ── Talents ──────────────────────────────────────────────────────────────
+
+    @Test
+    void twoDecksOfTheSameHeroHaveEachItsOwnTree() {
+        List<String> whole = TalentTree.defaultBuild(Hero.ARCHER, 0);
+        presets.save(ana, 1, withTalents(Hero.ARCHER, whole));
+        presets.save(ana, 2, withTalents(Hero.ARCHER, List.of("a_u1a:1")));
+        assertThat(presets.list(ana)).extracting(PresetDTO::talents).containsExactly(whole, List.of("a_u1a:1"));
+
+        presets.save(ana, 2, withTalents(Hero.ARCHER, List.of()));
+        assertThat(presets.list(ana)).extracting(PresetDTO::talents).containsExactly(whole, List.of());
+    }
+
+    @Test
+    void aTreeThatBreaksTheRulesIsRefusedAndTheDeckStaysAsItWas() {
+        presets.save(ana, 1, withTalents(Hero.WARRIOR, List.of("w_u1a:1")));
+        for (List<String> bad : List.of(List.of("w_u5a:1"), List.of("m_d1a:1"), List.of("w_u1a:9"), List.of("lixo")))
+            assertThatThrownBy(() -> presets.save(ana, 1, withTalents(Hero.WARRIOR, bad))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(presets.get(ana, 1).talents()).containsExactly("w_u1a:1");
+    }
+
+    /** The game from before each deck had its own tree says nothing of it when it saves. */
+    @Test
+    void aDeckSavedWithNoWordOfTalentsKeepsItsTreeOrTakesTheOneOfItsHero() {
+        presets.save(ana, 1, withTalents(Hero.ARCHER, List.of("a_u1a:1")));
+        presets.save(ana, 1, request("De novo", DECK));
+        assertThat(presets.get(ana, 1).talents()).containsExactly("a_u1a:1");
+
+        heroTrees.save(ana, Hero.MAGE, List.of("m_d1a:1"));
+        presets.save(ana, 1, withTalents(Hero.MAGE, null));
+        assertThat(presets.get(ana, 1).talents()).containsExactly("m_d1a:1");
+        presets.save(ana, 2, withTalents(Hero.MAGE, null));
+        assertThat(presets.get(ana, 2).talents()).containsExactly("m_d1a:1");
+    }
+
+    @Test
+    void aMatchIsPlayedWithTheTreeOfTheDeck() {
+        presets.save(ana, 1, withTalents(Hero.ARCHER, List.of("a_u1a:1")));
+        presets.save(ana, 2, withTalents(Hero.ARCHER, List.of("a_d1a:1")));
+        Long game = games.createQueueGame(ana, bia).getId();
+        assertThat(games.usePreset(game, "player1", 2, null, ana).getPlayer1State().getTalents()).containsExactly("a_d1a:1");
+    }
+
     // ── Entering a game ──────────────────────────────────────────────────────
 
     @Test
@@ -213,7 +257,7 @@ class PresetTest {
         GameDTO view = games.chooseTurn(game, "player1", true, ana);
         assertThat(view.getGamePhase()).isEqualTo(GamePhase.PLAYING);
         assertThat(view.getPlayer1State().getHeroPowers()).containsExactlyInAnyOrderElementsOf(POWERS);
-        assertThat(view.getPlayer1State().getHp()).isEqualTo(42);
+        assertThat(view.getPlayer1State().getHp()).isEqualTo(52);
         assertThat(drawnCards(game)).isEqualTo(DECK);
 
         // The owner knows what comes next, in order; nothing tells it to the opponent
@@ -300,6 +344,10 @@ class PresetTest {
         List<String> copy = new ArrayList<>(deck);
         copy.set(7, card);
         return copy;
+    }
+
+    private PresetRequest withTalents(Hero hero, List<String> talents) {
+        return new PresetRequest("Talentos", hero, PASSIVES, DECK, POWERS, talents, null);
     }
 
     private PresetRequest request(String name, List<String> deck) {

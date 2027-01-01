@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import HeroSetup from '../components/HeroSetup'
+import TalentSetup from '../components/TalentSetup'
 import DeckSetup from '../components/DeckSetup'
 import HeroPowerSetup from '../components/HeroPowerSetup'
 import PassiveSkillsSetup from '../components/PassiveSkillsSetup'
 import WaitingOpponent, { isMySetupDone } from '../components/WaitingOpponent'
 import ErrorBoundary from '../components/ErrorBoundary'
 import GlobalErrorCatcher from '../components/GlobalErrorCatcher'
+import UpdateGate from '../components/UpdateGate'
 import LanguageButton from '../components/LanguageButton'
 import { MusicProvider, SoundToggle } from '../components/BackgroundMusic'
 import StartMenu from './StartMenu'
@@ -43,7 +45,7 @@ import { useBackHandler } from '../native/backButton'
 import { pendingOrder } from '../utils/pendingOrder'
 
 // The steps before an online match starts: leaving one of them gives the match up
-const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
+const SETUP_STEPS = ['LOADOUT', 'WAITING', 'HERO', 'TALENTS', 'PASSIVE_SKILLS', 'SETUP', 'HERO_POWER_OPTIONS', 'TURN_CHOICE', 'TURN_RESULT']
 
 function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onPortal }) {
   const context = useContext(GameContext)
@@ -82,7 +84,9 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
     : inSetup && isMySetupDone(state) ? 'WAITING'
       : choosingLoadout ? 'LOADOUT'
         : inSetup && !heroChosen ? 'HERO'
-          : state.gamePhase
+          // Talents are only chosen while a saved deck is edited
+          : inSetup && state.presetEdit && !state.talentsChosen ? 'TALENTS'
+            : state.gamePhase
 
   let screen
   let key
@@ -146,6 +150,10 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
     case 'HERO':
       screen = <HeroSetup />
       key = 'HERO'
+      break
+    case 'TALENTS':
+      screen = <TalentSetup />
+      key = 'TALENTS'
       break
     case 'PASSIVE_SKILLS':
       screen = <PassiveSkillsSetup />
@@ -228,6 +236,8 @@ function InnerApp({ tutorialMode, currentUser, onLogout, onRenamed, startAt, onP
       {/* Over the board and, afterwards, over the setup screens */}
       {state.tutorialGuide && <Suspense fallback={null}><ImmersiveTutorial onLeave={() => dispatch({ type: 'GO_TO_START_MENU' })} /></Suspense>}
       {state.tutorialSetup && <LanguageButton className="corner-top" />}
+      {/* Never over a match, a deck being edited, a tutorial or a payment */}
+      <UpdateGate free={!tutorialMode && !state.tutorialMode && !toMatch && !state.isMultiplayer && !state.presetEdit && key !== 'SHOP'} />
       {/* The board has its own, among its other buttons */}
       {key !== 'BOARD' && <SoundToggle className="corner-sound" />}
     </MusicProvider>

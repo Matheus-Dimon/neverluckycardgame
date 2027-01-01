@@ -2,7 +2,7 @@ import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, spellPower, uid } from '../utils/helpers.js'
 import { CARD_OPTIONS, CHOSEN_POWERS, HEROES, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
 import { AREA_DAMAGE, TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
-import { TALENT_POINTS, boostPower, defaultBuild, loadBuild, signaturePower, talentStats } from '../utils/talents.js'
+import { TALENT_POINTS, boostPower, deckBuild, defaultBuild, signaturePower, talentStats } from '../utils/talents.js'
 import { finishFloor, forgedCard, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
 import { BIG, SMALL, withBoons } from '../utils/boons.js'
 import { describeMove, multiplayerView, ownMove, turnDecision } from '../utils/onlineMatch.js'
@@ -29,6 +29,9 @@ const LUCK_MS = 2100 // quanto o sorteio de um poder de sorte fica na tela (ver 
 const NO_SELECTION = {
   selectedHero: null,
   heroChosen: false, // a tela do herói, a primeira da montagem, já foi confirmada
+  // A árvore do deck ({ id: pontos }), escolhida só na edição de decks. null: montagem na hora, joga com a pronta do herói
+  selectedTalents: null,
+  talentsChosen: false, // na edição de um deck, a tela dos talentos já foi confirmada
   selectedPassiveSkills: [],
   selectedDeckCards: [],
   selectedHeroPowers: [],
@@ -71,6 +74,8 @@ const initialState = {
   selectedCardId: null,
   selectedHero: null, // id em HEROES
   heroChosen: false,
+  selectedTalents: null,
+  talentsChosen: false,
   selectedPassiveSkills: [],
   selectedDeckCards: [],
   selectedHeroPowers: [],
@@ -100,7 +105,7 @@ const initialState = {
   tutorialMode: false,
   // The tutorial opened from the menu (ImmersiveTutorial): the saved decks, the setup and a duel
   tutorialGuide: false,
-  // The tutorial on the setup screens: { confirm (their last button works), tree (open), build, ready }
+  // The tutorial on the setup screens: { confirm (their last button works), ready }
   tutorialSetup: null,
   tutorialStep: 0,
   tutorialHighlights: [],
@@ -1052,8 +1057,8 @@ export function reducer(state=initialState, action){
     // Entre as partidas do Desafio ou da História, o jogador continua com a mesma configuração
     case 'GO_TO_CHALLENGE': {
       if (state.challenge?.rogue) return { ...initialState, gamePhase: 'ROGUE' };
-      const { selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
-      const next = { ...initialState, selectedHero, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
+      const { selectedHero, selectedTalents, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers } = state.challenge ? state : NO_SELECTION
+      const next = { ...initialState, selectedHero, selectedTalents, selectedPassiveSkills, selectedDeckCards, selectedHeroPowers }
       if (!state.challenge?.story) return { ...next, gamePhase: 'CHALLENGE' };
 
       const part = !state.gameOver ? 'rival' : state.winner === 'player1' ? 'after' : 'lost'
@@ -1084,6 +1089,7 @@ export function reducer(state=initialState, action){
       return {
         ...state,
         selectedHero: hero,
+        selectedTalents: deckBuild(action.payload),
         selectedPassiveSkills: passiveSkills,
         selectedDeckCards: deckCards,
         selectedHeroPowers: heroPowers
@@ -1095,12 +1101,14 @@ export function reducer(state=initialState, action){
       const { slot, name = '', ranked = false, hero = null, passiveSkills = [], deckCards = [], heroPowers = [], looks = null, at = null } = action.payload
       return {
         ...state,
-        // at 'look': straight to the last screen, for who only came to change the look
+        // at 'look' and 'talents': straight to that screen, for who only came to change it
         gamePhase: at === 'look' ? 'HERO_POWER_OPTIONS' : 'PASSIVE_SKILLS',
         // looks: the deck's look, chosen on the last screen (DeckLookPicker); null: none kept yet
         presetEdit: { slot, name, ranked, looks, at },
         selectedHero: hero,
-        heroChosen: at === 'look',
+        heroChosen: at === 'look' || at === 'talents',
+        selectedTalents: deckBuild(action.payload),
+        talentsChosen: at === 'look',
         selectedPassiveSkills: passiveSkills,
         selectedDeckCards: deckCards,
         selectedHeroPowers: heroPowers
@@ -1124,7 +1132,17 @@ export function reducer(state=initialState, action){
     }
 
     case 'SET_SELECTED_HERO': {
-      return { ...state, selectedHero: action.payload }
+      // Another hero has another tree; while a deck is edited it starts with no point spent
+      if (action.payload === state.selectedHero) return state
+      return { ...state, selectedHero: action.payload, selectedTalents: state.presetEdit ? {} : null }
+    }
+
+    case 'SET_SELECTED_TALENTS': {
+      return { ...state, selectedTalents: action.payload }
+    }
+
+    case 'CONFIRM_TALENTS': {
+      return { ...state, talentsChosen: true }
     }
 
     case 'CONFIRM_HERO': {
@@ -1243,11 +1261,11 @@ export function reducer(state=initialState, action){
 
       const hero = heroOf(state.selectedHero) || HEROES[0]
       const rivalHero = state.challenge ? null : selectAIHero(hero)
-      // The talents: the player's own build of this hero (in the Dungeon, the run's, with the points
-      // of its floor); the rival of the solo duel has the usual one
+      // The talents: the deck's own build, or the hero's ready one in a setup made on the spot (in the
+      // Dungeon, the run's, with the points of its floor); the rival of the solo duel has the usual one
       const rogue = state.challenge?.rogue ? state.challenge : null
       const points = rogue?.run ? talentPoints(hero.id, rogue.level) : TALENT_POINTS
-      const build = rogue?.run ? rogue.run.build : loadBuild(hero.id)
+      const build = rogue?.run ? rogue.run.build : state.selectedTalents || defaultBuild(hero.id)
       const talents = withBoons(talentStats(hero.id, build, points), rogue?.run?.boons)
       // The rival of the tutorial's duel: cheap units, a power it can never pay for, and no tree
       const rivalBuild = rivalHero && !state.tutorialGuide ? defaultBuild(rivalHero.id) : {}
@@ -1990,17 +2008,6 @@ export function reducer(state=initialState, action){
       }
     }
 
-    // From the training fight (or straight away) to the real setup screens, with nothing chosen
-    case 'START_TUTORIAL_SETUP': {
-      return {
-        ...initialState,
-        gamePhase: 'PASSIVE_SKILLS',
-        isNewLoadout: true,
-        tutorialMode: true,
-        tutorialSetup: { confirm: false, tree: false, build: {}, ready: false },
-      }
-    }
-
     // The tutorial of the menu: from the saved decks page, through a deck made and saved, to a duel with it
     case 'START_TUTORIAL_GUIDE': {
       return {
@@ -2008,7 +2015,7 @@ export function reducer(state=initialState, action){
         gamePhase: 'PRESETS',
         tutorialMode: true,
         tutorialGuide: true,
-        tutorialSetup: { confirm: false, tree: false, build: {}, ready: false },
+        tutorialSetup: { confirm: false, ready: false },
       }
     }
 

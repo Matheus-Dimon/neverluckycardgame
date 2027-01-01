@@ -14,13 +14,13 @@ import '../styles/talents.css'
  * written on it, and runs from the first step to the last. Click adds a point, right click (or the minus)
  * takes it back. A step of a path opens once the ones before it, in that path, hold TIER_GATE points each.
  * Only one of the three talents of a step can be held, and another one takes its place. A full path opens
- * its three special powers, at no point cost; only one in the whole tree. The build is the caller's (HeroSetup keeps it in the account).
+ * its three special powers, at no point cost; only one in the whole tree. The build is the caller's: the deck
+ * being edited (TalentSetup) or the run of the Dungeon (the dialog below).
  */
-export default function TalentTree({ heroId, build, onChange, onClose, points = TALENT_POINTS }) {
+export function TalentBoard({ heroId, build, onChange, points = TALENT_POINTS }) {
   const { t, tr } = useLanguage()
   const tree = TREES[heroId]
   if (!tree) return null
-  const used = spent(heroId, build)
   const own = signaturePower(heroId, build, points)
   const stats = talentStats(heroId, build, points)
   const power = boostPower(own, stats)
@@ -69,59 +69,77 @@ export default function TalentTree({ heroId, build, onChange, onClose, points = 
     )
   }
   return (
+    <>
+      <p className="talent-note">{t('talents.note')}</p>
+
+      <div className="talent-lanes">
+        <div className="talent-steps" aria-hidden="true">
+          {steps.map(tier => <span key={tier}>{t('talents.row', { tier })}</span>)}
+        </div>
+        {tree.paths.map(path => (
+          <section key={path.id} className="talent-lane" data-tone={path.tone} aria-label={tr(path.name)}>
+            <header className="talent-lane-head">
+              <span className="talent-lane-icon"><Icon name={path.icon} /></span>
+              <h3>{tr(path.name)}</h3>
+              <p>{tr(path.about)}</p>
+              <em>{t('talents.inPath', { points: spentInPath(heroId, build, path.id) })}</em>
+            </header>
+            {steps.map(tier => (
+              <div key={tier} className={`talent-step${tierOpen(heroId, build, tier, path.id) ? '' : ' talent-step--locked'}`}>
+                <small className="talent-step-name">
+                  {t('talents.row', { tier })}
+                  {!tierOpen(heroId, build, tier, path.id) && ` · ${t('talents.locked', { points: (tier - 1) * TIER_GATE })}`}
+                </small>
+                {tree.nodes.filter(n => n.tier === tier && n.path === path.id).map(card)}
+              </div>
+            ))}
+            <div className={`talent-capstones${tierOpen(heroId, build, CAPSTONE_TIER, path.id) ? '' : ' talent-capstones--locked'}`}>
+              <small>
+                {t('talents.capstone')}
+                {!tierOpen(heroId, build, CAPSTONE_TIER, path.id) && ` · ${t('talents.locked', { points: TIERS * TIER_GATE })}`}
+              </small>
+              {tree.nodes.filter(n => n.tier === CAPSTONE_TIER && n.path === path.id).map(card)}
+            </div>
+          </section>
+        ))}
+      </div>
+      <p className="talent-legend"><Icon name="chevrons" /> {t('talents.choice')}</p>
+
+      {power && (
+        <div className="talent-power panel-flat">
+          <small>{own === heroOf(heroId)?.power ? t('setup.heroPower') : t('talents.newPower')}</small>
+          <strong><AbilityIcon of={power} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
+          <p>{tr(power.description)}</p>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** The name of the tree, the points spent and the way to take them all back. */
+export function TalentHead({ heroId, build, onChange, points = TALENT_POINTS }) {
+  const { t, tr } = useLanguage()
+  const used = spent(heroId, build)
+  return (
+    <header className="talent-head">
+      <h2>{t('talents.title')} · {tr(TREES[heroId]?.name || '')}</h2>
+      <span className="talent-points">{t('talents.points', { spent: used, total: points })}</span>
+      <button type="button" className="btn btn-small" disabled={!used} onClick={() => { sfx.play('deselect'); onChange({}) }}>
+        <Icon name="back" /> {t('talents.reset')}
+      </button>
+    </header>
+  )
+}
+
+/** The tree over the screen, for the points won floor by floor in the Dungeon (RoguePage). */
+export default function TalentTree({ onClose, ...tree }) {
+  const { t } = useLanguage()
+  return (
     <div className="talent-backdrop" onClick={onClose}>
       <div className="talent-panel panel" role="dialog" aria-label={t('talents.title')} onClick={e => e.stopPropagation()}>
-        <header className="talent-head">
-          <h2>{t('talents.title')} · {tr(tree.name)}</h2>
-          <span className="talent-points">{t('talents.points', { spent: used, total: points })}</span>
-        </header>
-        <p className="talent-note">{t('talents.note')}</p>
-
-        <div className="talent-lanes">
-          <div className="talent-steps" aria-hidden="true">
-            {steps.map(tier => <span key={tier}>{t('talents.row', { tier })}</span>)}
-          </div>
-          {tree.paths.map(path => (
-            <section key={path.id} className="talent-lane" data-tone={path.tone} aria-label={tr(path.name)}>
-              <header className="talent-lane-head">
-                <span className="talent-lane-icon"><Icon name={path.icon} /></span>
-                <h3>{tr(path.name)}</h3>
-                <p>{tr(path.about)}</p>
-                <em>{t('talents.inPath', { points: spentInPath(heroId, build, path.id) })}</em>
-              </header>
-              {steps.map(tier => (
-                <div key={tier} className={`talent-step${tierOpen(heroId, build, tier, path.id) ? '' : ' talent-step--locked'}`}>
-                  <small className="talent-step-name">
-                    {t('talents.row', { tier })}
-                    {!tierOpen(heroId, build, tier, path.id) && ` · ${t('talents.locked', { points: (tier - 1) * TIER_GATE })}`}
-                  </small>
-                  {tree.nodes.filter(n => n.tier === tier && n.path === path.id).map(card)}
-                </div>
-              ))}
-              <div className={`talent-capstones${tierOpen(heroId, build, CAPSTONE_TIER, path.id) ? '' : ' talent-capstones--locked'}`}>
-                <small>
-                  {t('talents.capstone')}
-                  {!tierOpen(heroId, build, CAPSTONE_TIER, path.id) && ` · ${t('talents.locked', { points: TIERS * TIER_GATE })}`}
-                </small>
-                {tree.nodes.filter(n => n.tier === CAPSTONE_TIER && n.path === path.id).map(card)}
-              </div>
-            </section>
-          ))}
-        </div>
-        <p className="talent-legend"><Icon name="chevrons" /> {t('talents.choice')}</p>
-
-        {power && (
-          <div className="talent-power panel-flat">
-            <small>{own === heroOf(heroId)?.power ? t('setup.heroPower') : t('talents.newPower')}</small>
-            <strong><AbilityIcon of={power} /> {tr(power.name)} <em>{power.cost}<Icon name="mana" /></em></strong>
-            <p>{tr(power.description)}</p>
-          </div>
-        )}
-
+        <TalentHead {...tree} />
+        <TalentBoard {...tree} />
         <footer className="talent-foot">
-          <button type="button" className="btn" disabled={!used} onClick={() => { sfx.play('deselect'); onChange({}) }}>
-            <Icon name="back" /> {t('talents.reset')}
-          </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
             <Icon name="check" /> {t('talents.close')}
           </button>

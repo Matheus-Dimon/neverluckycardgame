@@ -64,8 +64,6 @@ public class BotService {
     // Optional: tests that build the services by hand have none, and the bots then play BotBrain's decks
     @Autowired(required = false)
     private PresetService presets;
-    @Autowired(required = false)
-    private TalentService talents;
     @Value("${admin.test-account.username:admin}")
     private String deckOwner = "admin";
 
@@ -95,8 +93,8 @@ public class BotService {
 
     /**
      * What that bot takes into that match: a ready deck of the owner's test account, of the bot's own
-     * hero if there is one (any other otherwise), with the talent tree that account keeps for the
-     * deck's hero (BotBrain's tree when it keeps none). The same match always gets the same deck, so
+     * hero if there is one (any other otherwise), with the deck's own talent tree
+     * (BotBrain's when it has no point spent). The same match always gets the same deck, so
      * the steps of the setup agree with each other.
      */
     public BotBrain.Setup setupFor(String botName, Long gameId) {
@@ -109,9 +107,7 @@ public class BotService {
                 List<PresetDTO> from = same.isEmpty() ? decks : same;
                 PresetDTO deck = from.get((int) Math.floorMod(gameId == null ? 0L : gameId, (long) from.size()));
                 Hero played = deck.hero() == null ? Hero.WARRIOR : deck.hero();
-                User owner = users.findByUsername(deckOwner);
-                List<String> tree = talents == null || owner == null ? null : talents.list(owner.getId()).get(played);
-                if (tree == null) tree = BotBrain.setup(played, style).talents();
+                List<String> tree = deck.talents().isEmpty() ? BotBrain.setup(played, style).talents() : deck.talents();
                 return new BotBrain.Setup(played, List.copyOf(deck.passiveSkills()), List.copyOf(deck.deckCards()),
                         List.copyOf(deck.heroPowers()), true, List.copyOf(tree));
             }

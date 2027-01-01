@@ -6,6 +6,7 @@ import { lookItems, lookPlaces } from '../utils/deckLook.js'
 import { averageMana, deckRuns, manaCurve, typeCounts } from '../utils/deckStats.js'
 import { groupCounts } from '../utils/effectGroups.js'
 import { showClassArt } from '../utils/helpers.js'
+import { TREES, deckBuild, signaturePower, spentInPath } from '../utils/talents.js'
 import { HeroStrip } from './CosmeticPreview.jsx'
 import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import ItemName from './ItemName.jsx'
@@ -71,6 +72,8 @@ export default function DeckPreview({ slot, preset, emptyNote, children }) {
   const tallest = Math.max(1, ...curve.map(b => b.count))
   const types = typeCounts(cards, UNIT_TYPES)
   const effects = groupCounts(cards).sort((a, b) => b.count - a.count).slice(0, 6)
+  const build = deckBuild(preset)
+  const paths = (TREES[preset.hero]?.paths || []).map(path => ({ ...path, points: spentInPath(preset.hero, build, path.id) })).filter(path => path.points)
   const items = lookItems(preset.looks)
   const worn = lookPlaces(preset.hero).map(place => itemOf(catalog, items[place])).filter(Boolean)
 
@@ -121,9 +124,14 @@ export default function DeckPreview({ slot, preset, emptyNote, children }) {
 
         {hero && (
           <Part title={t('presets.heroPower')}>
-            <Abilities list={[hero.power]} />
+            <Abilities list={[signaturePower(preset.hero, build)]} />
           </Part>
         )}
+        <Part title={t('presets.talents')}>
+          {paths.length
+            ? <ul className="deck-counts">{paths.map(path => <li key={path.id}><Icon name={path.icon} /> {tr(path.name)} <b>{path.points}</b></li>)}</ul>
+            : <p className="preset-look-none">{t('presets.noTalents')}</p>}
+        </Part>
         <Part title={t('presets.passives')}>
           <Abilities list={find(HERO_PASSIVE_OPTIONS.P1, preset.passiveSkills)} />
         </Part>

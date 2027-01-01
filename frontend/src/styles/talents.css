@@ -10,9 +10,13 @@
   padding: 16px;
 }
 .talent-panel {
-  width: min(1240px, 100%);
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+}
+/* Na edição do deck a árvore é a própria tela (TalentSetup.jsx), e quem rola é a página */
+.talent-screen { margin: 0 auto; }
+.talent-panel, .talent-screen {
+  width: min(1240px, 100%);
   padding: 18px 22px;
   display: flex;
   flex-direction: column;
@@ -110,15 +114,15 @@
 
 .talent-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
-/* O botão no cartão do herói */
-.hero-card-talents { margin-top: 8px; width: 100%; }
+.talent-screen .talent-steps { top: 0; }
 
 /* Sem largura para as etapas lado a lado: cada faixa vira um bloco, e as etapas descem dentro dela */
 @media (max-width: 1020px) {
-  .talent-panel { padding: 12px; }
+  .talent-panel, .talent-screen { padding: 12px; }
   .talent-steps { display: none; }
   .talent-lane { grid-template-columns: minmax(0, 1fr); padding: 10px; }
   .talent-lane-head { position: sticky; top: -12px; z-index: 2; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 10px; margin: -10px -10px 0; padding: 8px 10px; background: var(--stone-1); border-bottom: 2px solid var(--tone); }
+  .talent-screen .talent-lane-head { top: 0; }
   .talent-lane-icon { grid-row: 1 / span 2; width: 34px; height: 34px; font-size: 20px; }
   .talent-lane-head p { grid-column: 2; }
   .talent-lane-head em { grid-column: 3; grid-row: 1 / span 2; }

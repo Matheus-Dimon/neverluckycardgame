@@ -23,8 +23,8 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 
 - **Endereço do servidor:** o mesmo `VITE_API_URL` do site (sem ele, o Render de produção). Nada
   novo fica escrito no código. O WebSocket sai do mesmo endereço.
-- **Versão:** a de `frontend/package.json` (hoje 2.6.0). `versionName` = essa versão e
-  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.6.0 → 20600). Para publicar uma nova versão,
+- **Versão:** a de `frontend/package.json` (hoje 2.7.0). `versionName` = essa versão e
+  `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (2.7.0 → 20700). Para publicar uma nova versão,
   suba a versão no `package.json`: o menu do jogo e o `/version.json` do site mostram a mesma.
 - **Assinatura:** a chave de upload **nunca** fica no repositório. O build lê
   `~/.neverlucky-android/keystore.properties` (ou o arquivo apontado por
@@ -55,15 +55,18 @@ Saídas: `android/app/build/outputs/bundle/release/app-release.aab` e
 **O jogo (telas, cartas, arte, textos, sons): sozinho, a cada deploy do site.** O build do site escreve
 `/app/latest.json` com o commit e o hash de cada arquivo. O app lê esse arquivo ao abrir e ao voltar
 para a frente (no máximo a cada 30 min), baixa só o que mudou e **usa a versão nova na próxima vez
-que for aberto**, nunca no meio de uma partida. Se a versão nova não conseguir abrir em 30 s, o
+que for aberto**, nunca no meio de uma partida. Quem entra na conta (ou volta ao menu) antes disso vê o aviso
+"Nova versão disponível" e só joga depois de atualizar, ali mesmo: o app baixa a versão e reabre nela
+(`src/components/UpdateGate.jsx`). Se a versão nova não conseguir abrir em 30 s, o
 aparelho volta para a anterior; depois de três tentativas, desiste dela e espera a próxima. Código: `src/native/liveUpdate.js`,
 `src/native/updateRules.js` e o plugin `@capgo/capacitor-updater` (só a parte local: o serviço pago
 deles está desligado em `capacitor.config.json`, e nada é enviado a eles).
 
 **A parte nativa (plugin novo, permissão, ícone, versão do Android): pela Play Store.** Suba `version`
 em `frontend/package.json`. Se o código do site passar a depender da parte nativa nova, suba também
-`minAppVersion` para a mesma versão: quem ainda tem o app antigo continua na última versão do jogo que
-funciona nele, até a Play atualizar. O `.github/workflows/android.yml` gera o AAB assinado e envia para
+`minAppVersion` para a mesma versão: quem ainda tem o app antigo vê o mesmo aviso, com
+o link para baixar o app novo, e não joga até instalar. Por isso, só suba `minAppVersion` com o APK novo já
+publicado no ramo `apk` (ou na Play, quando `DOWNLOAD_LINKS.play` estiver preenchido). O `.github/workflows/android.yml` gera o AAB assinado e envia para
 a Play sempre que `version` muda, **depois que você ligar** (uma vez só):
 
 1. Envie o primeiro AAB à mão no Play Console (a Google exige) e aceite o *Play App Signing*.
