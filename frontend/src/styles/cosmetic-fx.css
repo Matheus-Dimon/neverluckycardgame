@@ -293,6 +293,16 @@
   animation-duration: 18s;
 }
 
+/* E do Lorde Esmeralda: uma coroa de folhas que se abre e fecha devagar, em duas voltas */
+.skin-fx-back[data-back="leaf"] .skin-fx-disc {
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--fx-b) 70%, transparent), transparent 42%),
+    repeating-conic-gradient(from 0deg, #0c3a22 0 2deg, color-mix(in srgb, var(--fx-a) 92%, transparent) 9deg, #f6ffd0 11deg 12deg, #1f8a4c 15deg, #0c3a22 21deg, transparent 22.5deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 52%, transparent 54% 60%, #000 62% 82%, transparent 92%);
+  mask: radial-gradient(closest-side, #000 52%, transparent 54% 60%, #000 62% 82%, transparent 92%);
+  animation-duration: 26s;
+}
+
 /* Na frente do retrato */
 .skin-fx-front { --fx-size: calc(var(--hero-size, 64px) * 0.085); position: absolute; z-index: 4; inset: -32% -28% -12%; pointer-events: none; }
 .skin-fx-flare {
@@ -1402,7 +1412,7 @@
    shard   lascas de gelo que tombam em três eixos          (Guerreiro do Inverno)
    swirl   motas num disco inclinado que gira               (Mago da Sombra, Salão das Cinzas)
    ============================================================ */
-.fx-p:is(.fx-p--helix, .fx-p--halo, .fx-p--comet, .fx-p--coin, .fx-p--shard, .fx-p--swirl) {
+.fx-p:is(.fx-p--helix, .fx-p--vine, .fx-p--halo, .fx-p--comet, .fx-p--coin, .fx-p--shard, .fx-p--swirl) {
   perspective: 320px;
   perspective-origin: 50% 40%;
   transform-style: preserve-3d;
@@ -1415,6 +1425,19 @@
   80% { opacity: 0.95; }
   100% { opacity: 0; transform: translateY(-100cqh) rotateY(calc(var(--turn) + 2turn)) translateZ(calc(18cqw + var(--dx) * 6cqw)) scale(0.35); }
 }
+
+/* Cipós: folhas de luz que sobem enroladas, uma para cada lado */
+.fx-p--vine > i {
+  left: 50%;
+  top: 96%;
+  width: calc(var(--w) * 1.7);
+  height: calc(var(--w) * 1.7);
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, #f0ffb8, var(--fx-a) 45%, #146a38);
+  animation-name: fx-helix;
+  animation-timing-function: linear;
+}
+.fx-p--vine > i:nth-child(even) { border-radius: 100% 0 100% 0; }
 
 .fx-p--halo > i {
   left: 50%;

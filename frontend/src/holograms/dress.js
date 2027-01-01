@@ -38,16 +38,18 @@ export const DRESS = {
   },
   skin_mago_astral: { of: 'mago', wears: ['moonCrown', 'starMantle'], staff: { wood: 'gold', head: 'orrery', glow: 'frost' } },
   skin_arqueiro_cinzas: {
-    of: 'arqueiro', wears: ['burningQuiver', 'flameCrest'], bow: { wood: 'soot', string: 'fire' }, arrow: { fletch: 'fire', head: 'fire' },
+    of: 'arqueiro', wears: ['burningQuiver', 'flameCrest'], bow: { look: 'ember', len: 1 }, arrow: { fletch: 'fire', head: 'fire' },
     dye: { keep: FACE.arqueiro, burn: 0.4, metal: ['#0a0607', '#221416', '#43282a', '#7a4a44', '#c98a70'], cloth: ['#0c0304', '#2a080a', '#5a1210', '#9a2413', '#e0581e'], gold: ['#070506', '#161011', '#2c2020', '#4a3632', '#785a4c'] },
   },
   skin_arqueiro_ouro: {
-    of: 'arqueiro', wears: ['laurel', 'goldPlate'], bow: { wood: 'gold', string: 'silver' }, arrow: { fletch: 'white', head: 'gold' },
+    of: 'arqueiro', wears: ['laurel', 'goldPlate'], bow: { look: 'gilded', len: 1 }, arrow: { fletch: 'white', head: 'gold' },
     dye: {
       keep: FACE.arqueiro, metal: ['#1a0d03', '#4e2e06', '#9c6a0e', '#e8b92c', '#fff6b8'], cloth: ['#120602', '#3e1e04', '#8a5206', '#dc9a10', '#ffe070'], gold: ['#10060a', '#2e1118', '#571e26', '#8a3436', '#c8694e'],
       also: { parts: [0, 1, 10, 20, 22], metal: ['#0c0308', '#280814', '#4e0f20', '#7c1b2b', '#b8443f'], cloth: ['#12040a', '#340b18', '#661627', '#9c2a35', '#d8644e'], gold: ['#2a1206', '#6b3d0e', '#b57a1c', '#e9b83c', '#fff0b0'] },
     },
   },
+  // (this one too has a portrait of its own)
+  skin_arqueiro_esmeralda: { of: 'arqueiro', wears: ['stagCrown', 'leafMantle', 'lightQuiver'], bow: { look: 'grove', len: 1.1 }, arrow: { fletch: 'glowGreen', head: 'glowGreen', len: 0.52 } },
 }
 
 /** What that skin changes on that hero: { id, ...of DRESS }; null: only its light, or it is of another hero. */

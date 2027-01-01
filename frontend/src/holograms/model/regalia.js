@@ -323,4 +323,79 @@ function goldPlate(m) {
   for (let i = 0; i < 12; i++) add(move(turn(prism([[-0.013, 0.044], [0.013, 0.044], [0, i % 2 ? 0.075 : 0.1]], 0.014), 'z', (i / 12) * TAU), 0, 0.8, 0.136), SUN)
 }
 
-export const REGALIA = { frozenPot, frostMantle, sunHelm, castIron, coalMantle, fireBeard, cinderCrown, shadeCowl, shadeBeard, shadeVeil, moonCrown, starMantle, burningQuiver, flameCrest, laurel, goldPlate }
+/** A leaf of gold with another of emerald over it and its vein alight, from (0, 0, 0) up, its face to z. */
+const leafPlate = (long, wide, ramp = 'emerald') => {
+  const shape = (l, w, y = 0) => [[0, 0], [w * 0.72, l * 0.24], [w, l * 0.48], [w * 0.58, l * 0.76], [0, l], [-w * 0.58, l * 0.76], [-w, l * 0.48], [-w * 0.72, l * 0.24]].map(([a, b]) => [a, b + y])
+  return [[prism(shape(long, wide), 0.01), { ramp: 'gold', mat: MAT.gold, line: 0.7 }], [move(prism(shape(long * 0.84, wide * 0.72, long * 0.05), 0.01), 0, 0, 0.006), { ramp, mat: MAT.cloth, line: 0.3 }], [move(prism([[-0.004, long * 0.05], [0.004, long * 0.05], [0, long * 0.84]], 0.008), 0, 0, 0.011), alive('glowGreen', 0)]]
+}
+
+/** The lord of the wood: antlers of gold where the light comes to rest, a circlet of leaves and a heart of emerald that hangs between them. */
+function stagCrown(m) {
+  const add = on(m, BONE.head), GOLD = { ramp: 'gold', mat: MAT.gold }, LIT = alive('glowGreen', 0.5)
+  for (const s of [-1, 1]) {
+    const X = (path) => path.map(([x, y, z]) => [s * x, y, z]), beam = [[0.085, 1.36, 0.02], [0.17, 1.44, 0.0], [0.28, 1.5, -0.02], [0.375, 1.58, -0.01], [0.415, 1.7, 0.03], [0.385, 1.82, 0.07]]
+    add(tube(X(beam), [0.036, 0.034, 0.03, 0.025, 0.018, 0.003], { seg: 8 }), GOLD)
+    for (const [path, r] of [[[[0.15, 1.42, 0.0], [0.15, 1.52, 0.04], [0.185, 1.62, 0.07]], 0.021], [[[0.25, 1.485, -0.015], [0.25, 1.6, 0.0], [0.285, 1.71, 0.03]], 0.02], [[[0.35, 1.55, -0.015], [0.43, 1.575, -0.03], [0.5, 1.65, -0.03]], 0.018], [[[0.41, 1.66, 0.015], [0.475, 1.72, 0.01], [0.505, 1.8, 0.02]], 0.014], [[[0.12, 1.395, 0.01], [0.2, 1.375, 0.07], [0.245, 1.42, 0.13]], 0.017]]) {
+      add(tube(X(path), [r, r * 0.72, 0.002], { seg: 6 }), GOLD)
+      const [x, y, z] = path[2]
+      add(move(gem(0.014, 0.034, 0.022), s * x, y, z), LIT)
+    }
+    add(move(gem(0.016, 0.04, 0.026), s * 0.385, 1.825, 0.07), LIT)
+    // The sap winds up them
+    add(tube(Array.from({ length: 19 }, (_, i) => { const k = (i / 18) * 4.2, a = Math.floor(k), f = k - a, c = beam[a].map((v, j) => v + (beam[a + 1][j] - v) * f), r = 0.037 - 0.004 * k; return [s * c[0] + cos(i * 1.5) * r * 0.5, c[1] + cos(i * 1.5) * r * 0.85, c[2] + sin(i * 1.5) * r] }), 0.0058, { seg: 4 }), alive('glowGreen', 0))
+    // Leaves that still grow on them, and some that hang by a thread
+    for (const [x, y, z, way, long] of [[0.2, 1.465, 0.02, [0.5, -0.5, 0.8], 0.085], [0.3, 1.52, 0.0, [0.3, -0.9, 0.6], 0.09], [0.39, 1.62, 0.01, [0.9, 0.1, 0.6], 0.08], [0.1, 1.385, 0.03, [0.7, 0.35, 0.8], 0.1], [0.1, 1.37, 0.0, [0.9, -0.3, 0.5], 0.1]]) for (const [g, o] of leafPlate(long, long * 0.27)) add(aim(g, [s * way[0], way[1], way[2]], [s * x, y, z]), o)
+    for (const [x, y, z, drop] of [[0.28, 1.48, -0.02, 0.11], [0.43, 1.57, -0.03, 0.15]]) {
+      add(tube([[s * x, y, z], [s * x, y - drop, z]], 0.003, { seg: 4 }), { ...GOLD, line: 0.2 })
+      add(move(gem(0.016, 0.026, 0.04), s * x, y - drop - 0.02, z), LIT)
+    }
+    // The circlet, leaf after leaf from the brow to the nape
+    for (let i = 0; i < 8; i++) { const a = 0.3 + i * 0.31, [x, y, z] = round(a, 0.184, 1.3 + 0.008 * i, 0.98); add(aim(prism([[0, 0], [0.021, 0.036], [0, 0.088], [-0.021, 0.036]], 0.011), [s * (cos(a) * 0.75 + sin(a) * 0.3), 0.8, -sin(a) * 0.75 + cos(a) * 0.3], [s * x, y, z]), { ...GOLD, line: 0.7 }) }
+  }
+  add(tube(Array.from({ length: 21 }, (_, i) => { const a = ((i / 20) * 2 - 1) * 2.6; return round(a, 0.186, 1.285 + 0.02 * (1 - cos(a)), 0.98) }), 0.011, { seg: 6 }), GOLD)
+  add(move(solid([[-0.062, 0], [-0.01, 0.044, 0.018], [0.02, 0.044, 0.018], [0.09, 0]], 6), 0, 1.33, 0.19), GOLD)
+  add(move(gem(0.029, 0.066, 0.046, 6), 0, 1.332, 0.202), alive('glowGreen', 0.7))
+  // The heart of the forest, in its two rings
+  const heart = (g) => move(g, 0, 1.69, 0.02)
+  add(heart(gem(0.055, 0.125, 0.105, 6)), alive('glowGreen', 0.8))
+  for (const [r, t, x, z] of [[0.105, 0.008, 0.35, 0.3], [0.135, 0.006, -0.3, -0.45]]) { add(heart(turn(turn(ring(r, t, 24), 'x', x), 'z', z)), GOLD) }
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.5; add(heart(turn(turn(move(gem(0.011, 0.02, 0.02), cos(a) * 0.135, 0, sin(a) * 0.135), 'x', -0.3), 'z', -0.45)), i % 2 ? alive('glowAmber', 0.4) : LIT) }
+}
+
+/** His armour is made of leaves, one over the other, and a fan of them stands behind the head as the wings of a beetle would. */
+function leafMantle(m) {
+  const add = on(m, BONE.torso), GOLD = { ramp: 'gold', mat: MAT.gold }, LIT = alive('glowGreen', 0.5)
+  const leaf = (at, way, long, wide, roll = 0, ramp) => { for (const [g, o] of leafPlate(long, wide, ramp)) add(aim(turn(g, 'y', roll), way, at), o) }
+  for (const s of [-1, 1]) {
+    // The fan: five great leaves, each lower and further out than the one before
+    for (const [i, [out, tall, long]] of [[0.28, 1, 0.5], [0.62, 1, 0.47], [0.98, 0.9, 0.42], [1.25, 0.55, 0.36], [1.3, 0.1, 0.29]].entries()) leaf([s * (0.07 + i * 0.022), 0.93 - i * 0.028, -0.135 - i * 0.004], [s * out, tall, -0.22], long, 0.062, s * 0.25, i % 2 ? 'emerald' : 'moss')
+    // The shoulders, from the lowest row up
+    for (const [x, y, z, way, long, roll] of [
+      [0.255, 0.86, 0.06, [0.75, -0.9, 0.3], 0.19, 0.5], [0.27, 0.86, -0.01, [0.95, -0.85, 0], 0.2, 1.3], [0.25, 0.86, -0.07, [0.8, -0.9, -0.4], 0.18, 2.3],
+      [0.21, 0.91, 0.085, [0.75, -0.55, 0.45], 0.18, 0.4], [0.225, 0.92, 0.0, [1, -0.45, 0], 0.19, 1.45], [0.2, 0.92, -0.07, [0.8, -0.4, -0.5], 0.17, 2.4],
+    ]) leaf([s * x, y, z], [s * way[0], way[1], way[2]], long, 0.048, s * roll)
+    add(aim(gem(0.022, 0.1, 0.02, 5), [s * 0.9, 1, 0], [s * 0.24, 0.95, 0]), LIT)
+    // And the ones that fall over the chest, smaller
+    for (const [x, y, z, out, long] of [[0.15, 0.9, 0.135, 0.28, 0.15], [0.095, 0.885, 0.16, 0.1, 0.13]]) leaf([s * x, y, z], [s * out, -1, 0.16], long, 0.036)
+    // A chain from the shoulder to the clasp, with its drops
+    const chain = Array.from({ length: 7 }, (_, i) => { const k = i / 6; return [s * (0.03 + 0.19 * k), 0.79 + 0.07 * k - 0.05 * sin(k * PI), 0.178 - 0.05 * k * k] })
+    add(tube(chain, 0.0055, { seg: 5 }), GOLD)
+    for (const i of [2, 4]) add(move(gem(0.012, 0.016, 0.032), chain[i][0], chain[i][1] - 0.022, chain[i][2]), LIT)
+  }
+  add(move(turn(ring(0.05, 0.011, 18), 'x', PI / 2), 0, 0.79, 0.178), GOLD)
+  add(move(ball(0.038, 0.038, 0.024, { seg: 11, rows: 6 }), 0, 0.79, 0.178), alive('glowGreen', 0.7))
+  for (let i = 0; i < 6; i++) add(move(turn(prism([[-0.011, 0.05], [0.011, 0.05], [0, 0.088]], 0.01), 'z', (i / 6) * TAU), 0, 0.79, 0.174), GOLD)
+}
+
+/** His arrows are shoots of light, and the quiver flowers. */
+function lightQuiver(m) {
+  const add = on(m, BONE.torso), LIT = alive('glowGreen', 0.4)
+  for (const [i, [x, y, lean]] of [[0.15, 1.1, -0.06], [0.2, 1.15, 0.05], [0.25, 1.12, 0.16], [0.285, 1.05, 0.28]].entries()) {
+    const way = [lean, 1, -0.05]
+    add(aim(solid([[-0.16, 0.008], [0.02, 0.008]], 5), way, [x, y, -0.1]), { ramp: 'gold', mat: MAT.gold, line: 0.4 })
+    for (const roll of [0, PI / 2]) add(aim(turn(prism([[0, -0.02], [0.03, 0.02], [0.026, 0.09], [0, 0.125], [-0.026, 0.09], [-0.03, 0.02]], 0.006), 'y', roll), way, [x, y, -0.1]), i % 2 ? alive('glowAmber', 0.4) : LIT)
+  }
+  for (const [x, y, way, long] of [[0.14, 1.0, [-0.5, 0.8, 0.5], 0.1], [0.28, 0.97, [0.9, 0.5, 0.3], 0.12], [0.24, 1.0, [0.5, 0.9, 0.6], 0.09]]) for (const [g, o] of leafPlate(long, long * 0.28)) add(aim(g, way, [x, y, -0.07]), o)
+}
+
+export const REGALIA = { frozenPot, frostMantle, sunHelm, castIron, coalMantle, fireBeard, cinderCrown, shadeCowl, shadeBeard, shadeVeil, moonCrown, starMantle, burningQuiver, flameCrest, laurel, goldPlate, stagCrown, leafMantle, lightQuiver }

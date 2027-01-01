@@ -24,7 +24,7 @@ export const SKIN_THEME = {
   skin_arqueiro_cinzas: { tint: '#ff4a2a', glow: '#ffe08a', particles: 'flames', loud: 0.85 },
   skin_guerreiro_solar: { tint: '#ffd25a', glow: '#fff6c8', particles: 'rays' },
   skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars', loud: 0.85 },
-  skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves' },
+  skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves', loud: 0.85 },
 }
 
 /*

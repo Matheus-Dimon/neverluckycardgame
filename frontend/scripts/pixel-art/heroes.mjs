@@ -243,18 +243,79 @@ function mago(mood, k = MAGE) {
 
 // Nobody he aimed at has ever described him
 const ARCHER = { bow: C.leather, fletch: ['#8f2b29', '#b3a582'], quiver: C.leather, cloth: C.moss, mask: C.night, trim: C.leather, buckle: C.iron, eye: '#b8e05a', rim: '#7c9a72', blood: true }
-// Skin "Lorde Esmeralda": a golden bow, emerald silk and silver, and a stone that glows
+// Skin "Lorde Esmeralda": the forest crowned him. Golden antlers grow out of the hood with the light in their
+// points, the oldest tree stands behind him, its leaves are his armour and its sap runs through the silk
+const GROVE = ramp('#030806', '#08201a', '#0d3a28', '#145c38', '#249050', '#58cc80', '#c8ffd8')
+const BARK = ramp('#0b0806', '#241810', '#48301a', '#744e26', '#a5783a', '#d4ac62', '#fbe8b0')
+/** A leaf from (x, y), `long` and turned to `way`. */
+const leafAt = (x, y, long, way, wide = 0.34) => {
+  const at = (k, off) => [x + Math.cos(way) * long * k - Math.sin(way) * long * off, y + Math.sin(way) * long * k + Math.cos(way) * long * off]
+  return poly([at(0, 0), at(0.22, wide * 0.72), at(0.5, wide), at(0.78, wide * 0.56), at(1, 0), at(0.78, -wide * 0.56), at(0.5, -wide), at(0.22, -wide * 0.72)])
+}
 const ARCHER_EMERALD = {
-  ...ARCHER, bow: SUN, fletch: ['#6ade86', '#fff6c8'], quiver: SUN, cloth: EMERALD, mask: SILVER, trim: SUN, buckle: SUN, eye: '#8affb0', rim: '#6ade86', blood: false,
+  ...ARCHER, bow: BARK, string: '#8affb0', fletch: ['#6ade86', '#fff6c8'], veins: '#0e3a26', quiver: SUN, cloth: GROVE, mask: SILVER, fold: 0.45, trim: SUN, buckle: SUN, shaft: SUN, tip: EMERALD, eye: '#8affb0', rim: '#6ade86', blood: false,
+  // The tree: its boughs open as a wheel behind the head, with the light of its leaves
+  behind: (p) => piece(p, 'halo', 'boughs', () => {
+    const boughs = [[30, 62, 15, 50, 6, 34, 4.4], [18, 52, 8, 52, 1, 47, 2.6], [30, 44, 19, 30, 17, 11, 4.2], [20, 32, 12, 26, 9, 17, 2.4], [38, 24, 32, 12, 34, 0, 3.6], [31, 14, 27, 9, 25, 3, 2]]
+    const both_ = (draw) => [-1, 1].flatMap(d => boughs.map(b => draw(b, (x) => CX + d * (48 - x))))
+    p.add({ shape: any(...both_(([x0, y0, x1, y1, x2, y2, w], X) => stroke([[X(x0), y0, w], [X(x1), y1, w * 0.62], [X(x2), y2, 0.6]]))), colors: BARK, round: 3, light: 0.02, relief: strands(1.6, 2, 7, 11), shadow: 0 })
+    for (const d of [-1, 1]) for (const [i, [x, y, long, way]] of [[6, 35, 8, 3.7], [5, 41, 7, 2.9], [10, 41, 7, 4.6], [1, 47, 6, 3.3], [9, 52, 6, 2.2], [17, 12, 8, 4.5], [16, 19, 7, 3.6], [20, 22, 7, 5.3], [9, 18, 7, 3.9], [12, 26, 6, 2.9], [34, 2, 7, 4.3], [32, 9, 7, 3.7], [36, 8, 6, 5.2], [25, 4, 6, 3.8], [28, 11, 6, 2.9], [13, 47, 6, 4.4]].entries()) {
+      p.add({ shape: leafAt(CX + d * (48 - x), y, long, d > 0 ? Math.PI - way : way), colors: i % 4 === 3 ? SUN : EMERALD, round: 2, light: i % 3 ? 0.02 : 0.16, shadow: 0.4 })
+    }
+    for (const d of [-1, 1]) for (const [x, y, r] of [[6, 34, 10], [17, 11, 11], [34, 1, 10], [1, 47, 8]]) p.glow(CX + d * (48 - x), y, r, '#4ade80', 0.45)
+  }),
+  crown: (p) => {
+    // Gold thread in the silk: a vine that climbs the hood and the mantle, and the sap alight in it
+    const cloth = (x, y) => p.rampAt(x, y) === GROVE
+    const vine = (x, y) => { const u = Math.abs(x - 48), at = 21.5 + 2.6 * Math.sin(y * 0.32); return Math.abs(u - at) < 0.75 || (y > 88 && Math.abs(y - 101 - 2.4 * Math.sin(u * 0.42)) < 0.8) }
+    const bud = (x, y) => { const u = Math.abs(x - 48), k = ((y + 4) % 9.8) - 4.9, at = 21.5 + 2.6 * Math.sin(y * 0.32); return Math.hypot((u - at - 2.2 * Math.sign(Math.sin(y * 0.64))) / 1.9, k / 1.15) < 1 && y < 86 }
+    p.stain((x, y) => cloth(x, y) && (vine(x, y) || bud(x, y)), SUN, -0.04)
+    p.stain((x, y) => cloth(x, y) && noise(x / 2.4, y / 9, 31) > 0.7, EMERALD, 0.04)
+    if (trace.on) return
+    // The antlers, out of the cloth over the temples
+    for (const d of [-1, 1]) {
+      const X = (x) => CX + d * x
+      const horn = [[[11, 20, 3.8], [18, 15.5, 3.6], [27, 12, 3], [34, 8.5, 2.2], [37.5, 2, 0.6]], [[17, 16, 2.4], [17.4, 9, 1.9], [21, 2.4, 0.6]], [[25, 12.6, 2.2], [26.4, 7.4, 1.6], [30, 2, 0.5]], [[30, 10.8, 2], [38, 11.6, 1.5], [43.5, 7.5, 0.5]]]
+      p.add({ shape: any(...horn.map(h => stroke(h.map(([x, y, w]) => [X(x), y, w])))), colors: SUN, round: 3, light: 0.1, relief: (x, y) => noise(x / 5, y / 1.6, 8) * 1.1, drop: [1, 3] })
+      for (const [x, y] of [[21, 3], [30, 2.6], [37.5, 2.6], [43, 8]]) p.paint(ell(X(x), y, 1, 1.3), '#eafff0').glow(X(x), y, 7, '#6ade86', 0.9)
+      // Leaves that grow where they come out
+      for (const [x, y, long, way] of [[13, 21, 8, 0.25], [11, 18, 8, -0.75], [15, 24, 7, 1.05]]) p.add({ shape: leafAt(X(x), y, long, d > 0 ? way : Math.PI - way), colors: EMERALD, round: 2, light: 0.1, drop: [1, 2] })
+    }
+    // The circlet, and the heart of the forest on the brow
+    p.add({ shape: stroke([[30, 31, 1.6], [38, 24.6, 2], [48, 22.4, 2.2], [58, 24.6, 2], [66, 31, 1.6]]), colors: SUN, round: 1.6, light: 0.14, drop: [0, 3] })
+    for (const d of [-1, 1]) for (const [x, y, way] of [[6.5, 22, -1.1], [11.5, 24, -0.75], [15.5, 27.6, -0.4]]) p.add({ shape: leafAt(CX + d * x, y, 6.4, d > 0 ? way : Math.PI - way, 0.28), colors: SUN, round: 1.4, light: 0.16, drop: [0, 2] })
+    p.add({ shape: poly([[48, 10.5], [52.6, 17.5], [51.6, 25], [48, 30], [44.4, 25], [43.4, 17.5]]), colors: SUN, round: 2, light: 0.1, drop: [0, 4] })
+    p.add({ shape: poly([[48, 13], [51, 18.4], [50.3, 24], [48, 27.6], [45.7, 24], [45, 18.4]]), colors: EMERALD, round: 2, light: 0.34 }).paint(poly([[47, 16], [48.4, 17.6], [47.4, 21], [46.2, 19]]), '#f2fff4').glow(48, 20, 17, '#6ade86', 1)
+  },
   extra: (p) => {
-    p.add({ shape: blob([[48, 13], [52, 20], [48, 28], [44, 20]]), colors: EMERALD, round: 2, light: 0.3 }).glow(48, 20, 14, '#6ade86', 1)
-    for (const [x, y, r] of [[22, 6, 2.6], [90, 40, 2.4], [6, 84, 2], [34, 104, 2]]) sparkle(p, x, y, r, '#d8ffe4')
+    // The mask of silver, cut as the veins of a leaf
+    p.hair([[48, 59], [48, 88]], '#3c5a50')
+    for (const d of [-1, 1]) {
+      for (const [y, x] of [[64, 13], [70, 13], [76, 10], [82, 6]]) p.hair([[48, y + 4], [CX + d * x * 0.5, y + 1.6], [CX + d * x, y - 2.6]], '#4f8a6c')
+      p.hair([[CX + d * 9, 49], [CX + d * 14, 47], [CX + d * 16.4, 42]], '#6ade86').glow(CX + d * 8, 48, 11, '#4ade80', 0.55)
+    }
+    // His armour: leaves of emerald edged with gold, one over the other on the shoulders
+    for (const d of [-1, 1]) {
+      const way = (a) => (d > 0 ? a : Math.PI - a)
+      for (const [x, y, long, a] of [[21, 88, 23, 0.72], [14.5, 91, 22, 1.05], [25, 84, 19, 0.38], [27, 95, 17, 0.95]]) {
+        p.add({ shape: leafAt(CX + d * x, y, long, way(a), 0.3), colors: SUN, round: 2.6, light: 0, drop: [1, 3], shadow: 0.7 })
+        p.add({ shape: leafAt(CX + d * x + Math.cos(way(a)) * 1.6, y + Math.sin(a) * 1.6, long - 3.4, way(a), 0.23), colors: EMERALD, round: 2.4, light: 0.02, shadow: 0 })
+        p.hair([[CX + d * x + Math.cos(way(a)) * 3, y + Math.sin(a) * 3], [CX + d * x + Math.cos(way(a)) * (long - 4), y + Math.sin(a) * (long - 4)]], '#c4ffd2')
+      }
+    }
+    // The clasp, where the strap was
+    p.add({ shape: ell(48, 97, 7.4, 7.4), colors: SUN, round: 3, light: 0.1, drop: [0, 3] }).add({ shape: ell(48, 97, 4.6, 4.6), colors: EMERALD, round: 3, light: 0.34 }).paint(ell(46.6, 95.4, 1.2, 1), '#ffffff').glow(48, 97, 13, '#6ade86', 0.9)
+    // Sap that runs up the bow, the spirits of the wood, and what shines round him
+    for (const y of [16, 34, 66, 84]) p.hair([[5, y], [8, y + 3], [4.6, y + 6]], '#8affb0').glow(6, y + 3, 7, '#4ade80', 0.7)
+    for (const [x, y, r] of [[17, 74, 1.5], [82, 68, 1.3], [14, 100, 1.2], [87, 36, 1.4], [74, 78, 1]]) p.paint(ell(x, y, r, r), '#f4ffd0').glow(x, y, r * 6, '#b8ff7a', 0.9)
+    for (const [x, y, r] of [[11, 26, 2.6], [88, 58, 2.4], [60, 104, 2]]) sparkle(p, x, y, r, '#d8ffe4')
   },
 }
 function arqueiro(mood, k = ARCHER) {
   const p = picture()
+  if (!trace.on) k.behind?.(p)
   // A war bow taller than him, and the quiver
-  p.add({ shape: stroke([[15, -2, 1], [6, 12, 2.6], [4, 30, 3.2], [10, 50, 3.4], [4, 70, 3.2], [6, 92, 2.6], [15, 110, 1]]), colors: k.bow, round: 3, light: 0.04, shadow: 0, relief: (x, y) => (Math.floor(y) % 9 === 0 ? -1.2 : 0) }).hair([[15, -2], [15, 110]], '#cfc0a0')
+  p.add({ shape: stroke([[15, -2, 1], [6, 12, 2.6], [4, 30, 3.2], [10, 50, 3.4], [4, 70, 3.2], [6, 92, 2.6], [15, 110, 1]]), colors: k.bow, round: 3, light: 0.04, shadow: 0, relief: (x, y) => (Math.floor(y) % 9 === 0 ? -1.2 : 0) }).hair([[15, -2], [15, 110]], k.string || '#cfc0a0')
   p.add({ shape: poly([[5, 43], [15, 43], [14, 57], [5, 57]]), colors: k.trim, round: 3, relief: (x, y) => Math.sin(y * 2.4) })
   for (const [x, y, c] of [[72, 52, k.fletch[0]], [80, 47, k.fletch[1]], [88, 54, k.fletch[0]]]) {
     p.add({ shape: stroke([[x, y + 4, 1], [x - 3, 94, 1]]), colors: C.leather, round: 1, light: 0.2, shadow: 0 })
@@ -277,7 +338,7 @@ function arqueiro(mood, k = ARCHER) {
   }
   for (const s of [-1, 1]) p.add({ shape: blob([[CX + s * 13, 30], [CX + s * 18, 42], [CX + s * 16.5, 58], [CX + s * 18, 72], [CX + s * 14, 68], [CX + s * 13, 50], [CX + s * 10, 36]]), colors: C.black, round: 3, relief: strands(3, 1.2, 8, 6, 0.2), contrast: 1.2, drop: [1, 3] })
   // The mask, up to the nose
-  p.add({ shape: blob([[30, 56], [40, 59], [48, 56.5], [56, 59], [66, 56], [66, 72], [58, 86], [48, 92], [38, 86], [30, 72]]), colors: k.mask, round: 7, relief: (x, y) => Math.sin(y * 0.9 + Math.abs(x - 48) * 0.35) * 1.1 + noise(x / 2, y / 6, 5), light: -0.04, contrast: 1.15, bumps: [[48, 61, 3, 5, 3]], drop: [0, 3], shadow: 0.7 })
+  p.add({ shape: blob([[30, 56], [40, 59], [48, 56.5], [56, 59], [66, 56], [66, 72], [58, 86], [48, 92], [38, 86], [30, 72]]), colors: k.mask, round: 7, relief: (x, y) => Math.sin(y * 0.9 + Math.abs(x - 48) * 0.35) * 1.1 * (k.fold || 1) + noise(x / 2, y / 6, 5), light: -0.04, contrast: k.fold ? 0.9 : 1.15, bumps: [[48, 61, 3, 5, 3]], drop: [0, 3], shadow: 0.7 })
   if (mood === 'angry' || mood === 'surprised') p.darken(ell(48, 73, 6, 3), 0.6)
   // The hood and the clasp
   hood(p, { colors: k.cloth, top: 6, w: 28, opening: [17.5, 25] })
@@ -288,15 +349,16 @@ function arqueiro(mood, k = ARCHER) {
   p.darken(both(ell(48, 53, 16.5, 24), (x, y) => y < 48), (x, y) => Math.min(1, 0.36 + (y - 28) * 0.032))
   // His own arrow, through the hood: in by one side, out by the other
   for (const [x, y] of [[28.6, 27.6], [66.6, 17.8]]) p.paint(ell(x, y, 2.4, 3.2), '#0c0806').hair([[x - 2.6, y - 3.4], [x, y - 1.6]], '#0c0806').hair([[x + 2.6, y + 3.6], [x + 0.4, y + 2]], '#0c0806')
-  p.add({ shape: stroke([[13, 31.6, 1.5], [28, 27.8, 1.5]]), colors: C.leather, round: 1.6, light: 0.26, drop: [1, 3] })
-  p.add({ shape: stroke([[67.6, 17.6, 1.5], [78, 15, 1.5]]), colors: C.leather, round: 1.6, light: 0.26, drop: [1, 3] })
+  p.add({ shape: stroke([[13, 31.6, 1.5], [28, 27.8, 1.5]]), colors: k.shaft || C.leather, round: 1.6, light: 0.26, drop: [1, 3] })
+  p.add({ shape: stroke([[67.6, 17.6, 1.5], [78, 15, 1.5]]), colors: k.shaft || C.leather, round: 1.6, light: 0.26, drop: [1, 3] })
   for (const [s, c] of [[-1, k.fletch[0]], [1, k.fletch[0]]]) {
     const feather = poly([[13, 31.6], [10, 31.6 + s * 6.4], [17, 30.6 + s * 5.4], [23, 29 + s * 0.6]])
-    p.paint(feather, c).paint(both(feather, (x, y) => (Math.floor(x + y * s) % 3) === 0), '#3a1414')
+    p.paint(feather, c).paint(both(feather, (x, y) => (Math.floor(x + y * s) % 3) === 0), k.veins || '#3a1414')
   }
-  p.add({ shape: poly([[76.4, 11.4], [86, 12.8], [79.4, 19.8], [77.6, 15.6]]), colors: C.steel, round: 3, light: 0.14, drop: [1, 3] })
+  p.add({ shape: poly([[76.4, 11.4], [86, 12.8], [79.4, 19.8], [77.6, 15.6]]), colors: k.tip || C.steel, round: 3, light: 0.14, drop: [1, 3] })
   p.hair([[78, 14], [84.6, 13]], '#ffffff')
   if (k.blood) gore(p, [[40, 72, 8], [24, 90, 7], [72, 88, 10]])
+  k.crown?.(p)
   shade(p, 28, 8, 0.1)
   k.extra?.(p)
   return p.candle(46, 50, 38).rim(k.rim)

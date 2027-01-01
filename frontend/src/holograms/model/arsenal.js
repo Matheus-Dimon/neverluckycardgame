@@ -5,6 +5,7 @@
  * MAT.pulse is alive: its light beats and runs along it (material.js).
  */
 import { aim, ball, box, loft, move, prism, stretch, tube, turn } from './loft.js'
+import { aurora, horns, shaft, walls } from './bows.js'
 import { fist, handAt, holder } from './gear.js'
 import { MAT } from './palette.js'
 import { WEAPONS } from '../weapons.js'
@@ -172,90 +173,10 @@ function storm(m, side, angles) {
   for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, r = 0.158 + 0.012 * sin(i * 2.4), q = 0.034 + 0.012 * abs(sin(i * 1.7)); add(move(ball(q * 1.35, q * 0.8, q, { seg: 7, rows: 4 }), cos(a) * r, y - 0.05 + 0.02 * sin(i * 2.1), sin(a) * r), { ramp: i % 3 ? 'grey' : 'sapphire', mat: MAT.plain, line: 0.6 }) }
 }
 
-/* ── Dom Robinaldo ── */
+/* ── Dom Robinaldo (bows.js) ── */
 
-/** Each half of a bow: `shape(k)` for k from 0 (the grip) to 1 (the tip) gives [out, up]; both of them, and where the ends are. */
-function limbs(m, side, angles, shape) {
-  const add = holder(m, side, angles), h = handAt(m.d, side, angles), out = unit([side * 0.75, 0, 0.66]), across = [-out[2], 0, out[0]]
-  const spot = (k, s, off = 0, aside = 0) => { const [o, up] = shape(k); return [h[0] + out[0] * (o + off) + across[0] * aside, h[1] + s * up, h[2] + out[2] * (o + off) + across[2] * aside] }
-  return { add, h, out, across, spot }
-}
-
-/** The arrow in the other hand, or on the string: from its tail along u. */
-function shaft(add, tail, u, long, { wood, head, ramp, wide = 0.03, r = 0.01 }) {
-  const at = (k) => tail.map((c, i) => c + u[i] * k)
-  add(rod(tail, at(long), r, 6), wood)
-  add(aim(prism([[-wide, 0], [0, 0.03], [wide, 0], [0, wide * 3.4]], 0.014), u, at(long - 0.01)), head)
-  add(move(ball(wide * 0.8, wide * 0.8, wide * 0.8, { seg: 8, rows: 5 }), ...at(long + wide * 0.6)), alive(ramp))
-  for (const turned of [0, PI / 2]) add(aim(turn(prism([[-0.034, 0], [0, 0.025], [0.034, 0], [0.03, 0.08], [0, 0.11], [-0.03, 0.08]], 0.005), 'y', turned), u, at(0)), { ramp, mat: MAT.glow, line: 0.4 })
-}
 const inHand = (make) => (m, side, angles) => { const h = handAt(m.d, side, angles), u = unit([side * 0.05, -1, 0.12]); shaft(holder(m, side, angles), h.map((c, i) => c - u[i] * 0.16), u, 0.56, make) }
-
-/** Two horns of a beast nobody has seen, and a string of fire. */
-function horns(m, side, angles) {
-  const { add, h, out, spot } = limbs(m, side, angles, k => [0.03 + 0.2 * sin(k * 2.2) - 0.3 * k * k, 0.05 + 0.6 * k - 0.02 * k * k])
-  for (const s of [-1, 1]) {
-    add(tube([0, 0.15, 0.32, 0.5, 0.68, 0.84].map(k => spot(k, s)), [0.042, 0.06, 0.057, 0.047, 0.035, 0.026], { seg: 8 }), BONE)
-    add(tube([0.68, 0.8, 0.9, 1.03].map(k => spot(k, s)), [0.038, 0.031, 0.021, 0.002], { seg: 7 }), alive('fire', 0.6)) // the points burn
-    for (const k of [0.12, 0.22, 0.32, 0.42, 0.52, 0.62]) { // its rings, as a horn grows
-      const a = spot(k, s), b = spot(k + 0.012, s), r = 0.063 - 0.035 * k
-      add(tube([a, b], r, { seg: 8, caps: false }), { ramp: 'brown', mat: MAT.bone, line: 0 })
-    }
-    add(tube([spot(0.3, s, 0.04), spot(0.36, s, 0.1), spot(0.46, s, 0.13)], [0.024, 0.016, 0.002], { seg: 5 }), BONE) // a barb outwards
-  }
-  add(tube([-1, -0.5, 0, 0.5, 1].map(k => { const [x, y, z] = spot(0.97, Math.sign(k) || 1); return [x - out[0] * 0.012 * (1 - k * k), k ? h[1] + (y - h[1]) * abs(k) : h[1], z - out[2] * 0.012 * (1 - k * k)] }), 0.011, { seg: 5 }), alive('fire'))
-  add(rod([h[0], h[1] - 0.075, h[2]], [h[0], h[1] + 0.075, h[2]], 0.033, 9), LEATHER)
-  for (const s of [-1, 1]) add(move(turn(ring(0.037, 0.011, 10), 'x', PI / 2), h[0], h[1] + s * 0.078, h[2]), { ...IRON, line: 0.5 })
-}
-
-/** Blades of ice that never melts, one after another, in the shape of a bow. */
-function aurora(m, side, angles) {
-  const { add, h, out, across, spot } = limbs(m, side, angles, k => [0.05 + 0.17 * sin(k * 2.4) - 0.26 * k * k, 0.05 + 0.63 * k])
-  const slab = (a, b, wide, thick, o) => { // a long crystal from a to b: wide outwards, thin across
-    const mid = a.map((c, i) => c + (b[i] - c) * 0.42), corner = (p, q, t) => p.map((c, i) => c + out[i] * q + across[i] * t)
-    const ringAt = (p, k) => [corner(p, wide * k, 0), corner(p, 0, thick * k), corner(p, -wide * k * 0.6, 0), corner(p, 0, -thick * k)]
-    const p = [a, ...ringAt(mid, 1), b], g = { p: p.flat(), t: [], uv: p.flatMap((_, i) => [i % 2, i / 5]), seams: [] }
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; g.t.push(0, 1 + j, 1 + i, 5, 1 + i, 1 + j) }
-    const n = (i) => g.p.slice(i * 3, i * 3 + 3), e = (q, r) => q.map((c, i) => c - r[i]), [t0, t1, t2] = g.t.slice(0, 3).map(n), u = e(t1, t0), v = e(t2, t0)
-    const facing = (u[1] * v[2] - u[2] * v[1]) * (t1[0] - mid[0]) + (u[2] * v[0] - u[0] * v[2]) * (t1[1] - mid[1]) + (u[0] * v[1] - u[1] * v[0]) * (t1[2] - mid[2])
-    if (facing < 0) for (let i = 0; i < g.t.length; i += 3) [g.t[i + 1], g.t[i + 2]] = [g.t[i + 2], g.t[i + 1]]
-    add(g, o)
-  }
-  for (const s of [-1, 1]) {
-    for (const [a, b, wide] of [[0, 0.34, 0.052], [0.22, 0.62, 0.056], [0.48, 0.84, 0.046], [0.7, 1.06, 0.034]]) slab(spot(a, s), spot(b, s, 0.012), wide, 0.024, alive('frost', 0.7))
-    for (const [k, long] of [[0.24, 0.12], [0.5, 0.14], [0.74, 0.1]]) slab(spot(k, s, 0.01), spot(k + 0.12, s, long), 0.02, 0.014, { ramp: 'ice', mat: MAT.glow, line: 0.6 }) // the edge it cuts with
-  }
-  add(rod(spot(0.99, -1), spot(0.99, 1), 0.006, 4), alive('frost'))
-  add(rod([h[0], h[1] - 0.07, h[2]], [h[0], h[1] + 0.07, h[2]], 0.029, 8), { ramp: 'silver', mat: MAT.metal })
-  add(move(ball(0.034, 0.034, 0.034, { seg: 10, rows: 6 }), h[0] + out[0] * 0.05, h[1], h[2] + out[2] * 0.05), alive('frost', 0.6))
-}
-
-/** A siege engine that somebody decided to carry: arms of banded wood, gears, and a lance for a bolt. */
-function walls(m, side, angles) {
-  const add = holder(m, side, angles), h = handAt(m.d, side, angles)
-  // Made flat, pointing to z; the hand is under its middle
-  const at = (g, o) => add(move(stretch(g, 1.28, 1.28, 1), h[0], h[1] + 0.06, h[2]), o)
-  const beam = (x, y, z, w, tall, long, o) => at(move(box(w, tall, long), x, y, z), o)
-  beam(0, 0, 0.12, 0.075, 0.07, 0.74, WOOD)
-  beam(0, -0.055, -0.2, 0.05, 0.1, 0.13, WOOD) // the butt
-  beam(0, -0.05, 0, 0.034, 0.09, 0.05, LEATHER) // where it is held
-  for (const z of [-0.08, 0.14, 0.34]) beam(0, 0, z, 0.088, 0.084, 0.034, { ramp: 'brass', mat: MAT.gold })
-  // Its arms, thick, banded, bent back by the string
-  const arm = (k) => [k * 0.44, 0.03 + 0.05 * k * k, 0.44 - 0.17 * k * k]
-  for (const s of [-1, 1]) {
-    at(tube([0, 0.25, 0.5, 0.75, 1].map(k => arm(s * k)), [0.05, 0.048, 0.042, 0.034, 0.024], { seg: 6 }), WOOD)
-    for (const k of [0.22, 0.5, 0.78]) at(tube([arm(s * k), arm(s * (k + 0.05))], 0.055 - 0.022 * k, { seg: 6, caps: false }), { ramp: 'brass', mat: MAT.gold, line: 0.6 })
-    at(move(spike(0.024, 0.07), ...arm(s)), IRON)
-    at(rod(arm(s * 0.97), [0, 0.045, 0.02], 0.007, 4), { ramp: 'bone', line: 0.4 })
-    // A gear on each side, that winds it
-    at(move(turn(prism(wheel(0.09, 9, 0.78), 0.026), 'y', PI / 2), s * 0.062, 0.0, 0.02), IRON)
-    at(move(turn(prism(wheel(0.044, 7, 0.76), 0.026), 'y', PI / 2), s * 0.064, 0.012, 0.135), { ramp: 'brass', mat: MAT.gold, line: 0.7 })
-    at(move(ball(0.016, 0.022, 0.022, { seg: 7, rows: 4 }), s * 0.08, 0, 0.02), GOLD)
-  }
-  // The bolt: as long as a lance, its point red hot
-  const lance = [0, 0.062, -0.1]
-  shaft((g, o) => at(g, o), lance, [0, 0, 1], 0.76, { wood: { ramp: 'leather', mat: MAT.wood }, head: { ramp: 'steel', mat: MAT.metal }, ramp: 'fire', wide: 0.044, r: 0.017 })
-}
+const bowOf = (make) => (m, side, angles) => make(holder(m, side, angles), handAt(m.d, side, angles), side)
 
 export const ARSENAL = {
   weapon_guerreiro_lava: { hold: 'sword', make: lava },
@@ -264,9 +185,9 @@ export const ARSENAL = {
   weapon_mago_abismo: { hold: 'staff', make: abyss },
   weapon_mago_alma: { hold: 'staff', make: soul },
   weapon_mago_tempestade: { hold: 'staff', make: storm },
-  weapon_arqueiro_chifre: { hold: 'bow', make: horns },
+  weapon_arqueiro_chifre: { hold: 'bow', make: bowOf(horns) },
   weapon_arqueiro_chifre_arrow: { hold: 'arrow', make: inHand({ wood: { ramp: 'soot', mat: MAT.wood }, head: { ramp: 'iron', mat: MAT.metal }, ramp: 'fire' }) },
-  weapon_arqueiro_muralhas: { hold: 'bow', make: walls },
-  weapon_arqueiro_aurora: { hold: 'bow', make: aurora },
+  weapon_arqueiro_muralhas: { hold: 'bow', make: bowOf(walls) },
+  weapon_arqueiro_aurora: { hold: 'bow', make: bowOf(aurora) },
   weapon_arqueiro_aurora_arrow: { hold: 'arrow', make: inHand({ wood: { ramp: 'silver', mat: MAT.metal }, head: { ramp: 'ice', mat: MAT.glow }, ramp: 'frost' }) },
 }

@@ -24,7 +24,7 @@ const LIFE = {
   pour: 4.6, glyph: 9, planet: 8, meteor: 4.4,
 }
 // The kinds that spread evenly along their path, as the orbit does
-const EVEN = ['orbit', 'helix', 'swirl', 'pour', 'glyph', 'planet']
+const EVEN = ['orbit', 'helix', 'vine', 'swirl', 'pour', 'glyph', 'planet']
 
 /** A cloud of one kind of particle over the box it is put in. */
 export function Particles({ kind, count, pace = 1 }) {
@@ -68,7 +68,7 @@ const SKIN_FX = {
   skin_arqueiro_cinzas: { back: 'ember', sparks: [['comet', 9], ['spark', 6]] },
   skin_guerreiro_solar: { back: 'sun', sparks: [['rise', 16], ['twinkle', 10], ['spark', 6]], flare: true },
   skin_mago_astral: { back: 'astral', disc: true, sparks: [['planet', 3], ['meteor', 3], ['swirl', 9], ['twinkle', 12]], flare: true },
-  skin_arqueiro_esmeralda: { back: 'leaf', sparks: [['firefly', 12], ['leaf', 7], ['twinkle', 6]], flare: true },
+  skin_arqueiro_esmeralda: { back: 'leaf', disc: true, sparks: [['vine', 16], ['firefly', 10], ['leaf', 8], ['twinkle', 6]], flare: true },
 }
 
 /** The light behind a hero's portrait, for the look worn. */

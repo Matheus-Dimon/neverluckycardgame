@@ -16,7 +16,7 @@ import { artImage, partsOf } from './sculpt.js'
 
 /* What each look does to the figure itself, by what floats round it (themes.js); and what more on the hero who wears it */
 const MODE = { snow: 1, void: 2, coins: 3, embers: 4, smoke: 5, flames: 6, rays: 7, stars: 8, leaves: 9 }
-const OWN = { void: 10, stars: 11 }
+const OWN = { void: 10, stars: 11, leaves: 12 }
 export const modeOf = (particles, hero = false) => (hero && OWN[particles]) || MODE[particles] || 0
 
 const VERT = `
@@ -422,6 +422,15 @@ void main() {
     float falls = smoothstep(0.05, 0.0, abs(fract(q.y * 0.45 + q.x * 0.5 + uTime * 0.16) - 0.5));
     c = mix(c, c * vec3(0.7, 0.8, 1.35), 0.32) + sky * dark * 0.95 + (vec3(0.92, 0.88, 1.0) * s * 2.2 + vec3(1.0, 0.95, 0.8) * big * 1.4) * (face ? 0.0 : 1.1 - lum) + vec3(0.6, 0.85, 1.0) * falls * dark * 0.35;
     c += mix(vec3(0.35, 0.8, 1.0), vec3(0.8, 0.5, 1.0), 0.5 + 0.5 * sin(q.y * 6.0 - uTime * 1.3)) * rim * 0.6;
+  } else if (mode == 12) {
+    // The lord of the wood himself: sap climbs the cloth in veins that branch, the light that comes through the leaves goes
+    // over him in spots, and dew shines on him; none of it over the face
+    bool face = bone == ${BONE.head} && vBind.z > 0.07;
+    float vein = abs(noise(vec2(q.x * 15.0 + vBind.z * 9.0, q.y * 9.0 - uTime * 0.12)) - 0.5), twig = abs(noise(vec2(q.x * 31.0 - vBind.z * 11.0, q.y * 23.0)) - 0.5), runs = pow(0.5 + 0.5 * sin(q.y * 6.0 - uTime * 1.7), 3.0);
+    float spot = smoothstep(0.6, 0.78, noise(vec2(q.x * 8.0 + uTime * 0.22 + vBind.z * 4.0, q.y * 8.0 + uTime * 0.13))), dew = step(0.988, hash(floor(sp / 2.0))) * pow(0.5 + 0.5 * sin(uTime * 2.6 + hash(floor(sp / 2.0) + 4.0) * 40.0), 4.0);
+    c = mix(c, c * vec3(0.8, 1.08, 0.86), 0.3);
+    if (!face) c += (vec3(0.36, 1.0, 0.5) * (1.0 - smoothstep(0.01, 0.034, vein)) * (0.08 + 0.62 * runs) + vec3(0.85, 1.0, 0.45) * (1.0 - smoothstep(0.01, 0.03, twig)) * runs * 0.16) * max(0.0, 0.8 - lum) + c * vec3(1.0, 1.0, 0.6) * spot * 0.28 + vec3(0.9, 1.0, 0.85) * dew * 0.8;
+    c += mix(vec3(0.3, 1.0, 0.5), vec3(0.95, 1.0, 0.5), 0.5 + 0.5 * sin(q.y * 7.0 - uTime * 1.5)) * rim * 0.34;
   }
 #ifdef NL_SCENE
   c = mix(plain, c, uQuiet); // a look never speaks louder than the state of the match

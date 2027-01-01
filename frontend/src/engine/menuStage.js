@@ -327,7 +327,7 @@ export class MenuStage {
       const plots = this.plots[mini.one.plots], { hand, orb, staff, bolt } = mini.magic
       plots.magic(mini.unit.side, hand, orb, staff, bolt)
       plots.stands(mini.unit.side, mini.point(0, 0, 0), 1, mini.point(0, 1, 0))
-      plots.wields(mini.unit.side, mini.blade || UNARMED, mini.weapon ? 1 : 0)
+      plots.wields(mini.unit.side, mini.blade || UNARMED, mini.lit ? 1 : 0)
       plots.guards(mini.unit.side, mini.guarded || UNARMED, mini.shield ? 1 : 0)
     }
     this.plots.forEach(plots => plots.update(time, still, this.camera))

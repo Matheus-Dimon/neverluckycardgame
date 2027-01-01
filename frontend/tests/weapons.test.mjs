@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { WEAPONS, WEAPON_IDS, armsOf, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, STAFF_MADE, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
-export { WEAPONS, WEAPON_IDS, armsOf, weaponOf } from './holograms/weapons.js'
+const { WEAPONS, WEAPON_IDS, armsOf, lightOf, BOW_LOOKS, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, STAFF_MADE, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
+export { WEAPONS, WEAPON_IDS, armsOf, lightOf, weaponOf } from './holograms/weapons.js'
+export { BOW_LOOKS } from './holograms/model/bows.js'
 export { buildBody } from './holograms/model/build.js'
 export { ARSENAL } from './holograms/model/arsenal.js'
 export { HOLD } from './holograms/model/gear.js'
@@ -48,7 +49,7 @@ test('every one is built on each look of its hero, bigger than their own, where 
   each((id, card, name) => {
     const w = WEAPONS[id], key = `hero-${card.portrait}`, plain = buildBody(key, 1, armsOf(card)), body = buildBody(key, 1, armsOf(card, id))
     assert.ok(body.position.every(Number.isFinite), name)
-    assert.ok(body.triangles <= plain.triangles + 1800, `${name}: ${body.triangles} triangles, ${plain.triangles} without it`)
+    assert.ok(body.triangles <= plain.triangles + 2200, `${name}: ${body.triangles} triangles, ${plain.triangles} without it`)
     // (a body is kept with its arms hanging: the way it points is carried there from how it was made)
     const none = [0, 0, 0], made = w.kind === 'staff' ? STAFF_MADE.arm : HOLD[w.kind === 'bow' ? 'bow' : 'sword'].angles, hand = handAt(body.shoulder, w.side, none)
     const long = Math.hypot(...w.way), way = carried([w.side * w.way[0] / long, w.way[1] / long, w.way[2] / long], w.side, none, made)
@@ -56,6 +57,18 @@ test('every one is built on each look of its hero, bigger than their own, where 
     const far = reach(body)
     assert.ok(Math.abs(far - w.to) < 0.2, `${name}: it ends ${far.toFixed(2)} from the hand, and is said to end at ${w.to}`)
   })
+})
+
+test('each bow of Dom Robinaldo is another one, and only his skins and the giant ones give light', () => {
+  const card = { hero: true, portrait: 'arqueiro' }, skins = ['skin_arqueiro_cinzas', 'skin_arqueiro_ouro', 'skin_arqueiro_esmeralda'], looks = [null, ...skins].map(skin => armsOf(card, null, skin).left.look)
+  assert.deepEqual([...looks].sort(), [...BOW_LOOKS].sort())
+  assert.equal(lightOf(card), null)
+  for (const skin of skins) {
+    const own = lightOf(card, null, skin)
+    assert.ok(own.from < 0 && own.to > 0 && own.air, skin)
+    for (const id of WEAPON_IDS.filter(one => WEAPONS[one].of === 'arqueiro')) assert.equal(lightOf(card, id, skin).id, id) // the giant one has the last word
+  }
+  assert.equal(lightOf({ hero: true, portrait: 'mago' }, null, 'skin_mago_astral'), null)
 })
 
 test('the sheet a blade leaves goes through what was seen, fades, and only a fast one leaves it', () => {

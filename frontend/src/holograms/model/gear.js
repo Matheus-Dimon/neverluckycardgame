@@ -6,6 +6,7 @@
  */
 import { aim, ball, box, loft, move, prism, sheet, tube, turn, warp } from './loft.js'
 import { BONE, armPose, armUnpose } from './rig.js'
+import { warBow } from './bows.js'
 import { bulwark } from './bulwark.js'
 import { MAT } from './palette.js'
 import { matOf } from './parts.js'
@@ -286,9 +287,10 @@ function staff(m, side, angles, { wood = 'leather', head = 'orb', glow = 'glowVi
 }
 
 /* ── Bows and the like ── */
-function bow(m, side, angles, { wood = 'brown', string = 'bone', len = 0.66, arrow = false } = {}) {
+function bow(m, side, angles, { wood = 'brown', string = 'bone', len = 0.66, arrow = false, look = null } = {}) {
   const add = holder(m, side, angles)
   const h = handAt(m.d, side, angles)
+  if (look) { warBow(add, h, side, len * m.d.top / 1.27, look); return } // the ones of Dom Robinaldo
   const out = unit([side * 0.75, 0, 0.66])
   const k = len * m.d.top / 1.27
   const curve = (t) => {
@@ -302,18 +304,19 @@ function bow(m, side, angles, { wood = 'brown', string = 'bone', len = 0.66, arr
   if (arrow) arrowAt(add, [h[0] - out[0] * 0.08, h[1] + 0.035, h[2] - out[2] * 0.08], unit([out[0], 0.02, out[2]]), 0.42)
 }
 
+const lit = (ramp, other) => (/^(glow|fire)/.test(ramp) ? MAT.pulse : other) // an arrow of fire or of light
 function arrowAt(add, tail, u, len, { fletch = 'crimson', head = 'steel' } = {}) {
   const tip = at(tail, u, len)
   add(rod(tail, tip, 0.0075, 5), { ramp: 'brown', mat: MAT.wood, line: 0.6 })
-  add(aim(prism([[-0.022, 0], [0.022, 0], [0, 0.05]], 0.008), u, tip), { ramp: head, mat: MAT.metal, line: 0.6 })
-  for (const r of [0, Math.PI / 2]) add(aim(turn(prism([[0, 0], [0.026, 0.012], [0.024, 0.06], [0, 0.075]], 0.004), 'y', r), u, at(tail, u, 0.008)), { ramp: fletch, mat: MAT.cloth, line: 0.4, two: false })
+  add(aim(prism([[-0.022, 0], [0.022, 0], [0, 0.05]], 0.008), u, tip), { ramp: head, mat: lit(head, MAT.metal), line: 0.6 })
+  for (const r of [0, Math.PI / 2]) add(aim(turn(prism([[0, 0], [0.026, 0.012], [0.024, 0.06], [0, 0.075]], 0.004), 'y', r), u, at(tail, u, 0.008)), { ramp: fletch, mat: lit(fletch, MAT.cloth), line: 0.4, two: false })
 }
 
 const arrow = (m, side, angles, o = {}) => {
   const add = holder(m, side, angles)
   const h = handAt(m.d, side, angles)
   const u = unit([side * 0.05, -1, 0.12])
-  arrowAt(add, at(h, u, -0.12), u, 0.42, o)
+  arrowAt(add, at(h, u, -0.12), u, o.len || 0.42, o)
 }
 
 function crossbow(m, side, angles, { wood = 'brown', metal = 'iron' } = {}) {

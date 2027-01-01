@@ -24,9 +24,9 @@ export const WEAPONS = {
   weapon_mago_abismo: { of: 'mago', kind: 'staff', color: '#b26bff', core: '#e3b8ff', air: 'mote', particles: 'void', ramp: 'shade', side: 1, way: STAFF, from: 0.72, to: 1.2, hub: 0.95 },
   weapon_mago_alma: { of: 'mago', kind: 'staff', color: '#7dffb0', core: '#d8ffe6', air: 'soul', particles: 'smoke', ramp: 'emerald', side: 1, way: STAFF, from: 0.76, to: 1.24, hub: 0.95 },
   weapon_mago_tempestade: { of: 'mago', kind: 'staff', color: '#6fd8ff', core: '#e6fbff', air: 'storm', particles: 'stars', ramp: 'bolt', side: 1, way: STAFF, from: 0.74, to: 1.16, hub: 0.95, bolts: true },
-  weapon_arqueiro_chifre: { of: 'arqueiro', kind: 'bow', color: '#ff7a1a', core: '#ffc46b', air: 'ember', particles: 'embers', ramp: 'cinderbow', side: -1, way: [0, 1, 0], from: -0.66, to: 0.66, hub: 0 },
-  weapon_arqueiro_muralhas: { of: 'arqueiro', kind: 'bow', color: '#ffb35c', core: '#ffe1ae', air: 'ember', particles: 'embers', ramp: 'fire', side: -1, way: [0, 0.03, 1], from: -0.1, to: 0.7, hub: 0.6, heavy: true },
-  weapon_arqueiro_aurora: { of: 'arqueiro', kind: 'bow', color: '#8fe8ff', core: '#eaffff', air: 'snow', particles: 'snow', ramp: 'winter', side: -1, way: [0, 1, 0], from: -0.68, to: 0.68, hub: 0, aurora: true },
+  weapon_arqueiro_chifre: { of: 'arqueiro', kind: 'bow', color: '#ff7a1a', core: '#ffc46b', air: 'horn', particles: 'embers', ramp: 'cinderbow', side: -1, way: [0, 1, 0], from: -0.66, to: 0.66, hub: 0 },
+  weapon_arqueiro_muralhas: { of: 'arqueiro', kind: 'bow', color: '#ffb35c', core: '#ffe1ae', air: 'siege', particles: 'embers', ramp: 'fire', side: -1, way: [0, 0.03, 1], from: -0.1, to: 0.7, hub: 0.6, heavy: true },
+  weapon_arqueiro_aurora: { of: 'arqueiro', kind: 'bow', color: '#8fe8ff', core: '#eaffff', air: 'boreal', particles: 'snow', ramp: 'winter', side: -1, way: [0, 1, 0], from: -0.68, to: 0.68, hub: 0, aurora: true },
 }
 export const WEAPON_IDS = Object.keys(WEAPONS)
 
@@ -46,8 +46,8 @@ const ARMS = {
   guerreiro: { ...SWORD_ART, right: { item: 'sword', len: 0.6, wide: 0.075, guard: 'bone', dir: [0.16, 1, 0.3], held: 'steel' }, left: { item: 'bulwark', look: 'plain' } },
   'guerreiro-solar': { ...SWORD_ART, right: { item: 'sword', len: 0.6, wide: 0.075, blade: 'gold', guard: 'silver', dir: [0.16, 1, 0.3], held: 'gold' }, left: { item: 'bulwark', look: 'solar' } },
   vitor: { sheathes: true, right: { item: 'sword', len: 0.6, wide: 0.075, guard: 'brass' }, left: { item: 'shield', kind: 'kite', face: 'blue', rim: 'gold', emblem: 'cross', size: 1.1 }, back: { item: 'swordBack', guard: 'brass' } },
-  arqueiro: { carried: [4, 5], left: { item: 'bow', len: 0.86 }, right: { item: 'arrow', fletch: 'moss' } },
-  'arqueiro-esmeralda': { carried: [4, 5], left: { item: 'bow', len: 0.86, wood: 'gold' }, right: { item: 'arrow', fletch: 'emerald', head: 'gold' } },
+  arqueiro: { carried: [4, 5], left: { item: 'bow', len: 1, look: 'war' }, right: { item: 'arrow', fletch: 'moss' } },
+  'arqueiro-esmeralda': { carried: [4, 5], left: { item: 'bow', len: 1, look: 'war' }, right: { item: 'arrow', fletch: 'emerald', head: 'gold' } },
   mago: { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'leather', head: 'orb', glow: 'glowViolet' } },
   'mago-astral': { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'gold', head: 'ice', glow: 'frost' } },
   'mago-sombra': { carried: [4, 5, 6, 7, 8, 9, 10], right: { item: 'staff', wood: 'night', head: 'orb', glow: 'glowViolet' } },
@@ -82,6 +82,15 @@ export function wornBy(card, skin) {
   return dress && { ...wornOf(dress), key: `|${dress.id}` }
 }
 const wornOf = ({ id, off, wears, dye }) => ({ off, adds: wears, dye: dye ? id : null })
+
+/** What gives light in the hand of that hero: the giant weapon they wear or else the bow of their skin (as WEAPONS); null: nothing does. */
+export function lightOf(card, id = null, skin = null) {
+  const bow = BOW_AIR[dressOf(card, skin)?.bow?.look]
+  return weaponOf(card, id) || (bow ? { kind: 'bow', side: -1, way: [0, 1, 0], from: -0.5, to: 0.5, hub: 0, ...bow } : null)
+}
+const BOW_AIR = { // by the look of it (model/bows.js)
+  ember: { color: '#ff7a1a', core: '#ffc46b', air: 'ember' }, gilded: { color: '#ffd25a', core: '#fff6c8', air: 'spark' }, grove: { color: '#6ade86', core: '#e6ffb0', air: 'grove', from: -0.56, to: 0.56 },
+}
 
 /** What their shield is made of, for the air round it: { color, core, air }; null: it is only wood and iron. */
 export function shieldOf(card, id = null, skin = null) {

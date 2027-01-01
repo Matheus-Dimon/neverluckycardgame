@@ -47,7 +47,7 @@ test('dressed, the figures are whole, different from the original and light enou
     const card = cardOf(id), key = `hero-${card.portrait}`, plain = buildBody(key, 1, armsOf(card)), body = buildBody(key, 1, wornBy(card, id))
     assert.ok(body.position.every(Number.isFinite), id)
     assert.notEqual(body.position.length, plain.position.length, id)
-    assert.ok(body.triangles < plain.triangles + 3500, `${id}: ${body.triangles} triangles, ${plain.triangles} without it`)
+    assert.ok(body.triangles < plain.triangles + 4000, `${id}: ${body.triangles} triangles, ${plain.triangles} without it`)
   }
 })
 

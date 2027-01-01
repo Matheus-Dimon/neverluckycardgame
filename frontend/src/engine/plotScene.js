@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { shieldOf, weaponOf } from '../holograms/weapons.js'
+import { lightOf, shieldOf } from '../holograms/weapons.js'
 import { LIGHT } from './light.js'
 import { REACH, plotOf } from './plots.js'
 import { SOLID } from './props.js'
@@ -194,7 +194,7 @@ function standing(look, { x, z, scale, wide, long }) {
 
 /* ── What is in its air ── */
 
-const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17, portal: 18, shroud: 19, helix: 20, rune: 21, tongue: 22, galaxy: 23, planet: 24, ring: 25, comet: 26, dust: 27, sign: 28 }
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17, portal: 18, shroud: 19, helix: 20, rune: 21, tongue: 22, galaxy: 23, planet: 24, ring: 25, comet: 26, dust: 27, sign: 28, tree: 29, leaf: 30, vine: 31, firefly: 32, fern: 33, beam: 34, lick: 40, coil: 41, crystal: 42, steam: 43, petal: 44 }
 /*
  * What lives round a giant weapon (holograms/weapons.js, air), wherever the arm takes it: [kind, how many are
  * always seen, how many can be spared (budget.js, motes)].
@@ -206,6 +206,12 @@ const ROUND = {
   soul: [['halo', 2, 0], ['soul', 2, 2], ['cinder', 2, 5]],
   storm: [['halo', 2, 0], ['arc', 3, 2], ['circle', 2, 4]],
   snow: [['halo', 2, 0], ['flake', 3, 9], ['fleck', 1, 3]],
+  // The bows of Dom Robinaldo: fire that climbs the horns, the steam and the sparks of a machine, a star of snow that turns
+  // over the hand with motes that wind round the ice, and the leaves and the sap of a tree that is still alive
+  horn: [['halo', 2, 0], ['lick', 6, 6], ['cinder', 3, 7], ['coil', 2, 4]],
+  siege: [['halo', 2, 0], ['steam', 3, 3], ['fleck', 3, 5], ['cinder', 2, 6]],
+  boreal: [['halo', 2, 0], ['crystal', 1, 0], ['coil', 4, 8], ['flake', 3, 7], ['fleck', 1, 3]],
+  grove: [['halo', 2, 0], ['coil', 4, 7], ['petal', 2, 5], ['fleck', 1, 3]],
 }
 /* And round a shield made of the same: less of it, over all of its face */
 const GUARD = {
@@ -213,18 +219,21 @@ const GUARD = {
   spark: [['halo', 1, 0], ['fleck', 3, 5]],
   snow: [['halo', 1, 0], ['flake', 3, 6], ['fleck', 1, 2]],
 }
-const ROUND_MOST = 30 // of all that, at most, by hero
+const ROUND_MOST = 32 // of all that, at most, by hero
 /*
  * What lives round the body of who wears one of these looks, wherever they go (stands): [kind, how many are
  * always seen, how many can be spared, its colour]. Of the shadows: a mouth of the night open behind the hood,
  * smoke that pours from it over the shoulders, two trails that climb the body, runes that light and go out, and
  * tongues of shadow from the earth. Of the stars: a galaxy behind the hood, planets on tilted orbits of gold,
- * comets, dust that rises in a column and a constellation that draws itself over the head. None of it covers the
+ * comets, dust that rises in a column and a constellation that draws itself over the head. Of the emerald: the
+ * oldest tree of the wood, made of light, behind him; beams that come down through its leaves, two vines that climb
+ * the body, leaves in a whirl, fireflies, and ferns that grow where he stands. None of it covers the
  * face: what passes in front of it is not seen there (AIR_VERT, veil).
  */
 const AURA = {
   skin_mago_sombra: [['portal', 1, 0, '#a24dff'], ['shroud', 5, 7, '#8a4fd0'], ['helix', 12, 12, '#a855ff'], ['rune', 3, 4, '#d9a2ff'], ['tongue', 5, 6, '#9a45f5']],
   skin_mago_astral: [['galaxy', 1, 0, '#7fb8ff'], ['ring', 3, 0, '#ffd98a'], ['planet', 3, 0, '#6ae0ff'], ['sign', 1, 0, '#dff2ff'], ['comet', 1, 2, '#9fe9ff'], ['dust', 7, 17, '#cfe4ff']],
+  skin_arqueiro_esmeralda: [['tree', 1, 0, '#4ade80'], ['beam', 2, 1, '#e8ffb0'], ['vine', 12, 12, '#6ade86'], ['leaf', 5, 11, '#6ade86'], ['firefly', 4, 9, '#e6ff8a'], ['fern', 2, 5, '#3cbf6c']],
 }
 const PLANETS = ['#6ae0ff', '#d2a8ff', '#ffb066'] // one on each orbit
 const AURA_MOST = Math.max(...Object.values(AURA).map(all => all.reduce((sum, [, held, more]) => sum + held + more, 0)))
@@ -299,13 +308,35 @@ void main() {
     mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * gone * gone * 0.3 * s;
     size = vec2(0.075, 0.06) * (0.45 + (1.0 + 0.5 * way.w) * gone) * (0.85 + 0.3 * fract(own * 7.0));
     seen = late < 0.0 || age > 1.2 ? 0.0 : way.w * left * smoothstep(0.0, 0.1, late);
-  } else if (kind >= 18) {
-    // Round the body of one of the two mages, which leans as they do: up is theirs, side and front as they are seen
+  } else if (kind >= 18 && kind < 40) {
+    // Round the body of who wears one of those looks, which leans as they do: up is theirs, side and front as they are seen
     vec4 aura = uAura[who];
     vec3 to = cross(uRight, uUp), up = uAxis[who], side = normalize(cross(up, to)), front = cross(side, up), hood = aura.xyz + up * 1.2 * s, way = vec3(0.0);
     vec2 at = position.xy;
+    bool trails = kind == 20 || kind == 31;
     seen = 1.0;
-    if (kind == 18 || kind == 23) {
+    if (kind == 29) {
+      // The tree has its roots where he stands, and opens over his head
+      mid = aura.xyz + (side * at.x * 0.8 + up * (0.98 + at.y * 1.02) - front * 0.3) * s;
+    } else if (kind == 34) {
+      // Light that falls slanted through the leaves, wider below
+      float lean = 0.16 + 0.1 * own, wide = (0.05 + 0.05 * fract(own * 7.0)) * (1.35 - 0.55 * (at.y * 0.5 + 0.5)), high = at.y * 0.5 + 0.5;
+      mid = aura.xyz + (side * ((fract(own * 3.3) - 0.5) * 0.9 + at.x * wide + lean * high * 1.9) + up * (0.02 + 2.05 * high) - front * 0.24) * s;
+      seen = 0.45 + 0.55 * sin(uTime * 0.6 + turn * 3.0);
+    } else if (kind == 30) {
+      // Leaves in a whirl, up and round, each turning on itself
+      float life = fract(uTime * 0.115 * (0.75 + 0.5 * fract(own * 9.0)) + own), a = turn * 7.0 + life * 7.5, far = 0.36 + 0.26 * fract(own * 5.3) + 0.06 * sin(life * 12.0), roll = uTime * (1.2 + own) + turn * 4.0;
+      mid = aura.xyz + (side * sin(a) * far + front * cos(a) * far + up * (0.04 + life * 1.6)) * s;
+      at = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * (position.xy * vec2(0.3 + 0.7 * abs(cos(uTime * 1.7 + turn * 9.0)), 1.0));
+      size = vec2(0.062) * (0.75 + 0.5 * fract(own * 17.0));
+      seen = smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.8, life);
+    } else if (kind == 32) {
+      // Fireflies go where they like, and light up when they want
+      vec3 to_ = vec3(sin(uTime * 0.31 + turn * 3.0) + 0.5 * sin(uTime * 0.83 + turn * 7.0), sin(uTime * 0.43 + turn * 5.0), cos(uTime * 0.37 + turn * 4.0));
+      mid = aura.xyz + (side * to_.x * 0.46 + up * (0.72 + 0.62 * to_.y) + front * to_.z * 0.48) * s;
+      size = vec2(0.055);
+      seen = pow(0.5 + 0.5 * sin(uTime * (1.3 + own) + turn * 11.0), 2.0);
+    } else if (kind == 18 || kind == 23) {
       // Upright behind them, so that it never cuts the body, whatever the height it is seen from
       vec2 wide = at * (kind == 18 ? vec2(0.5, 0.56) : vec2(0.57, 0.62)) * (1.0 + 0.035 * sin(uTime * 1.3));
       mid = hood + (side * wide.x + up * (0.12 + wide.y) - front * 0.25) * s;
@@ -316,18 +347,18 @@ void main() {
       mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.2 * s;
       size = vec2(0.1 + 0.15 * life, 0.11 + 0.1 * life);
       seen = smoothstep(0.0, 0.15, life) * smoothstep(1.0, 0.55, life);
-    } else if (kind == 20 || kind == 26) {
+    } else if (trails || kind == 26) {
       // Long things, each laid along its own way
-      float life = fract(kind == 20 ? own + uTime * 0.11 : uTime * 0.16 * (0.8 + 0.4 * own) + own), long_ = kind == 20 ? 0.0834 : 0.15, from = max(life - long_, 0.0);
-      vec3 a = kind == 20 ? trail(from, iKind.z, side, up, front) : flight(from, turn * 3.0, side, up, front), b = kind == 20 ? trail(life + 0.004, iKind.z, side, up, front) : flight(life, turn * 3.0, side, up, front);
+      float life = fract(trails ? own + uTime * 0.11 : uTime * 0.16 * (0.8 + 0.4 * own) + own), long_ = trails ? 0.0834 : 0.15, from = max(life - long_, 0.0);
+      vec3 a = trails ? trail(from, iKind.z, side, up, front) : flight(from, turn * 3.0, side, up, front), b = trails ? trail(life + 0.004, iKind.z, side, up, front) : flight(life, turn * 3.0, side, up, front);
       way = normalize(cross(b - a, to) + 0.0001 * side);
-      float here = kind == 20 ? mix(from, life, at.y * 0.5 + 0.5) : life; // (the pieces of a trail are one: each goes on where the last ends)
+      float here = trails ? mix(from, life, at.y * 0.5 + 0.5) : life; // (the pieces of a trail are one: each goes on where the last ends)
       seen = smoothstep(0.0, 0.14, here) * smoothstep(1.0, 0.7, here);
-      if (kind == 20) own = here;
+      if (trails) own = here;
       mid = aura.xyz + mix(a, b, at.y * 0.5 + 0.5) * s;
-      if (kind == 20) {
+      if (trails) {
         // It bends: how far its middle is from the straight line, in its own widths, goes in the place of the colour
-        float wide = 0.05 - 0.02 * here, bend = dot(trail((from + life) * 0.5, iKind.z, side, up, front) - (a + b) * 0.5, way) / wide;
+        float wide = (kind == 31 ? 0.062 : 0.05) - 0.02 * here, bend = dot(trail((from + life) * 0.5, iKind.z, side, up, front) - (a + b) * 0.5, way) / wide;
         at.x *= 1.0 + abs(bend);
         mid += way * at.x * wide * s;
         vColor = vec3(bend, 0.0, 0.0);
@@ -338,6 +369,10 @@ void main() {
       mid = aura.xyz + (side * sin(a) * 0.55 + front * cos(a) * 0.46 + up * (1.0 - 0.36 * cos(a) + 0.03 * sin(uTime * 1.7 + turn * 3.0))) * s;
       size = vec2(0.07, 0.085);
       seen = 0.12 + 0.88 * pow(0.5 + 0.5 * sin(uTime * 1.25 + own * 39.0), 1.6);
+    } else if (kind == 33) {
+      // Ferns open where he stands, and bow to the wind
+      float a = turn + 0.3, high = (0.3 - 0.1 * cos(a)) * (0.85 + 0.3 * fract(own * 7.0)), lift = at.y * 0.5 + 0.5;
+      mid = aura.xyz + (side * (sin(a) * 0.45 + at.x * 0.13 + sin(a) * 0.12 * lift * lift + 0.03 * lift * sin(uTime * 1.3 + turn * 2.0)) + front * cos(a) * 0.38 + up * high * lift) * s;
     } else if (kind == 22) {
       float a = turn + 0.3, high = (0.34 - 0.13 * cos(a)) * (0.8 + 0.25 * sin(uTime * 1.4 + own * 31.0));
       mid = aura.xyz + (side * (sin(a) * 0.43 + at.x * 0.1 + 0.05 * (at.y * 0.5 + 0.5) * sin(uTime * 1.9 + turn * 2.0)) + front * cos(a) * 0.36 + up * high * (at.y * 0.5 + 0.5)) * s;
@@ -360,11 +395,11 @@ void main() {
     }
     // Nothing goes before the face
     vec3 off = (mid - hood) / s;
-    if (kind != 25 && dot(off, to) > 0.0) seen *= smoothstep(0.13, 0.25, length(vec2(dot(off, uRight), dot(off, uUp) + 0.03)));
+    if (kind != 25 && kind != 29 && dot(off, to) > 0.0) seen *= smoothstep(0.13, 0.25, length(vec2(dot(off, uRight), dot(off, uUp) + 0.03)));
     seen *= aura.w;
-    if (kind != 18 && kind != 23 && kind != 20 && kind != 22 && kind != 25 && kind != 26) mid += (uRight * at.x * size.x + uUp * at.y * size.y) * s;
-    vAt = at;
-    if (kind != 20) vColor = iColor;
+    if (kind != 18 && kind != 23 && !trails && kind != 22 && kind != 25 && kind != 26 && kind != 29 && kind < 33) mid += (uRight * at.x * size.x + uUp * at.y * size.y) * s;
+    vAt = kind == 30 ? position.xy : at;
+    if (!trails) vColor = iColor;
     vWhat = vec4(iKind.x, own, seen, uTime);
     gl_Position = aura.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid, 1.0);
     return;
@@ -400,6 +435,40 @@ void main() {
     } else if (kind == 14) {
       mid = hub;
       size = vec2(0.42);
+    } else if (kind == 40) {
+      // Tongues of fire stand all along it, each leaning as it likes
+      float k = fract(own * 7.3), lift = position.y * 0.5 + 0.5, high = (0.15 + 0.09 * fract(own * 5.0)) * (0.75 + 0.35 * sin(uTime * 3.1 + turn * 5.0));
+      vAt = position.xy;
+      vColor = iColor;
+      vWhat = vec4(iKind.xy, from.w, uTime);
+      mid = mix(from.xyz, to.xyz, k) + (uRight * (position.x * 0.062 + lift * lift * 0.06 * sin(uTime * 2.3 + turn * 3.0)) + vec3(0.0, lift * high - 0.02, 0.0)) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * lift * lift * 0.12 * s;
+      gl_Position = from.w < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid, 1.0);
+      return;
+    } else if (kind == 41) {
+      // Motes that wind round it from one end to the other
+      vec3 along = normalize(to.xyz - from.xyz), e1 = normalize(cross(along, vec3(0.31, 0.2, 0.93))), e2 = cross(along, e1);
+      float life = fract(uTime * 0.21 + own), a = life * 15.0 + (fract(own * 2.0) < 0.5 ? 0.0 : 3.14159);
+      mid = mix(from.xyz, to.xyz, life) + (e1 * cos(a) + e2 * sin(a)) * (0.075 + 0.07 * sin(life * 3.14159)) * s;
+      size *= 0.9 + 0.5 * sin(uTime * 4.0 + turn * 3.0);
+      seen = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.88, life);
+    } else if (kind == 42) {
+      mid = hub;
+      size = vec2(0.3) * (1.0 + 0.05 * sin(uTime * 1.9635));
+    } else if (kind == 43) {
+      // Steam it lets go in puffs, and that opens as it goes up
+      float age = uTime * 0.42 + own * 3.0, life = fract(age);
+      mid = mix(from.xyz, to.xyz, 0.12 + 0.3 * fract(own * 5.0 + floor(age) * 0.618)) + vec3(0.06 * sin(turn + life * 3.0), 0.05 + 0.42 * life, 0.0) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.5 * s;
+      size = vec2(0.05 + 0.12 * life);
+      seen = smoothstep(0.0, 0.12, life) * (1.0 - life) * 0.8;
+    } else if (kind == 44) {
+      // A leaf lets go of it and comes down, rocking
+      float age = uTime * 0.23 * (0.8 + 0.4 * fract(own * 9.0)) + own, life = fract(age);
+      mid = mix(from.xyz, to.xyz, fract(own * 7.3 + floor(age) * 0.618)) + vec3(0.11 * sin(life * 9.0 + turn), -0.5 * life, 0.08 * cos(life * 7.0 + turn)) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * 0.4 * s;
+      size = vec2(0.05) * vec2(0.35 + 0.65 * abs(sin(life * 9.0 + turn)), 1.0);
+      seen = smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.75, life);
     } else {
       // A curtain of light from one end to the other
       vAt = position.xy;
@@ -427,7 +496,7 @@ void main() {
   }
   vAt = position.xy;
   vColor = iColor;
-  vWhat = vec4(iKind.xy, seen, kind == 14 ? uTime : floor(uTime * 8.0));
+  vWhat = vec4(iKind.xy, seen, kind == 14 || kind == 42 ? uTime : floor(uTime * 8.0));
   gl_Position = seen < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(mid + (uRight * position.x * size.x + uUp * position.y * size.y) * s, 1.0);
 }`
 /* Premultiplied: the mist covers, and what shines adds its light, in the same pass */
@@ -588,6 +657,77 @@ void main() {
     float a = max(min(light, 1.0), line * 0.6) * fade * seen;
     if (a < 0.02) discard;
     gl_FragColor = vec4(mix(vColor, vec3(0.62, 0.72, 1.0), step(light, 0.1)) * a, a * 0.4);
+  } else if (kind == 29) {
+    // A tree of light: its boughs by their nearest line, the sap that runs up them, and leaves in bunches round the points
+    vec2 p = floor(vAt * vec2(38.0, 46.0) + 0.5) / vec2(38.0, 46.0), q = vec2(abs(p.x + 0.03 * sin(p.y * 6.0)), p.y);
+    float near = 9.0, along = 0.0, crown = 0.0;
+    vec4 bough[9] = vec4[9](vec4(0.0, -1.0, 0.03, -0.1), vec4(0.03, -0.1, 0.0, 0.5), vec4(0.02, -0.3, 0.4, 0.08), vec4(0.4, 0.08, 0.72, 0.16), vec4(0.4, 0.08, 0.56, 0.44), vec4(0.02, 0.0, 0.27, 0.42), vec4(0.27, 0.42, 0.36, 0.78), vec4(0.0, 0.34, 0.13, 0.84), vec4(0.0, -0.94, 0.3, -0.99));
+    for (int i = 0; i < 9; i++) {
+      vec2 a = bough[i].xy, v = bough[i].zw - a;
+      float k = clamp(dot(q - a, v) / dot(v, v), 0.0, 1.0), wide = i == 0 ? 0.075 - 0.03 * k : i == 1 ? 0.045 - 0.025 * k : 0.034 - 0.022 * k, d = length(q - a - v * k) - wide;
+      if (d < near) { near = d; along = a.y + 1.2 * k + float(i) * 0.3; }
+      if (i > 2 && i < 8) crown = max(crown, 1.0 - length((q - bough[i].zw) * vec2(1.0, 1.35)) / 0.27);
+    }
+    vec2 cell = floor(vAt * vec2(38.0, 46.0) + 0.5);
+    float one = hash(floor(cell * 0.5)), bunch = smoothstep(0.05, 0.6, crown * (0.3 + 1.3 * noise(p * 8.0 + 7.0))), leaf = step(0.58, bunch * 0.75 + 0.5 * one), beat = 0.5 + 0.5 * sin(vWhat.w * 1.1 + one * 30.0);
+    float low = smoothstep(-1.0, -0.55, p.y), wood = step(near, 0.0), halo = floor(smoothstep(0.16, 0.0, near) * 4.0 + 0.5) / 4.0, run = pow(fract(along * 0.55 - vWhat.w * 0.17), 5.0);
+    vec3 c = leaf * mix(vec3(0.02, 0.17, 0.09), mix(vColor * 0.62, vec3(0.86, 0.95, 0.42), step(0.86, hash(floor(cell * 0.5) + 3.0))), beat * beat * 0.8);
+    c += wood * mix(vec3(0.2, 0.34, 0.14), vec3(0.95, 1.0, 0.6), 0.15 + 0.85 * run) * 0.72 + vColor * halo * (1.0 - wood) * (0.13 + 0.3 * run);
+    float a = max(leaf * 0.5, max(wood * 0.62, halo * 0.16)) * low * seen;
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(c * low * seen, a);
+  } else if (kind == 31) {
+    // A vine of light, with a leaf at each side by turns
+    float here = vWhat.y * 34.0, along = floor(here * 5.0) / 5.0, x = vAt.x - vColor.x * (1.0 - vAt.y * vAt.y), across = floor(x * 6.0 + 0.5) / 6.0;
+    float k = fract(along), way = mod(floor(along), 2.0) < 0.5 ? 1.0 : -1.0, leaf = step(abs(across * way - 0.5), 0.46 * sin(k * 3.14159)) * step(0.05, across * way), run = pow(fract(vWhat.y * 2.0 - vWhat.w * 0.36), 5.0);
+    bool stem = abs(across) < 0.14;
+    if (!stem && leaf < 0.5) discard;
+    vec3 c = stem ? mix(vec3(0.55, 0.95, 0.4), vec3(1.0, 1.0, 0.8), run) * (0.75 + 0.6 * run) : mix(vec3(0.1, 0.5, 0.24), vec3(0.5, 0.95, 0.5), k) * (0.8 + 0.7 * run);
+    gl_FragColor = vec4(c * seen * 0.95, 0.72 * seen);
+  } else if (kind == 30 || kind == 44) {
+    vec2 p = floor(vAt * 7.0 + 0.5) / 7.0;
+    float wide = 0.62 * sin(clamp(p.y * 0.5 + 0.5, 0.0, 1.0) * 3.14159) * (1.0 - 0.25 * p.y);
+    if (abs(p.x) > wide || abs(p.y) > 0.96) discard;
+    vec3 c = abs(p.x) < 0.08 ? vec3(0.9, 1.0, 0.66) : p.x < 0.0 ? vColor : vColor * 0.55;
+    if (fract(vWhat.y * 13.0) > 0.72) c = c.grb * vec3(1.15, 0.8, 0.6); // one in four has turned to gold
+    gl_FragColor = vec4(c * seen, 0.9 * seen);
+  } else if (kind == 32) {
+    vec2 p = floor(vAt * 7.0 + 0.5) / 7.0;
+    float r = length(p), core = step(r, 0.3), halo = floor(max(0.0, 1.0 - r) * 5.0) / 5.0 * 0.5;
+    if (r > 0.95) discard;
+    gl_FragColor = vec4((core > 0.5 ? mix(vColor, vec3(1.0), 0.6) : vColor * halo) * seen, max(core * 0.8, halo * 0.15) * seen);
+  } else if (kind == 33) {
+    // A stem with its leaves in pairs, shorter towards the point
+    vec2 p = vec2(floor(vAt.x * 11.0 + 0.5) / 11.0, floor((vAt.y * 0.5 + 0.5) * 20.0) / 20.0);
+    float stem = step(abs(p.x), 0.06), pair = step(abs(fract((p.y - abs(p.x) * 0.3) * 6.0) - 0.5), 0.24) * step(abs(p.x), 0.9 * sin(clamp(1.0 - p.y, 0.0, 1.0) * 2.2) + 0.02);
+    if (max(stem, pair) < 0.5 || p.y > 0.98) discard;
+    vec3 c = mix(vec3(0.03, 0.22, 0.1), vColor, 0.2 + 0.8 * p.y) + vec3(0.7, 1.0, 0.5) * pow(fract(p.y * 0.7 - vWhat.w * 0.22 + vWhat.y), 6.0) * 0.7;
+    gl_FragColor = vec4(c * 0.9 * seen, 0.85 * seen);
+  } else if (kind == 34) {
+    float high = vAt.y * 0.5 + 0.5, a = floor((1.0 - abs(vAt.x)) * 4.0 + 0.5) / 4.0 * smoothstep(0.0, 0.2, high) * smoothstep(1.0, 0.7, high) * 0.2 * max(seen, 0.0);
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(vColor * a, a * 0.1);
+  } else if (kind == 40) {
+    vec2 p = vec2(floor(vAt.x * 5.0 + 0.5) / 5.0, floor((vAt.y * 0.5 + 0.5) * 10.0) / 10.0);
+    float wide = (1.0 - p.y) * (0.6 + 0.7 * noise(vec2(p.y * 3.0 - vWhat.w * 3.4, vWhat.y * 50.0))) * smoothstep(-0.1, 0.18, p.y), in_ = wide - abs(p.x + 0.3 * (noise(vec2(p.y * 2.5 - vWhat.w * 2.2, vWhat.y * 70.0)) - 0.5));
+    if (in_ < 0.0) discard;
+    vec3 c = in_ > 0.42 ? vec3(1.0, 0.94, 0.66) : in_ > 0.2 ? vec3(1.0, 0.66, 0.18) : vec3(0.92, 0.27, 0.06);
+    gl_FragColor = vec4(c * seen * 0.95, 0.6 * seen);
+  } else if (kind == 42) {
+    // Six arms of snow, each with its twigs, turning slowly
+    vec2 p = floor(vAt * 24.0 + 0.5) / 24.0;
+    float r = length(p), a = atan(p.y, p.x) + vWhat.w * 0.28, six = 1.0471976;
+    a = abs(mod(a + six * 0.5, six) - six * 0.5);
+    vec2 q = r * vec2(cos(a), sin(a));
+    float arm = step(q.y, 0.035) * step(q.x, 0.94), twig = step(abs(q.y - (q.x - 0.42) * 0.9), 0.035) * step(0.42, q.x) * step(q.x, 0.62) + step(abs(q.y - (q.x - 0.66) * 0.9), 0.03) * step(0.66, q.x) * step(q.x, 0.8), hex = step(abs(q.x - 0.3), 0.03);
+    float on = min(1.0, arm + twig + hex) * step(0.16, r), halo = floor(max(0.0, 1.0 - r) * 5.0 + 0.5) / 5.0 * 0.2;
+    if (max(on, halo) < 0.02) discard;
+    gl_FragColor = vec4(mix(vColor * halo, mix(vColor, vec3(1.0), 0.35) * 0.72, on) * seen, max(on * 0.4, halo * 0.3) * seen);
+  } else if (kind == 43) {
+    vec2 p = floor(vAt * 6.0 + 0.5) / 6.0;
+    float body = (1.0 - dot(p, p)) * (0.55 + 0.9 * noise(p * 2.4 + vWhat.y * 40.0)), a = floor(clamp(body, 0.0, 1.0) * 4.0) / 4.0 * 0.5 * seen;
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(mix(vec3(0.62, 0.58, 0.56), vec3(1.0, 0.6, 0.25), 0.5 - 0.5 * p.y) * a * 0.8, a);
   } else if (kind == 7 || kind == 16) {
     // A broken line: another at each beat
     float along = floor((vAt.y * 0.5 + 0.5) * 6.0), k = fract((vAt.y * 0.5 + 0.5) * 6.0);
@@ -658,7 +798,7 @@ export class PlotScene {
     for (const hero of heroes) {
       const { x, z, scale } = placeOf(hero), wide = Math.min(REACH.x * scale, room), key = `${hero.card.portrait}|${hero.skin}|${hero.weapon || ''}|${hero.side}|${x.toFixed(3)}|${z.toFixed(3)}|${scale.toFixed(3)}|${wide.toFixed(3)}`
       if (this.of[hero.side]?.key === key) continue
-      this.of[hero.side] = { key, look: plotOf(hero), weapon: weaponOf(hero.card, hero.weapon), shield: shieldOf(hero.card, hero.weapon, hero.skin), aura: AURA[hero.skin] || null, spot: { x, z, scale, wide, long: REACH.z * scale } }
+      this.of[hero.side] = { key, look: plotOf(hero), weapon: lightOf(hero.card, hero.weapon, hero.skin), shield: shieldOf(hero.card, hero.weapon, hero.skin), aura: AURA[hero.skin] || null, spot: { x, z, scale, wide, long: REACH.z * scale } }
       changed = true
     }
     if (changed) this.build()
@@ -691,9 +831,10 @@ export class PlotScene {
       for (let i = 0; i < MOONS; i++) add(spare, 'moon', (i + 0.5) / MOONS, look.glow)
       for (let i = 0; i < SPARKS; i++) add(spare, look.air, (i * 0.618034 + 0.13) % 1, i % 3 ? look.magic : look.glow, 0.85)
       for (const [kind, held, more, hex] of aura || []) for (let i = 0; i < held + more; i++) {
-        const list = i < held ? always : spare, own = kind === 'helix' ? ((i >> 1) + (i < held ? 0 : 0.5)) / (held / 2) % 1 : kind === 'planet' ? i / 3 : kind === 'rune' || kind === 'tongue' ? i / (held + more) : (i * 0.618034 + 0.07) % 1
+        const winds = kind === 'helix' || kind === 'vine'
+        const list = i < held ? always : spare, own = winds ? ((i >> 1) + (i < held ? 0 : 0.5)) / (held / 2) % 1 : kind === 'planet' ? i / 3 : kind === 'rune' || kind === 'tongue' || kind === 'fern' ? i / (held + more) : (i * 0.618034 + 0.07) % 1
         add(list, kind, own, kind === 'planet' ? PLANETS[i] : hex)
-        list[list.length - 1].iKind[2] = kind === 'helix' ? (i % 2) / 2 : i // which trail, which orbit
+        list[list.length - 1].iKind[2] = winds ? (i % 2) / 2 : i // which trail, which orbit
       }
       const round = (what, { color, core }, guard) => {
         for (const [kind, held, more] of what) for (let i = 0; i < held + more; i++) {

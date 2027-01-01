@@ -12,7 +12,7 @@ import { modeOf, modelGeometry, modelTextures, modelUniforms, sceneMaterial, sha
 import { downUniforms, restFor, writeDown } from '../holograms/model/pose.js'
 import { artImage } from '../holograms/model/sculpt.js'
 import { themeOf } from '../holograms/themes.js'
-import { shieldOf, weaponOf } from '../holograms/weapons.js'
+import { lightOf, shieldOf, weaponOf } from '../holograms/weapons.js'
 import { Actor } from './actors.js'
 import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
@@ -114,6 +114,7 @@ export class Miniature {
     this.ground = this.hero ? 0 : LIFT // how high it stands: a hero on the floor itself
     if (this.hero) {
       this.weapon = weaponOf(unit.card, unit.weapon) // the giant one, if they wear it
+      this.lit = lightOf(unit.card, unit.weapon, unit.skin) // that one, or the bow of their skin: what the air lives round
       this.shield = shieldOf(unit.card, unit.weapon, unit.skin) // the one that gives light, if theirs does
       this.stance = stanceOf(unit.card, unit.weapon)
       this.poise = wait(this.stance, 0) // how they are now, and how they are asked to be
@@ -365,9 +366,9 @@ export class Miniature {
     return this.point(x * Math.cos(w) + z1 * Math.sin(w), body.hip + y1, -x * Math.sin(w) + z1 * Math.cos(w))
   }
 
-  /** Where the giant weapon is as it is drawn now, in the hall: { from, to, hub } (weapons.js); null: they wear none. */
+  /** Where the weapon that gives light is as it is drawn now, in the hall: { from, to, hub } (weapons.js, lightOf); null: theirs gives none. */
   get blade() {
-    const { weapon, shared: { body } } = this
+    const { lit: weapon, shared: { body } } = this
     if (!weapon) return null
     const { side, way } = weapon, arm = this.arm(side), hand = handAt(body.shoulder, side, arm), long = Math.hypot(...way)
     const u = carried([side * way[0] / long, way[1] / long, way[2] / long], side, arm, weapon.kind === 'staff' ? STAFF_MADE.arm : HOLD[weapon.kind === 'bow' ? 'bow' : 'sword'].angles)

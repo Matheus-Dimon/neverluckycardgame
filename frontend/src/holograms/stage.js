@@ -175,7 +175,7 @@ varying float vY;
 void main() { gl_FragColor = vec4(uColor, (1.0 - vY) * uAlpha * (0.7 + 0.3 * sin(uTime * 6.0 + vY * 12.0))); }`
 
 /* ── Shapes of the particles: an atlas drawn once, 4 x 4 cells ── */
-const CELL = { spark: 0, snow: 1, void: 2, coin: 3, ember: 4, smoke: 5, flame: 6, ray: 7, star: 8, leaf: 9, shard: 10, pixel: 11, swirl: 12, rune: 13, planet: 14 }
+const CELL = { spark: 0, snow: 1, void: 2, coin: 3, ember: 4, smoke: 5, flame: 6, ray: 7, star: 8, leaf: 9, shard: 10, pixel: 11, swirl: 12, rune: 13, planet: 14, tree: 15 }
 function drawAtlas() {
   const S = 128
   const canvas = document.createElement('canvas')
@@ -260,6 +260,19 @@ function drawAtlas() {
     g.fillStyle = lit; g.beginPath(); g.arc(0, 0, 32, 0, Math.PI * 2); g.fill()
     g.strokeStyle = 'rgba(255,0,0,1)'; g.lineWidth = 6; g.rotate(-0.4); g.beginPath(); g.ellipse(0, 0, 54, 14, 0, -0.35, Math.PI + 0.35); g.stroke()
   })
+  // The oldest tree of the wood, seen from far: its boughs and its leaves
+  cell(CELL.tree, () => {
+    g.lineCap = 'round'
+    for (const s of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2, w] of [[0, 62, 1, 30, 0, -10, 9], [0, 28, 16, 12, 28, 4, 5], [28, 4, 40, -4, 50, -6, 3], [28, 4, 34, -14, 36, -26, 3], [0, 8, 12, -12, 17, -26, 4], [17, -26, 20, -38, 22, -50, 2.5], [0, -10, 6, -30, 8, -54, 3], [0, 58, 14, 62, 26, 63, 4]]) {
+      g.strokeStyle = 'rgba(200,0,0,0.95)'; g.lineWidth = w
+      g.beginPath(); g.moveTo(s * x0, y0); g.quadraticCurveTo(s * x1, y1, s * x2, y2); g.stroke()
+    }
+    for (let i = 0; i < 150; i++) {
+      const [cx, cy] = [[50, -6], [36, -26], [22, -50], [8, -54], [17, -26]][i % 5], a = i * 2.4, r = 2 + 12 * ((i * 0.618) % 1), s = i % 2 ? 1 : -1
+      g.fillStyle = `rgba(${i % 7 ? 30 + (i % 4) * 30 : 235},0,0,${i % 7 ? 0.6 : 1})`
+      g.fillRect(Math.min(56, Math.max(-60, s * cx + Math.cos(a) * r)), Math.max(-61, cy + Math.sin(a) * r * 0.8), 4, 4)
+    }
+  })
   cell(CELL.pixel, () => { g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(-44, -44, 88, 88) })
   const texture = new THREE.CanvasTexture(canvas)
   texture.flipY = false
@@ -325,6 +338,23 @@ const AURAS = {
       const c = (t * 0.12 * (0.7 + 0.6 * ((s * 9) % 1)) + s) % 1, a = s * 31 + c * 6.5, r = (0.22 + 0.36 * ((s * 5.3) % 1)) * (1.15 - 0.5 * c) // dust in a column
       p.set(Math.sin(a) * r, c * 1.3, Math.cos(a) * r)
       return Math.sin(c * Math.PI) * (0.55 + 0.45 * Math.sin(t * 5 + s * 57)) * (Math.cos(a) > 0 && Math.abs(Math.sin(a) * r) < 0.17 && c > 0.55 && c < 0.8 ? 0 : 1) // none before the face
+    },
+  },
+  // The lord of the wood: its oldest tree behind him, two vines of light that climb, leaves in a whirl and fireflies
+  leaves: {
+    sprite: 'leaf', n: 36, size: 9, spin: 1.6,
+    is: (i) => (i === 0 ? { cell: 'tree', scale: 12.5, color: '#4ade80' } : [{ cell: 'leaf', scale: 1.15, color: i % 8 ? '#6ade86' : '#f2d24a' }, { cell: 'spark', scale: 0.75, color: '#8affb0' }, { cell: 'leaf', scale: 0.85, color: '#2fae55' }, { cell: 'spark', scale: 1.15, color: '#e6ff8a' }][i % 4]),
+    at(i, s, t, p) {
+      if (i === 0) { p.set(0, 0.86, -0.42); return 0.7 + 0.12 * Math.sin(t * 1.1) }
+      const part = i % 4, own = Math.floor(i / 4) / 9
+      if (part === 3) { // fireflies
+        const a = own * 6.283
+        p.set(0.52 * Math.sin(t * 0.31 + a * 3) + 0.14 * Math.sin(t * 0.83 + a * 7), 0.72 + 0.5 * Math.sin(t * 0.43 + a * 5), 0.5 * Math.cos(t * 0.37 + a * 4))
+        return Math.pow(0.5 + 0.5 * Math.sin(t * (1.3 + own) + a * 11), 2)
+      }
+      const vine = part === 1, c = (own + t * (vine ? 0.12 : 0.1) + (part ? 0 : 0.05)) % 1, a = vine ? 6.283 * ((i % 8 > 4 ? 0.5 : 0) + c * 1.35) + t * 0.7 : s * 31 + c * 7.5, r = vine ? 0.5 - 0.2 * c : 0.38 + 0.22 * ((s * 5.3) % 1)
+      p.set(Math.sin(a) * r, 0.03 + c * (vine ? 0.95 : 1.25), Math.cos(a) * r)
+      return Math.sin(c * Math.PI) * 0.95 * (Math.cos(a) > 0 && Math.abs(Math.sin(a) * r) < 0.17 && c > 0.5 && c < 0.85 ? 0 : 1) // none before the face
     },
   },
 }
