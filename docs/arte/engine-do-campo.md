@@ -72,6 +72,8 @@ O endereço também aceita a cena: `&q=0`, `1` ou `2` (alta, média, baixa), `&s
 | `light.js` | as tochas e a sombra fria, as mesmas para pedra e figuras |
 | `stone.js`, `marks.js`, `props.js`, `arena.js` | chão, parede, marcas entalhadas, tochas e névoa; a pedra é pintada na placa de vídeo ao abrir, sem baixar textura |
 | `boards.js`, `motes.js` | os nove tabuleiros à venda e o que flutua no ar de cada um |
+| `boardLife.js` | o que se mexe no chão e na parede de cada tabuleiro: lava, aurora, runas, planetas |
+| `relics.js` | os objetos 3D de cada tabuleiro e os lugares onde podem ficar |
 | `present.js` | assume a luta: responde às operações da partitura e diz onde cada um está |
 | `fight.js` | quem age, quem revida, quem acabou de cair e quem está entrando |
 | `poses.js`, `actors.js` | os gestos de cada ação, no tempo da partitura |
@@ -195,7 +197,7 @@ No campo das cartas (`?engine=0`) as magias e as entradas são as mesmas, mas o 
 
 - **Skin:** é a figura.
 - **Moldura:** é o ornamento da base.
-- **Tabuleiro:** é a metade do salão de quem o usa: piso, pintura, cor das chamas e o que flutua no ar. As fileiras, os anéis e o metal de cada lado são iguais em todos, porque dizem o estado da partida.
+- **Tabuleiro:** é a metade do salão de quem o usa: piso, pintura, cor das chamas, o que se mexe no chão (e, no do rival, na parede), objetos 3D nas beiradas e o que flutua no ar. As fileiras, os anéis e o metal de cada lado são iguais em todos, porque dizem o estado da partida.
 
 ## Qualidade
 
@@ -208,6 +210,7 @@ A qualidade vem do aparelho e dos quadros que ele faz de verdade. Duas janelas s
 | Tochas que iluminam | 4 | 4 | 2 |
 | Camadas de névoa | 3 | 1 | nenhuma |
 | Partículas no ar | todas | metade | nenhuma |
+| Chão e parede vivos dos tabuleiros, pontos por unidade | 30 | 24 | 20, pintados uma vez e parados |
 | Parada | respira, 30 quadros por segundo | respira, 30 quadros por segundo | só os heróis respiram, menos fundo, a 12 quadros por segundo |
 | Chamadas de desenho, campo cheio | 72 | 70 | 38 |
 | Triângulos, campo cheio | 186 mil | 186 mil | 100 mil |
@@ -396,6 +399,16 @@ Na qualidade baixa há um custo novo: parado, o campo antes não desenhava nada;
 - **Parado** (movimento reduzido, qualidade baixa, unidade congelada): o pano fica caído, sem se mexer.
 
 Medição de 29/12/2026 (1366×768, fase 1 contra fase 2, duas rodadas alternadas): **inválida**, porque outros programas usavam de 11% a 45% do processador. Sem valor de prova, os números foram 75 quadros por segundo parado nos dois e, no ataque, 71,4 e 74,1 antes contra 68,4 e 73,9 depois. O que não depende da máquina: 73 chamadas de desenho nos dois e 1 KB a mais de JavaScript (776,9 para 777,9 KB, gzip, na build de teste).
+
+## Tabuleiros vivos
+
+Desde 01/01/2027 cada tabuleiro à venda tem três camadas novas:
+
+- **Chão e parede** (`engine/boardLife.js`): dois trechos de GLSL por tabuleiro, pintados em duas imagens pequenas a cada quadro e postos sobre a pedra, **por baixo** do metal das fileiras e dos anéis. A parede é a do tabuleiro do rival. No computador só se vê a parede até a altura 2,3: o que importa fica abaixo disso. Um nome reservado do GLSL (`long`, `half`) derruba a engine; há teste para isso.
+- **Objetos** (`engine/relics.js`): um grande e um pequeno por tabuleiro, numa malha só. Ficam onde ninguém fica: um teste confere que não tocam casa, chão de herói nem ficam na frente de uma figura, em doze tamanhos de tela. Num celular em pé não cabe nenhum na tela; deitado, aparecem os das pontas.
+- **Ar** (`engine/motes.js`): até quatro tipos de partícula por tabuleiro (neve, pétalas, névoas de luz, brasas).
+
+Custo na cena de prova com os dois lados vestidos: 77 chamadas de desenho contra 76, e de 3 a 14 mil triângulos a mais sobre 201 mil. O tempo por quadro num celular de verdade não foi medido.
 
 ## Poeira, cinza, brasas e neblina
 

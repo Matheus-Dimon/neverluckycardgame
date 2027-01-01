@@ -74,8 +74,8 @@ public class CosmeticCatalog {
                     "A nebula in the hood, the moon on top of it and a whole sky turning behind.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, Hero.MAGE),
             item("skin_arqueiro_esmeralda", CosmeticType.HERO_SKIN, "Robinaldo, Lorde Esmeralda", "Robinaldo, Emerald Lord",
-                    "Seda esmeralda, gola de prata, arco de ouro e uma pena que brilha no escuro.",
-                    "Emerald silk, a silver ruff, a golden bow and a feather that glows in the dark.",
+                    "Galhada viva, armadura de folhas e uma árvore de luz crescendo atrás dele. O bosque foi junto para a guerra.",
+                    "Living antlers, an armour of leaves and a tree of light growing behind him. The grove came along to the war.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, Hero.ARCHER),
 
             // Hero weapons: a giant one in the place of the hero's own. Sold one by one, at a small price of their
@@ -119,26 +119,26 @@ public class CosmeticCatalog {
 
             // Boards: the owner's half of the field
             item("board_cripta", CosmeticType.BOARD, "Cripta Azul", "Blue Crypt",
-                    "Lajes frias e tochas de chama azul.", "Cold slabs and blue-flamed torches.",
+                    "Gelo rachado de luz, cristais gigantes e a aurora atrás dos pingentes.", "Ice cracked with light, giant crystals and the aurora behind the icicles.",
                     "EPIC", 1990, 1990, Origin.SHOP, null),
             item("board_forja", CosmeticType.BOARD, "Forja Acesa", "Lit Forge",
-                    "Chão de ferro quente e fagulhas no ar.", "Hot iron floor and sparks in the air.",
+                    "Um rio de lava corre sob o ferro, e a fornalha nunca apaga.", "A river of lava runs under the iron, and the furnace never goes out.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, null),
 
             item("board_sombras", CosmeticType.BOARD, "Santuário das Sombras", "Shrine of Shadows",
-                    "Pedra negra, um círculo de runas e fumaça roxa.", "Black stone, a circle of runes and purple smoke.",
+                    "Runas que giram, tentáculos no chão e um olho enorme na parede. Ele pisca.", "Turning runes, tentacles in the floor and a huge eye on the wall. It blinks.",
                     "EPIC", 1990, 1990, Origin.SHOP, null),
             item("board_tesouro", CosmeticType.BOARD, "Câmara do Tesouro", "Treasure Vault",
                     "Moedas até o rodapé. Ninguém pergunta de quem eram.", "Coins up to the skirting. Nobody asks whose they were.",
                     "EPIC", 1990, 1990, Origin.SHOP, null),
             item("board_solar", CosmeticType.BOARD, "Templo do Sol", "Temple of the Sun",
-                    "Colunas de mármore e um sol de mosaico que gira no chão.", "Marble columns and a mosaic sun turning on the floor.",
+                    "Um sol de mosaico gira no chão, outro flutua na coluna e o vitral acende tudo.", "A mosaic sun turns on the floor, another floats on its column and the great window lights it all.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, null),
             item("board_astral", CosmeticType.BOARD, "Observatório Astral", "Astral Observatory",
-                    "Um planetário aberto no vazio, com os planetas em volta.", "An orrery open over the void, the planets going round.",
+                    "A parede caiu e atrás dela havia um céu. Planetas em órbita e esferas de ouro girando.", "The wall fell and there was a sky behind it. Planets in orbit and golden spheres turning.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, null),
             item("board_esmeralda", CosmeticType.BOARD, "Bosque Esmeralda", "Emerald Grove",
-                    "Troncos antigos, vaga-lumes e cogumelos que dão luz.", "Old trunks, fireflies and mushrooms that give light.",
+                    "A árvore mais velha do mundo, seiva de luz nas raízes e cogumelos gigantes.", "The oldest tree in the world, sap of light in the roots and giant mushrooms.",
                     "LEGENDARY", 2490, 2490, Origin.SHOP, null),
 
             // Titles: under the name of the hero
@@ -206,7 +206,7 @@ public class CosmeticCatalog {
                     "Latão quente, com a chama no canto.", "Warm brass, the flame in the corner.",
                     "EPIC", 0, 0, Origin.SUPPORTER, null),
             item("board_lanterna", CosmeticType.BOARD, "Corredor das Lanternas", "Hall of Lanterns",
-                    "Lanternas penduradas sobre a pedra.", "Lanterns hanging over the stone.",
+                    "Lanternas balançam no teto e desenham estrelas no chão.", "Lanterns sway overhead and draw stars on the floor.",
                     "EPIC", 0, 0, Origin.SUPPORTER, null),
 
             // Season 1 pass, "Cinzas" (SeasonTrack): free track
@@ -239,7 +239,7 @@ public class CosmeticCatalog {
                     "A barba pegou fogo e ele gostou.", "His beard caught fire and he liked it.",
                     "EPIC", 0, 0, Origin.PASS, Hero.MAGE),
             item("board_salao_cinzas", CosmeticType.BOARD, "Salão das Cinzas", "Hall of Ashes",
-                    "Colunas partidas, janelas em fogo e cinza no ar.", "Broken columns, windows on fire and ash in the air.",
+                    "A cidade arde atrás das janelas, e a brasa anda pelo chão.", "The city burns behind the windows, and the embers walk across the floor.",
                     "LEGENDARY", 0, 0, Origin.PASS, null),
             item("skin_arqueiro_cinzas", CosmeticType.HERO_SKIN, "Robinaldo das Cinzas", "Ashen Robinaldo",
                     "Flechas com ponta de brasa (só na aparência).", "Ember-tipped arrows (in looks only).",

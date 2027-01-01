@@ -113,8 +113,10 @@
 .preview-frame .card.card-hand { --card-h: 136px; --u: calc(136px / 176); }
 /* A amostra não é uma carta sem mana: o cinza dela apagava a cor de todas as molduras */
 .preview-frame .card.card-hand.not-playable { filter: none; }
-.preview-board { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; height: 100%; padding: 16px; box-sizing: border-box; }
-.preview-lane { display: block; height: 40px; border: 1px solid rgba(0, 0, 0, 0.8); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(224, 192, 120, 0.2); }
+/* Board: its hall, 12 frames side by side (320x176 each), covering the whole sample whatever its shape */
+.preview-board { container-type: size; position: relative; width: 100%; height: 100%; overflow: hidden; background: #120e0c; }
+.board-strip { position: absolute; left: 50%; top: 50%; width: max(100cqw, calc(100cqh * 320 / 176)); aspect-ratio: 320 / 176; transform: translate(-50%, -50%); background: 0 0 / 1200% 100% no-repeat; animation: board-strip 2s steps(12, jump-none) infinite; }
+@keyframes board-strip { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .preview-title { display: grid; gap: 4px; text-align: center; }
 .preview-title .hero-name { color: var(--gold-light); font: 700 16px var(--carved-font); text-shadow: 0 2px 2px #000; }
 .preview-title .hero-title { font-size: 15px; }
@@ -125,14 +127,14 @@
 .weapon-strip { display: block; height: 144px; aspect-ratio: 176 / 208; background: 0 0 / 1600% 100% no-repeat; image-rendering: pixelated; animation: weapon-strip 1.6s steps(16, jump-none) infinite; }
 @keyframes weapon-strip { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .weapon-strip { animation: none; }
+  .weapon-strip, .board-strip { animation: none; }
 }
 @media (max-width: 600px) {
   .weapon-strip { height: 124px; }
 }
 
 @media (max-width: 600px) {
-  .shop-grid { grid-template-columns: 1fr; }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); }
   .shop-preview { height: 130px; }
 }
 
@@ -371,11 +373,11 @@
  * - com o ponteiro em cima (ou o foco): tudo, como era.
  * The giant weapon's strip is the picture of the item itself: it moves whenever on screen (touch too).
  */
-.shop-page .shop-item, .shop-page .founder-pack, .shop-page .supporter-pack { content-visibility: auto; contain-intrinsic-size: auto 340px; }
+.shop-page .shop-item, .shop-page .founder-pack, .shop-page .supporter-pack { content-visibility: auto; contain-intrinsic-size: auto none auto 340px; }
 .shop-page .fx-idle, .shop-page .fx-idle *, .shop-page .fx-idle *::before, .shop-page .fx-idle *::after { animation-play-state: paused !important; }
 .shop-page .fx-idle .fx-p { display: none; }
 .shop-page .shop-item:not(:hover):not(:focus-within),
-.shop-page .shop-item:not(:hover):not(:focus-within) *:not(.fx-p):not(.fx-p > i):not(.weapon-strip),
+.shop-page .shop-item:not(:hover):not(:focus-within) *:not(.fx-p):not(.fx-p > i):not(.weapon-strip):not(.board-strip),
 .shop-page .shop-item:not(:hover):not(:focus-within) *::before,
 .shop-page .shop-item:not(:hover):not(:focus-within) *::after { animation-play-state: paused; }
 .shop-page .shop-item:not(:hover):not(:focus-within) .fx-p > i:nth-child(2n) { display: none; }

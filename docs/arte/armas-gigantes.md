@@ -16,6 +16,8 @@ Nove skins de arma (as "armas gigantes"), três por herói (Épica, Lendária e 
 | Besta Domadora de Muralhas / Wallbreaker Crossbow | `weapon_arqueiro_muralhas` | Dom Robinaldo | Lendária | virote e cauda maiores; coice e tremor ao disparar | clarão, anel, brasas e faíscas |
 | Arco Aurora Glacial / Glacial Aurora Bow | `weapon_arqueiro_aurora` | Dom Robinaldo | Mítica | cauda de gelo com flocos e duas fitas onduladas | versão menor: clarão, anel, flocos e faíscas |
 
+Os arcos de Robinaldo foram refeitos em 01/01/2027 (`holograms/model/bows.js`): forma, textura, corda e flecha próprias para cada arma e também para cada skin dele sem arma da loja (guerra, brasa, dourado e bosque). Cada um tem o seu ar parado em `plotScene.js` (`BOW_AIR` em `holograms/weapons.js`).
+
 Além disso, cada arma tem o que vive em volta dela parada: brilho que pulsa, um halo e partículas próprias. O Amanhecer tem raios atrás da guarda e a Aurora tem uma cortina de luz entre as pontas.
 
 A lâmina ou cabeça deixa o rastro só quando Godofredo vai golpear, e só com a engine do campo ligada. A cauda do que voa e o impacto também aparecem no campo das cartas.
@@ -28,7 +30,7 @@ Caminhos a partir de `frontend/src/`, salvo o catálogo.
 | --- | --- |
 | Catálogo (nomes, descrições, raridade, preço) | `backend/.../cosmetics/CosmeticCatalog.java` |
 | Dados visuais de cada arma e o que o herói segura | `holograms/weapons.js` |
-| Modelos 3D | `holograms/model/arsenal.js` |
+| Modelos 3D | `holograms/model/arsenal.js`; os arcos, `holograms/model/bows.js` |
 | Posturas (o espadão descansa no ombro) | `engine/stances.js` |
 | O que vive em volta da arma parada | `engine/plotScene.js` (`ROUND`) |
 | Rastro da lâmina | `engine/trail.js` |
@@ -61,15 +63,15 @@ Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou
 
 ## Skins: roupa, elmo e escudo
 
-Oito skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo; Sombras, Astral e Cinzas do Zebedelfo; Cinzas e Dourado do Robinaldo. A Esmeralda segue como era.
+As nove skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo; Sombras, Astral e Cinzas do Zebedelfo; Cinzas, Dourado e Esmeralda do Robinaldo. A Esmeralda tem galhada, manto de folhas, aljava acesa e, atrás, uma árvore de luz.
 
-Sombras e Astral têm também retrato próprio (`mago-sombra` e `mago-astral` em `scripts/pixel-art/heroes.mjs`). O que no retrato é halo, chifre ou lua não entra na figura esculpida (`trace.on`): no campo, são peças de `REGALIA`. Depois de mudar o desenho: `npm run pixel-art -- mago-sombra mago-astral` e `npm run holo-art -- hero-mago-sombra hero-mago-astral`.
+Sombras, Astral e Esmeralda têm também retrato próprio (`mago-sombra`, `mago-astral` e `arqueiro-esmeralda` em `scripts/pixel-art/heroes.mjs`). O que no retrato é halo, chifre ou lua não entra na figura esculpida (`trace.on`): no campo, são peças de `REGALIA`. Depois de mudar o desenho: `npm run pixel-art -- mago-sombra mago-astral` e `npm run holo-art -- hero-mago-sombra hero-mago-astral`.
 
 - **Tinta** (`dye`): a figura é esculpida do pixel art. Quem usa o retrato do herói é o mesmo desenho pintado de novo por classe (metal, pano, ouro); `keep` deixa o rosto como foi desenhado e `burn` abre brasas no escuro.
 - **Peças** (`wears`): elmos, mantos, barba em chamas, coroas e aljava em `REGALIA`. `off` esconde a parte do desenho que a peça substitui.
 - **Escudo:** cada skin do Godofredo e cada arma dele tem um `look` próprio em `bulwark.js`. Com as duas, manda a arma.
 - **Força do efeito:** `loud` em `holograms/themes.js` diz quanto do efeito aparece no campo.
-- **Aura:** o que vive em volta do corpo de Sombras e Astral no campo é `AURA` em `engine/plotScene.js` (tipo, quantos são fixos, quantos a qualidade baixa dispensa). Acompanha o herói e some antes de chegar ao rosto. Nos retratos é `SKIN_FX` em `components/CosmeticFX.jsx`.
+- **Aura:** o que vive em volta do corpo de Sombras, Astral e Esmeralda no campo é `AURA` em `engine/plotScene.js` (tipo, quantos são fixos, quantos a qualidade baixa dispensa). Acompanha o herói e some antes de chegar ao rosto. Nos retratos é `SKIN_FX` em `components/CosmeticFX.jsx`.
 
 ## Orçamento, qualidade baixa e movimento reduzido
 
@@ -88,7 +90,7 @@ Sombras e Astral têm também retrato próprio (`mago-sombra` e `mago-astral` em
 
 ## Refazer as tiras da loja
 
-A loja e os decks não carregam a engine: mostram uma tira de 16 quadros por arma, por skin e por herói original. Sempre que um modelo, cor ou efeito parado mudar:
+A loja e os decks não carregam a engine: mostram uma tira de 16 quadros por arma, por skin e por herói original, e uma de 12 por tabuleiro (`studio/boardViews.js`, `public/holo/boards/`). Sempre que um modelo, cor ou efeito parado mudar:
 
 ```
 cd frontend

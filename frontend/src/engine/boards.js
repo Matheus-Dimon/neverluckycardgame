@@ -122,19 +122,20 @@ const PAINT = {
 
 /*
  * tile: how the floor is laid (stone.js, TILES); tint: the colour of its stone; flame: from the heart of
- * the fire to its edge; light: what that fire gives, its strongest part being 1; air: the kind of mote and its colours.
+ * the fire to its edge; light: what that fire gives, its strongest part being 1; air: what floats in it, in layers:
+ * [the kind of mote (motes.js), how many, its two colours].
  */
 const PLAIN = { tile: 'slabs', tint: [1, 1, 1], flame: ['#fff2b8', '#ffc24d', '#f27821', '#a83017'], light: FIRE, air: null }
 export const BOARDS = {
-  board_cripta: { tile: 'flags', tint: [0.76, 0.91, 1.17], flame: ['#ffffff', '#9fd4ff', '#2a6cff', '#143a8c'], light: [0.36, 0.64, 1], air: ['drift', '#7fb8ff', '#d8ecff'] },
-  board_forja: { tile: 'iron', tint: [1.02, 0.78, 0.68], flame: ['#fff6d0', '#ffb040', '#f2591a', '#8c1c08'], light: [1, 0.46, 0.14], air: ['rise', '#ff8a2a', '#ffd27a'] },
-  board_lanterna: { tile: 'long', tint: [1.16, 0.92, 0.64], flame: ['#fff6d8', '#ffd070', '#f0982e', '#8c4a10'], light: [1, 0.68, 0.32], air: ['drift', '#ffb85a', '#ffe6a8'] },
-  board_salao_cinzas: { tile: 'ash', tint: [0.98, 0.93, 0.9], flame: ['#ffe6c0', '#ff9a40', '#d8521a', '#5a1608'], light: [1, 0.48, 0.18], air: ['fall', '#d8d0c4', '#ff9a40'] },
-  board_sombras: { tile: 'black', tint: [0.86, 0.72, 1.1], flame: ['#fbeeff', '#c99aff', '#7a3ad8', '#3a1480'], light: [0.72, 0.42, 1], air: ['drift', '#a35cff', '#f0d0ff'] },
-  board_tesouro: { tile: 'vault', tint: [1.22, 0.95, 0.6], flame: ['#fffbe0', '#ffdc78', '#e8a432', '#8a5210'], light: [1, 0.74, 0.32], air: ['glint', '#ffc04a', '#fff0c0'] },
-  board_solar: { tile: 'marble', tint: [1.2, 1.05, 0.78], flame: ['#fffef0', '#ffe88a', '#ffb52e', '#b06a10'], light: [1, 0.8, 0.44], air: ['rise', '#ffd25a', '#fffbe6'] },
-  board_astral: { tile: 'sky', tint: [0.62, 0.68, 1.3], flame: ['#ffffff', '#bfe6ff', '#7a8cff', '#3a2a9c'], light: [0.52, 0.66, 1], air: ['glint', '#8fdcff', '#e0c4ff'] },
-  board_esmeralda: { tile: 'moss', tint: [0.84, 1.02, 0.78], flame: ['#fbffe0', '#c8ff8a', '#58c04a', '#1a5a2a'], light: [0.62, 1, 0.5], air: ['drift', '#8dff9a', '#f0ffb0'] },
+  board_cripta: { tile: 'flags', tint: [0.76, 0.91, 1.17], flame: ['#ffffff', '#9fd4ff', '#2a6cff', '#143a8c'], light: [0.36, 0.64, 1], air: [['flake', 26, '#9fc8f0', '#e8f6ff'], ['drift', 10, '#7fb8ff', '#d8ecff'], ['glint', 12, '#a8dcff', '#ffffff'], ['wisp', 5, '#1c4a78', '#1a6a66']] },
+  board_forja: { tile: 'iron', tint: [1.02, 0.78, 0.68], flame: ['#fff6d0', '#ffb040', '#f2591a', '#8c1c08'], light: [1, 0.46, 0.14], air: [['rise', 30, '#ff8a2a', '#ffd27a'], ['ember', 16, '#ff6a1a', '#ffb850'], ['wisp', 5, '#6a2408', '#7a3410']] },
+  board_lanterna: { tile: 'long', tint: [1.16, 0.92, 0.64], flame: ['#fff6d8', '#ffd070', '#f0982e', '#8c4a10'], light: [1, 0.68, 0.32], air: [['drift', 22, '#ffb85a', '#ffe6a8'], ['rise', 10, '#ff9a3a', '#ffd88a'], ['petal', 10, '#d8502a', '#f0a04a'], ['wisp', 6, '#5a3a12', '#6a3a10']] },
+  board_salao_cinzas: { tile: 'ash', tint: [0.98, 0.93, 0.9], flame: ['#ffe6c0', '#ff9a40', '#d8521a', '#5a1608'], light: [1, 0.48, 0.18], air: [['fall', 26, '#d8d0c4', '#a89a8c'], ['ember', 16, '#ff8a30', '#ffc060'], ['rise', 10, '#ff6a20', '#ffb050'], ['wisp', 5, '#5a2410', '#4a3a32']] },
+  board_sombras: { tile: 'black', tint: [0.86, 0.72, 1.1], flame: ['#fbeeff', '#c99aff', '#7a3ad8', '#3a1480'], light: [0.72, 0.42, 1], air: [['drift', 20, '#a35cff', '#f0d0ff'], ['rise', 16, '#7a3ad8', '#c99aff'], ['wisp', 9, '#3a1470', '#561c88'], ['glint', 8, '#d8a8ff', '#ffffff']] },
+  board_tesouro: { tile: 'vault', tint: [1.22, 0.95, 0.6], flame: ['#fffbe0', '#ffdc78', '#e8a432', '#8a5210'], light: [1, 0.74, 0.32], air: [['glint', 30, '#ffc04a', '#fff0c0'], ['petal', 12, '#e8a432', '#ffdc78'], ['drift', 10, '#ffcf6a', '#fff0c0'], ['wisp', 4, '#5a3a0c', '#6a4410']] },
+  board_solar: { tile: 'marble', tint: [1.2, 1.05, 0.78], flame: ['#fffef0', '#ffe88a', '#ffb52e', '#b06a10'], light: [1, 0.8, 0.44], air: [['rise', 22, '#ffd25a', '#fffbe6'], ['drift', 14, '#ffe08a', '#fffbe6'], ['glint', 12, '#ffe8a0', '#ffffff'], ['wisp', 6, '#6a4a14', '#70501c']] },
+  board_astral: { tile: 'sky', tint: [0.62, 0.68, 1.3], flame: ['#ffffff', '#bfe6ff', '#7a8cff', '#3a2a9c'], light: [0.52, 0.66, 1], air: [['glint', 26, '#8fdcff', '#e0c4ff'], ['drift', 16, '#7aa8ff', '#e0c4ff'], ['rise', 10, '#9a7aff', '#bfe6ff'], ['wisp', 8, '#1c3a8c', '#5a1c78']] },
+  board_esmeralda: { tile: 'moss', tint: [0.84, 1.02, 0.78], flame: ['#fbffe0', '#c8ff8a', '#58c04a', '#1a5a2a'], light: [0.62, 1, 0.5], air: [['drift', 24, '#8dff9a', '#f0ffb0'], ['petal', 18, '#4fa868', '#a8c84a'], ['glint', 6, '#d8ffb0', '#ffffff'], ['wisp', 6, '#1c5a2c', '#3a6a1c']] },
 }
 export const boardOf = (id) => BOARDS[id] || PLAIN
 
@@ -167,8 +168,8 @@ export function halvesOf(a, region) {
   return { mine: half('mine'), theirs: half('theirs') }
 }
 
-/** What both boards paint on the floor, on a canvas laid over it; null when neither does. */
-export function drawBoards(a, region, texels, boards, pictures) {
+/** What both boards paint on the floor, on a canvas laid over it; null when neither does. spots: where their things stand (relics.js), for the dark under them. */
+export function drawBoards(a, region, texels, boards, pictures, spots = []) {
   const painted = Object.entries(boards || {}).filter(([, id]) => PAINT[id])
   if (!painted.length) return null
   const canvas = document.createElement('canvas')
@@ -182,6 +183,7 @@ export function drawBoards(a, region, texels, boards, pictures) {
     g.save()
     g.beginPath(); g.rect(h.x0, h.z0, h.x1 - h.x0, h.z1 - h.z0); g.clip()
     PAINT[id](g, h, pictures)
+    for (const s of spots) if (s.side === side) for (const r of [0.85, 0.6]) pool(g, s.x + 0.08, s.z + 0.05, r * s.size, '#000000', 0.7)
     g.restore()
   }
   return canvas

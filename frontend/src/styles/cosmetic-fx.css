@@ -633,11 +633,6 @@
 [data-board-fx="board_esmeralda"] .board-fx-light:nth-of-type(4) { left: 62%; width: 11%; animation-delay: -5s; }
 @keyframes fx-canopy { from { opacity: 0.45; transform: rotate(4deg); } to { opacity: 1; transform: rotate(-5deg); } }
 
-/* A amostra do tabuleiro na loja: o mesmo desenho atrás das duas fileiras */
-.preview-board { position: relative; isolation: isolate; }
-.preview-board .board-fx { --fx-size: 5px; }
-.preview-board[data-board] .preview-lane { position: relative; background: rgba(0, 0, 0, 0.18); }
-
 /* ============================================================
    MOLDURAS DAS CARTAS — onze molduras, onze jeitos de se mexer (19 de dezembro de 2026)
 

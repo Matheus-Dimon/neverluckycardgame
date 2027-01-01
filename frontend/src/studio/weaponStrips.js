@@ -15,6 +15,7 @@ import { FIRE, lightUniforms } from '../engine/light.js'
 import { Figures, Miniature } from '../engine/miniature.js'
 import { PlotScene } from '../engine/plotScene.js'
 import { wait } from '../engine/stances.js'
+import { boardStrip } from './boardViews.js'
 
 THREE.ColorManagement.enabled = false // as in engine/index.js
 
@@ -120,11 +121,17 @@ export async function stripOf(id, how = {}) {
 }
 
 /** For the script: the strip as a file, in base64. */
-window.__nlStripOf = stripOf
+const any = (id, how) => (id.startsWith('board_') ? boardStrip : stripOf)(id, how)
+window.__nlStripOf = any
 // (as good as it can be under the 200 KB each may weigh: what has the most round it is the heaviest)
 window.__nlStrip = async (id, how) => {
-  const strip = await stripOf(id, how)
-  let data = ''
-  for (const quality of [0.8, 0.72, 0.64, 0.56, 0.48]) if ((data = strip.toDataURL('image/webp', quality).split(',')[1]).length * 0.75 < 195 * 1024) break
-  return data
+  const strip = await any(id, how)
+  const under = (qualities) => { let data = ''; return qualities.some(quality => (data = strip.toDataURL('image/webp', quality).split(',')[1]).length * 0.75 < 195 * 1024) ? [data] : [] }
+  const [data] = under([0.8, 0.72, 0.64, 0.56])
+  if (data) return data
+  // How clear each pixel is weighs the same at any quality: whoever has this much light round them gets it in steps
+  const g = strip.getContext('2d'), all = g.getImageData(0, 0, strip.width, strip.height)
+  for (let i = 3; i < all.data.length; i += 4) all.data[i] = Math.round(all.data[i] / 17) * 17
+  g.putImageData(all, 0, 0)
+  return under([0.72, 0.64, 0.56, 0.48, 0.4, 0.32])[0] || strip.toDataURL('image/webp', 0.3).split(',')[1]
 }

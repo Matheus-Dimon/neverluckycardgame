@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { layout: L, measure, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, TILES, scenes, COSMETICS, ENGINE, MATCH_ENGINE, keptAs } = await load(`
+const { layout: L, measure, budget: B, Rig, Vector3, fieldOf, numbersOf, signsOf, aimOf, Pointer, actsOn, cursorOf, BOARDS, LIFE, RELICS, ROOM, relicAt, spotsOf, TILES, scenes, COSMETICS, ENGINE, MATCH_ENGINE, keptAs } = await load(`
 export * as layout from './engine/layout.js'
 export { measure } from './engine/area.js'
 export * as budget from './engine/budget.js'
@@ -16,6 +16,8 @@ export { fieldOf, numbersOf, signsOf } from './engine/field.js'
 export { aimOf } from './utils/aim.js'
 export { Pointer, actsOn, cursorOf } from './engine/pointer.js'
 export { BOARDS } from './engine/boards.js'
+export { LIFE } from './engine/boardLife.js'
+export { RELICS, ROOM, relicAt, spotsOf } from './engine/relics.js'
 export { TILES } from './engine/stone.js'
 export * as scenes from './studio/engineScenes.js'
 export { PALETTES as COSMETICS } from './utils/cosmeticLook.js'
@@ -513,6 +515,54 @@ test('every board on sale has its hall: a floor that exists, four flames, a ligh
   assert.deepEqual(fieldOf(match([]), { looks: { mine: { board: 'board_solar' }, theirs: {} } }).boards, { mine: 'board_solar', theirs: null })
 })
 
+test('every board is alive: its floor and its wall, in words the graphics card does not keep for itself, its air and its picture in the shop', () => {
+  assert.deepEqual(Object.keys(LIFE).sort(), Object.keys(BOARDS).sort())
+  const kept = 'long|short|double|half|fixed|unsigned|input|output|active|common|partition|filter|sample|flat|smooth|cast|using|sizeof|volatile|public|static|extern|external|interface|noinline|inline|goto|switch|default|template|this|packed|resource|patch|enum|union|class|asm|layout|invariant|centroid|superp|namespace'
+  for (const [id, parts] of Object.entries(LIFE)) {
+    for (const part of ['floor', 'wall']) {
+      assert.match(parts[part], /^vec4 life\(vec2 p\) \{/, `${id} ${part}`)
+      const code = parts[part].replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), named = code.match(new RegExp(`\\b(?:${kept})\\b`))
+      assert.equal(named, null, `${id} ${part}: ${named}`)
+      assert.equal((code.match(/[({[]/g) || []).length, (code.match(/[)}\]]/g) || []).length, `${id} ${part}: closed`)
+      assert.ok(/\bT\b/.test(code), `${id} ${part} moves`)
+    }
+    const many = BOARDS[id].air.reduce((sum, [, n]) => sum + n, 0)
+    assert.ok(BOARDS[id].air.length >= 3 && many >= 40 && many <= 64, `${id}: ${many} in the air`)
+    const strip = statSync(join(src, `../public/holo/boards/${id}.webp`)).size
+    assert.ok(strip > 20e3 && strip < 200 * 1024, `${id}: ${strip}`)
+  }
+})
+
+test('what stands on the boards fits in its room, and stands where nobody does and before nobody, on any screen', () => {
+  assert.deepEqual(Object.keys(RELICS).sort(), Object.keys(BOARDS).sort())
+  for (const [id, both] of Object.entries(RELICS)) for (const which of ['great', 'small']) {
+    const { geometry } = relicAt(both[which]), { position: p, aLive, aGlow } = geometry.attributes
+    assert.ok(p.count / 3 < 3000, `${id} ${which}: ${p.count / 3}`)
+    let wide = 0, tall = 0, lit = 0
+    for (let i = 0; i < p.count; i++) { wide = Math.max(wide, Math.hypot(p.getX(i), p.getZ(i))); tall = Math.max(tall, p.getY(i) + aLive.getW(i)); lit = Math.max(lit, aGlow.getX(i)) }
+    assert.ok(wide <= ROOM[which].radius && tall <= ROOM[which].height, `${id} ${which}: ${wide} ${tall}`)
+    assert.ok(lit > 0 || both[which].fires, `${id} ${which} gives no light`)
+  }
+  for (const [screen, view] of Object.entries(SCREENS)) {
+    const { width, height } = view, a = L.arrangement(view.area.width, view.area.height), camera = L.fitCamera(a, view), heroes = ['mine', 'theirs'].map(side => ({ id: side, side }))
+    const units = L.ROWS.flatMap(row => Array.from({ length: L.SLOTS }, (_, index) => ({ id: `${row}${index}`, row, index, count: L.SLOTS })))
+    const boxes = L.boxesOf(a, camera, { width, height }, { units, heroes })
+    const bad = []
+    for (const s of spotsOf(a, a.z['theirs.ranged'] - 1.15)) {
+      const room = ROOM[s.which], r = room.radius * s.size, name = `${screen}: ${s.side} ${s.which} ${s.x.toFixed(1)},${s.z.toFixed(1)}`
+      for (const u of units) { const at = L.slotOf(a, u.row, u.index, u.count); assert.ok(Math.hypot(at.x - s.x, at.z - s.z) > r + L.BASE.radius * 0.95, `${name} on ${u.id}`) }
+      for (const { side } of heroes) { const at = L.heroOfSide(a, side); assert.ok(Math.hypot(at.x - s.x, at.z - s.z) > r + L.PLOT.radius * 0.9, `${name} on the ground of ${side}`) }
+      // On the canvas, whoever stands behind it is not covered
+      const foot = L.project(camera, { x: s.x, y: 0, z: s.z + r }, width, height), head = L.project(camera, { x: s.x, y: room.height * s.size, z: s.z }, width, height), half = r * L.pixelsPerUnit(camera, { ...s, y: 0 }, width, height)
+      for (const box of boxes) if (box.z < s.z) {
+        const body = box.numbers || box.figure, across = Math.min(head.x + half, body.right) - Math.max(head.x - half, body.left), down = Math.min(foot.y, body.bottom) - Math.max(head.y, body.top)
+        if (!(across <= 2 || down <= 2)) bad.push(`${name} before ${box.id}: ${across.toFixed(0)}x${down.toFixed(0)}`)
+      }
+    }
+    assert.deepEqual(bad, [])
+  }
+})
+
 /* ── Who may load it ── */
 const files = (dir) => readdirSync(dir).flatMap(name => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : /\.jsx?$/.test(name) ? [path] : [] })
 
@@ -533,7 +583,7 @@ test('the engine draws the matches unless it is told not to, the answer holds, a
       if (to.startsWith('engine/')) users.push(from)
     }
   }
-  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/mount.jsx', 'studio/weaponStrips.js'])
+  assert.deepEqual([...new Set(users)].sort(), ['components/EngineField.jsx', 'menu/MenuHeroes.jsx', 'studio/EngineProof.jsx', 'studio/boardViews.js', 'studio/mount.jsx', 'studio/weaponStrips.js'])
   // The menu takes only its three heroes, and once it is on screen: never with itself
   const hall = readFileSync(join(src, 'menu/MenuHeroes.jsx'), 'utf8')
   assert.ok(/import\('\.\.\/engine\/menuStage\.js'\)/.test(hall) && !/from '\.\.\/engine\//.test(hall))

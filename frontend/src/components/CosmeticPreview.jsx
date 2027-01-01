@@ -2,7 +2,6 @@ import React from 'react'
 import Card from './Card'
 import Icon from './icons'
 import { HeroBadge, HeroTitle } from './CosmeticBits'
-import { BoardFX } from './CosmeticFX'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
 import EmoteEmblem from './EmoteEmblem.jsx'
@@ -38,11 +37,11 @@ function EmotePreview({ id, live }) {
   )
 }
 
-/** Where the strip of that weapon or skin is (scripts/arte/weapons.mjs); skin_guerreiro: the hero as they were made. */
-export const stripUrl = (id) => `${import.meta.env.BASE_URL || '/'}holo/${id.startsWith('skin_') ? 'skins' : 'weapons'}/${id}.webp`
+/** Where the strip of that weapon, skin or board is (scripts/arte/weapons.mjs); skin_guerreiro: the hero as they were made. */
+export const stripUrl = (id) => `${import.meta.env.BASE_URL || '/'}holo/${{ skin: 'skins', board: 'boards' }[id.split('_')[0]] || 'weapons'}/${id}.webp`
 
-/** The hero from head to foot, in the skin or with the weapon: a strip of frames, downloaded only when its card comes near the screen. */
-export function HeroStrip({ id }) {
+/** What a strip is drawn in, and the strip once it is near the screen: it is downloaded only then. */
+function useStrip(id) {
   const box = React.useRef(null)
   const [near, setNear] = React.useState(typeof IntersectionObserver === 'undefined')
   React.useEffect(() => {
@@ -51,11 +50,23 @@ export function HeroStrip({ id }) {
     seen.observe(box.current)
     return () => seen.disconnect()
   }, [near])
+  return [box, near ? { backgroundImage: `url(${stripUrl(id)})` } : undefined]
+}
+
+/** The hero from head to foot, in the skin or with the weapon. */
+export function HeroStrip({ id }) {
+  const [box, strip] = useStrip(id)
   return (
     <div ref={box} className="preview-weapon" style={{ '--weapon': WEAPONS[id]?.color || SKIN_THEME[id]?.tint || '#8a7a60' }} aria-hidden="true">
-      <span className="weapon-strip" style={near ? { backgroundImage: `url(${stripUrl(id)})` } : undefined} />
+      <span className="weapon-strip" style={strip} />
     </div>
   )
+}
+
+/** The hall of a board with nobody in it, as the match draws it, and alive. */
+export function BoardStrip({ id }) {
+  const [box, strip] = useStrip(id)
+  return <div ref={box} className="preview-board" data-board={id} aria-hidden="true"><span className="board-strip" style={strip} /></div>
 }
 
 /** The item as it looks in a match, drawn by the same pieces the board uses. */
@@ -73,13 +84,7 @@ export default function CosmeticPreview({ item, live = false }) {
     case 'HERO_WEAPON':
       return <HeroStrip id={item.id} />
     case 'BOARD':
-      return (
-        <div className="preview-board" data-board={item.id}>
-          <BoardFX board={item.id} />
-          <span className="preview-lane" />
-          <span className="preview-lane" />
-        </div>
-      )
+      return <BoardStrip id={item.id} />
     case 'TITLE':
       return (
         <div className="preview-title">

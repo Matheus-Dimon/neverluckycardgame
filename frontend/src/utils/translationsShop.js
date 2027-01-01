@@ -100,7 +100,8 @@ export const SHOP_TEXTS = {
           skin_guerreiro_cinzas: "Elmo de ferro fundido, manto de carvão em brasa e escudo rachado de fogo",
           skin_mago_cinzas: "Barba em chamas, coroa de galhos queimados e cajado que virou braseiro",
           skin_arqueiro_cinzas: "Crista de fogo, máscara de ferro e aljava em chamas",
-          skin_arqueiro_ouro: "Coroa de louros, asas e placas de ouro, capuz e capa carmim"
+          skin_arqueiro_ouro: "Coroa de louros, asas e placas de ouro, capuz e capa carmim",
+          skin_arqueiro_esmeralda: "Galhada viva, armadura de folhas, aljava acesa e uma árvore de luz atrás dele"
         },
         frame: "Moldura {{rarity}}: {{look}}",
         rim: {
@@ -325,7 +326,8 @@ export const SHOP_TEXTS = {
           skin_guerreiro_cinzas: "A cast iron helmet, a mantle of burning coal and a shield cracked by fire",
           skin_mago_cinzas: "A beard in flames, a crown of burnt branches and a staff turned into a brazier",
           skin_arqueiro_cinzas: "A crest of fire, an iron mask and a quiver in flames",
-          skin_arqueiro_ouro: "A crown of laurels, wings and plates of gold, a crimson hood and cape"
+          skin_arqueiro_ouro: "A crown of laurels, wings and plates of gold, a crimson hood and cape",
+          skin_arqueiro_esmeralda: "Living antlers, an armour of leaves, a glowing quiver and a tree of light behind him"
         },
         frame: "{{rarity}} frame: {{look}}",
         rim: {
