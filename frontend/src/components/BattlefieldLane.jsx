@@ -12,7 +12,7 @@ const ENTRY = cueOf('entry.land').params
 const GONE = 0.12 // s: the wrapper's last fade, once the death has played on the card's face
 
 // choosingTarget: o próximo clique escolhe o alvo de um poder ou de uma cura
-export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false }) {
+export default function BattlefieldLane({ cards = [], laneType, playerKey, onCardClick, selectedCardId = null, selectedOwner = null, isOwnerTurn = false, turnCount, choosingTarget = false, healBonus = 0 }) {
   const { t } = useLanguage()
   const calm = useReducedMotion()
 
@@ -85,6 +85,7 @@ export default function BattlefieldLane({ cards = [], laneType, playerKey, onCar
                 <Card
                   card={c}
                   isField
+                  healBonus={healBonus}
                   onClick={() => onCardClick && onCardClick(c)}
                   selected={selected}
                   isTargetable={isTargetable}

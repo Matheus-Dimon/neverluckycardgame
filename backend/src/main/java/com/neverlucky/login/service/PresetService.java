@@ -217,7 +217,7 @@ public class PresetService {
         if (cards == null || cards.size() < DECK_MIN || cards.size() > DECK_MAX)
             throw new IllegalArgumentException("Deck must have from " + DECK_MIN + " to " + DECK_MAX + " cards");
         for (String card : cards) {
-            if (card == null || !card.startsWith("p1_") || CardCatalogService.isToken(card) || !catalog.exists(card))
+            if (card == null || !catalog.isPlayable(card))
                 throw new IllegalArgumentException("Unknown card: " + card);
             if (Collections.frequency(cards, card) > MAX_CARD_COPIES)
                 throw new IllegalArgumentException("At most " + MAX_CARD_COPIES + " copies of each card");

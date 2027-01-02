@@ -10,7 +10,7 @@ import { looksOf } from './wardrobe.js'
 import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of its own)
 
 /*
- * Godofredo, Zebedelfo and Robinaldo in the hall of the menu. First their pictures (public/holo, those of the
+ * Godofredo, Serafina, Zebedelfo, Lira and Robinaldo in the hall of the menu. First their pictures (public/holo, those of the
  * field without 3D), breathing each at their own pace; then, where the device and the player's choice allow it,
  * the sculpted figures themselves (engine/menuStage.js) take their place.
  *
@@ -22,7 +22,7 @@ import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of
  * what they can do and opens their plate, with what they wear and the way to change it (menu/HeroPlate.jsx).
  * They say nothing: heroes speak only in a match.
  */
-const HEROES_IN_HALL = ['WARRIOR', 'MAGE', 'ARCHER'].map(id => HEROES.find(hero => hero.id === id)) // from left to right (engine/menuStage.js, CAST)
+const HEROES_IN_HALL = ['WARRIOR', 'PRIESTESS', 'MAGE', 'ENCHANTRESS', 'ARCHER'].map(id => HEROES.find(hero => hero.id === id)) // from left to right (engine/menuStage.js, CAST)
 const EVEN = 12, EVEN_MS = 40 // that many frames in a row, none longer than this: without effort
 const MOST_MS = 4000 // where that never happens they come all the same
 const CLOTHES_MS = 1500 // what they wear is waited for that long; later, they change in front of you
@@ -160,7 +160,7 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, 
         <div ref={canvas} className="menu-sculpted" />
         {HEROES_IN_HALL.map(({ portrait, name, className }, n) => (
           <button
-            key={portrait} type="button" className="menu-hero" style={{ '--n': n - 1 }} data-sfx="none" aria-expanded={open === portrait}
+            key={portrait} type="button" className="menu-hero" style={{ '--n': n - 2 }} data-sfx="none" aria-expanded={open === portrait}
             aria-label={t('menu.hero.touch', { name: tr(name), class: tr(className) })} onClick={() => touch(portrait)}
             onPointerEnter={(event) => event.pointerType === 'mouse' && over(portrait)} onPointerLeave={() => over(null)} onFocus={() => over(portrait)} onBlur={() => over(null)}
           ><span>{tr(name)}</span></button>

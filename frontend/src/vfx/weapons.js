@@ -17,6 +17,18 @@ const SHEDS = {
   soul: { sprites: ['wisp', 'flame2', 'core'], size: [8, 18], rise: 26, turb: 30, life: [0.4, 0.9] },
   storm: { sprites: ['splinter', 'core'], size: [5, 12], rise: 0, turb: 10, life: [0.14, 0.34], bolts: true },
   snow: { sprites: ['flake', 'flake', 'core'], size: [6, 13], rise: -26, turb: 18, life: [0.5, 1.1], spin: 2.4, waves: true },
+  pyre: { sprites: ['flame', 'core', 'flame'], size: [5, 14], rise: 44, turb: 18, life: [0.35, 0.8] },
+  kitchen: { sprites: ['core', 'glow'], size: [5, 12], rise: 30, turb: 14, life: [0.35, 0.8] },
+  orbit: { sprites: ['star', 'core'], size: [6, 13], rise: 0, turb: 30, life: [0.35, 0.8], swirl: 5, spin: 2 },
+  bloom: { sprites: ['leaf', 'leaf', 'core'], size: [7, 14], rise: -24, turb: 22, life: [0.5, 1.1], spin: 3 },
+  censer: { sprites: ['core', 'flame', 'glow'], size: [5, 13], rise: 26, turb: 20, life: [0.4, 0.9] },
+  tide: { sprites: ['bubble', 'core', 'bubble'], size: [6, 13], rise: 20, turb: 24, life: [0.4, 0.9] },
+  grace: { sprites: ['feather', 'star', 'core'], size: [7, 15], rise: -14, turb: 16, life: [0.5, 1.1], spin: 1.6 },
+  song: { sprites: ['star', 'core', 'star'], size: [6, 13], rise: 22, turb: 26, life: [0.35, 0.8], spin: 2.4, swirl: 3 },
+  ballad: { sprites: ['flame', 'core', 'star'], size: [5, 13], rise: 36, turb: 20, life: [0.35, 0.8] },
+  serenade: { sprites: ['star', 'star', 'glow'], size: [6, 14], rise: 4, turb: 30, life: [0.4, 0.9], swirl: 5, spin: 3 },
+  hymn: { sprites: ['flake', 'star', 'core'], size: [6, 13], rise: -12, turb: 20, life: [0.5, 1.1], spin: 2.4, waves: true },
+  thunder: { sprites: ['splinter', 'star', 'core'], size: [5, 12], rise: 0, turb: 14, life: [0.16, 0.4], bolts: true },
 }
 const airOf = ({ air }) => SHEDS[air] || SHEDS.ember
 

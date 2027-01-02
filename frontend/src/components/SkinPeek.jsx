@@ -9,7 +9,7 @@ import { spellFX } from './SpellFX.js'
 import { CARD_OPTIONS } from '../utils/cards.js'
 import { heroOf } from '../utils/constants.js'
 import { SKIN_PORTRAIT, skinPortrait } from '../utils/cosmeticLook.js'
-import { BOW_DRAW, SNEEZE_AT, drawBow, headbutt, heroFrame, reducedMotion, sneeze } from '../utils/heroMotion.js'
+import { BLESS_AT, BOW_DRAW, SNEEZE_AT, STRUM_AT, bless, drawBow, headbutt, heroFrame, reducedMotion, sneeze, strum } from '../utils/heroMotion.js'
 import { useLanguage } from '../context/LanguageContext'
 import { HoloSpot, holograms, useHolograms } from '../holograms/index.js'
 import { DRESS } from '../holograms/dress.js'
@@ -33,7 +33,7 @@ const EVERY = 2800
 const TARGET = CARD_OPTIONS.P2.find(card => card.rarity === 'COMMON') || CARD_OPTIONS.P2[0]
 
 /** When the blow of each hero's power lands, from the start of the gesture (ms). */
-const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120 }
+const HIT_AT = { WARRIOR: 400, ARCHER: BOW_DRAW + 180, MAGE: SNEEZE_AT + 120, PRIESTESS: BLESS_AT, ENCHANTRESS: STRUM_AT }
 
 /**
  * A hero look as it is in a match: the same niche the board draws (frame and gems of the rarity,
@@ -106,6 +106,8 @@ export default function SkinPeek({ item, anchor }) {
       if (me) { const { x, y } = centre(me); spellFX.cast(KEY, x, y) }
       if (hero.id === 'WARRIOR') headbutt(KEY, rect)
       else if (hero.id === 'ARCHER') drawBow(KEY, rect)
+      else if (hero.id === 'PRIESTESS') bless(KEY)
+      else if (hero.id === 'ENCHANTRESS') strum(KEY)
       else sneeze(KEY, -1) // the enemy is above, as on the board
       if (hero.id === 'ARCHER') timers.push(setTimeout(shoot, BOW_DRAW))
       timers.push(setTimeout(hit, HIT_AT[hero.id] || 400))
@@ -125,6 +127,13 @@ export default function SkinPeek({ item, anchor }) {
     const hit = () => {
       const unit = target.current
       if (!unit) return
+      // Hers hurts nobody: whoever stands there is the better for it
+      if (hero.id === 'PRIESTESS') {
+        const at = centre(unit)
+        combatFX.play('heal', at.x, at.y, { size: unit.offsetHeight })
+        spellFX.impact(KEY, at.x, at.y, { thin: true })
+        return
+      }
       gsap.killTweensOf(unit)
       gsap.fromTo(unit, { x: 0 }, {
         x: 'random(-4, 4, 1)', duration: 0.045, repeat: 6, yoyo: true, repeatRefresh: true, ease: 'none',
@@ -157,7 +166,7 @@ export default function SkinPeek({ item, anchor }) {
     hero.id === 'WARRIOR' && t('shop.weapon.shield'),
     t('shop.weapon.replaces'),
   ] : [
-    DRESS[item.id] && t(`shop.peek.dress.${item.id}`),
+    (DRESS[item.id] || SKIN_PORTRAIT[item.id]) && t(`shop.peek.dress.${item.id}`),
     t(SKIN_PORTRAIT[item.id] ? 'shop.peek.ownPortrait' : 'shop.peek.palette'),
     t('shop.peek.frame', { rarity: t(`shop.rarity.${rarity}`), look: t(`shop.peek.rim.${rarity}`) }),
     rarity !== 'COMMON' && t('shop.peek.sheen'),

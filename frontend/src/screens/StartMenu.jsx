@@ -23,7 +23,7 @@ import '../styles/menu.css'
 
 /*
  * The main menu, after the login: a dungeon with two open bars, the modes at the left and the account at the
- * right, and between them the hall where the three heroes wait, with the news at their feet. The walls are
+ * right, and between them the hall where the heroes wait, with the news at their feet. The walls are
  * painted by code (menu/stonework.js), the heroes are those of the field (menu/MenuHeroes.jsx), and each button
  * is a slab of black stone with fire in its cracks (menu/Slab.jsx). Either bar folds to its icons, and stays
  * as it was left on this device; on a phone they come one under the other, below the hall.

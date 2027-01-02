@@ -101,6 +101,31 @@ export function sneeze(key, towardEnemy = key === 'player1' ? -1 : 1) { // the e
     .to(el, { scaleX: 1, scaleY: 1, y: 0, rotation: 0, duration: 0.5, ease: 'elastic.out(1, 0.45)' })
 }
 
+/** Sister Serafina rises a little, as if the floor were a suggestion, and comes down blessing; the light falls after `ms`. */
+export const BLESS_AT = 520
+export function bless(key) {
+  const el = heroFrame(key)
+  if (!el || reducedMotion()) return
+  gsap.killTweensOf(el)
+  gsap.timeline({ onComplete: () => gsap.set(el, { clearProps: 'transform' }) })
+    .to(el, { y: -12, scale: 1.05, duration: 0.36, ease: 'sine.out' })
+    .to(el, { y: -14, duration: 0.16, ease: 'none' })
+    .to(el, { y: 0, scale: 1, duration: 0.7, ease: 'sine.inOut' })
+}
+
+/** Lira Semitom sways to three beats, and bows on the last; they hear it after `ms`. */
+export const STRUM_AT = 540
+export function strum(key) {
+  const el = heroFrame(key)
+  if (!el || reducedMotion()) return
+  gsap.killTweensOf(el)
+  gsap.timeline({ onComplete: () => gsap.set(el, { clearProps: 'transform' }) })
+    .to(el, { rotation: -5, x: -4, duration: 0.18, ease: 'sine.out' })
+    .to(el, { rotation: 5, x: 4, duration: 0.2, ease: 'sine.inOut' })
+    .to(el, { rotation: -3, x: -2, y: 5, scaleY: 0.95, duration: 0.18, ease: 'sine.inOut' })
+    .to(el, { rotation: 0, x: 0, y: 0, scaleY: 1, duration: 0.6, ease: 'elastic.out(1, 0.5)' })
+}
+
 /** The winner's portrait jumps in triumph and stays up, breathing. */
 export function victoryPose(el) {
   if (!el || reducedMotion()) return () => {}

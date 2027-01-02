@@ -39,6 +39,11 @@ const BATTLECRY = {
   SHIELD_ALLIES: 'immune',
   DRAIN_ENEMY_HERO: 'lifesteal',
   WEAKEN_ENEMIES: 'powerDestroy',
+  LEGION: 'cryBuff',
+  AVENGER: 'cryBuff',
+  SIPHON_STRONGEST: 'lifesteal',
+  BOUNCE_STRONGEST: 'bounce',
+  SILENCE_STRONGEST: 'bounce',
 }
 // Powers without a target; the others have the sounds of their flight and impact
 const POWER = {
@@ -59,6 +64,10 @@ const POWER = {
   fortify: 'taunt',
   ready: 'powerCharge',
   freeze_strongest: 'freeze',
+  heal_all: 'cryHeal',
+  weaken_all: 'hit.arcane',
+  shield_all: 'immune',
+  raise: 'powerRevive',
 }
 // Spells, by what they do; the rest land with the sound of their school ('hit.<school>')
 const SPELL = {
@@ -68,6 +77,7 @@ const SPELL = {
   SPELL_DRAIN: 'lifesteal', SPELL_LIFESTEAL: 'lifesteal', SPELL_FREEZE: 'freeze', SPELL_FREEZE_ALL: 'freeze', SPELL_BOUNCE: 'bounce',
   SPELL_HEAL_ALL: 'cryHeal', SPELL_READY: 'powerCharge', SPELL_SHIELD: 'immune', SPELL_SILENCE: 'bounce', SPELL_COPY: 'powerSummon',
   SPELL_DOUBLE: 'cryBuff', SPELL_RAISE: 'powerRevive', SPELL_DESTROY_ALL: 'powerDestroy', SPELL_STEAL: 'bounce',
+  SPELL_REFILL: 'cryDraw', SPELL_JUDGE: 'powerDestroy', SPELL_REBORN: 'reborn', SPELL_SILENCE_ALL: 'bounce', SPELL_SACRIFICE: 'lifesteal', SPELL_RECKON: 'areaHands',
 }
 // Over a whole field, by school
 const AREA = { ice: 'areaBlizzard', holy: 'areaSun', lightning: 'powerStorm' }
@@ -103,7 +113,7 @@ function sign(powerId, key) {
   const place = heroPlace(key)
   sfx.play(`sign.${hero}`, place)
   const skin = document.querySelector(`[data-hero="${key}"]`)?.dataset.skin
-  if (/_(solar|astral|esmeralda)$/.test(skin || '')) sfx.play(`trim.${hero}`, { ...place, delay: 0.1 })
+  if (/_(solar|astral|esmeralda|mares|aurora)$/.test(skin || '')) sfx.play(`trim.${hero}`, { ...place, delay: 0.1 })
 }
 
 /** What an animation sounds like: leaving, on its way (null: nothing) and landing (null: the board's change says it). */
@@ -248,7 +258,7 @@ function compare(before, after) {
   const hurt = { player1: false, player2: false }
   const fallen = []
   let arrivals = 0
-  let drew = !!spell?.effects.includes('SPELL_DRAW')
+  let drew = !!spell?.effects.some(effect => effect === 'SPELL_DRAW' || effect === 'SPELL_REFILL')
 
   for (const key of ['player1', 'player2']) {
     const was = before[key], is = after[key]
@@ -262,7 +272,7 @@ function compare(before, after) {
       // One with a target was signed as it left
       const aimed = performance.now() - strike.at < STRIKE_MS
       if (!aimed) sign(id, key)
-      if (POWER[effect]) sfx.play(effect === 'damage_all_enemies' && signatureOf(id) === 'mage' ? 'hit.arcane' : POWER[effect], { ...heroPlace(key), power: 2, delay: signatureOf(id) ? 0.22 : 0 })
+      if (POWER[effect]) sfx.play(effect === 'damage_all_enemies' && ['mage', 'enchantress'].includes(signatureOf(id)) ? 'hit.arcane' : effect === 'damage_all_enemies' && signatureOf(id) === 'priestess' ? 'areaSun' : POWER[effect], { ...heroPlace(key), power: 2, delay: signatureOf(id) ? 0.22 : 0 })
       if (['draw', 'draw_from_graveyard'].includes(effect)) drew = true
     }
 

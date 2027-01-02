@@ -27,7 +27,7 @@ import java.util.Set;
 @Transactional
 public class RogueService {
 
-    static final Set<String> HEROES = Set.of("WARRIOR", "MAGE", "ARCHER");
+    static final Set<String> HEROES = Set.of("WARRIOR", "MAGE", "ARCHER", "PRIESTESS", "ENCHANTRESS");
     private static final int RANKING_SIZE = 50;
 
     private final RogueRunRepository runs;

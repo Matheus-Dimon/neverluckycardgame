@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react'
-import { CARD_OPTIONS, DECK_MAX, DECK_MIN, UNIT_TYPES } from '../utils/constants.js'
+import { CARD_OPTIONS, DECK_MAX, DECK_MIN, UNIT_TYPES, healPower } from '../utils/constants.js'
 import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
@@ -16,14 +16,14 @@ import Tile from './Tile.jsx'
  * The cost shown is the real one, with the passives chosen before the deck: a card that
  * Eficiência Tática makes cheaper shows its printed cost struck through. A spell has no attack or defense.
  */
-function CardStats({ card, cost = card.mana }) {
+function CardStats({ card, cost = card.mana, healBonus = 0 }) {
   return (
     <>
       <span className={`mana-cost${cost < card.mana ? ' mana-cost--cheaper' : ''}`}>
         <Icon name="mana" />{cost < card.mana && <s>{card.mana}</s>}{cost}
       </span>
       {card.kind === 'spell' ? null : card.healValue
-        ? <span className="healing"><Icon name="cross" />{card.healValue}</span>
+        ? <span className="healing"><Icon name="cross" />{card.healValue + healBonus}</span>
         : <span className="attack"><Icon name="sword" />{card.attack || 0}</span>}
       {card.kind !== 'spell' && <span className="defense"><Icon name="shield" />{card.defense}</span>}
     </>
@@ -61,6 +61,7 @@ export default function DeckSetup() {
     .filter(c => effect === 'ALL' || hasGroup(c, effect))
     .sort(byMana(ascending ? 1 : -1))
   const selected = state.selectedDeckCards || []
+  const cures = healPower({ hero: state.selectedHero })
   const costOf = (card) => cardCost({ passiveSkills: state.selectedPassiveSkills }, card)
   const step = useSetupStep('Deck')
   const locked = step.confirmed || step.sending
@@ -169,7 +170,7 @@ export default function DeckSetup() {
                 <div className="deck-card-info">
                   <div className="deck-name">{tr(c.name)}</div>
                   <div className="deck-stats">
-                    <CardStats card={c} cost={costOf(c)} />
+                    <CardStats card={c} cost={costOf(c)} healBonus={cures} />
                   </div>
                   {c.effects?.length > 0 && (
                     <div className="deck-effects">
@@ -212,7 +213,7 @@ export default function DeckSetup() {
                     <div className="selected-card-info">
                       <div className="selected-card-name">{tr(card?.name) || cardId}</div>
                       <div className="selected-card-stats">
-                        {card && <CardStats card={card} cost={costOf(card)} />}
+                        {card && <CardStats card={card} cost={costOf(card)} healBonus={cures} />}
                       </div>
                     </div>
                   </div>

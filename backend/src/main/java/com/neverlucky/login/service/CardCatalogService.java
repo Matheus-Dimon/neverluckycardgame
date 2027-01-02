@@ -17,6 +17,7 @@ import java.util.*;
 public class CardCatalogService {
 
     private static final Map<String, CardDef> CATALOG = new HashMap<>();
+    private static final int FIRST_SHARED = 68; // the same in cards.js
 
     static {
         // ── Player 1 cards ──
@@ -160,6 +161,40 @@ public class CardCatalogService {
         add("p2_t01", "Carniçal Erguido",        "WARRIOR",   1,  2,  2,  0, "Common");
     }
 
+    static {
+        // ── 1 January 2027: powers that go on working while the unit stands, or depend on the board ──
+        add("p1_068", "Coroinha do Sino",            "CLERIC",  1, 0, 3, 2, "Common", "DEATHRATTLE_HEAL_2");
+        add("p1_069", "Menestrel de Taverna",        "ARCHER",  1, 2, 3, 0, "Common", "VERSE_GROW_1");
+        add("p1_070", "Escudeira de Espinhos",       "WARRIOR", 2, 2, 4, 0, "Common", "TAUNT", "THORNS_2");
+        add("p1_071", "Besteiro Atravessador",       "ARCHER",  3, 5, 4, 0, "Common", "TRAMPLE");
+        add("p1_072", "Colheita Farta",              "SPELL",   3, 0, 0, 0, "Common", "SPELL_REFILL_4", "SPELL_ARMOR_3");
+        add("p1_073", "Lição de Humildade",          "SPELL",   4, 0, 0, 0, "Common", "SPELL_HUMBLE");
+        add("p1_074", "Viúva Vingadora",             "WARRIOR", 5, 5, 6, 0, "Rare", "AVENGE_2");
+        add("p1_075", "Cardeal do Dízimo",           "CLERIC",  5, 0, 7, 5, "Rare", "HEAL_SPARK_2");
+        add("p1_076", "Ceifeira dos Campos",         "WARRIOR", 6, 7, 8, 0, "Rare", "CLEAVE");
+        add("p1_077", "Guardiã das Mil Velas",       "CLERIC",  7, 0, 10, 7, "Epic", "TURN_HEAL_ALL_2");
+        add("p1_078", "Falcoeira Real",              "ARCHER",  7, 7, 7, 0, "Epic", "TURN_STRIKE_3");
+        add("p1_079", "Porta-Estandarte Dourado",    "WARRIOR", 8, 8, 8, 0, "Epic", "BATTLECRY_BUFF_ALLIES_1", "BATTLECRY_LEGION_1");
+        add("p1_080", "Balança da Justiça",          "SPELL",   9, 0, 0, 0, "Legendary", "SPELL_JUDGE_5", "SPELL_DRAW_2", "SPELL_ARMOR_2");
+        add("p1_081", "Maestrina das Tormentas",     "ARCHER",  9, 10, 10, 0, "Legendary", "VERSE_DAMAGE_ALL_2");
+        add("p1_082", "Hino dos Imortais",           "SPELL",   10, 0, 0, 0, "Legendary", "SPELL_RALLY_2", "SPELL_REBORN_4", "SPELL_READY", "SPELL_DRAW_2");
+        add("p2_068", "Cultista Voluntária",         "ARCHER",  1, 2, 2, 0, "Common", "DEATHRATTLE_BUFF_1");
+        add("p2_069", "Envenenadora do Poço",        "ARCHER",  2, 2, 3, 0, "Common", "POISON");
+        add("p2_070", "Faca Ritual",                 "SPELL",   2, 0, 0, 0, "Common", "SPELL_SACRIFICE");
+        add("p2_071", "Boticária das Sanguessugas",  "CLERIC",  3, 0, 4, 3, "Common", "BATTLECRY_SIPHON_2");
+        add("p2_072", "Verdugo de Farpas",           "WARRIOR", 4, 4, 6, 0, "Common", "THORNS_3");
+        add("p2_073", "Corrente de Almas",           "SPELL",   4, 0, 0, 0, "Common", "SPELL_CHAIN_6");
+        add("p2_074", "Flautista dos Ratos",         "ARCHER",  5, 5, 6, 0, "Rare", "VERSE_STRIKE_2");
+        add("p2_075", "Glutão do Calabouço",         "WARRIOR", 6, 6, 6, 0, "Rare", "TURN_GROW_2");
+        add("p2_076", "Astrônomo Cego",              "CLERIC",  6, 0, 7, 6, "Rare", "TURN_DRAW_1");
+        add("p2_077", "Maldição do Silêncio",        "SPELL",   7, 0, 0, 0, "Epic", "SPELL_SILENCE_ALL", "SPELL_DAMAGE_ALL_4");
+        add("p2_078", "Colosso de Cadáveres",        "WARRIOR", 8, 8, 9, 0, "Epic", "TAUNT", "BATTLECRY_AVENGER_1");
+        add("p2_079", "Sereia do Fosso",             "ARCHER",  8, 8, 9, 0, "Epic", "BATTLECRY_BOUNCE");
+        add("p2_080", "Hipnotista do Conclave",      "CLERIC",  9, 0, 9, 8, "Legendary", "BATTLECRY_SILENCE", "BATTLECRY_SIPHON_4");
+        add("p2_081", "Tirano do Abismo",            "WARRIOR", 10, 11, 9, 0, "Legendary", "CLEAVE", "TRAMPLE", "TURN_GROW_2");
+        add("p2_082", "Réquiem dos Caídos",          "SPELL",   10, 0, 0, 0, "Legendary", "SPELL_RECKON_8", "SPELL_RAISE_1", "SPELL_DRAW_1");
+    }
+
     private static void add(String id, String name, String type,
                              int mana, int atk, int def, int heal,
                              String rarity, String... effects) {
@@ -214,6 +249,12 @@ public class CardCatalogService {
     /** A token: brought into play by a spell or a power, never chosen for a deck. */
     public static boolean isToken(String cardId) {
         return cardId != null && cardId.matches("p[12]_t\\d+");
+    }
+
+    /** What a player can put in a deck: the light cards, and the dark ones added on 1 January 2027, which both sides share. */
+    public boolean isPlayable(String cardId) {
+        if (!exists(cardId) || isToken(cardId)) return false;
+        return cardId.startsWith("p1_") || Integer.parseInt(cardId.substring(3)) >= FIRST_SHARED;
     }
 
     /** All known card IDs — used for validation. */

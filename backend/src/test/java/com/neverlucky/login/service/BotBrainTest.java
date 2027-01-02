@@ -68,7 +68,7 @@ class BotBrainTest {
         for (Hero hero : Hero.values()) {
             BotBrain.Setup setup = BotBrain.setup(hero, BotBrain.Style.TEMPO);
             assertThat(setup.hero()).isEqualTo(hero);
-            assertThat(setup.deck()).hasSize(PresetService.DECK_MAX).allMatch(id -> id.startsWith("p1_") && catalog.exists(id));
+            assertThat(setup.deck()).hasSize(PresetService.DECK_MAX).allMatch(catalog::isPlayable);
             assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
             assertThat(setup.passives()).hasSize(3);
             assertThat(setup.powers()).hasSize(3).allSatisfy(HeroPower::requireChoosable);
@@ -83,7 +83,7 @@ class BotBrainTest {
             for (BotBrain.Setup setup : List.of(tempo, value)) {
                 assertThat(setup.deck()).hasSize(PresetService.DECK_MAX);
                 assertThat(TalentTree.valid(hero, setup.talents())).isTrue();
-                assertThat(setup.deck()).allMatch(id -> id.startsWith("p1_") && catalog.exists(id) && !CardCatalogService.isToken(id));
+                assertThat(setup.deck()).allMatch(catalog::isPlayable);
                 assertThat(new HashSet<>(setup.deck())).allMatch(id -> Collections.frequency(setup.deck(), id) <= PresetService.MAX_CARD_COPIES);
                 assertThat(setup.passives()).hasSize(3).doesNotHaveDuplicates();
                 assertThat(setup.powers()).hasSize(3).allSatisfy(HeroPower::requireChoosable);
@@ -146,7 +146,7 @@ class BotBrainTest {
         Random random = new Random(7);
         int wins = 0, matches = 6;
         for (int i = 0; i < matches; i++) {
-            Game game = fullMatch(Hero.values()[i % 3], Hero.values()[(i + 1) % 3]);
+            Game game = fullMatch(Hero.values()[i % Hero.values().length], Hero.values()[(i + 1) % Hero.values().length]);
             String winner = playOut(game, random);
             if ("player1".equals(winner)) wins++;
         }
@@ -155,7 +155,7 @@ class BotBrainTest {
 
     @Test
     void everyMoveItChoosesIsAcceptedByTheRules() {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < Hero.values().length; i++) {
             Game game = fullMatch(Hero.values()[i], Hero.values()[i]);
             for (int turn = 0; turn < 12 && !over(game); turn++) {
                 String key = game.getTurn() == Game.Turn.PLAYER1 ? "player1" : "player2";

@@ -87,6 +87,111 @@ export const SHOP_TEXTS = {
             a: "Gelo translúcido com brilho interno",
             b: "Aurora ondulando entre as pontas",
             c: "Flecha de luz com rastro de neve"
+          },
+          weapon_guerreiro_frigideira: {
+            a: "Ovo que nunca para de fritar",
+            b: "Vapor e respingos de gordura a cada balanço",
+            c: "Pancada surda que treme o chão"
+          },
+          weapon_guerreiro_geada: {
+            a: "Duas lâminas de geleira translúcida",
+            b: "Coração azul que bate entre elas",
+            c: "Neve e lascas de gelo no arco do golpe"
+          },
+          weapon_guerreiro_mangual: {
+            a: "Uma estrela rachada na ponta da corrente",
+            b: "Labaredas que não apagam nem paradas",
+            c: "Queda pesada com explosão de fogo"
+          },
+          weapon_mago_torre: {
+            a: "Torre partida flutuando sobre o cabo",
+            b: "Pedras que caem para cima",
+            c: "Janelas acesas: alguém ainda mora lá"
+          },
+          weapon_mago_braseiro: {
+            a: "Bacia de carvão vivo entre chifres",
+            b: "Brasas subindo sem parar",
+            c: "Projétil de fogo com cauda de cinzas"
+          },
+          weapon_mago_planetario: {
+            a: "Sol em miniatura no centro dos anéis",
+            b: "Planetas em órbita, cada um no seu tempo",
+            c: "Projétil estelar com rastro de estrelas"
+          },
+          weapon_arqueiro_taverna: {
+            a: "Lanternas acesas nas duas pontas",
+            b: "Aros de ferro e tábuas de barril",
+            c: "Flecha que sai espumando"
+          },
+          weapon_arqueiro_galhada: {
+            a: "Galhada viva com esmeraldas acesas",
+            b: "Folhas que caem em volta dele",
+            c: "Flecha com rastro de folhas e vaga-lumes"
+          },
+          weapon_arqueiro_dragoes: {
+            a: "Dois dragões de ouro com escamas e asas",
+            b: "Um rubi aceso entre as bocas",
+            c: "Flecha dourada que deixa moedas no ar"
+          },
+          weapon_sacerdotisa_sino: {
+            a: "Sino de bronze com a viga e a corda",
+            b: "Ramos de ouro subindo pelo báculo",
+            c: "Raios de luz a cada badalada"
+          },
+          weapon_sacerdotisa_rosas: {
+            a: "Rosa gigante com pétalas acesas por dentro",
+            b: "Espinhos do tamanho de um dedo",
+            c: "Pétalas caindo e rastro carmim no golpe"
+          },
+          weapon_sacerdotisa_turibulo: {
+            a: "Brasa acesa atrás das janelas do turíbulo",
+            b: "Correntes que balançam com ela",
+            c: "Incenso e fumaça em volta do báculo"
+          },
+          weapon_sacerdotisa_lua: {
+            a: "Lua crescente com crateras de verdade",
+            b: "Estrelas penduradas por fios",
+            c: "Projétil de luar com cauda prateada"
+          },
+          weapon_sacerdotisa_mares: {
+            a: "Tridente de coral e prata",
+            b: "O mar girando em volta das pontas",
+            c: "Jato de maré com espuma no rastro"
+          },
+          weapon_sacerdotisa_serafim: {
+            a: "Seis asas de penas douradas",
+            b: "Um olho aceso que olha para o rival",
+            c: "Anel de luz e penas caindo no golpe"
+          },
+          weapon_encantadora_alaude: {
+            a: "Costelas de duas madeiras e rosácea acesa",
+            b: "Fitas coloridas penduradas no braço",
+            c: "Notas de luz saindo das cordas"
+          },
+          weapon_encantadora_violino: {
+            a: "Leque de penas de pavão atrás do violino",
+            b: "Máscara dourada sobre as cordas",
+            c: "Notas verdes e douradas no ar"
+          },
+          weapon_encantadora_lira: {
+            a: "Cordas de fogo entre dois chifres",
+            b: "Brasas que sobem no compasso",
+            c: "Acorde em chamas com rastro de cinza"
+          },
+          weapon_encantadora_bandolim: {
+            a: "Corpo cortado de uma estrela",
+            b: "Duas estrelas menores em órbita",
+            c: "Nota que risca o ar como um cometa"
+          },
+          weapon_encantadora_harpa: {
+            a: "Harpa de gelo mais alta que ela",
+            b: "Aurora ondulando entre as cordas",
+            c: "Neve e luz verde a cada acorde"
+          },
+          weapon_encantadora_violoncelo: {
+            a: "Cordas que são raios vivos",
+            b: "Uma nuvem de tempestade sobre a voluta",
+            c: "Acorde elétrico que estala no alvo"
           }
         }
       },
@@ -101,7 +206,15 @@ export const SHOP_TEXTS = {
           skin_mago_cinzas: "Barba em chamas, coroa de galhos queimados e cajado que virou braseiro",
           skin_arqueiro_cinzas: "Crista de fogo, máscara de ferro e aljava em chamas",
           skin_arqueiro_ouro: "Coroa de louros, asas e placas de ouro, capuz e capa carmim",
-          skin_arqueiro_esmeralda: "Galhada viva, armadura de folhas, aljava acesa e uma árvore de luz atrás dele"
+          skin_arqueiro_esmeralda: "Galhada viva, armadura de folhas, aljava acesa e uma árvore de luz atrás dele",
+          skin_mago_sombra: "Capuz vazio com chifres, barba de fumaça e um eclipse no alto do cajado",
+          skin_mago_astral: "Lua no alto do capuz, manto de estrelas e um planetário no cajado",
+          skin_sacerdotisa_rosas: "Hábito carmim, coroa de rosas e um báculo que dá flor",
+          skin_sacerdotisa_mares: "Coroa de coral, cabelo de maré e o tridente do templo submerso",
+          skin_sacerdotisa_cinzas: "Hábito queimado, coroa de ferro em brasa e um turíbulo aceso na corrente",
+          skin_encantadora_baile: "Vestido de pavão, máscara dourada e um violino envernizado",
+          skin_encantadora_aurora: "Cabelo branco, coroa de gelo e uma harpa com a aurora nas cordas",
+          skin_encantadora_cinzas: "Vestido de fuligem com a barra em brasa e uma lira de ferro com cordas de fogo"
         },
         frame: "Moldura {{rarity}}: {{look}}",
         rim: {
@@ -177,7 +290,11 @@ export const SHOP_TEXTS = {
         set_esmeralda: "Conjunto Esmeralda",
         set_inverno: "Conjunto do Inverno",
         set_sombras: "Conjunto das Sombras",
-        set_ouro: "Conjunto do Tesouro"
+        set_ouro: "Conjunto do Tesouro",
+        set_rosas: "Conjunto das Rosas",
+        set_mares: "Conjunto das Marés",
+        set_baile: "Conjunto do Baile",
+        set_aurora: "Conjunto da Aurora"
       }
     },
     founder: {
@@ -313,6 +430,111 @@ export const SHOP_TEXTS = {
             a: "Translucent ice glowing from within",
             b: "An aurora rippling between the tips",
             c: "An arrow of light with a trail of snow"
+          },
+          weapon_guerreiro_frigideira: {
+            a: "An egg that never stops frying",
+            b: "Steam and spatter at every swing",
+            c: "A dull thud that shakes the floor"
+          },
+          weapon_guerreiro_geada: {
+            a: "Two blades of see-through glacier",
+            b: "A blue heart beating between them",
+            c: "Snow and splinters of ice on the swing"
+          },
+          weapon_guerreiro_mangual: {
+            a: "A cracked star at the end of a chain",
+            b: "Flames that do not go out even at rest",
+            c: "A heavy fall that bursts into fire"
+          },
+          weapon_mago_torre: {
+            a: "A broken tower floating over the shaft",
+            b: "Stones that fall upwards",
+            c: "Lit windows: somebody still lives there"
+          },
+          weapon_mago_braseiro: {
+            a: "A bowl of live coals between horns",
+            b: "Embers rising all the time",
+            c: "A bolt of fire with a tail of ash"
+          },
+          weapon_mago_planetario: {
+            a: "A miniature sun in the middle of the rings",
+            b: "Planets in orbit, each in its own time",
+            c: "A star bolt that leaves stars behind"
+          },
+          weapon_arqueiro_taverna: {
+            a: "Lit lanterns at both tips",
+            b: "Iron hoops and barrel staves",
+            c: "An arrow that leaves foaming"
+          },
+          weapon_arqueiro_galhada: {
+            a: "Living antlers with lit emeralds",
+            b: "Leaves falling around it",
+            c: "An arrow with a trail of leaves and fireflies"
+          },
+          weapon_arqueiro_dragoes: {
+            a: "Two golden dragons with scales and wings",
+            b: "A lit ruby between their jaws",
+            c: "A golden arrow that leaves coins in the air"
+          },
+          weapon_sacerdotisa_sino: {
+            a: "A bronze bell with its beam and rope",
+            b: "Golden leaves climbing the crozier",
+            c: "Rays of light at every toll"
+          },
+          weapon_sacerdotisa_rosas: {
+            a: "A giant rose, its petals lit from within",
+            b: "Thorns as long as a finger",
+            c: "Falling petals and a crimson trail"
+          },
+          weapon_sacerdotisa_turibulo: {
+            a: "Embers burning behind the censer windows",
+            b: "Chains that sway along with her",
+            c: "Incense and smoke around the crozier"
+          },
+          weapon_sacerdotisa_lua: {
+            a: "A crescent moon with real craters",
+            b: "Stars hanging by threads",
+            c: "A moonlight bolt with a silver tail"
+          },
+          weapon_sacerdotisa_mares: {
+            a: "A trident of coral and silver",
+            b: "The sea going round its prongs",
+            c: "A jet of tide with foam in its trail"
+          },
+          weapon_sacerdotisa_serafim: {
+            a: "Six wings of golden feathers",
+            b: "A lit eye that looks at the rival",
+            c: "A ring of light and falling feathers"
+          },
+          weapon_encantadora_alaude: {
+            a: "Ribs of two woods and a lit sound hole",
+            b: "Coloured ribbons hanging from its neck",
+            c: "Notes of light leaving the strings"
+          },
+          weapon_encantadora_violino: {
+            a: "A fan of peacock feathers behind the violin",
+            b: "A golden mask over the strings",
+            c: "Green and golden notes in the air"
+          },
+          weapon_encantadora_lira: {
+            a: "Strings of fire between two horns",
+            b: "Embers that rise on the beat",
+            c: "A chord in flames with a trail of ash"
+          },
+          weapon_encantadora_bandolim: {
+            a: "A body cut from a star",
+            b: "Two smaller stars in orbit",
+            c: "A note that crosses the air like a comet"
+          },
+          weapon_encantadora_harpa: {
+            a: "A harp of ice taller than she is",
+            b: "The aurora waving between the strings",
+            c: "Snow and green light at every chord"
+          },
+          weapon_encantadora_violoncelo: {
+            a: "Strings that are living lightning",
+            b: "A storm cloud over its scroll",
+            c: "An electric chord that cracks on the target"
           }
         }
       },
@@ -327,7 +549,15 @@ export const SHOP_TEXTS = {
           skin_mago_cinzas: "A beard in flames, a crown of burnt branches and a staff turned into a brazier",
           skin_arqueiro_cinzas: "A crest of fire, an iron mask and a quiver in flames",
           skin_arqueiro_ouro: "A crown of laurels, wings and plates of gold, a crimson hood and cape",
-          skin_arqueiro_esmeralda: "Living antlers, an armour of leaves, a glowing quiver and a tree of light behind him"
+          skin_arqueiro_esmeralda: "Living antlers, an armour of leaves, a glowing quiver and a tree of light behind him",
+          skin_mago_sombra: "An empty hood with horns, a beard of smoke and an eclipse on top of the staff",
+          skin_mago_astral: "A moon on top of the hood, a mantle of stars and an orrery on the staff",
+          skin_sacerdotisa_rosas: "A crimson habit, a crown of roses and a crozier in flower",
+          skin_sacerdotisa_mares: "A coral crown, hair like the tide and the trident of the sunken temple",
+          skin_sacerdotisa_cinzas: "A burnt habit, a crown of glowing iron and a lit censer on its chain",
+          skin_encantadora_baile: "A peacock gown, a golden mask and a varnished violin",
+          skin_encantadora_aurora: "White hair, a crown of ice and a harp strung with the aurora",
+          skin_encantadora_cinzas: "A gown of soot with a smouldering hem and an iron lyre with strings of fire"
         },
         frame: "{{rarity}} frame: {{look}}",
         rim: {
@@ -403,7 +633,11 @@ export const SHOP_TEXTS = {
         set_esmeralda: "Emerald Set",
         set_inverno: "Winter Set",
         set_sombras: "Shadow Set",
-        set_ouro: "Treasure Set"
+        set_ouro: "Treasure Set",
+        set_rosas: "Rose Set",
+        set_mares: "Tide Set",
+        set_baile: "Masquerade Set",
+        set_aurora: "Aurora Set"
       }
     },
     founder: {

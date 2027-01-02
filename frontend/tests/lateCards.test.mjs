@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
 // The cards from 7 mana on (20 December 2026). The same cases on the server: LateCardsTest.
-const { reducer, CARD_OPTIONS, TOKENS } = await load(`
+const { reducer, CARD_OPTIONS, EVERY_CARD, TOKENS } = await load(`
   export { reducer } from './context/GameContext.jsx'
-  export { CARD_OPTIONS } from './utils/constants.js'
+  export { CARD_OPTIONS, EVERY_CARD } from './utils/constants.js'
   export { TOKENS } from './utils/cards.js'
 `)
-const ALL = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
+const ALL = [...EVERY_CARD]
 const catalog = (id) => structuredClone(ALL.find(c => c.id === id))
 const unit = (id, lane, attack, defense, extra = {}) => ({
   id, name: id, attack, defense, effects: [], canAttack: true, mana: 1,

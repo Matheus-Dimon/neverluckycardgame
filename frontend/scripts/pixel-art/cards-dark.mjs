@@ -1,4 +1,6 @@
+import { LIVING_DARK } from './cards-living.mjs'
 import { SPELLS_DARK } from './spells-dark.mjs'
+import { SPELLS_LIVING_DARK } from './spells-living.mjs'
 import { C, CX, any, batWings, beard, blob, body, bones, book, both, bow, but, card, crown, ell, face, flame, gore, hair, hand, helmet, hood, longHair, mirror, mitre, moustache, neck, noise, orb, plate, pole, poly, strands, stroke, sword, wings } from './card-kit.mjs'
 
 const INK = '#0d080c'
@@ -812,4 +814,7 @@ export const DARK = {
   }, [CX, 30, '#c8d040', 0.3]),
   // The spells are scenes of their own: see spells-dark.mjs
   ...SPELLS_DARK,
+  // January 2027: cards-living.mjs and spells-living.mjs
+  ...LIVING_DARK,
+  ...SPELLS_LIVING_DARK,
 }

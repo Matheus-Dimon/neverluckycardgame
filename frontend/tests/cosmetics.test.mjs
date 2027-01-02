@@ -52,7 +52,7 @@ test('every set sold by the server has its palette, its name and its drawings', 
   const server = read('../../backend/src/main/java/com/neverlucky/login/payments/ProductCatalog.java')
   const names = read('../src/styles/sets.css'), looks = read('../src/styles/cosmetic-fx.css'), pieces = read('../src/components/CosmeticFX.jsx')
   const sold = [...server.matchAll(/sets\.put\("(set_\w+)", List\.of\(([^)]*)\)\)/g)]
-  assert.equal(sold.length, 6)
+  assert.equal(sold.length, 10)
   for (const [, id, list] of sold) {
     const items = [...list.matchAll(/"(\w+)"/g)].map(m => m[1])
     assert.deepEqual(PALETTES[paletteOfSet(id)], items, id)
@@ -80,7 +80,7 @@ test('every title of the catalog has a plaque of its own, with its own emblem', 
 test('the frames and boards that looked alike have a drawing each, and every drawing exists', async () => {
   const { existsSync, readFileSync } = await import('node:fs')
   const css = readFileSync(new URL('../src/styles/cosmetic-fx.css', import.meta.url), 'utf8')
-  const drawings = ['ferro_velho', 'cinzas', 'coroa_cinzas', 'inverno', 'astral', 'esmeralda']
+  const drawings = ['ferro_velho', 'cinzas', 'coroa_cinzas', 'inverno', 'astral', 'esmeralda', 'rosas', 'baile', 'mares', 'aurora']
     .map(f => new RegExp(`\\[data-frame="frame_${f}"\\] \\.nlc-frame::after \\{\\s*--drawing: url\\('([^']+)'`).exec(css)?.[1])
   assert.ok(drawings.every(Boolean), String(drawings))
   assert.equal(new Set(drawings).size, drawings.length)

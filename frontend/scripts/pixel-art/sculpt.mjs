@@ -60,7 +60,7 @@ const HOLD = {
   flame: [0.35, 0.34, 1.4], bolt: [0.45, 0.32, 0.7], point: [0.55, 0.08, 2.0], raised: [0.45, 0.55, 1.9], pray: [0.45, -0.34, 1.75],
   hug: [0.35, -0.2, 1.4], cupped: [0.35, -0.34, 1.48], hip: [0.1, 0.23, 1.15], blow: [0.95, -0.2, 1.9], cane: [0.15, 0.2, 0.7],
 }
-const ALIAS = { hammer: 'shoulder', goblet: 'cup', bottle: 'cup', bigBone: 'mace', scythe: 'staff', halberd: 'spear', pitchfork: 'spear', trident: 'spear', lance: 'spear', shovel: 'spear' }
+const ALIAS = { crozier: 'staff', harp: 'staff', lute: 'hug', flute: 'chalice', hammer: 'shoulder', goblet: 'cup', bottle: 'cup', bigBone: 'mace', scythe: 'staff', halberd: 'spear', pitchfork: 'spear', trident: 'spear', lance: 'spear', shovel: 'spear' }
 const holdOf = (thing) => HOLD[thing?.pose] || HOLD[ALIAS[thing?.item] || thing?.item] || HOLD.idle
 
 /* ── The drawing, with its shapes apart ─────────────────────── */

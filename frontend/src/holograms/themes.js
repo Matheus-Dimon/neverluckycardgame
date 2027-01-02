@@ -25,6 +25,12 @@ export const SKIN_THEME = {
   skin_guerreiro_solar: { tint: '#ffd25a', glow: '#fff6c8', particles: 'rays' },
   skin_mago_astral: { tint: '#6ae0ff', glow: '#d2a8ff', particles: 'stars', loud: 0.85 },
   skin_arqueiro_esmeralda: { tint: '#6ade86', glow: '#f0ffb8', particles: 'leaves', loud: 0.85 },
+  skin_sacerdotisa_rosas: { tint: '#ff7a92', glow: '#ffe0e0', particles: 'leaves' },
+  skin_sacerdotisa_mares: { tint: '#4ae0e0', glow: '#dcfffa', particles: 'snow' },
+  skin_sacerdotisa_cinzas: { tint: '#ff8a3a', glow: '#ffd27a', particles: 'embers' },
+  skin_encantadora_baile: { tint: '#3ae0c0', glow: '#fff2b0', particles: 'coins' },
+  skin_encantadora_aurora: { tint: '#6affc0', glow: '#d2b0ff', particles: 'snow' },
+  skin_encantadora_cinzas: { tint: '#ff7a2a', glow: '#ffd470', particles: 'flames' },
 }
 
 /*
@@ -47,6 +53,10 @@ export const FRAME_THEME = {
   frame_inverno: { ring: '#9fe4ff', ornament: 'shards' },
   frame_astral: { ring: '#8f9cff', ornament: 'arc' },
   frame_esmeralda: { ring: '#6ade86', ornament: 'wisps' },
+  frame_rosas: { ring: '#ff7a92', ornament: 'crown' },
+  frame_mares: { ring: '#4ae0e0', ornament: 'shards' },
+  frame_baile: { ring: '#3ae0c0', ornament: 'rivets' },
+  frame_aurora: { ring: '#6affc0', ornament: 'arc' },
 }
 
 /*

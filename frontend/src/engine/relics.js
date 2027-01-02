@@ -53,6 +53,7 @@ const ring = (n, make) => Array.from({ length: n }, (_, i) => make((i / n) * TAU
 /* Each piece: [shape, colour, { at, turn, shine, glow: how much light of its own, spin: turns in TAU seconds, bob: how far it floats, round: the axis it turns on (x, z) }] */
 const ICE = [0.42, 0.72, 0.98], FROST = [0.8, 0.93, 1], GRAVE = [0.34, 0.4, 0.48], IRON = [0.2, 0.19, 0.21], BRICK = [0.36, 0.19, 0.14], LAVA = [1, 0.46, 0.1], WOOD = [0.3, 0.17, 0.09], PAPER = [1, 0.72, 0.34], ASHEN = [0.5, 0.46, 0.43]
 const NIGHT = [0.13, 0.09, 0.2], RUNE = [0.72, 0.42, 1], GOLD = [0.86, 0.6, 0.2], MARBLE = [0.82, 0.77, 0.66], RUBY = [0.95, 0.16, 0.2], SKY = [0.4, 0.68, 1], DUSK = [0.3, 0.26, 0.5], MOSS = [0.24, 0.42, 0.2], SAP = [0.5, 1, 0.5], BARK = [0.3, 0.21, 0.13], STEM = [0.72, 0.74, 0.55]
+const BLOOM = [0.86, 0.16, 0.28], BLUSH = [1, 0.62, 0.66], THORN = [0.22, 0.36, 0.17], STATUE = [0.7, 0.66, 0.6], VELVET = [0.52, 0.07, 0.14], PLUME = [0.12, 0.62, 0.56], REEF = [0.98, 0.42, 0.3], SHELL = [0.94, 0.9, 0.86], SUNKEN = [0.42, 0.56, 0.56], NORTH = [0.36, 1, 0.66], DUSKY = [0.66, 0.42, 1]
 
 const crystal = (x, z, r, tall, lean = 0, way = 0) => [[round([[r * 0.75, 0], [r, tall * 0.16], [r * 0.82, tall * 0.74], [0, tall]], 6), ICE, { at: [x, 0, z], turn: [Math.sin(way) * lean, 0, -Math.cos(way) * lean], shine: 0.9, glow: 0.3 }]]
 const lantern = (x, y, z, s, more = {}) => [
@@ -70,6 +71,20 @@ const mushroom = (x, z, r, tall, lean = 0) => [
   [round([[r * 0.2, -r * 0.1], [r * 0.98, -r * 0.08], [r, 0.02], [r * 0.82, r * 0.34], [r * 0.4, r * 0.56], [0, r * 0.62]], 12), [0.3, 0.78, 0.42], { at: [x + lean, tall * 0.86, z], glow: 0.42 }],
   ...ring(5, (a, i) => [[new THREE.IcosahedronGeometry(r * 0.13), [0.95, 1, 0.72], { at: [x + lean + Math.cos(a + i) * r * 0.62, tall * 0.86 + r * 0.42, z + Math.sin(a + i) * r * 0.62], glow: 1 }]]),
 ]
+
+/** A rose, open to the sky and a little to one side. */
+const bloom = (x, y, z, r, color = BLOOM, more = {}) => [
+  ...[[1, 0, 6], [0.68, 0.22, 5], [0.38, 0.4, 3]].flatMap(([out, up, n], k) => ring(n, (a) => { const b = a + k * 0.5; return [[new THREE.SphereGeometry(r * 0.46, 5, 3).scale(1, 0.55, 1), k === 1 ? color.map(v => v * 0.78) : color, { at: [x + Math.cos(b) * r * out * 0.62, y + r * up, z + Math.sin(b) * r * out * 0.62], turn: [Math.sin(b) * 0.5, 0, -Math.cos(b) * 0.5], glow: 0.1 + 0.1 * k, ...more }]] })),
+  [new THREE.IcosahedronGeometry(r * 0.2), [1, 0.8, 0.4], { at: [x, y + r * 0.55, z], glow: 0.7, ...more }],
+]
+/** A mask, looking ahead: two cheeks, a nose and the dark of its eyes. */
+const mask = (x, y, z, s, color, more = {}) => [
+  [new THREE.SphereGeometry(s, 10, 7).scale(1, 0.72, 0.42), color, { at: [x, y, z], shine: 0.8, ...more }], [gem(s * 0.2, 1.8), color, { at: [x, y - s * 0.12, z + s * 0.44], shine: 0.8, ...more }],
+  ...[-1, 1].map(i => [new THREE.SphereGeometry(s * 0.25, 7, 5).scale(1.25, 0.66, 0.5), [0.04, 0.02, 0.05], { at: [x + i * s * 0.42, y + s * 0.12, z + s * 0.33], ...more }]),
+]
+/** A branch of coral from (x, y, z), and the two it has. */
+const coral = (x, y, z, tall, way, color = REEF) => [[0, 1, 0], [0.5, 0.55, 0.9], [0.3, 0.6, -0.8]].map(([from, long, lean]) => [limb(k => [x + Math.cos(way) * tall * (0.16 * from + Math.sin(lean) * long * 0.5 * k), y + tall * (from + long * k * 0.8), z + Math.sin(way) * tall * (Math.sin(lean) * long * 0.5 * k), tall * 0.07 * (1 - 0.6 * k)], 4, 5), color, { glow: 0.14 }])
+const cord = (a, b, r = 0.008) => limb(k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, r], 1, 4)
 
 /** fires: [x, y, z, size] of a flame, in the colours of its board; glows: the same, of only its light. */
 export const RELICS = {
@@ -125,6 +140,41 @@ export const RELICS = {
       [new THREE.IcosahedronGeometry(0.13, 1), [0.7, 0.86, 1], { at: [0, 1.06, 0], glow: 0.95, spin: 0.4 }], [hoop(0.43, 0.02, 36), GOLD, { at: [0, 1.06, 0], shine: 0.9, spin: 0.35 }], [hoop(0.36, 0.018, 32), [0.75, 0.8, 1], { at: [0, 1.06, 0], turn: [1.1, 0, 0.3], shine: 0.9, glow: 0.15, spin: -0.6 }], [hoop(0.29, 0.016, 28), GOLD, { at: [0, 1.06, 0], turn: [0.6, 0.8, 0], shine: 0.9, spin: 0.95 }], [hoop(0.445, 0.012, 36), SKY, { at: [0, 1.06, 0], turn: [Math.PI / 2 + 0.4, 0, 0], glow: 0.8, spin: 0.2 }],
       ...[[0.43, 0, RUBY, 0.35], [-0.36, 0.05, [1, 0.72, 0.4], -0.6], [0.28, -0.07, [0.8, 0.55, 1], 0.95]].map(([x, y, c, spin]) => [new THREE.IcosahedronGeometry(0.05, 1), c, { at: [x, 1.06 + y, 0], glow: 0.55, spin }])], glows: [[0, 0.7, 0.1, 0.54]] },
     small: { parts: () => [[rock(0.2).scale(1.3, 0.8, 1), DUSK, { at: [0, 0.26, 0], bob: 0.05 }], [round([[0, -0.2], [0.14, 0], [0, 0.02]], 6), DUSK, { at: [0.02, 0.18, 0], bob: 0.05 }], ...[[0, 0, 0.3, 0], [-0.12, 0.05, 0.2, 0.35], [0.13, 0.03, 0.18, -0.35]].map(([x, z, t, l]) => [round([[0.03, 0], [0.05, t * 0.2], [0.04, t * 0.7], [0, t]], 6), SKY, { at: [x, 0.36, z], turn: [0, 0, l], shine: 0.9, glow: 0.55, bob: 0.05 }]), ...ring(4, (a, i) => [[rock(0.035 + 0.01 * (i % 2)), DUSK, { at: [Math.cos(a) * 0.34, 0.3 + 0.07 * (i % 3), Math.sin(a) * 0.34], spin: 0.4, bob: 0.06 }]])], glows: [[0, 0.3, 0.1, 0.36]] },
+  },
+  board_rosas: {
+    // An angel the garden is keeping
+    great: { parts: () => [[block(0.5, 0.16, 0.5), STATUE, { at: [0, 0.08, 0] }], [round([[0.22, 0], [0.2, 0.05], [0.16, 0.3], [0.13, 0.62], [0.16, 0.8], [0.1, 0.92], [0.05, 0.96], [0, 0.96]], 10), STATUE, { at: [0, 0.16, 0] }], [new THREE.SphereGeometry(0.095, 10, 8), STATUE, { at: [0, 1.17, 0.02] }], [hoop(0.13, 0.014, 20), GOLD, { at: [0, 1.34, -0.02], turn: [1.2, 0, 0], shine: 0.9, glow: 0.5, bob: 0.02 }],
+      ...[-1, 1].flatMap(s => [...[0, 1, 2, 3].map(i => [limb(k => [s * (0.08 + (0.36 - 0.05 * i) * k), 0.96 - 0.1 * i + (0.5 - 0.17 * i) * k - 0.14 * k * k, -0.1 - 0.05 * k, 0.05 * (1 - 0.75 * k)], 5, 5), STATUE, {}]), [limb(k => [s * (0.13 - 0.1 * k), 0.95 - 0.2 * k, 0.05 + 0.13 * k, 0.036], 3, 5), STATUE, {}]]),
+      [limb(k => { const a = k * 11; return [Math.cos(a) * (0.25 - 0.08 * k), 0.14 + 0.72 * k, Math.sin(a) * (0.25 - 0.08 * k), 0.02 * (1 - 0.5 * k)] }, 24, 5), THORN, {}], ...bloom(0.0, 0.78, 0.2, 0.085, BLOOM), ...[[2.2, 0.2], [5.2, 0.42], [7.6, 0.62]].flatMap(([a, k]) => bloom(Math.cos(a) * 0.24, 0.16 + 0.72 * k, Math.sin(a) * 0.24, 0.06, k > 0.5 ? BLUSH : BLOOM)), ...bloom(0.3, 0.06, 0.26, 0.09), ...bloom(-0.3, 0.05, 0.24, 0.075, BLUSH)], glows: [[0, 1.1, 0.15, 0.4], [0, 0.3, 0.3, 0.34]] },
+    // A stone basin that gave up on water
+    small: { parts: () => [[round([[0.2, 0], [0.16, 0.04], [0.07, 0.08], [0.07, 0.16], [0.26, 0.28], [0.28, 0.33], [0.22, 0.32], [0, 0.29]], 12), STATUE, {}], [new THREE.SphereGeometry(0.2, 9, 6).scale(1, 0.55, 1), THORN, { at: [0, 0.34, 0] }], ...bloom(0, 0.45, 0.02, 0.1), ...bloom(0.16, 0.38, 0.08, 0.075, BLUSH), ...bloom(-0.15, 0.39, 0.07, 0.08), ...bloom(0.02, 0.37, 0.18, 0.06, BLUSH), ...bloom(-0.03, 0.38, -0.16, 0.07), [limb(k => [0.2 + 0.16 * k, 0.3 - 0.27 * k * k, 0.1 + 0.1 * k, 0.016], 5, 4), THORN, {}]], glows: [[0, 0.35, 0.15, 0.36]] },
+  },
+  board_baile: {
+    // A candelabrum that wears what everybody wears
+    great: { parts: () => [[round([[0.3, 0], [0.28, 0.05], [0.12, 0.1], [0.05, 0.2], [0.045, 0.5], [0.09, 0.56], [0.045, 0.62], [0.035, 1.05], [0.06, 1.1], [0, 1.12]], 12), GOLD, { shine: 0.9 }], ...ring(3, a => [[new THREE.SphereGeometry(0.055, 7, 5), GOLD, { at: [Math.cos(a) * 0.25, 0.06, Math.sin(a) * 0.25], shine: 0.9 }]]),
+      ...ring(5, a => [[limb(k => [Math.cos(a) * 0.38 * Math.sin(k * 1.57), 1.08 - 0.16 * Math.sin(k * 3.14) + 0.14 * k, Math.sin(a) * 0.38 * Math.sin(k * 1.57), 0.02], 7, 5), GOLD, { shine: 0.9 }], [round([[0.05, 0], [0.055, 0.02], [0.03, 0.025], [0.03, 0.15], [0, 0.15]], 7), SHELL, { at: [Math.cos(a) * 0.38, 1.22, Math.sin(a) * 0.38], glow: 0.2 }]]), [round([[0.035, 0], [0.035, 0.2], [0, 0.2]], 7), SHELL, { at: [0, 1.12, 0], glow: 0.2 }],
+      ...mask(0, 0.8, 0.09, 0.17, [1, 0.78, 0.36], { glow: 0.14 }), ...[-2, -1, 0, 1, 2].flatMap(i => [[limb(k => [Math.sin(i * 0.42) * (0.1 + 0.26 * k), 0.86 + Math.cos(i * 0.42) * (0.04 + 0.27 * k), 0.06, 0.016 + 0.026 * Math.sin(k * 2.6)], 5, 5), PLUME, { shine: 0.5, glow: 0.1 }], [new THREE.IcosahedronGeometry(0.026), [1, 0.82, 0.36], { at: [Math.sin(i * 0.42) * 0.34, 0.86 + Math.cos(i * 0.42) * 0.29, 0.1], glow: 0.7 }]])],
+      fires: [0, 1, 2, 3, 4].map(i => [Math.cos(i * TAU / 5) * 0.38, 1.37, Math.sin(i * TAU / 5) * 0.38, 0.16]).concat([[0, 1.33, 0, 0.18]]), glows: [[0, 0.6, 0.25, 0.42]] },
+    // A cushion, and the mask nobody came back for
+    small: { parts: () => [[round([[0.2, 0], [0.18, 0.04], [0.12, 0.08], [0.11, 0.24], [0.17, 0.28], [0.2, 0.33], [0, 0.33]], 8), GOLD, { shine: 0.8 }], [block(0.4, 0.09, 0.32), VELVET, { at: [0, 0.37, 0], turn: [0.1, 0, 0] }], ...[-1, 1].flatMap(i => [-1, 1].map(j => [new THREE.IcosahedronGeometry(0.03), GOLD, { at: [i * 0.2, 0.36 - 0.015 * j, j * 0.16], shine: 0.9 }])), ...mask(0, 0.54, 0.02, 0.15, SHELL, { glow: 0.1 }), ...[-1, 0, 1].map(i => [limb(k => [0.1 + Math.sin(i * 0.5 + 0.5) * 0.2 * k, 0.6 + Math.cos(i * 0.5 + 0.3) * 0.13 * k, -0.02, 0.022 * Math.sin(0.5 + k * 2.4)], 4, 5), PLUME, { glow: 0.2 }]), ...bloom(-0.24, 0.05, 0.22, 0.07)], glows: [[0, 0.4, 0.2, 0.38]] },
+  },
+  board_mares: {
+    // A column of the nave, with who lives there now
+    great: { parts: () => [[block(0.6, 0.12, 0.6), SUNKEN, { at: [0, 0.06, 0] }], [round([[0.27, 0], [0.27, 0.05], [0.21, 0.1], [0.19, 0.94], [0.16, 1.0], [0, 0.94]], 12), SUNKEN, { at: [0, 0.12, 0] }], ...ring(12, a => [[block(0.022, 0.78, 0.022), [0.26, 0.38, 0.4], { at: [Math.cos(a) * 0.2, 0.62, Math.sin(a) * 0.2], turn: [0, -a, 0] }]]),
+      ...coral(0.1, 1.02, 0.02, 0.44, 0.3), ...coral(-0.1, 1.0, 0.06, 0.34, 2.7, [0.95, 0.56, 0.7]), ...coral(0.34, 0.02, 0.2, 0.3, 0.8), ...coral(-0.32, 0.02, 0.24, 0.24, 2.4, [1, 0.7, 0.36]),
+      // The clam on top, and what it keeps
+      ...[-1, 1].map(s => [round([[0, 0], [0.15, 0.03], [0.17, 0.07], [0.15, 0.06], [0, 0.03]], 11), SHELL, { at: [0, 1.1 + (s > 0 ? 0.13 : 0), s > 0 ? -0.1 : 0.02], turn: [s > 0 ? -2.2 : 0.1, 0, 0], shine: 0.6 }]), [new THREE.IcosahedronGeometry(0.07, 1), [0.9, 1, 1], { at: [0, 1.22, 0.05], glow: 0.9, bob: 0.02 }],
+      ...ring(5, (a, i) => [[new THREE.IcosahedronGeometry(0.022 + 0.008 * (i % 3), 1), [0.6, 0.95, 1], { at: [Math.cos(a) * 0.36, 0.6 + 0.2 * i, Math.sin(a) * 0.36], glow: 0.6, spin: 0.35, bob: 0.1 }]])], glows: [[0, 1.05, 0.2, 0.48], [0.2, 0.15, 0.3, 0.32]] },
+    small: { parts: () => [[rock(0.2).scale(1.5, 0.6, 1.1), SUNKEN, { at: [0, 0.09, 0] }], ...[-1, 1].map(s => [round([[0, 0], [0.22, 0.05], [0.26, 0.12], [0.23, 0.1], [0, 0.05]], 13), s > 0 ? BLUSH : SHELL, { at: [0, s > 0 ? 0.3 : 0.18, s > 0 ? -0.15 : 0], turn: [s > 0 ? -2.0 : 0.12, 0, 0], shine: 0.6 }]), [new THREE.IcosahedronGeometry(0.09, 1), [0.92, 1, 1], { at: [0, 0.32, 0.05], glow: 1, bob: 0.015 }], ...coral(0.3, 0.02, 0.06, 0.32, 0.4), ...coral(-0.3, 0.02, 0.02, 0.24, 2.6, [1, 0.7, 0.36])], glows: [[0, 0.25, 0.15, 0.42]] },
+  },
+  board_aurora: {
+    // A harp of ice. The wind plays it
+    great: { parts: () => [[rock(0.3).scale(1.25, 0.42, 1), FROST, { at: [0, 0.07, 0], glow: 0.06 }], [limb(k => [-0.3 + 0.03 * Math.sin(k * 3), 0.1 + 1.42 * k, 0, 0.05 - 0.012 * k], 6, 6), ICE, { shine: 0.9, glow: 0.25 }], [limb(k => [-0.28 + 0.66 * k, 0.16 + 1.05 * k ** 1.5, 0, 0.085 - 0.035 * k], 8, 6), ICE, { shine: 0.9, glow: 0.2 }], [limb(k => [-0.3 + 0.68 * k, 1.5 - 0.42 * Math.sin(k * 2.6), 0, 0.045], 9, 6), FROST, { shine: 0.9, glow: 0.25 }],
+      ...Array.from({ length: 8 }, (_, i) => { const k = 0.12 + i * 0.1, x = -0.3 + 0.68 * k, j = (x + 0.28) / 0.66; return [cord([x, 0.16 + 1.05 * j ** 1.5, 0], [x, 1.5 - 0.42 * Math.sin(k * 2.6), 0]), NORTH.map((v, c) => v + (DUSKY[c] - v) * (i / 7)), { glow: 1.3 }] }),
+      [gem(0.075, 2), FROST, { at: [-0.3, 1.62, 0], glow: 0.9, bob: 0.02 }], ...crystal(0.3, 0.22, 0.08, 0.42, 0.3, 0.6), ...crystal(-0.3, 0.24, 0.07, 0.34, 0.3, 2.4)], glows: [[0, 0.8, 0.15, 0.52], [0, 0.15, 0.3, 0.32]] },
+    // Shards, and a note that froze on its way out
+    small: { parts: () => [...crystal(-0.1, -0.04, 0.1, 0.52, 0.12, 2.8), ...crystal(0.13, 0.02, 0.08, 0.4, 0.24, 0.3), ...crystal(0.0, 0.16, 0.06, 0.26, 0.3, 1.6), ...crystal(-0.26, 0.12, 0.05, 0.22, 0.3, 3), [round([[0.36, 0], [0.3, 0.05], [0, 0.07]], 9), FROST, { glow: 0.1 }],
+      [new THREE.SphereGeometry(0.05, 8, 6).scale(1.25, 0.8, 0.8), NORTH, { at: [0.16, 0.5, 0.06], glow: 1, bob: 0.03 }], [block(0.016, 0.17, 0.016), NORTH, { at: [0.214, 0.585, 0.06], glow: 1, bob: 0.03 }], [block(0.07, 0.03, 0.016), DUSKY, { at: [0.245, 0.65, 0.06], turn: [0, 0, -0.4], glow: 1, bob: 0.03 }]], glows: [[0, 0.2, 0.15, 0.4]] },
   },
   board_esmeralda: {
     great: { parts: () => [[round([[0.44, 0], [0.38, 0.06], [0.2, 0.11], [0, 0.12]], 10), MOSS, {}], ...mushroom(-0.03, -0.06, 0.34, 1.34, 0.05), ...mushroom(0.24, 0.14, 0.19, 0.78, 0.04), ...mushroom(-0.27, 0.18, 0.16, 0.52, -0.02), ...mushroom(0.03, 0.31, 0.09, 0.26),

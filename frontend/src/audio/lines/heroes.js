@@ -102,6 +102,70 @@ export const HERO_LINES = {
       ['Duas flechas. Uma bastou.', 'Two arrows. One was enough.'],
     ],
   },
+  // Irmã Serafina: joined for the silence, was given the bell; heals also who did not ask
+  PRIESTESS: {
+    start: [
+      ['O sino tocou. É por você.', 'The bell rang. It rings for you.'],
+      ['Eu curo. Você vai precisar.', 'I heal. You will need it.'],
+      ['Vim pelo silêncio. Faça silêncio.', 'I came for silence. Be silent.'],
+    ],
+    turn: [
+      ['Fique quieto. Isto vai arder.', 'Hold still. This will sting.'],
+      ['Minha vez. Ajoelhe-se.', 'My turn. Kneel.'],
+      ['Ninguém morre. Eu não autorizei.', 'Nobody dies. I did not allow it.'],
+      ['A luz chegou. Atrasada, mas chegou.', 'The light is here. Late, but here.'],
+      ['De pé. Ainda não é hora.', 'Get up. It is not your hour.'],
+    ],
+    pass: [
+      ['Pode errar. Eu perdoo depois.', 'Go on, sin. I forgive later.'],
+      ['Bata. Eu tenho água benta.', 'Strike. I have holy water.'],
+      ['Já rezei por você. Duas vezes.', 'I prayed for you. Twice.'],
+      ['Sua vez. Confesse enquanto pode.', 'Your turn. Confess while you can.'],
+      ['Ainda há velas acesas.', 'There are candles still burning.'],
+    ],
+    death: [
+      ['Enfim... silêncio.', 'At last... silence.'],
+      ['Quem... vai tocar o sino?', 'Who... will ring the bell?'],
+      ['Cuidem... da galinha.', 'Look after... the chicken.'],
+    ],
+    victory: [
+      ['Absolvido. Agora, vá embora.', 'Absolved. Now, leave.'],
+      ['Milagre. Trabalhoso, mas milagre.', 'A miracle. Hard work, but a miracle.'],
+      ['Eu curo até o seu orgulho.', 'I can heal even your pride.'],
+    ],
+  },
+  // Lira Semitom: thrown out of eleven courts; nine still sing the chorus
+  ENCHANTRESS: {
+    start: [
+      ['Silêncio na plateia. Vou começar.', 'Silence in the hall. I begin.'],
+      ['Onze cortes me expulsaram. Entenda.', 'Eleven courts banished me. Understand why.'],
+      ['Essa é nova. Ninguém sobreviveu.', 'This one is new. Nobody survived it.'],
+    ],
+    turn: [
+      ['Minha vez. Ouçam bem.', 'My turn. Listen closely.'],
+      ['Agora, o refrão.', 'Now, the chorus.'],
+      ['A corda vibrou. Você também.', 'The string trembled. So did you.'],
+      ['Desafinado. Como eu gosto.', 'Out of tune. As I like it.'],
+      ['Mais uma. Ninguém pediu.', 'One more. Nobody asked.'],
+    ],
+    pass: [
+      ['Pausa. Conte os compassos.', 'A rest. Count the bars.'],
+      ['Sua vez. Não desafine.', 'Your turn. Stay in tune.'],
+      ['Pode vaiar. Eu aproveito.', 'You may boo. I will use it.'],
+      ['Eu espero o aplauso.', 'I will wait for the applause.'],
+      ['O segundo ato é pior.', 'The second act is worse.'],
+    ],
+    death: [
+      ['Sem... bis.', 'No... encore.'],
+      ['Arrebentou... a última corda.', 'There goes... the last string.'],
+      ['Alguém... anote a melodia.', 'Somebody... write the tune down.'],
+    ],
+    victory: [
+      ['Obrigada. Não aceito flores.', 'Thank you. I do not take flowers.'],
+      ['Cortina. Podem chorar.', 'Curtain. You may weep.'],
+      ['A nota final era você.', 'The final note was you.'],
+    ],
+  },
 }
 
 /** The moments a hero speaks at. */

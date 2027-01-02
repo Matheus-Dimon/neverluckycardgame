@@ -7,15 +7,15 @@
 import { cardById, heroCard, standIn } from '../holograms/figures.js'
 import { aimOf } from '../utils/aim.js'
 import { combatState, readLane } from '../utils/combatState.js'
-import { STARTING_HP } from '../utils/constants.js'
+import { STARTING_HP, healPower } from '../utils/constants.js'
 import { isFrozen, isImmune, isShielded } from '../utils/rules.js'
 
 const SIDES = { mine: 'player1', theirs: 'player2' }
 const LANES = ['melee', 'ranged']
 
-/** What the numbers of a unit say, as its card does: healing in the place of the attack for those who heal. */
-export function numbersOf(card) {
-  const heal = card.healValue || card.currentHeal || 0
+/** What the numbers of a unit say, as its card does: healing in the place of the attack for those who heal, with what their hero adds to it (bonus). */
+export function numbersOf(card, bonus = 0) {
+  const cures = card.healValue || card.currentHeal || 0, heal = cures > 0 ? cures + bonus : 0
   return {
     left: heal > 0 ? { kind: 'heal', value: heal } : { kind: 'attack', value: card.attack || card.currentAttack || 0 },
     life: card.defense || 0,
@@ -83,7 +83,7 @@ export function fieldOf(state, { looks, portraits, before = null } = {}) {
         units.push({
           id: card.id, side, lane, row: `${side}.${lane}`, index, count: cards.length, skin, frame,
           card: cardById(card.id) || standIn(card.id, side),
-          ...numbersOf(card),
+          ...numbersOf(card, healPower(who)),
           signs: signsOf(card, immune),
           act: combatState(unit, turn === side), // 'ready' | 'summoned' | 'attacked' | null
           kneels: unit.kneels,

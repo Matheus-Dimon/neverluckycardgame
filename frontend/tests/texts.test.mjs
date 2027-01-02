@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { load } from './bundle.mjs'
 
 // What the tooltip of a card shows (CardTooltip): every effect has a description, and an English one
-const m = await load(`export { CARD_OPTIONS, CARD_EFFECTS, HEROES } from './utils/constants.js'; export { TOKENS } from './utils/cards.js'; export { gameText } from './utils/gameText.js'`)
+const m = await load(`export { CARD_OPTIONS, EVERY_CARD, CARD_EFFECTS, HEROES } from './utils/constants.js'; export { TOKENS } from './utils/cards.js'; export { gameText } from './utils/gameText.js'`)
 
 test('the legal pages and "how to play" say the same in both languages, and the rules of today', async () => {
   const { LEGAL, ABOUT, DECK_MIN, DECK_MAX, TALENT_POINTS, STARTING_HP, MAX_MANA, INITIAL_HAND, MAX_LANE_SIZE } = await load(`export { LEGAL } from './utils/legalTexts.js'
@@ -25,7 +25,7 @@ export { INITIAL_HAND, MAX_LANE_SIZE } from './utils/rules.js'`)
 
 test('every effect of every card is described, in Portuguese and in English', () => {
   const missing = []
-  const cards = [...m.CARD_OPTIONS.P1, ...m.CARD_OPTIONS.P2, m.TOKENS.P1, m.TOKENS.P2]
+  const cards = [...m.EVERY_CARD, m.TOKENS.P1, m.TOKENS.P2]
   const effects = [...cards.flatMap(c => (c.effects || []).map(e => [c.id, e])), ...Object.entries(m.CARD_EFFECTS)]
   for (const [where, effect] of effects) {
     if (!effect) continue

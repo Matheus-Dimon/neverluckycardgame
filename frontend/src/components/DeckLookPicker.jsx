@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import Icon from './icons'
 import ItemName from './ItemName'
@@ -6,6 +6,7 @@ import { formatPrice, useCosmetics } from '../utils/cosmetics.js'
 import { heroOf } from '../utils/constants.js'
 import CosmeticPreview from './CosmeticPreview.jsx'
 import { lookItems, savedLook, lookPlaces } from '../utils/deckLook.js'
+import { suitsOf } from '../holograms/weapons.js'
 import '../styles/presets.css'
 import '../styles/cosmetics.css'
 
@@ -13,11 +14,18 @@ import '../styles/cosmetics.css'
 const PER_HERO = ['HERO_SKIN', 'HERO_WEAPON']
 const OWN = { HERO_SKIN: 'menu.hero.own.skin', HERO_WEAPON: 'menu.hero.own.weapon' }
 
+/* The tabs: who goes to the field and with what in hand, in one place; what is round them; and what is said of the player */
+const TABS = [
+  { id: 'hero', icon: 'helm', types: ['HERO_SKIN', 'HERO_WEAPON'] },
+  { id: 'table', icon: 'cards', types: ['CARD_FRAME', 'BOARD'] },
+  { id: 'player', icon: 'star', types: ['TITLE', 'BADGE', 'VICTORY_ANIMATION'] },
+]
+
 /** The type of item each place of a deck's look takes. */
 const typeOf = (place) => place.split(':')[0]
 
-/** What goes in one place of the look, as picture tiles; the first one is nothing put on. */
-function LookRow({ type, items, owned, chosen, heroId, onPick, trying, onTry }) {
+/** What goes in one place of the look, as picture tiles; the first one is nothing put on. suits: the ids made for the skin that is seen. */
+function LookRow({ type, items, owned, chosen, heroId, onPick, trying, onTry, suits = [] }) {
   const { t, language } = useLanguage()
   // Nothing here sends the player to the shop: leaving would lose the deck being made
   const price = (item) => item.priceBrlCents ? formatPrice(item)
@@ -32,10 +40,12 @@ function LookRow({ type, items, owned, chosen, heroId, onPick, trying, onTry }) 
         const locked = !!item && !owned(item)
         const on = !locked && (item?.id || null) === (chosen || null)
         const seen = locked && trying === item.id
+        const fits = !!item && suits.includes(item.id)
         const inside = (
           <>
             <span className="deck-pick-art" aria-hidden="true"><CosmeticPreview item={item || plain} heroId={heroId} /></span>
             <span className="deck-pick-name">{item ? <ItemName item={item} /> : t(OWN[type] || 'presets.lookPlain')}</span>
+            {fits && <small className="deck-pick-suits">{t('presets.lookSuits')}</small>}
             {item && <small className="deck-pick-rarity">{t(`shop.rarity.${item.rarity}`)}</small>}
             {locked && (
               <span className="deck-pick-price">
@@ -47,14 +57,14 @@ function LookRow({ type, items, owned, chosen, heroId, onPick, trying, onTry }) 
         )
         // A locked one cannot be chosen: touching it only shows it on the hero (DeckLookStage)
         return locked ? (
-          <button key={item.id} type="button" className={`deck-pick is-locked ${seen ? 'is-seen' : ''}`} data-sfx="select"
-            title={item.description?.[language] || item.description?.pt} onClick={() => onTry(seen ? null : item)}>
+          <button key={item.id} type="button" className={`deck-pick is-locked ${seen ? 'is-seen' : ''} ${fits ? 'is-suited' : ''}`} data-sfx="select"
+            title={item.description?.[language] || item.description?.pt} onClick={() => onTry(type, seen ? null : item)}>
             <span className="visually-hidden">{t('presets.lookLocked')}: </span>{inside}
           </button>
         ) : (
           // While a locked one is being looked at, touching the chosen one goes back to it
-          <button key={item?.id || 'none'} type="button" className={`deck-pick ${on ? 'is-on' : ''}`} aria-pressed={on}
-            data-sfx={item ? 'equip' : 'deselect'} onClick={() => (on ? onTry(null) : onPick(item?.id || null))}>
+          <button key={item?.id || 'none'} type="button" className={`deck-pick ${on ? 'is-on' : ''} ${fits ? 'is-suited' : ''}`} aria-pressed={on}
+            data-sfx={item ? 'equip' : 'deselect'} onClick={() => (on ? onTry(type, null) : onPick(item?.id || null))}>
             {inside}
           </button>
         )
@@ -69,7 +79,9 @@ function LookRow({ type, items, owned, chosen, heroId, onPick, trying, onTry }) 
  * The only place of the game where looks are chosen. Only what the account owns, has for the day (a trial) or is
  * free can be chosen, since the server keeps nothing else (PresetService.keptLook); the skins and weapons of the
  * hero it does not own are shown locked, with their price, and can only be looked at. `value` is the list
- * "SLOT=item"; onChange gets the new one. trying: the id of the locked one being looked at; onTry gets its item, or null.
+ * "SLOT=item"; onChange gets the new one, and the type that changed. trying: the locked ones being looked at, by
+ * type; onTry gets a type and its item, or null. The skins and the weapons share a tab, and the weapons made to go
+ * with the skin that is seen come first, and say so.
  */
 export default function DeckLookPicker({ heroId, value, onChange, trying, onTry }) {
   const { t } = useLanguage()
@@ -82,14 +94,34 @@ export default function DeckLookPicker({ heroId, value, onChange, trying, onTry 
     ? `${item.type}:${item.hero}` === place // every skin and weapon of this hero, owned or not
     : item.type === place && isMine(item)))
   const places = lookPlaces(heroId).map(place => [place, itemsOf(place)]).filter(([, items]) => items.length)
+  const tabs = TABS.filter(({ types }) => places.some(([place]) => types.includes(typeOf(place))))
+  const [asked, setAsked] = useState('hero')
+  const tab = tabs.find(({ id }) => id === asked) || tabs[0]
+
+  const skin = trying.HERO_SKIN?.id || chosen[`HERO_SKIN:${heroId}`] || null
+  const suits = suitsOf(heroOf(heroId).portrait, skin)
+  const sorted = (items) => [...items].sort((a, b) => suits.includes(b.id) - suits.includes(a.id)) // (the rest as they were)
 
   return (
     <div className="deck-look panel-flat">
       {places.length === 0 && <p className="preset-look-none">{t('presets.lookNothing')}</p>}
-      {places.map(([place, items]) => (
-        <LookRow key={place} type={typeOf(place)} items={items} owned={isMine} chosen={chosen[place]} heroId={heroId}
-          onPick={id => onChange(savedLook({ ...chosen, [place]: id }, heroId))} trying={trying} onTry={onTry} />
-      ))}
+      {tabs.length > 1 && (
+        <div className="deck-tabs deck-look-tabs" role="tablist" aria-label={t('presets.look')}>
+          {tabs.map(({ id, icon }) => (
+            <button key={id} type="button" role="tab" aria-selected={id === tab.id} data-sfx="select"
+              className={`btn btn-small ${id === tab.id ? 'active' : ''}`} onClick={() => setAsked(id)}>
+              <Icon name={icon} /> {t(`presets.lookTab.${id}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {places.filter(([place]) => tab.types.includes(typeOf(place))).map(([place, items]) => {
+        const type = typeOf(place), armed = type === 'HERO_WEAPON'
+        return (
+          <LookRow key={place} type={type} items={armed ? sorted(items) : items} suits={armed ? suits : []} owned={isMine} chosen={chosen[place]} heroId={heroId}
+            onPick={id => onChange(savedLook({ ...chosen, [place]: id }, heroId), type)} trying={trying[type]?.id} onTry={onTry} />
+        )
+      })}
     </div>
   )
 }

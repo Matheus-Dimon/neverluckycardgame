@@ -11,6 +11,8 @@ const PT = { f: 'pf_dora', m: 'pm_alex', old: 'pm_santa' }
 // English (VOICES.md, Kokoro-82M v1.0): the highest-graded of each kind
 const EN = { f: 'af_heart', m: 'am_michael', old: 'bm_george', deep: 'am_fenrir', f2: 'bf_emma' }
 
+const S = (pt, en, pitch, speed, { echo = 0, drive = 0, second } = {}) => ({ pt, en, pitch, speed, echo, drive, second })
+
 /** kind: which of the base voices; the rest, how it is changed into this character. */
 const V = (kind, pitch = 0, speed = 1, { echo = 0, drive = 0, en } = {}) => ({ kind, enKind: en || kind, pitch, speed, echo, drive })
 
@@ -48,6 +50,9 @@ export const HEROES = {
   MAGE: V('old', -2, 0.76, { echo: 0.22 }),
   WARRIOR: V('m', -4, 0.78, { echo: 0.18, drive: 0.08, en: 'deep' }),
   ARCHER: V('m', -1, 0.8, { echo: 0.16 }),
+  // (the two of them share the one woman Portuguese has: each is a blend of her with another, as in the Story)
+  PRIESTESS: S('pf_dora+pf_dora+bf_emma', 'bf_emma', -2, 0.78, { echo: 0.3 }),
+  ENCHANTRESS: S('pf_dora+pf_dora+af_heart', 'af_heart', 1, 0.8, { echo: 0.2 }),
 }
 
 /*
@@ -56,7 +61,6 @@ export const HEROES = {
  * language): eleven people, none of them with a hero's voice.
  * second: who says every other sentence, for the twins, { pt, en, pitch }.
  */
-const S = (pt, en, pitch, speed, { echo = 0, drive = 0, second } = {}) => ({ pt, en, pitch, speed, echo, drive, second })
 export const STORY = {
   JOHN: S('pm_alex+pm_alex+am_puck', 'am_puck', 1, 0.84, { echo: 0.12 }), // sixteen, and stubborn
   TEO: S('pm_alex+am_echo', 'am_echo', 0, 0.82, { echo: 0.4 }), // from under the water
@@ -78,6 +82,7 @@ export const NARRATOR = { ...S('pm_alex', 'am_onyx+bm_george', -6, 0.72, { echo:
 export function castOf(speaker, voice) {
   if (STORY[speaker]) return STORY[speaker]
   if (speaker === 'NARRATOR') return NARRATOR
+  if (HEROES[speaker]?.pt) return HEROES[speaker]
   let cast = HEROES[speaker] || BY_VOICE[voice] || BY_VOICE.man
   if (WOMEN.has(speaker) && cast.kind !== 'f') cast = { ...cast, kind: 'f', enKind: cast.enKind === 'deep' ? 'f2' : 'f', pitch: Math.max(-3, cast.pitch + 2) }
   if (MEN.has(speaker) && cast.kind === 'f') cast = { ...cast, kind: 'm', enKind: 'm' }

@@ -1,4 +1,4 @@
-import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
+import { EVERY_CARD, TOKENS } from '../utils/cards.js'
 
 /*
  * What the stage needs to know about who stands on a card or an altar: the card behind a unit id, the
@@ -7,7 +7,7 @@ import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
 
 /* ── The card behind a unit ─────────────────────────────────── */
 const BY_ID = new Map()
-for (const card of [...CARD_OPTIONS.P1, ...(CARD_OPTIONS.P2 || []), TOKENS.P1, TOKENS.P2]) BY_ID.set(card.id, card)
+for (const card of [...EVERY_CARD, TOKENS.P1, TOKENS.P2]) BY_ID.set(card.id, card)
 export const cardById = (id) => (id ? BY_ID.get(String(id).slice(0, 6)) || BY_ID.get(String(id)) || null : null)
 
 /**

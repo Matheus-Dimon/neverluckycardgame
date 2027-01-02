@@ -27,6 +27,12 @@ const CURVES = {
 }
 const printed = (id) => m.CARD_OPTIONS.P2.find(card => card.id === id)
 
+test('the thirty cards shared with the players are all in the deck of some rival', () => {
+  const held = new Set(['Challenge', 'Story'].flatMap(mode => CURVES[mode].flatMap(rival => rival.deck)))
+  const missing = m.CARD_OPTIONS.P2.filter(card => Number(card.id.slice(3)) >= 68 && !held.has(card.id)).map(card => card.name)
+  assert.deepEqual(missing, [])
+})
+
 test('along each mode the units live longer, the mana comes faster and the decks grow', () => {
   assert.equal(m.CHAPTERS, 10)
   for (const [mode, rivals] of Object.entries(CURVES)) rivals.forEach((rival, i) => {
@@ -80,6 +86,13 @@ const begin = {
   Dungeon: (floor) => reducer(setup, { type: 'START_ROGUE', payload: { run: { ...m.newRun({ hero: 'WARRIOR', powers: POWERS, passives: PASSIVES, deck: DECK, build: {} }), floor } } }),
 }
 const byId = (list) => new Map(list.map(card => [card.id, card]))
+
+test('a player starts a match with a deck of the cards that were only of the rivals', () => {
+  const deckCards = Array.from({ length: 15 }, (_, i) => `p2_0${68 + i}`)
+  const mine = reducer(setup, { type: 'APPLY_PRESET', payload: { hero: 'PRIESTESS', passiveSkills: PASSIVES, deckCards, heroPowers: POWERS } })
+  const { player1 } = reducer(mine, { type: 'START_GAME' })
+  assert.deepEqual([...player1.hand, ...player1.deck].map(card => card.id.slice(0, 6)).sort(), deckCards)
+})
 
 test('every unit of the deck has the extra life, and no spell has', () => {
   for (const [mode, start] of Object.entries(begin)) for (const level of [1, 5, 10]) {

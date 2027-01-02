@@ -9,6 +9,10 @@
 [data-palette="inverno"]   { --n1: #6ab4f0; --n2: #ffffff; --n3: #b4e6ff; }
 [data-palette="sombras"]   { --n1: #a062ff; --n2: #ffd8ff; --n3: #c88aff; }
 [data-palette="ouro"]      { --n1: #d08a3e; --n2: #ffe6b4; --n3: #e8ac5e; }
+[data-palette="rosas"]     { --n1: #d8405a; --n2: #ffe4e0; --n3: #ff8a9a; }
+[data-palette="mares"]     { --n1: #2ab0b8; --n2: #f0fffc; --n3: #6ae8e0; }
+[data-palette="baile"]     { --n1: #1fa88c; --n2: #ffe9a0; --n3: #4ae0c0; }
+[data-palette="aurora"]    { --n1: #34c486; --n2: #ecdcff; --n3: #8affc4; }
 [data-palette="cinzas"]    { --n1: #ff6a2a; --n2: #ffe6c0; --n3: #ffa060; }
 [data-palette="lanterna"]  { --n1: #e0a048; --n2: #d0ffe8; --n3: #7ae8bc; }
 

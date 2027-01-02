@@ -273,6 +273,8 @@ const translations = {
       notReady: "Este deck ainda não está completo.",
       lookInShop: "na Loja",
       lookLocked: "Bloqueado",
+      lookSuits: "Combina com a skin",
+      lookTab: { hero: "Skin e arma", table: "Moldura e tabuleiro", player: "Título, selo e vitória" },
       saveDetails: "Herói, talentos, passivas, deck e poderes ficam guardados na sua conta para as próximas partidas.",
       saveButton: "Salvar configuração",
       replace: "Substituir \"{{name}}\"",
@@ -381,6 +383,7 @@ const translations = {
       needsTarget: "Escolha um alvo",
       powerUsed: "Usado"
 ,
+      healBonus: "+{{bonus}} de cura (Mãos Abençoadas)",
       spellBonus: "{{base}} + {{bonus}} do poder de magia = {{total}}",
       lastWordsNow: "Se morrer agora, acerta: {{name}} ({{life}} de vida)",
       lastWordsHero: "Se morrer agora, acerta o herói inimigo",
@@ -974,6 +977,8 @@ const translations = {
       notReady: "This deck is not finished yet.",
       lookInShop: "in the Shop",
       lookLocked: "Locked",
+      lookSuits: "Goes with the skin",
+      lookTab: { hero: "Skin and weapon", table: "Frame and board", player: "Title, badge and victory" },
       saveDetails: "Hero, talents, passives, deck and powers are kept in your account for the next matches.",
       saveButton: "Save setup",
       replace: "Replace \"{{name}}\"",
@@ -1082,6 +1087,7 @@ const translations = {
       needsTarget: "Choose a target",
       powerUsed: "Used"
 ,
+      healBonus: "+{{bonus}} healing (Blessed Hands)",
       spellBonus: "{{base}} + {{bonus}} from spell power = {{total}}",
       lastWordsNow: "If it dies now, it hits: {{name}} ({{life}} life)",
       lastWordsHero: "If it dies now, it hits the enemy hero",

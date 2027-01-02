@@ -28,6 +28,12 @@ const THEMES = {
   skin_guerreiro_solar: { ramp: 'solar', shapes: ['star', 'core', 'shard2'], mote: 'star', fall: -60, turb: 9, rays: true, light: 'rgb(185,145,55)' },
   skin_mago_astral: { ramp: 'astral', shapes: ['star', 'rune', 'core'], mote: 'star', fall: 0, turb: 9, swirl: 2, rays: true, light: 'rgb(105,105,185)' },
   skin_arqueiro_esmeralda: { ramp: 'emerald', shapes: ['leaf', 'core', 'star'], mote: 'leaf', fall: 40, turb: 17, rays: true, calm: { reach: 0.6, light: 0.6, amount: 0.55 }, light: 'rgb(50,135,85)' },
+  skin_sacerdotisa_rosas: { ramp: 'rose', shapes: ['leaf', 'star', 'core'], mote: 'leaf', fall: 45, turb: 18, light: 'rgb(180,60,80)' },
+  skin_sacerdotisa_mares: { ramp: 'tide', shapes: ['drop', 'core', 'star'], mote: 'core', fall: -40, turb: 12, swirl: 1.6, rays: true, calm: { reach: 0.8, light: 0.7, amount: 0.8 }, light: 'rgb(40,140,150)' },
+  skin_sacerdotisa_cinzas: { ramp: 'cinder', shapes: ['wisp', 'flame', 'core'], mote: 'core', fall: -70, turb: 14, swirl: 0.8, ash: true, light: 'rgb(190,90,35)' },
+  skin_encantadora_baile: { ramp: 'tide', shapes: ['star', 'leaf', 'core'], mote: 'star', fall: 20, turb: 14, swirl: 1.4, light: 'rgb(50,150,125)' },
+  skin_encantadora_aurora: { ramp: 'emerald', shapes: ['star', 'flake', 'wisp'], mote: 'flake', fall: 30, turb: 12, swirl: 1.2, rays: true, calm: { reach: 0.8, light: 0.7, amount: 0.8 }, light: 'rgb(60,150,125)' },
+  skin_encantadora_cinzas: { ramp: 'cindermage', shapes: ['flame', 'star', 'core'], mote: 'core', fall: -95, turb: 13, ash: true, light: 'rgb(195,85,25)' },
 }
 
 /** How much of everything each rarity gets. */

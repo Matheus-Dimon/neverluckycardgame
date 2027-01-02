@@ -22,7 +22,7 @@ import Icon from './icons.jsx'
 import LanguageButton from './LanguageButton.jsx'
 import AnimationLayer from './AnimationLayer.jsx'
 import AmbientFX from './AmbientFX.jsx'
-import { HERO_IMAGES, heroOf } from '../utils/constants.js'
+import { HERO_IMAGES, healPower, heroOf } from '../utils/constants.js'
 import { rivalIn } from '../utils/rivals.js'
 import { attackAnimation, cardElement, healAnimation, heroElement, heroPowerAnimation } from '../utils/combatAnimation.js'
 import { cardCost, heroPowerCost, opponentName, spellPower } from '../utils/helpers.js'
@@ -617,6 +617,7 @@ export default function Board({ onLogout }) {
             cards={player2.field.ranged}
             laneType="ranged"
             playerKey="player2"
+            healBonus={healPower(player2)}
             isOwnerTurn={turn === 2 || turn === 'player2'}
             turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
@@ -628,6 +629,7 @@ export default function Board({ onLogout }) {
             cards={player2.field.melee}
             laneType="melee"
             playerKey="player2"
+            healBonus={healPower(player2)}
             isOwnerTurn={turn === 2 || turn === 'player2'}
             turnCount={state.turnCount}
             onCardClick={(c) => onTargetClick(c, false, 'player2')}
@@ -653,6 +655,7 @@ export default function Board({ onLogout }) {
             cards={player1.field.melee}
             laneType="melee"
             playerKey="player1"
+            healBonus={healPower(player1)}
             isOwnerTurn={turn === 1 || turn === 'player1'}
             turnCount={state.turnCount}
             onCardClick={onPlayerFieldCardClick}
@@ -664,6 +667,7 @@ export default function Board({ onLogout }) {
             cards={player1.field.ranged}
             laneType="ranged"
             playerKey="player1"
+            healBonus={healPower(player1)}
             isOwnerTurn={turn === 1 || turn === 'player1'}
             turnCount={state.turnCount}
             onCardClick={onPlayerFieldCardClick}

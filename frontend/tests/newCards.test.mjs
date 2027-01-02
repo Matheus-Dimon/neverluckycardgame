@@ -7,12 +7,12 @@ import { load } from './bundle.mjs'
 globalThis.__glob = () => new Proxy({}, { get: (_, path) => String(path) })
 const m = await load(`
   export { reducer } from './context/GameContext.jsx'
-  export { CARD_OPTIONS } from './utils/constants.js'
+  export { CARD_OPTIONS, EVERY_CARD } from './utils/constants.js'
   export { TOKENS } from './utils/cards.js'
   export { multiplayerView } from './utils/onlineMatch.js'
 `)
-const { reducer, CARD_OPTIONS } = m
-const ALL = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2]
+const { reducer, CARD_OPTIONS, EVERY_CARD } = m
+const ALL = [...EVERY_CARD]
 const catalog = (id) => structuredClone(ALL.find(c => c.id === id))
 /** A unit of the catalog already on the field, as if it had come in a turn ago. */
 const onField = (id, tag, extra = {}) => ({ ...catalog(id), id: `${id}_${tag}`, canAttack: true, turnPlayed: 1, ...extra })

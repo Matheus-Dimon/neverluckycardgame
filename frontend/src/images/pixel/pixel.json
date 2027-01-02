@@ -150,6 +150,62 @@
       "angry",
       "surprised"
     ],
+    "sacerdotisa": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "sacerdotisa-rosas": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "sacerdotisa-mares": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "sacerdotisa-cinzas": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "encantadora": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "encantadora-baile": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "encantadora-aurora": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
+    "encantadora-cinzas": [
+      "calm",
+      "smug",
+      "happy",
+      "angry",
+      "surprised"
+    ],
     "esqueleto": [
       "calm"
     ],
@@ -266,6 +322,28 @@
     "em_hero_archer_shelter",
     "em_hero_archer_trap",
     "em_hero_archer_supplies",
-    "em_hero_archer_ambush"
+    "em_hero_archer_ambush",
+    "em_hero_priestess",
+    "em_hero_priestess_light",
+    "em_hero_priestess_judgment",
+    "em_hero_priestess_penance",
+    "em_hero_priestess_tithe",
+    "em_hero_priestess_choir",
+    "em_hero_priestess_sanctuary",
+    "em_hero_priestess_anoint",
+    "em_hero_priestess_vigil",
+    "em_hero_priestess_rising",
+    "em_hero_priestess_well",
+    "em_hero_enchantress",
+    "em_hero_enchantress_lullaby",
+    "em_hero_enchantress_crescendo",
+    "em_hero_enchantress_highnote",
+    "em_hero_enchantress_ballad",
+    "em_hero_enchantress_march",
+    "em_hero_enchantress_duet",
+    "em_hero_enchantress_audience",
+    "em_hero_enchantress_pause",
+    "em_hero_enchantress_farewell",
+    "em_hero_enchantress_medley"
   ]
 }

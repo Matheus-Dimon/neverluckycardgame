@@ -134,7 +134,32 @@ final class BotBrain {
                     List.of("p1_armor", "p1_mana_boost", "p1_draw"),
                     List.of("p1_053", "p1_045", "p1_002", "p1_008", "p1_008", "p1_050", "p1_053", "p1_022", "p1_024", "p1_022",
                             "p1_034", "p1_022", "p1_013", "p1_054", "p1_044", "p1_052", "p1_025", "p1_008", "p1_020", "p1_046"),
-                    List.of("a_m1b:1", "a_m2a:2", "a_m3c:1", "a_m4a:1", "a_m5a:1", "a_d1b:1", "a_d2b:2", "a_d3a:1", "hero_archer_ambush:1"))));
+                    List.of("a_m1b:1", "a_m2a:2", "a_m3c:1", "a_m4a:1", "a_m5a:1", "a_d1b:1", "a_d2b:2", "a_d3a:1", "hero_archer_ambush:1"))),
+            // 1 January 2027: put together by hand, on a curve, around what each of the two does best
+            Map.entry(Hero.PRIESTESS + "-" + Style.TEMPO, new Loadout(
+                    List.of("passive_cheaper_minions", "passive_hp_hero", "passive_mana_regen"),
+                    List.of("p1_mana_boost", "p1_fireblast", "p1_call"),
+                    List.of("p1_068", "p1_001", "p1_070", "p1_032", "p1_004", "p1_050", "p1_071", "p1_009", "p1_010", "p2_072",
+                            "p1_074", "p1_075", "p1_013", "p1_076", "p1_078", "p1_077", "p1_022", "p1_055", "p1_043", "p1_046"),
+                    List.of("p_u1b:1", "p_u2a:2", "p_u3b:1", "p_u4a:1", "p_u5a:1", "p_m1a:1", "p_m2b:2", "p_m3b:1", "hero_priestess_choir:1"))),
+            Map.entry(Hero.PRIESTESS + "-" + Style.VALUE, new Loadout(
+                    List.of("passive_armor_start", "passive_hp_hero", "passive_mana_regen"),
+                    List.of("p1_divine_healing", "p1_fireblast", "p1_siphon"),
+                    List.of("p1_068", "p1_001", "p1_032", "p1_007", "p1_070", "p1_045", "p1_009", "p1_051", "p1_075", "p1_075",
+                            "p1_011", "p1_035", "p1_046", "p1_053", "p1_077", "p1_021", "p1_022", "p1_026", "p1_072", "p1_057"),
+                    List.of("p_m1b:1", "p_m2a:2", "p_m3c:1", "p_m4a:1", "p_m5a:1", "p_u1a:1", "p_u2b:2", "p_u3b:1", "hero_priestess_vigil:1"))),
+            Map.entry(Hero.ENCHANTRESS + "-" + Style.TEMPO, new Loadout(
+                    List.of("passive_cheaper_minions", "passive_hero_power_cheap", "passive_mana_regen"),
+                    List.of("p1_mana_boost", "p1_call", "p1_fireblast"),
+                    List.of("p1_069", "p1_042", "p1_031", "p1_070", "p1_004", "p1_043", "p1_050", "p1_071", "p1_033", "p1_052",
+                            "p1_042", "p2_074", "p1_076", "p1_047", "p1_046", "p1_078", "p1_022", "p1_064", "p1_081", "p1_041"),
+                    List.of("e_u1b:1", "e_u2a:2", "e_u3a:1", "e_u4a:1", "e_u5a:1", "e_m1a:1", "e_m2b:2", "e_m3c:1", "hero_enchantress_march:1"))),
+            Map.entry(Hero.ENCHANTRESS + "-" + Style.VALUE, new Loadout(
+                    List.of("passive_armor_start", "passive_spell_power", "passive_mana_regen"),
+                    List.of("p1_draw", "p1_fireblast", "p1_armor"),
+                    List.of("p1_069", "p1_042", "p1_041", "p1_001", "p1_070", "p1_044", "p1_045", "p1_072", "p1_051", "p1_073",
+                            "p1_046", "p1_034", "p2_074", "p1_048", "p1_077", "p1_078", "p1_055", "p1_057", "p1_081", "p1_082"),
+                    List.of("e_m1b:1", "e_m2a:2", "e_m3c:1", "e_m4b:1", "e_m5a:1", "e_d1c:1", "e_d2b:2", "e_d3b:1", "hero_enchantress_medley:1"))));
 
     static Setup setup(Hero hero, Style style) {
         Loadout l = LOADOUTS.get(hero + "-" + style);
@@ -294,11 +319,12 @@ final class BotBrain {
                     moves.add(new Power(power, null, true, null));
                     for (Card target : hittable) moves.add(new Power(power, target.getUniqueId(), false, null));
                 }
-                case "divine_healing" -> {
+                case "divine_healing", "hero_priestess", "heal_target" -> {
                     moves.add(new Power(power, null, true, null));
                     for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null));
                 }
-                case "hero_warrior", "hero_mage_frost", "hero_archer_pierce", "smite", "frost", "destroy" -> {
+                case "hero_warrior", "hero_mage_frost", "hero_archer_pierce", "smite", "frost", "destroy",
+                     "hero_enchantress", "charm", "silence", "bounce" -> {
                     for (Card target : hittable) moves.add(new Power(power, target.getUniqueId(), false, null));
                 }
                 case "hero_archer", "double_shot" -> {
@@ -320,11 +346,12 @@ final class BotBrain {
                         moves.add(new Power(power, null, null, null));
                 }
                 case "storage" -> { if (me.getMaxMana() < 10) moves.add(new Power(power, null, null, null)); }
-                case "damage_all", "hero_mage", "damage_all_enemies", "freeze_strongest" -> {
+                case "damage_all", "hero_mage", "damage_all_enemies", "freeze_strongest",
+                     "hero_enchantress_lullaby", "weaken_all" -> {
                     if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null));
                 }
                 case "empower" -> { for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null)); }
-                case "hero_warrior_cry", "buff_all", "fortify" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "hero_warrior_cry", "buff_all", "fortify", "shield_all" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
                 case "ready" -> {
                     if (mine.stream().anyMatch(c -> !c.isFrozen() && !Boolean.TRUE.equals(c.getCanAttack())))
                         moves.add(new Power(power, null, null, null));
@@ -456,6 +483,17 @@ final class BotBrain {
                     case "DEATHRATTLE_REBORN" -> value += 0.6 * (1.5 + 1.3 * attack + 0.8 * sizeOf(effect, 0));
                     case "FROZEN" -> value -= 0.6 * (attack + heal); // it loses its next turn
                     case "SHIELDED" -> value += 1.5; // nothing hurts it until its owner's turn
+                    // What it will go on doing while it stands
+                    case "TURN_GROW" -> value += 3.0 * sizeOf(effect, 1);
+                    case "TURN_HEAL_ALL", "AVENGE" -> value += 2.0 * sizeOf(effect, 1);
+                    case "TURN_STRIKE", "VERSE_GROW", "VERSE_STRIKE", "HEAL_SPARK" -> value += 1.5 * sizeOf(effect, 1);
+                    case "TURN_DRAW" -> value += 4.0;
+                    case "VERSE_DAMAGE_ALL" -> value += 2.5 * sizeOf(effect, 1);
+                    case "CLEAVE" -> value += 0.4 * attack;
+                    case "TRAMPLE" -> value += 0.2 * attack;
+                    case "POISON" -> value += 3.0;
+                    case "THORNS", "DEATHRATTLE_HEAL" -> value += 1.0 * sizeOf(effect, 1);
+                    case "DEATHRATTLE_BUFF" -> value += 2.0 * sizeOf(effect, 1);
                     default -> { }
                 }
         return value;

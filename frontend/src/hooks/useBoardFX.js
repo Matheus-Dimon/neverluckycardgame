@@ -14,7 +14,7 @@ import { director } from '../choreography/director.js'
 import { deathOf } from '../choreography/causes.js'
 import { laneCard, places } from '../choreography/places.js'
 import { presenter } from '../choreography/presenter.js'
-import { AREA_LANDS, ENTRY_LANDS, POWER_LANDS, areaMagic, arrivalMagic, castMagic, harms, playedOf, powerMagic } from './boardMagic.js'
+import { AREA_LANDS, ENTRY_LANDS, POWER_LANDS, areaMagic, arrivalMagic, castMagic, harms, playedOf, powerMagic, triggerMagic } from './boardMagic.js'
 
 /*
  * The animations of everything that changes on the board, in every mode. Like useMatchSounds, it
@@ -31,7 +31,7 @@ const SNEEZE_LANDS = cueOf('power.sneeze').impactMs / 1000
 const LANDING = paramOf('entry.land', 'landing') / 1000
 /** The powers drawn here, not by AnimationLayer. */
 const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana',
-  'face', 'fortify', 'ready', 'freeze_strongest']
+  'face', 'fortify', 'ready', 'freeze_strongest', 'heal_all', 'weaken_all', 'shield_all', 'raise']
 /** Everything a power does: its own effect and what comes with it (the specials). */
 const effectsOf = (power) => power ? [power.effect, ...(power.then || []).map(step => step.effect)] : []
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)
@@ -142,7 +142,7 @@ function compare(state, before, now) {
   const lastWords = PLAYERS.some(key => [...before[key].units.values()].some(({ unit }) => !onField(now, unit.id) && unit.effects?.some(e => e.type === 'DEATHRATTLE')))
 
   const spell = state.lastSpell?.n !== before.spell ? state.lastSpell : null
-  const area = spell?.effects.find(effect => AREA_LANDS[effect] && effect !== 'SPELL_DESTROY_ALL')
+  const area = spell?.effects.find(effect => AREA_LANDS[effect] && !['SPELL_DESTROY_ALL', 'SPELL_JUDGE'].includes(effect))
   if (area) areaSpell(spell, area, before, fieldOf(spell.player, state, before, now))
   // A spell with no target: the hero casts it where they stand (one that flew has its gesture already)
   else if (spell) {
@@ -151,6 +151,12 @@ function compare(state, before, now) {
   }
   // Its circle, its acts and the hero's line (an aimed one had them on its way: AnimationLayer)
   if (spell && !spell.targetCardId && !spell.targetIsHero) castAt(spell.player, `spell.${schoolOfSpell(spell.cardId)}.cast`, schoolOfSpell(spell.cardId))
+
+  // Whoever sings at each spell, and whoever has something to do as its turn begins
+  for (const key of PLAYERS) {
+    const kind = spell?.player === key ? 'VERSE' : now.turn !== before.turn && now.turn === PLAYERS.indexOf(key) + 1 ? 'TURN' : null
+    if (kind) for (const [id, { unit, place }] of now[key].units) if (before[key].units.has(id)) triggerMagic(unit, place, kind)
+  }
 
   PLAYERS.forEach((key, side) => {
     const was = before[key], is = now[key], player = side ? theirs : mine
@@ -338,7 +344,7 @@ export default function useBoardFX(state) {
   const lastTurn = useRef(null)
 
   useLayoutEffect(() => {
-    const now = { gameId, over: gameOver, spell: state.lastSpell?.n, player1: snapshot(player1), player2: snapshot(player2) }
+    const now = { gameId, turn, over: gameOver, spell: state.lastSpell?.n, player1: snapshot(player1), player2: snapshot(player2) }
     const before = previous.current
     previous.current = now
     if (!before || before.gameId !== gameId || before.over) return

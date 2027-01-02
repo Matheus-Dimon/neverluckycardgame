@@ -473,6 +473,237 @@ export const LIFE = {
       return vec4(c, a);
     }`,
   },
+
+  /* The garden that took the convent: three roses as wide as a table open one after the other, grass comes up between the flags and the petals cross it with the wind. On the wall, the rose window, lit from the other side, and what climbs up to it */
+  board_rosas: {
+    floor: `vec4 life(vec2 p) {
+      vec2 v = pieces(p * 1.25 + 2.0);
+      vec3 c = vec3(0.02, 0.1, 0.04) * noise(p * 1.4) + vec3(0.12, 0.42, 0.16) * band(v.x, 0.1) * 0.5;
+      float cover = 0.12 + band(v.x, 0.06) * 0.3;
+      // The brambles that join them, and what runs in them
+      float n = noise(p * 0.7 + 0.5 * noise(p * 1.6) + 11.0), briar = band(n - 0.5, 0.03);
+      c = mix(c, vec3(0.05, 0.2, 0.08) + vec3(1.0, 0.3, 0.4) * beat(p.x * 1.3 + p.y - T * 1.4, 6.0) * 0.8, briar);
+      cover = max(cover, briar * 0.8);
+      for (int i = 0; i < 3; i++) {
+        float k = float(i), R = i == 1 ? 1.6 : 1.02, open = 0.86 + 0.14 * sin(T * 0.5 - k * 2.1);
+        vec2 q = p - vec2((k - 1.0) * uHalf.z * 0.36, i == 1 ? 0.0 : 0.3 * (k - 1.0));
+        float r = length(q) / (R * open);
+        if (r < 1.0) {
+          float ring_ = floor(r * 5.0), turn = atan(q.y, q.x) * 5.0 / TAU + ring_ * 0.5 + 0.12 * sin(T * 0.4 + ring_ * 1.7), petal = abs(fract(turn) - 0.5) * 2.0;
+          float edge = fract(r * 5.0) + 0.42 * petal * petal;
+          vec3 red = mix(vec3(0.34, 0.02, 0.08), vec3(0.98, 0.36, 0.46), smoothstep(0.2, 1.05, edge));
+          if (edge > 1.04) red *= 0.3;
+          c = red * (0.5 + 0.4 * beat(T * 0.6 - k * 2.1 + r * 3.0, 2.0));
+          if (r < 0.14) c = vec3(1.0, 0.86, 0.5);
+          cover = 0.92;
+        } else c += vec3(1.0, 0.34, 0.44) * exp(-(r - 1.0) * 5.0) * 0.28;
+      }
+      c += vec3(1.0, 0.74, 0.78) * glints(p - vec2(T * 0.14, T * 0.05), 5.0, 0.86, 1.2) * 0.8;
+      return vec4(c, cover);
+    }`,
+    wall: `vec4 life(vec2 p) {
+      vec3 c = vec3(0.04, 0.03, 0.04);
+      float a = 0.4;
+      vec2 q = p - vec2(0.0, 1.42);
+      float r = length(q);
+      if (r < 1.12) {
+        // The rose window: twelve petals of glass, six of leaf, and its heart
+        float turn = T * 0.035;
+        vec2 o = rot(turn) * q, s = slice(o, 12.0), l = slice(rot(0.5236) * o, 6.0);
+        float petal = length((s - vec2(0.74, 0.0)) * vec2(1.0, 2.0)) - 0.3, inner = length((l - vec2(0.29, 0.0)) * vec2(1.0, 1.5)) - 0.13, n = floor(atan(o.y, o.x) * 12.0 / TAU + 0.5);
+        c = vec3(0.07, 0.05, 0.06);
+        float lit = 0.62 + 0.38 * beat(T * 0.8 - r * 3.0, 2.0);
+        if (petal < 0.0) c = mix(vec3(0.95, 0.12, 0.26), vec3(1.0, 0.6, 0.4), step(0.5, fract(n * 0.5))) * lit * (0.75 + 0.5 * noise(o * 9.0));
+        if (inner < 0.0) c = vec3(0.3, 0.86, 0.42) * lit;
+        if (r < 0.13) c = vec3(1.0, 0.95, 0.7);
+        if (r > 1.02) c = vec3(0.34, 0.28, 0.26);
+        a = 1.0;
+      } else {
+        c += vec3(1.0, 0.4, 0.46) * exp(-(r - 1.12) * 2.2) * 0.42;
+        vec2 w = vec2(abs(p.x) - 2.35, p.y);
+        float glass = window(w, 0.4, 0.45, 2.15);
+        if (glass < 0.0) {
+          vec2 pane = vec2(w.x * 5.0 + 0.5, p.y * 4.0);
+          float n = hash(floor(pane) + step(0.0, p.x) * 9.0);
+          c = mix(vec3(0.72, 0.08, 0.2), n > 0.7 ? vec3(1.0, 0.72, 0.36) : vec3(0.16, 0.52, 0.28), step(0.45, n)) * (0.5 + 0.45 * beat(T * 0.7 + n * 9.0, 2.0));
+          if (abs(fract(pane.x) - 0.5) > 0.42 || abs(fract(pane.y) - 0.5) > 0.44) c *= 0.12;
+          a = 1.0;
+        } else c += vec3(1.0, 0.4, 0.4) * exp(-glass * 7.0) * 0.2;
+      }
+      // What climbs, from both ends and from the floor, and is in flower
+      float sway = 0.04 * sin(T * 0.8 + p.y * 2.0), climb = cloud(vec2(p.x * 1.5 + sway, p.y * 1.7) + 3.0) + (abs(p.x) - 3.1) * 0.24 + max(0.0, 0.7 - p.y) * 0.34;
+      if (climb > 0.62 && r > 1.14) {
+        vec2 cell = floor((p + vec2(sway, 0.0)) * 8.0);
+        float l = hash(cell), d = length(fract((p + vec2(sway, 0.0)) * 8.0) - 0.5);
+        c = mix(vec3(0.03, 0.12, 0.05), vec3(0.16, 0.42, 0.18), l * l);
+        if (l > 0.82 && d < 0.46) c = d < 0.18 ? vec3(0.4, 0.02, 0.1) : mix(vec3(0.78, 0.1, 0.22), vec3(1.0, 0.62, 0.66), beat(T + l * 99.0, 2.0));
+        a = 1.0;
+      }
+      return vec4(c, a);
+    }`,
+  },
+
+  /* The ball goes on: a floor of two woods, a sun of brass turning in it, six couples of light that waltz round it and two spotlights that look for somebody. On the wall, the curtain, open just enough, and a house full of masks that do not blink */
+  board_baile: {
+    floor: `vec4 life(vec2 p) {
+      vec2 g = rot(0.7854) * p * 1.35, i_ = floor(g);
+      float dark = mod(i_.x + i_.y, 2.0), r = length(p), grain = noise(vec2(g.x * (dark > 0.5 ? 2.0 : 12.0), g.y * (dark > 0.5 ? 12.0 : 2.0)));
+      vec3 c = mix(vec3(0.1, 0.02, 0.05), vec3(0.36, 0.22, 0.09), dark) * (0.35 + 0.25 * grain);
+      float cover = 0.5;
+      // The brass in the middle
+      vec2 s = slice(rot(T * 0.07) * p, 16.0);
+      float brass = max(band(r - 2.02, 0.05), band(r - 1.82, 0.025)), tip = (1.72 - s.x) * 0.15;
+      brass = max(brass, step(abs(s.y), tip) * step(0.5, s.x) * step(s.x, 1.72) * 0.75);
+      brass = max(brass, band(r - 0.42, 0.05));
+      c += vec3(1.0, 0.76, 0.36) * brass * (0.24 + 0.5 * beat(r * 2.2 - T * 1.1, 3.0));
+      // The couples: two lights that turn round each other, and the skirt
+      for (int i = 0; i < 6; i++) {
+        float k = float(i), way = T * 0.3 + k * TAU / 6.0, spin = T * 2.1 + k * 1.9;
+        vec2 at = vec2(cos(way) * uHalf.z * 0.44, sin(way) * 1.45), o = p - at, d = 0.17 * vec2(cos(spin), sin(spin));
+        vec3 who = i < 2 ? vec3(0.25, 1.0, 0.82) : i < 4 ? vec3(1.0, 0.8, 0.36) : vec3(1.0, 0.4, 0.72);
+        c += who * (exp(-length(o - d) * 9.0) + exp(-length(o + d) * 9.0)) * 0.7;
+        c += who * band(length(o) - 0.3 - 0.03 * sin(atan(o.y, o.x) * 7.0 + spin * 2.0), 0.05) * 0.4;
+      }
+      for (int i = 0; i < 2; i++) {
+        float k = float(i) * 2.0 - 1.0;
+        float d = length((p - vec2(k * uHalf.z * (0.3 + 0.16 * sin(T * 0.37 + k)), 0.9 * sin(T * 0.53 + k * 2.0))) * vec2(1.0, 1.3));
+        c += vec3(1.0, 0.9, 0.66) * (smoothstep(1.02, 0.94, d) * 0.15 + band(d - 0.98, 0.05) * 0.14);
+      }
+      return vec4(c, cover);
+    }`,
+    wall: `vec4 life(vec2 p) {
+      float x = abs(p.x), open = 2.75 - 1.15 * smoothstep(0.7, 2.5, p.y) + 0.06 * sin(T * 0.5 + p.y * 2.0);
+      vec3 c = vec3(0.035, 0.015, 0.04) + vec3(0.5, 0.26, 0.12) * exp(-length((p - vec2(0.0, 2.5)) * vec2(0.5, 1.0)) * 1.3) * 0.5;
+      // The house: three rows of masks, each a little to one side as who listens
+      for (int i = 0; i < 3; i++) {
+        float row = 2.0 - float(i), size = 0.72 - 0.08 * row, y = 0.42 + row * 0.56, cell = floor(p.x / size + row * 0.5), h = hash(vec2(cell, row + 3.0));
+        vec2 q = vec2((fract(p.x / size + row * 0.5) - 0.5) * size, p.y - y - 0.03 * sin(T * 0.9 + h * 20.0));
+        q = rot(0.18 * sin(T * 0.4 + h * 30.0)) * q / (0.9 - 0.1 * row);
+        float body = length((q + vec2(0.0, 0.34)) * vec2(1.0, 0.9)) - 0.24, face_ = length(q * vec2(1.2, 1.0)) - 0.19;
+        if (body < 0.0) c = vec3(0.07, 0.03, 0.08) * (1.2 - 0.3 * row);
+        if (h > 0.5) { float fan = length(q - vec2(0.0, 0.06)); if (fan < 0.34 && q.y > 0.04) c = mix(vec3(0.03, 0.26, 0.24), vec3(0.2, 0.9, 0.72), step(0.75, fract(atan(q.y, q.x) * 3.0))) * (0.7 - 0.15 * row); }
+        if (face_ < 0.0) {
+          vec3 paint = h < 0.35 ? vec3(0.92, 0.88, 0.8) : h < 0.7 ? vec3(0.95, 0.68, 0.24) : vec3(0.72, 0.16, 0.3);
+          c = paint * (q.x < 0.02 ? 1.0 : 0.62) * (1.0 - 0.2 * row) * (q.y < -0.06 && h < 0.7 ? 0.55 : 1.0);
+          vec2 e = vec2(abs(q.x) - 0.072, q.y - 0.02);
+          if (length(e * vec2(1.0, 1.7)) < 0.05) c = vec3(0.03, 0.01, 0.03) + vec3(1.0, 0.92, 0.6) * step(length(e - vec2(0.016 * sin(T * 0.37), 0.0)), 0.018);
+          if (h < 0.35 && abs(length(q - vec2(0.0, -0.02)) - 0.1) < 0.012 && q.y < -0.07) c = vec3(0.3, 0.05, 0.1);
+        }
+      }
+      // The lamps, over them
+      for (int i = 0; i < 3; i++) { float k = float(i) - 1.0; vec2 q = p - vec2(k * 1.05, 2.3 - 0.2 * (1.0 - abs(k)) + 0.015 * sin(T * 0.8 + k)); float bulbs = length(slice(q * vec2(1.0, 2.2), 7.0) - vec2(0.24, 0.0)); c += vec3(1.0, 0.8, 0.44) * (step(bulbs, 0.045) + exp(-bulbs * 7.0) * 0.4) * (0.85 + 0.15 * sin(T * 6.0 + k * 9.0)); if (abs(q.x) < 0.012 && q.y > 0.0) c += vec3(0.4, 0.26, 0.1); }
+      if (x > open) {
+        // The curtain
+        float fold = sin(x * 15.0 + 1.4 * sin(p.y * 1.3) + 0.5 * sin(T * 0.5 + p.y)), hem = smoothstep(open + 0.12, open, x);
+        c = mix(vec3(0.16, 0.01, 0.05), vec3(0.72, 0.08, 0.17), smoothstep(-0.7, 0.9, fold)) + vec3(1.0, 0.72, 0.3) * hem * 0.7;
+        if (abs(p.y - 0.95) < 0.07) c = vec3(0.95, 0.68, 0.26) * (0.7 + 0.3 * sin(x * 30.0));
+      }
+      float low = 2.42 + 0.15 * abs(sin(p.x * 2.1));
+      if (p.y > low) c = (p.y < low + 0.07 ? vec3(1.0, 0.74, 0.3) : vec3(0.5, 0.05, 0.12) * (0.7 + 0.3 * sin(p.x * 17.0)));
+      return vec4(c, 1.0);
+    }`,
+  },
+
+  /* A nave with the sea in it: the light comes down through the water and breaks on the floor, a shoal goes over and the waves of the mosaic go on turning. On the wall, the columns the coral has taken, and the largest thing that ever heard mass, on its way past */
+  board_mares: {
+    floor: `vec4 life(vec2 p) {
+      vec2 w = p + 0.14 * vec2(sin(p.y * 3.0 + T), cos(p.x * 2.6 - T * 0.8));
+      vec2 v = pieces(w * 1.25 + vec2(T * 0.1, 0.0)), u = pieces(w * 2.1 + vec2(7.0, 7.0 - T * 0.12));
+      float net = band(v.x, 0.13) * 0.75 + band(u.x, 0.1) * 0.35, r = length(p), deep = noise(p * 0.55 + T * 0.07);
+      vec3 c = vec3(0.01, 0.13, 0.17) * (0.5 + deep) + vec3(0.34, 0.98, 0.9) * net * (0.14 + 0.5 * deep);
+      float cover = 0.42;
+      // The mosaic: three rings of waves, and the pearl
+      for (int i = 0; i < 3; i++) { float k = float(i), R = 0.75 + 0.58 * k; c += vec3(0.86, 0.96, 0.9) * band(r - R - 0.1 * sin(atan(p.y, p.x) * (8.0 + 4.0 * k) + T * (i == 1 ? -0.7 : 0.6)), 0.05) * (0.3 + 0.35 * beat(T * 0.9 - k * 1.3, 2.0)); }
+      if (r < 0.3) { c = mix(vec3(0.98, 1.0, 0.96), vec3(0.36, 0.66, 0.74), smoothstep(0.0, 0.3, length(p - vec2(-0.08, -0.1)))); cover = 0.95; }
+      else c += vec3(0.6, 1.0, 0.95) * exp(-(r - 0.3) * 4.0) * (0.2 + 0.15 * sin(T * 1.4));
+      // The shoal: its shadows, and the side each one shows when it turns
+      for (int i = 0; i < 8; i++) {
+        float k = float(i), wide = uHalf.z * 1.5, x = mod(k * 1.37 + T * (0.42 + 0.03 * k), wide) - wide * 0.5;
+        vec2 d = p - vec2(x, (k - 3.5) * 0.34 + 0.5 * sin(T * 0.5 + k * 0.6));
+        d.y += 0.03 * sin(d.x * 9.0 - T * 7.0);
+        float body = length(d * vec2(1.0, 2.7)) - 0.17, tail = max(abs(d.x + 0.22) - 0.07, abs(d.y) - 0.1 * clamp(-(d.x + 0.13) * 5.0, 0.0, 1.0));
+        if (min(body, tail) < 0.0) { c = mix(vec3(0.01, 0.06, 0.1), vec3(0.95, 0.55, 0.36), step(0.4, hash(vec2(k, 2.0))) * 0.75) + vec3(0.5, 0.9, 0.9) * beat(T * 1.3 + k * 2.0, 8.0) * 0.6; cover = 0.9; }
+      }
+      c += vec3(0.85, 1.0, 1.0) * glints(p - vec2(0.0, T * 0.2), 6.0, 0.88, 1.6) * 0.8;
+      return vec4(c, cover);
+    }`,
+    wall: `vec4 life(vec2 p) {
+      vec3 c = mix(vec3(0.0, 0.05, 0.11), vec3(0.04, 0.42, 0.5), smoothstep(0.0, 2.7, p.y));
+      float slant = p.x + (p.y - 2.8) * 0.35;
+      c += vec3(0.5, 1.0, 0.92) * pow(max(0.0, 0.5 + 0.5 * sin(slant * 2.3 + sin(T * 0.3) * 1.5) * sin(slant * 3.7 - T * 0.24)), 3.0) * smoothstep(0.3, 2.8, p.y) * 0.5;
+      // Who goes past
+      float x = mod(T * 0.32 + 5.5, 13.0) - 6.5, flap = sin(T * 1.1);
+      vec2 d = p - vec2(x, 1.5 + 0.1 * sin(T * 0.45));
+      d.y += 0.05 * d.x * flap * smoothstep(0.0, -2.0, d.x);
+      float body = length(vec2(d.x * (d.x > 0.0 ? 1.0 : 0.58), d.y * 2.1)) - 0.98;
+      float tail = line(d, vec2(-1.55, 0.0), vec2(-2.2, 0.34 + 0.1 * flap)) - 0.09, fork = line(d, vec2(-1.55, 0.0), vec2(-2.25, -0.2 + 0.1 * flap)) - 0.08, fin = line(d, vec2(0.2, -0.25), vec2(-0.35, -0.75 + 0.12 * flap)) - 0.1;
+      if (min(min(body, tail), min(fork, fin)) < 0.0) {
+        c = mix(vec3(0.02, 0.1, 0.17), vec3(0.34, 0.56, 0.6), smoothstep(-0.06, -0.22, d.y) * step(body, 0.0) * (0.6 + 0.4 * step(0.4, fract(d.x * 7.0)))) + vec3(0.1, 0.34, 0.36) * smoothstep(0.2, 0.46, d.y);
+        float eye = length(d - vec2(0.6, 0.03));
+        if (eye < 0.055) c = eye < 0.025 ? vec3(0.02) : vec3(1.0, 0.9, 0.56);
+      }
+      // The columns, each broken where it was, and the coral on them
+      for (int i = 0; i < 4; i++) {
+        float k = float(i), at = (k - 1.5) * 1.72 + (i == 1 ? 0.2 : 0.0), tall = 1.0 + 1.5 * hash(vec2(k, 8.0)) + 0.12 * noise(vec2(p.x * 9.0, k)), dx = p.x - at, wide = 0.25 + 0.06 * step(p.y, 0.24);
+        if (abs(dx) < wide && p.y < tall) c = mix(vec3(0.05, 0.16, 0.2), vec3(0.5, 0.72, 0.7), step(0.35, fract(dx * 9.0)) * (dx < 0.0 ? 0.85 : 0.45)) * (0.5 + 0.5 * smoothstep(0.0, 2.0, p.y));
+        vec2 q = vec2(dx, p.y - tall * (0.55 + 0.45 * step(0.5, hash(vec2(k, 4.0)))));
+        float twig = abs(sin(atan(q.y, q.x) * 4.5 + k + 0.1 * sin(T * 0.9))) * 0.5 + length(q) * 1.25;
+        if (twig < 0.56) c = mix(vec3(0.6, 0.12, 0.14), vec3(1.0, 0.56, 0.4), step(length(q), 0.3) * 0.5 + 0.5 * beat(T * 0.8 + k, 2.0));
+      }
+      // Weed from the floor, and the air that goes up
+      float n = floor(p.x * 2.6), own = hash(vec2(n, 3.0)), lean = (fract(p.x * 2.6) - 0.5) / 2.6 - 0.1 * sin(T * 0.8 + p.y * 2.4 + own * 9.0) * p.y;
+      if (own > 0.42 && abs(lean) < 0.05 * (1.0 - p.y / (0.5 + own)) && p.y < 0.5 + own) c = mix(vec3(0.02, 0.2, 0.14), vec3(0.2, 0.66, 0.4), step(0.0, lean));
+      for (int i = 0; i < 5; i++) { float k = float(i), rise = fract(T * (0.11 + 0.02 * k) + k * 0.37); float b = length(p - vec2((k - 2.0) * 1.3 + 0.1 * sin(T * 2.0 + k), rise * 3.0)) - 0.05 - 0.02 * k * rise; c += vec3(0.7, 1.0, 1.0) * band(b, 0.02) * 0.9; }
+      return vec4(c, 0.96);
+    }`,
+  },
+
+  /* A lake that rings: the strings of a harp as wide as the hall lie under the ice, somebody plucks them and the note goes out in rings. On the wall, the mountains, and the light of the north hung over them as strings */
+  board_aurora: {
+    floor: `vec4 life(vec2 p) {
+      vec2 v = pieces(p * 0.85 + 5.0);
+      float r = length(p), sky = noise(vec2(p.x * 0.4 - T * 0.06, p.y * 0.25 + T * 0.05));
+      vec3 c = vec3(0.02, 0.07, 0.13) * (0.6 + v.y) + vec3(0.6, 0.9, 1.0) * band(v.x, 0.03) * 0.3;
+      float cover = 0.4;
+      c += mix(vec3(0.05, 0.9, 0.52), vec3(0.56, 0.26, 1.0), smoothstep(0.35, 0.7, sky + 0.2 * sin(p.x * 0.9 + T * 0.2))) * band(p.y * 0.4 + (sky - 0.5) * 2.4, 0.6) * (0.5 + 0.5 * sin(p.x * 8.0 + 4.0 * noise(p * 2.0))) * 0.24;
+      // Eleven strings; each is plucked at its own time and shakes until it stops
+      for (int i = 0; i < 11; i++) {
+        float k = float(i) - 5.0, hour = fract(T * 0.23 + hash(vec2(k, 5.0))) * 4.3, alive_ = exp(-hour * 1.5), x = k * uHalf.z * 0.105;
+        float shake = 0.085 * alive_ * sin(hour * 38.0) * cos(p.y * 0.62), tall = 2.5 - 0.14 * abs(k);
+        vec3 tone = mix(vec3(0.3, 1.0, 0.62), vec3(0.72, 0.5, 1.0), (k + 5.0) / 10.0);
+        float string_ = band(p.x - x - shake, 0.045) * step(abs(p.y), tall);
+        c += tone * string_ * (0.3 + 1.1 * alive_) + tone * exp(-abs(p.x - x) * 6.0) * step(abs(p.y), tall) * alive_ * 0.3;
+        // And its note, going out over the ice
+        float away = length(p - vec2(x, 0.0)) - hour * 1.9;
+        if (hour < 1.9) c += tone * band(away, 0.07) * (1.0 - hour / 1.9) * 0.5;
+      }
+      c += vec3(0.9, 1.0, 1.0) * glints(p, 6.0, 0.87, 1.4) * 0.8;
+      return vec4(c, cover);
+    }`,
+    wall: `vec4 life(vec2 p) {
+      vec3 c = mix(vec3(0.02, 0.05, 0.11), vec3(0.01, 0.015, 0.05), smoothstep(0.5, 2.8, p.y));
+      float star = hash(floor(p * 14.0));
+      c += vec3(0.9, 0.96, 1.0) * step(0.975, star) * (0.3 + 0.7 * beat(T * 1.5 + star * 600.0, 2.0));
+      // Three veils of it, and in each the strings
+      for (int i = 0; i < 3; i++) {
+        float n = float(i), fold = noise(vec2(p.x * 0.5 + n * 5.0 - T * 0.09, n + T * 0.06)), from = 0.95 + 0.42 * n + 0.8 * (fold - 0.5), up = p.y - from;
+        float cord = pow(0.5 + 0.5 * sin(p.x * 15.0 + fold * 16.0 + n * 2.0), 5.0), pluck = beat(p.x * 0.9 - T * 1.3 + n * 2.0, 6.0);
+        float veil = smoothstep(0.0, 0.08, up) * exp(-max(up, 0.0) * 1.15);
+        vec3 tone = mix(vec3(0.1, 1.0, 0.56), vec3(0.6, 0.26, 1.0), clamp(up * 0.7 + n * 0.16, 0.0, 1.0));
+        c += tone * veil * (0.24 + 0.5 * cord + 0.7 * cord * pluck) + vec3(0.8, 1.0, 0.9) * band(up, 0.05) * 0.4;
+      }
+      // The mountains, far and near, with the snow they keep
+      for (int i = 0; i < 2; i++) {
+        float n = float(i), s = i == 0 ? 0.62 : 0.95, top = 0.0;
+        float a_ = abs(fract(p.x * s * 0.5 + n * 0.37) - 0.5) * 2.0, b_ = abs(fract(p.x * s * 0.83 + 0.2 + n * 0.6) - 0.5) * 2.0;
+        top = (i == 0 ? 0.55 : 0.18) + (i == 0 ? 0.95 : 0.66) * max(a_, b_ * 0.82) + 0.05 * noise(vec2(p.x * 9.0, n));
+        if (p.y < top) { float snow = step(top - 0.26 - 0.14 * noise(vec2(p.x * 7.0, 3.0 + n)), p.y); c = mix(i == 0 ? vec3(0.06, 0.12, 0.2) : vec3(0.025, 0.05, 0.1), i == 0 ? vec3(0.5, 0.78, 0.84) : vec3(0.78, 0.94, 0.98), snow) * (step(0.5, fract(p.x * s * 0.5 + n * 0.37)) * 0.4 + 0.6) + vec3(0.05, 0.4, 0.24) * snow * (0.5 + 0.5 * sin(T * 0.7 + p.x)) * 0.5; }
+      }
+      // The last of the lights of the fjord
+      float shore = length((p - vec2(1.15, 0.22)) * vec2(1.0, 1.3)); c += vec3(1.0, 0.72, 0.34) * (step(shore, 0.05) + exp(-shore * 6.0) * 0.45) * (0.85 + 0.15 * sin(T * 5.0));
+      return vec4(c, 0.97);
+    }`,
+  },
 }
 
 const quadOf = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g }

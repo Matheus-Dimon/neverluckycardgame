@@ -118,6 +118,45 @@ const PAINT = {
       if (i % 9 === 0) pool(g, x, z, 0.34, '#d8ff8a', 0.4)
     }
   },
+  board_rosas(g, h) {
+    // Fallen petals, and the brambles that come in from the ends
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const x = h.x + side * h.wide * 0.68, z = h.z - 1.7 + i * 1.15, d = -side
+      trace(g, `M0 0C${d * 0.7} ${0.5 - rnd(i, 4)} ${d * 1.1} ${rnd(i, 5) - 0.5} ${d * (1.4 + rnd(i, 6) * 1.5)} ${rnd(i, 7) - 0.5}`, x, z, 1, [['rgba(8, 20, 10, 0.9)', 0.14], ['#2c5230', 0.08], ['#5a8a44', 0.025]])
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = h.x + (rnd(i, 1) - 0.5) * h.wide * 1.3, z = h.z + (rnd(i, 2) - 0.5) * 4.6
+      g.fillStyle = i % 7 === 0 ? '#ffd0d4' : i % 3 ? '#b42c48' : '#e4566a'
+      g.beginPath(); g.ellipse(x, z, 0.085, 0.05, rnd(i, 3) * TAU, 0, TAU); g.fill()
+    }
+  },
+  board_baile(g, h) {
+    for (const side of [-1, 1]) pool(g, h.x + side * h.wide * 0.4, h.z, 2.4, '#ffc46a', 0.3)
+    // What the last ball left: ribbons and confetti
+    for (let i = 0; i < 120; i++) {
+      const x = h.x + (rnd(i, 1) - 0.5) * h.wide * 1.3, z = h.z + (rnd(i, 2) - 0.5) * 4.6
+      g.save(); g.translate(x, z); g.rotate(rnd(i, 3) * TAU)
+      g.fillStyle = ['#ffd66a', '#3ae0c0', '#e4466a', '#fff2e0', '#a066e0'][i % 5]
+      g.fillRect(-0.05, -0.022, 0.1, 0.044); g.restore()
+    }
+  },
+  board_mares(g, h) {
+    for (const side of [-1, 1]) pool(g, h.x + side * h.wide * 0.45, h.z, 2.8, '#2ac0c0', 0.34)
+    for (let i = 0; i < 46; i++) {
+      // Shells and starfish, where the tide left them
+      const side = i % 2 ? 1 : -1, x = h.x + side * h.wide * (0.66 - rnd(i, 1) ** 2 * 0.5), z = h.z + (rnd(i, 2) - 0.5) * 4.4, r = 0.07 + rnd(i, 3) * 0.05
+      g.fillStyle = i % 5 === 0 ? '#f07f58' : i % 3 ? '#e8f2f0' : '#d8b89a'
+      g.beginPath()
+      if (i % 5 === 0) for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU + i, q = k % 2 ? r * 0.45 : r * 1.3; g.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q) }
+      else g.arc(x, z, r, Math.PI, 0)
+      g.closePath(); g.fill()
+      g.strokeStyle = 'rgba(4, 20, 26, 0.9)'; g.lineWidth = 0.02; g.stroke()
+    }
+  },
+  board_aurora(g, h, art) {
+    for (const [x, color] of [[-0.5, '#3cd48c'], [0, '#5a7ae0'], [0.5, '#9a5ae0']]) pool(g, h.x + x * h.wide, h.z, 2.8, color, 0.3)
+    for (const side of [-1, 1]) stamp(g, art.flake, h.x + side * h.wide * 0.62, h.z, 1.3, 0.34)
+  },
 }
 
 /*
@@ -135,12 +174,16 @@ export const BOARDS = {
   board_tesouro: { tile: 'vault', tint: [1.22, 0.95, 0.6], flame: ['#fffbe0', '#ffdc78', '#e8a432', '#8a5210'], light: [1, 0.74, 0.32], air: [['glint', 30, '#ffc04a', '#fff0c0'], ['petal', 12, '#e8a432', '#ffdc78'], ['drift', 10, '#ffcf6a', '#fff0c0'], ['wisp', 4, '#5a3a0c', '#6a4410']] },
   board_solar: { tile: 'marble', tint: [1.2, 1.05, 0.78], flame: ['#fffef0', '#ffe88a', '#ffb52e', '#b06a10'], light: [1, 0.8, 0.44], air: [['rise', 22, '#ffd25a', '#fffbe6'], ['drift', 14, '#ffe08a', '#fffbe6'], ['glint', 12, '#ffe8a0', '#ffffff'], ['wisp', 6, '#6a4a14', '#70501c']] },
   board_astral: { tile: 'sky', tint: [0.62, 0.68, 1.3], flame: ['#ffffff', '#bfe6ff', '#7a8cff', '#3a2a9c'], light: [0.52, 0.66, 1], air: [['glint', 26, '#8fdcff', '#e0c4ff'], ['drift', 16, '#7aa8ff', '#e0c4ff'], ['rise', 10, '#9a7aff', '#bfe6ff'], ['wisp', 8, '#1c3a8c', '#5a1c78']] },
+  board_rosas: { tile: 'flags', tint: [1.12, 0.88, 0.86], flame: ['#fff4ec', '#ffb0a8', '#e8405a', '#6a1028'], light: [1, 0.56, 0.5], air: [['petal', 28, '#e4566a', '#ffc0c8'], ['drift', 12, '#ff9aa8', '#ffe8d8'], ['glint', 6, '#ffd0d4', '#ffffff'], ['wisp', 5, '#5a1428', '#1c4a24']] },
+  board_baile: { tile: 'long', tint: [1.2, 0.84, 0.72], flame: ['#fff8e0', '#ffdc80', '#f0a03a', '#8a4410'], light: [1, 0.74, 0.4], air: [['petal', 20, '#3ae0c0', '#ffd66a'], ['glint', 20, '#ffe08a', '#ffffff'], ['drift', 12, '#ffcf6a', '#ff8ab0'], ['wisp', 4, '#5a1430', '#5a3a10']] },
+  board_mares: { tile: 'marble', tint: [0.66, 0.98, 1.06], flame: ['#f0fffc', '#9af0e4', '#2ab0b8', '#0c4a66'], light: [0.44, 0.96, 1], air: [['rise', 26, '#8af0e8', '#f0fffc'], ['drift', 14, '#5ad0d0', '#c0fff4'], ['glint', 10, '#b0fff4', '#ffffff'], ['wisp', 6, '#0c4a5a', '#14605a']] },
+  board_aurora: { tile: 'black', tint: [0.72, 1.0, 1.14], flame: ['#f4fffa', '#a8ffd8', '#4ad0a0', '#3a2a8c'], light: [0.5, 1, 0.84], air: [['flake', 24, '#c8f4ff', '#f4ffff'], ['drift', 14, '#6affc0', '#c0a0ff'], ['glint', 12, '#a8ffe0', '#ffffff'], ['wisp', 7, '#0c5a3c', '#3a1c78']] },
   board_esmeralda: { tile: 'moss', tint: [0.84, 1.02, 0.78], flame: ['#fbffe0', '#c8ff8a', '#58c04a', '#1a5a2a'], light: [0.62, 1, 0.5], air: [['drift', 24, '#8dff9a', '#f0ffb0'], ['petal', 18, '#4fa868', '#a8c84a'], ['glint', 6, '#d8ffb0', '#ffffff'], ['wisp', 6, '#1c5a2c', '#3a6a1c']] },
 }
 export const boardOf = (id) => BOARDS[id] || PLAIN
 
 /* ── The pictures some of them paint with, asked for only when somebody wears the board ── */
-const PICTURES = { board_cripta: { flake }, board_solar: { sun }, board_astral: { astral, orrery } }
+const PICTURES = { board_cripta: { flake }, board_aurora: { flake }, board_solar: { sun }, board_astral: { astral, orrery } }
 const loaded = new Map() // url → image
 const pictureAt = async (url) => {
   if (!loaded.has(url)) {

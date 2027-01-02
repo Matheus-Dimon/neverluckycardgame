@@ -14,13 +14,14 @@ const KEY = 'deck-look' // what the hero on show answers to among the holograms
 /**
  * The whole look of a deck put together, changing as it is chosen: the hero in the skin and with the weapon,
  * standing in the board's hall, a card in the frame, the seal by the name and the title under it.
- * items: the item of each place. trying: a locked skin or weapon to see on the hero, in the place of the chosen one.
+ * items: the item of each place. trying: the locked ones to see on the hero, by type, in the place of the chosen ones.
  */
 export default function DeckLookStage({ heroId, items, trying, onStop }) {
   const { t, tr, language } = useLanguage()
   const { catalog } = useCosmetics()
   const hero = heroOf(heroId)
-  const worn = (type) => (trying?.type === type ? trying.id : items[`${type}:${heroId}`]) || null
+  const worn = (type) => trying[type]?.id || items[`${type}:${heroId}`] || null
+  const tried = Object.values(trying)
   const skin = worn('HERO_SKIN'), weapon = worn('HERO_WEAPON')
   const title = itemOf(catalog, items.TITLE)
 
@@ -46,10 +47,10 @@ export default function DeckLookStage({ heroId, items, trying, onStop }) {
         <HoloSpot portrait={skinPortrait(skin, hero.portrait)} name={KEY} skin={skin} weapon={weapon} side="mine" z={120} />
         <div className="look-card" aria-hidden="true"><CosmeticPreview item={{ type: 'CARD_FRAME', id: items.CARD_FRAME }} /></div>
       </div>
-      <div className={`look-plate ${trying ? 'is-trying' : ''}`} role="status">
-        {trying ? (
+      <div className={`look-plate ${tried.length ? 'is-trying' : ''}`} role="status">
+        {tried.length ? (
           <>
-            <p><Icon name="lock" /> {t('setup.lookTrying')} <ItemName item={trying} /></p>
+            <p><Icon name="lock" /> {t('setup.lookTrying')} {tried.map((item, i) => <React.Fragment key={item.id}>{i > 0 && ' + '}<ItemName item={item} /></React.Fragment>)}</p>
             <button type="button" className="btn btn-small" data-sfx="back" onClick={onStop}>{t('setup.lookStop')}</button>
           </>
         ) : (

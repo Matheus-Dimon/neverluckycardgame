@@ -1,7 +1,7 @@
 import heroiP1 from '../images/herói p1.jpg'
 import heroiP2 from '../images/herói p2.jpg'
 
-export { CARD_EFFECTS, CARD_OPTIONS, UNIT_TYPES } from './cards.js'
+export { CARD_EFFECTS, CARD_OPTIONS, EVERY_CARD, UNIT_TYPES } from './cards.js'
 
 export const STARTING_HP = 40
 export const STARTING_MANA = 1
@@ -278,7 +278,7 @@ export const HERO_POWER_OPTIONS = {
  *
  * strike: só em unidades; a corpo a corpo revida no herói. double_shot: dois alvos diferentes.
  * specials: os poderes do fim de cada trilha. effect é o que se mira e se vê; then, o que vem junto
- * (smite: dano a uma unidade, sem revide). O HeroPower do backend tem os mesmos.
+ * (smite: dano a uma unidade, sem revide; charm: tira ataque de uma e o dá à sua mais fraca). O HeroPower do backend tem os mesmos.
  */
 export const HEROES = [
   {
@@ -431,6 +431,107 @@ export const HEROES = [
         description: 'Causa 3 de dano a uma unidade inimiga e invoca 1 soldado 2/2' },
     ]
   },
+  // 1 January 2027
+  {
+    id: 'PRIESTESS',
+    portrait: 'sacerdotisa',
+    className: 'Sacerdotisa',
+    name: 'Irmã Serafina',
+    title: 'Irmã Serafina Águabenta das Mil Velas, a Que Cura Até Quem Não Pediu',
+    story: 'Entrou no convento pelo silêncio e foi posta no sino. Já benzeu exércitos, pontes e uma galinha que hoje se recusa a morrer.',
+    quote: 'Fique quieto. Milagre também arde.',
+    passive: { kind: 'grace', name: 'Mãos Abençoadas', description: 'Todas as suas curas curam 2 a mais' },
+    power: {
+      id: 'hero_priestess', name: 'Bênção Insistente', cost: 2, requiresTarget: true, side: 'ally',
+      effect: 'heal_target', amount: 6, icon: 'chalice',
+      description: 'Cura 6 de vida a um aliado (herói ou unidade)'
+    },
+    altPower: {
+      id: 'hero_priestess_light', name: 'Luz da Manhã', cost: 3, requiresTarget: false,
+      effect: 'heal_all', amount: 2, icon: 'sun',
+      description: 'Cura 2 de vida do seu herói e de todas as suas unidades'
+    },
+    // The end of each path of the talent tree: one of its three, instead of the hero's power (talents.js)
+    specials: [
+      { id: 'hero_priestess_judgment', path: 'magic', name: 'Luz do Juízo', cost: 5, icon: 'sun', effect: 'damage_all_enemies', amount: 2,
+        requiresTarget: false, then: [{ effect: 'heal', amount: 4 }],
+        description: 'Causa 2 de dano a todas as unidades inimigas e cura 4 de vida do seu herói' },
+      { id: 'hero_priestess_penance', path: 'magic', name: 'Penitência', cost: 4, icon: 'cross', effect: 'damage', amount: 5,
+        requiresTarget: true, then: [{ effect: 'heal', amount: 2 }],
+        description: 'Causa 5 de dano a um alvo e cura 2 de vida do seu herói' },
+      { id: 'hero_priestess_tithe', path: 'magic', name: 'Dízimo', cost: 3, icon: 'coins', effect: 'face', amount: 3,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Causa 3 de dano ao herói inimigo e compra 1 carta' },
+      { id: 'hero_priestess_choir', path: 'army', name: 'Coro Celestial', cost: 5, icon: 'helm', effect: 'summon', amount: 2,
+        requiresTarget: false, then: [{ effect: 'heal_all', amount: 1 }],
+        description: 'Invoca 2 soldados 2/2 e cura 1 de vida do seu herói e de todas as suas unidades' },
+      { id: 'hero_priestess_sanctuary', path: 'army', name: 'Santuário', cost: 5, icon: 'ward', effect: 'shield_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'heal', amount: 3 }],
+        description: 'Suas unidades não sofrem dano até o seu próximo turno e seu herói cura 3' },
+      { id: 'hero_priestess_anoint', path: 'army', name: 'Unção', cost: 3, icon: 'chevrons', effect: 'empower', amount: 3,
+        requiresTarget: true, side: 'ally', unitsOnly: true, then: [{ effect: 'heal', amount: 2 }],
+        description: 'Uma unidade aliada ganha +3/+3 (um clérigo cura 3 a mais) e seu herói cura 2' },
+      { id: 'hero_priestess_vigil', path: 'mana', name: 'Vigília das Velas', cost: 3, icon: 'candle', effect: 'heal', amount: 5,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Cura 5 de vida do seu herói e compra 1 carta' },
+      { id: 'hero_priestess_rising', path: 'mana', name: 'Terceiro Dia', cost: 6, icon: 'tomb', effect: 'raise', amount: 1,
+        requiresTarget: false, then: [{ effect: 'heal', amount: 2 }],
+        description: 'Traz de volta ao campo a sua unidade caída de maior custo e cura 2 de vida do seu herói' },
+      { id: 'hero_priestess_well', path: 'mana', name: 'Poço Bento', cost: 2, icon: 'mana', effect: 'heal_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'mana_boost', amount: 1 }],
+        description: 'Cura 1 de vida do seu herói e de todas as suas unidades e ganha 1 de mana temporária neste turno' },
+    ]
+  },
+  {
+    id: 'ENCHANTRESS',
+    portrait: 'encantadora',
+    className: 'Encantadora',
+    name: 'Lira Semitom',
+    title: 'Dama Lira Semitom de Dó Maior, a Que Nunca Parou no Bis',
+    story: 'Afina a harpa com o grito dos inimigos, porque a nota é sempre a mesma. Foi expulsa de onze cortes; nove ainda cantam o refrão.',
+    quote: 'Essa é nova. Vocês vão morrer de ouvir.',
+    passive: { kind: 'encore', name: 'Bis', description: 'Cada magia que você lança dá +1/+1 à sua unidade mais fraca' },
+    power: {
+      id: 'hero_enchantress', name: 'Serenata Hipnótica', cost: 2, requiresTarget: true, unitsOnly: true,
+      effect: 'charm', amount: 3, icon: 'lute',
+      description: 'Uma unidade inimiga perde 3 de ataque, e a sua unidade com menos ataque ganha o que ela perder'
+    },
+    altPower: {
+      id: 'hero_enchantress_lullaby', name: 'Canção de Ninar', cost: 3, requiresTarget: false,
+      effect: 'weaken_all', amount: 1, icon: 'moon', then: [{ effect: 'freeze_strongest', amount: 1 }],
+      description: 'As unidades inimigas perdem 1 de ataque, e a mais forte delas é congelada'
+    },
+    // The end of each path of the talent tree: one of its three, instead of the hero's power (talents.js)
+    specials: [
+      { id: 'hero_enchantress_crescendo', path: 'magic', name: 'Crescendo', cost: 5, icon: 'burst', effect: 'damage_all_enemies', amount: 2,
+        requiresTarget: false, then: [{ effect: 'weaken_all', amount: 1 }],
+        description: 'Causa 2 de dano a todas as unidades inimigas, e elas perdem 1 de ataque' },
+      { id: 'hero_enchantress_highnote', path: 'magic', name: 'Nota Aguda', cost: 3, icon: 'target', effect: 'smite', amount: 5,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'weaken_all', amount: 1 }],
+        description: 'Causa 5 de dano a uma unidade inimiga, e as unidades inimigas perdem 1 de ataque' },
+      { id: 'hero_enchantress_ballad', path: 'magic', name: 'Balada Triste', cost: 4, icon: 'drop', effect: 'drain', amount: 3,
+        requiresTarget: false, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Causa 3 de dano ao herói inimigo, cura 3 do seu e compra 1 carta' },
+      { id: 'hero_enchantress_march', path: 'army', name: 'Marcha Triunfal', cost: 4, icon: 'horn', effect: 'buff_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'weaken_all', amount: 1 }],
+        description: 'Suas unidades ganham +1/+1, e as inimigas perdem 1 de ataque' },
+      { id: 'hero_enchantress_duet', path: 'army', name: 'Dueto', cost: 4, icon: 'hand', effect: 'charm', amount: 4,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'summon', amount: 1 }],
+        description: 'Uma unidade inimiga perde 4 de ataque, a sua com menos ataque ganha o que ela perder, e chega 1 soldado 2/2' },
+      { id: 'hero_enchantress_audience', path: 'army', name: 'Plateia Cativa', cost: 5, icon: 'helm', effect: 'summon', amount: 2,
+        requiresTarget: false, then: [{ effect: 'freeze_strongest', amount: 1 }],
+        description: 'Invoca 2 soldados 2/2 e congela a unidade inimiga mais forte' },
+      { id: 'hero_enchantress_pause', path: 'mana', name: 'Pausa Dramática', cost: 3, icon: 'back', effect: 'silence', amount: 1,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Uma unidade inimiga perde todos os efeitos, e você compra 1 carta' },
+      { id: 'hero_enchantress_farewell', path: 'mana', name: 'Canção de Despedida', cost: 5, icon: 'swirl', effect: 'bounce', amount: 1,
+        requiresTarget: true, unitsOnly: true, then: [{ effect: 'draw', amount: 1 }],
+        description: 'Devolve uma unidade inimiga para a mão do dono, e você compra 1 carta' },
+      { id: 'hero_enchantress_medley', path: 'mana', name: 'Pot-pourri', cost: 3, icon: 'cards', effect: 'draw', amount: 2,
+        requiresTarget: false, then: [{ effect: 'weaken_all', amount: 1 }],
+        description: 'Compra 2 cartas, e as unidades inimigas perdem 1 de ataque' },
+    ]
+  },
 ]
 
 export const heroOf = (id) => HEROES.find(hero => hero.id === id)
@@ -451,12 +552,17 @@ export const HERO_BONUS = 1
 export function heroBonus(heroId, card) {
   const kind = heroOf(heroId)?.passive?.kind
   const healer = !!card.healValue
-  // The mage's ('arcana') is no bonus of a unit: it adds to damage (talentStats)
+  // The mage's ('arcana') is no bonus of a unit: it adds to damage (talentStats); the priestess's ('grace') adds
+  // to what is healed (healPower) and the enchantress's ('encore') comes with each spell (GameContext.encore)
   return {
     defense: kind === 'toughness' ? HERO_BONUS : 0,
     attack: kind === 'aim' && card.type?.lane === 'ranged' && !healer ? HERO_BONUS : 0
   }
 }
+
+/** The priestess's passive ('grace'): how much more each of her cures heals, whatever heals (MatchRules.healPower). */
+export const GRACE = 2
+export const healPower = (player) => heroOf(player?.hero)?.passive?.kind === 'grace' ? GRACE : 0
 
 /*
  * How much each passive gives. The same numbers are in the backend's GameService: online, it is the

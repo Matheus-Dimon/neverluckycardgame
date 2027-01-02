@@ -62,11 +62,12 @@ const as = (part, fn) => (p, ...args) => {
 
 /**
  * A human head, lit from the side.
- * eyes: { color, glow, blind, shut }; age adds wrinkles; gaunt hollows the cheeks.
+ * eyes: { color, glow, blind, shut }; age adds wrinkles; gaunt hollows the cheeks; fair rounds them, and the
+ * lips and the lashes are drawn.
  */
 function faceOf(p, {
   cx = 48, cy = 50, top = 24, chin = 76, w = 17, jaw = 11, skin = C.pale, mood = 'calm',
-  eyes = { color: '#7b9db5' }, brow = '#140f16', thick = 2, age = 0, gaunt = 0.6, nose = 1, lips = null, soft = false, tired = 0,
+  eyes = { color: '#7b9db5' }, brow = '#140f16', thick = 2, age = 0, gaunt = 0.6, nose = 1, lips = null, soft = false, tired = 0, fair = false,
 }) {
   p.faceAt = { cx, cy, w, top, chin, jaw, skin, eyes }
   const m = MOODS[mood] || MOODS.calm
@@ -74,9 +75,9 @@ function faceOf(p, {
     [cx - 7.5, cy, 5.4, 3.6, -3.4], [cx + 7.5, cy, 5.4, 3.6, -3.4],
     [cx - 7, cy - 5.5, 6.5, 2, soft ? 0.9 : 1.9], [cx + 7, cy - 5.5, 6.5, 2, soft ? 0.9 : 1.9],
     [cx, cy + 3, 1.9, 7, 2.2 * nose], [cx, cy + 9.2, 3, 2.2, 2.9 * nose], [cx, cy + 12.4, 3, 1.2, -1.6],
-    [cx - 11, cy + 7, 4.6, 3, 1.9], [cx + 11, cy + 7, 4.6, 3, 1.9],
+    [cx - 11, cy + 7, 4.6, 3, fair ? 0.9 : 1.9], [cx + 11, cy + 7, 4.6, 3, fair ? 0.9 : 1.9],
     [cx - 10, cy + 15, 4, 5, -2.6 * gaunt], [cx + 10, cy + 15, 4, 5, -2.6 * gaunt],
-    [cx, cy + 15.5, 4.6, 1.2, 1], [cx, cy + 19.6, 4, 1.5, 1.4], [cx, cy + 22, 4.5, 1, -0.9],
+    [cx, cy + 15.5, 4.6, 1.2, 1], [cx, cy + 19.6, 4, 1.5, fair ? 0.7 : 1.4], [cx, cy + 22, 4.5, 1, fair ? -0.4 : -0.9],
     [cx, chin - 3.4, 4.6, 3, 1.7],
   ]
   if (age) {
@@ -86,7 +87,7 @@ function faceOf(p, {
     bumps.push([cx, top + 11, 9, 0.8, -1 * age], [cx, top + 15, 10, 0.8, -0.9 * age])
   }
   p.add({
-    shape: headShape(cx, { top, chin, w, jaw, cy }), colors: skin, round: 13, depth: 1, bumps, contrast: 1.12, light: -0.04,
+    shape: headShape(cx, { top, chin, w, jaw, cy }), colors: skin, round: 13, depth: 1, bumps, contrast: fair ? 0.86 : 1.12, light: fair ? 0.12 : -0.04,
     relief: age ? (x, y) => noise(x / 2.2, y / 1.6, 4) * 0.8 * age : undefined,
   })
   if (tired) for (const s of [-1, 1]) p.darken(ell(cx + s * 7.5, cy + 3, 5, 2), 1 - 0.35 * tired)
@@ -97,7 +98,7 @@ function faceOf(p, {
     if (eyes.hidden === s || eyes.hidden === 'both') continue
     const open = eyes.shut ? 0 : m.open
     const dark = skin[0]
-    p.darken(ell(ex, cy - 0.5, 5.6, 3.8), s < 0 ? 0.66 : 0.52)
+    p.darken(ell(ex, cy - 0.5, 5.6, fair ? 3 : 3.8), (s < 0 ? 0.66 : 0.52) + (fair ? 0.14 : 0))
     if (!open) { p.path([[ex - 4, cy + 0.5], [ex - 1.5, cy + 1.4], [ex + 1.5, cy + 1.4], [ex + 4, cy + 0.5]], dark); continue }
     const tall = [0, 1.7, 2.1, 2.9][open], tilt = mood === 'angry' ? 0.3 : open === 3 ? 0 : 0.1
     const lid = (x) => cy - tall * 0.62 - (x - ex) * s * tilt
@@ -110,6 +111,7 @@ function faceOf(p, {
       else p.paint(inside(ell(ex, cy + 0.2, 0.85, 1.1)), '#080509').paint(ell(ex - 0.9, cy - 0.5, 0.5, 0.45), s < 0 ? '#f0e8d6' : '#aaa8a8')
     }
     p.hair([[ex - 4.6, lid(ex - 4.6) + 0.7], [ex - 2, lid(ex - 2)], [ex + 2, lid(ex + 2)], [ex + 4.6, lid(ex + 4.6) + 0.7]], dark).hair([[ex - 4, lid(ex - 4) + 0.2], [ex + 4, lid(ex + 4) + 0.2]], dark)
+    if (fair) p.hair([[ex + s * 4, lid(ex + s * 4) + 0.3], [ex + s * 6, lid(ex + s * 4) - 1.2]], dark)
     p.hair([[ex - 3.4, cy + tall + 1], [ex, cy + tall + 1.6], [ex + 3.4, cy + tall + 1]], skin[1])
   }
 
@@ -131,13 +133,14 @@ function faceOf(p, {
     p.paint(ell(cx, my + 1.5, 3.6, m.gape + 0.6), '#12070b')
     for (const x of [-1, 0, 1]) p.dot(cx + x, my - 1, [150, 138, 120])
   } else {
-    for (let x = -6; x <= 6; x++) {
+    if (lips && fair) p.paint(any(ell(cx - 1.5, my - 0.5, 2.3, 1.1), ell(cx + 1.5, my - 0.5, 2.3, 1.1)), lips).paint(ell(cx, my + (m.grin ? 2.6 : 1.6), 3.1, 1.3), lips).paint(ell(cx - 0.8, my + (m.grin ? 2.5 : 1.5), 1.2, 0.4), '#e89a92')
+    for (let x = fair ? -4 : -6; x <= (fair ? 4 : 6); x++) {
       const t = Math.abs(x) / 6
       const side = m.lopsided ? (x > 0 ? 1.4 : 0.2) : 1
       p.dot(cx + x, my + 0.4 + m.corner * t * t * side, ink)
     }
     if (m.grin) for (let x = -3; x <= 3; x++) p.dot(cx + x, my + 1, [186, 172, 148]).dot(cx + x, my + 2, ink)
-    if (lips) for (let x = -3; x <= 3; x++) p.dot(cx + x, my - 1, lip).dot(cx + x, my + (m.grin ? 3 : 2), lip)
+    if (lips && !fair) for (let x = -3; x <= 3; x++) p.dot(cx + x, my - 1, lip).dot(cx + x, my + (m.grin ? 3 : 2), lip)
     if (!lips && !m.grin) for (let x = -2; x <= 2; x++) p.dot(cx + x, my + 3, skin[2])
   }
   for (const s of [-1, 1]) p.dot(cx + s * 2, cy + 11, ink)

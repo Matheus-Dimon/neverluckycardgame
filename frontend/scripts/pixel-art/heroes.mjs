@@ -1,4 +1,5 @@
 import { Picture, ramp, trace } from './engine.mjs'
+import { HEROINES, HEROINE_KITS } from './heroines.mjs'
 import { C, any, blob, both, but, ears, ell, face, hood, mirror, neck, noise, poly, shade, shoulders, skull, strands, stroke } from './faces.mjs'
 
 /*
@@ -366,7 +367,7 @@ function arqueiro(mood, k = ARCHER) {
 
 const MOODS = ['calm', 'smug', 'happy', 'angry', 'surprised']
 /** The colours of the skins, for the rest of their bodies (lower.mjs). */
-export const KITS = { 'guerreiro-solar': WARRIOR_SOLAR, 'mago-astral': MAGE_ASTRAL, 'mago-sombra': MAGE_SHADE, 'arqueiro-esmeralda': ARCHER_EMERALD }
+export const KITS = { 'guerreiro-solar': WARRIOR_SOLAR, 'mago-astral': MAGE_ASTRAL, 'mago-sombra': MAGE_SHADE, 'arqueiro-esmeralda': ARCHER_EMERALD, ...HEROINE_KITS }
 export const HEROES = {
   guerreiro: [guerreiro, MOODS], mago: [mago, MOODS], arqueiro: [arqueiro, MOODS],
   // The skins with a drawing of their own: see SKIN_PORTRAIT in src/utils/cosmeticLook.js
@@ -374,4 +375,5 @@ export const HEROES = {
   'mago-astral': [(mood) => mago(mood, MAGE_ASTRAL), MOODS],
   'mago-sombra': [(mood) => mago(mood, MAGE_SHADE), MOODS],
   'arqueiro-esmeralda': [(mood) => arqueiro(mood, ARCHER_EMERALD), MOODS],
+  ...HEROINES,
 }

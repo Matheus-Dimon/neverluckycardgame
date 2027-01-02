@@ -139,6 +139,10 @@ const SPELLS = {
   p1_065: [L('toll', 0, 0.55, 0.9), L('arcane-swell', 0.1, 0.5, 0.75), L('toll', 0.42, 0.45, 1.05), L('armor-move', 0.5, 0.45, 0.8)], // Chamado dos Mártires
   p1_066: [L('arcane-swell', 0, 0.7, 1.35), L('heal-magic', 0.15, 0.7), L('chime', 0.25, 0.5, 0.75), ...glitter(0.35, 0.5, 5)], // Milagre
   p1_067: [L('toll', 0, 0.8, 0.65), L('rumble', 0.2, 0.9), L('crackle', 0.35, 0.7, 0.8), L('impact-heavy', 0.45, 1, 0.75), L('stone-break', 0.5, 0.7, 0.7)], // Juízo Final
+  p1_072: [...several(4, i => L('cloth-move', i * 0.12, 0.7 - i * 0.06, 1.3 + i * 0.1)), L('coin-pour', 0.3, 0.4, 0.8), L('hit-wood', 0.5, 0.5, 0.8)], // Colheita Farta: a foice, o grão e a porta do celeiro
+  p1_073: [L('toll', 0, 0.5, 0.75), L('armor-move', 0.2, 0.7, 0.8), L('impact-deep', 0.38, 0.8, 0.8), L('chime', 0.46, 0.4, 0.7)], // Lição de Humildade: um gigante de joelhos
+  p1_080: [L('metal-lock', 0, 0.6, 0.8), L('coin', 0.14, 0.6, 0.7), L('coin', 0.28, 0.6, 0.9), L('creak', 0.1, 0.5, 1.1, 0.4), L('hit-metal', 0.5, 0.9, 0.6), L('crackle', 0.55, 0.6)], // Balança da Justiça: dois pratos, e um desce
+  p1_082: [...several(4, i => L('chime', i * 0.15, 0.55, [0.75, 0.95, 1.12, 1.5][i])), L('heal-magic', 0.1, 0.7, 0.8), L('arcane-swell', 0.35, 0.6, 1.1), ...gallop(0.6, 4, 0.5)], // Hino dos Imortais
   p2_041: [L('card-slide', 0, 0.7, 0.8), L('dark-voice', 0.06, 0.8)], // Pacto Sombrio
   p2_042: [L('cloth-move', 0, 0.4), L('ice-crack', 0.08, 0.8, 0.8), L('ice-crack', 0.16, 0.7, 1.1)], // Toque Gélido
   p2_043: [L('hit-slime', 0, 0.6, 0.7), L('bubble', 0.1, 0.7, 0.8)], // Drenar Vida
@@ -158,6 +162,10 @@ const SPELLS = {
   p2_064: [L('arcane-swell', 0, 0.7, 0.6), L('wind', 0.15, 0.6, 0.6), ...several(3, i => L('ice-crack', 0.35 + i * 0.12, 0.5, 0.8 + i * 0.1)), L('impact-deep', 0.7, 0.7, 0.7)], // Eclipse
   p2_065: [L('arcane-cast', 0, 0.7, 0.75), L('armor-move', 0.18, 0.6, 0.65), L('dark-voice', 0.3, 0.6, 1.25)], // Dominação: a vontade presa
   p2_066: [L('shade', 0, 0.6, 0.7), ...several(6, i => L('step', 0.15 + i * 0.13, 0.65 - i * 0.05, 0.75)), L('dark-voice', 0.5, 0.5, 0.65)], // Exército das Sombras
+  p2_070: [L('blade-draw', 0, 0.8, 1.2), L('blade-swoosh', 0.2, 0.7, 0.9), L('hit-slime', 0.32, 0.8, 0.7), L('dark-voice', 0.36, 0.7, 0.9)], // Faca Ritual
+  p2_073: [...several(5, i => L('metal-lock', i * 0.08, 0.5 + i * 0.05, 0.85 + i * 0.08)), L('shade', 0.3, 0.6, 0.9), L('crackle', 0.4, 0.5, 0.8)], // Corrente de Almas: elo por elo
+  p2_077: [L('chime', 0, 0.5, 0.7), L('dark-voice', 0.08, 0.7, 0.7), L('door', 0.3, 0.9, 0.7), L('impact-deep', 0.34, 0.7, 0.7)], // Maldição do Silêncio: uma nota, e a tampa
+  p2_082: [...several(3, i => L('toll', i * 0.28, 0.65 - i * 0.08, 0.6)), L('shade', 0.2, 0.5, 0.6), ...bones(0.5, 0.5), L('dark-voice', 0.6, 0.6, 0.6)], // Réquiem dos Caídos
   p2_067: [L('roar', 0, 0.9, 0.7), L('rumble', 0.25, 1), L('fire-burst', 0.4, 0.85, 0.8), L('impact-heavy', 0.55, 1, 0.7), L('stone-break', 0.55, 0.7, 0.65)], // Apocalipse
 }
 
@@ -284,8 +292,12 @@ export const RECIPES = {
   'sign.mage': fixed(L('arcane-cast', 0, 0.7), L('weapon-swing', 0.16, 0.9, 1.35), L('wind', 0.16, 0.6, 1.8, 0.22), L('sparkle', 0.24, 0.5, 1.1)), // it gathers, and sneezes
   'sign.archer': fixed(L('arrow-draw', 0, 0.5), L('arrow-release', 0.08, 1), L('arrow-flight', 0.1, 0.6), L('arrow-release', 0.2, 1, 1.12), L('arrow-flight', 0.22, 0.6, 1.1)),
   // A legendary look adds an ornament over it, quieter than the mark itself
+  'sign.priestess': fixed(L('chime', 0, 0.55, 0.6), L('chime', 0.02, 0.35, 0.9), L('heal-magic', 0.06, 0.7, 0.9), L('chime', 0.34, 0.4, 0.75)), // the bell, and what it is for
+  'sign.enchantress': fixed(...several(5, i => L('chime', i * 0.065, 0.5 - i * 0.05, [0.8, 1, 1.2, 1.5, 1.6][i])), L('arcane-swell', 0.1, 0.35, 1.3)), // a hand down the strings
   'trim.warrior': fixed(L('chime', 0, 0.3, 1.2)),
   'trim.mage': fixed(...glitter(0, 0.2)),
+  'trim.priestess': fixed(L('chime', 0, 0.26, 0.8), L('chime', 0.14, 0.18, 1.5)),
+  'trim.enchantress': fixed(...glitter(0, 0.16), L('chime', 0.1, 0.2, 1.34)),
   'trim.archer': fixed(L('cloth-move', 0, 0.3, 1.4), L('bird', 0.08, 0.2)),
 
   /* Emotes: the dances of holograms/dances.js, beat by beat */

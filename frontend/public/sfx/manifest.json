@@ -1082,11 +1082,26 @@
    "arrow-release",
    "arrow-flight"
   ],
+  "sign.priestess": [
+   "chime",
+   "heal-magic"
+  ],
+  "sign.enchantress": [
+   "chime",
+   "arcane-swell"
+  ],
   "trim.warrior": [
    "chime"
   ],
   "trim.mage": [
    "sparkle"
+  ],
+  "trim.priestess": [
+   "chime"
+  ],
+  "trim.enchantress": [
+   "sparkle",
+   "chime"
   ],
   "trim.archer": [
    "cloth-move",
@@ -1472,6 +1487,30 @@
    "impact-heavy",
    "stone-break"
   ],
+  "spell.p1_072": [
+   "cloth-move",
+   "coin-pour",
+   "hit-wood"
+  ],
+  "spell.p1_073": [
+   "toll",
+   "armor-move",
+   "impact-deep",
+   "chime"
+  ],
+  "spell.p1_080": [
+   "metal-lock",
+   "coin",
+   "creak",
+   "hit-metal",
+   "crackle"
+  ],
+  "spell.p1_082": [
+   "chime",
+   "heal-magic",
+   "arcane-swell",
+   "step"
+  ],
   "spell.p2_041": [
    "card-slide",
    "dark-voice"
@@ -1559,6 +1598,29 @@
   "spell.p2_066": [
    "shade",
    "step",
+   "dark-voice"
+  ],
+  "spell.p2_070": [
+   "blade-draw",
+   "blade-swoosh",
+   "hit-slime",
+   "dark-voice"
+  ],
+  "spell.p2_073": [
+   "metal-lock",
+   "shade",
+   "crackle"
+  ],
+  "spell.p2_077": [
+   "chime",
+   "dark-voice",
+   "door",
+   "impact-deep"
+  ],
+  "spell.p2_082": [
+   "toll",
+   "shade",
+   "hit-bone",
    "dark-voice"
   ],
   "spell.p2_067": [

@@ -22,7 +22,7 @@ const COARSE = 0.6
 const SIZES = { kid: 0.92, goblin: 0.92, big: 1.03 }
 /* What is swung in a blow: the arm that holds it is the one that strikes */
 const WEAPONS = new Set(['sword', 'greatsword', 'dagger', 'spear', 'halberd', 'pitchfork', 'trident', 'lance', 'staff', 'mace', 'axe',
-  'hammer', 'bigBone', 'claws', 'stick', 'shovel', 'sling', 'scepter', 'flame', 'orb', 'bolts', 'duster'])
+  'hammer', 'bigBone', 'crozier', 'harp', 'claws', 'stick', 'shovel', 'sling', 'scepter', 'flame', 'orb', 'bolts', 'duster'])
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const ARMS = new Set([BONE.armL, BONE.foreL, BONE.armR, BONE.foreR])

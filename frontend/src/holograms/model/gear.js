@@ -8,6 +8,8 @@ import { aim, ball, box, loft, move, prism, sheet, tube, turn, warp } from './lo
 import { BONE, armPose, armUnpose } from './rig.js'
 import { warBow } from './bows.js'
 import { bulwark } from './bulwark.js'
+import { CROZIERS } from './chapel.js'
+import { HARPS } from './strings.js'
 import { MAT } from './palette.js'
 import { matOf } from './parts.js'
 
@@ -783,7 +785,35 @@ function bill(m, side, angles) {
   for (let i = 0; i < 5; i++) add(move(box(0.07, 0.006, 0.002), c[0], c[1] + 0.05 - i * 0.024, c[2] + 0.015), { ramp: 'night', line: 0 })
 }
 
+/* What stands upright in the hand, from the floor up: the croziers and the instruments of the heroines */
+const upright = (looks) => (m, side, angles, { look }) => {
+  const add = holder(m, side, angles), h = handAt(m.d, side, angles)
+  looks[look]((g, o) => add(move(turn(g, 'y', side * 0.75), ...h), o), 0.01 - h[1])
+}
+
+/* A lute small enough for somebody who walks: across the chest, its neck to one side */
+function smallLute(m, side, angles, { wood = 'leather' } = {}) {
+  const add = holder(m, side, angles), h = hold(m, side, angles, { both: true })
+  const at = (g, o) => add(move(turn(g, 'z', side * 1.05), h[0] - side * 0.02, h[1], h[2] + 0.05), o)
+  at(move(ball(0.085, 0.12, 0.05, { seg: 10, rows: 7 }), 0, -0.04, -0.01), { ramp: wood, mat: MAT.wood })
+  at(move(ball(0.03, 0.03, 0.012, { seg: 8, rows: 4 }), 0, -0.02, 0.038), { ramp: 'night', line: 0.4, shade: 0.5 })
+  at(move(box(0.03, 0.26, 0.022), 0, 0.18, 0.012), { ramp: 'brown', mat: MAT.wood })
+  at(move(turn(box(0.036, 0.08, 0.018), 'x', -0.7), 0, 0.33, -0.01), { ramp: 'brown', mat: MAT.wood })
+  for (const x of [-0.008, 0, 0.008]) at(rod([x, -0.11, 0.044], [x, 0.3, 0.028], 0.0024, 3), { ramp: 'bone', line: 0 })
+}
+
+/* A flute at the lips, held by both hands */
+function flute(m, side, angles, { ramp = 'blond' } = {}) {
+  const add = holder(m, side, angles), lips = [0, m.d.eye - 0.075, m.d.hd + m.d.stoop + 0.03], end = [side * 0.16, lips[1] - 0.2, lips[2] + 0.12]
+  add(tube([lips, end], [0.012, 0.017], { seg: 7 }), { ramp, mat: MAT.wood })
+  for (const k of [0.3, 0.45, 0.6, 0.75]) add(move(ball(0.006, 0.006, 0.006, { seg: 5, rows: 3 }), ...lips.map((v, i) => lerp(v, end[i], k) + (i === 2 ? 0.015 : 0))), { ramp: 'night', line: 0 })
+}
+
 export const ITEMS = {
+  crozier: { hold: 'staff', make: upright(CROZIERS) },
+  harp: { hold: 'staff', make: upright(HARPS) },
+  lute: { hold: 'hug', make: smallLute },
+  flute: { hold: 'chalice', make: flute },
   sword: { hold: 'sword', make: sword },
   greatsword: { hold: 'greatsword', make: (m, s, a, o) => sword(m, s, a, { len: 0.68, wide: 0.072, ...o }) },
   dagger: { hold: 'dagger', make: (m, s, a, o) => sword(m, s, a, { len: 0.17, wide: 0.032, dir: [0.2, 0.8, 0.6], ...o }) },

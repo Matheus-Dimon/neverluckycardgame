@@ -16,6 +16,7 @@ export const AIMED = {
   p1_061: { of: 'anathema', school: 'holy', dim: 0.4 }, // Excomunhão
   p1_062: { of: 'double', school: 'arcane' }, // Dublê do Rei
   p1_063: { of: 'crown', school: 'holy' }, // Coroação
+  p1_073: { of: 'humble', school: 'holy', dim: 0.4 }, // Lição de Humildade
   // Darkness
   p2_042: { of: 'frost', school: 'ice' }, // Toque Gélido
   p2_044: { of: 'whisper', school: 'shadow' }, // Sussurro do Abismo
@@ -23,6 +24,8 @@ export const AIMED = {
   p2_048: { of: 'death', school: 'shadow', dim: 0.6 }, // Toque da Morte
   p2_060: { of: 'gag', school: 'shadow' }, // Mordaça Tumular
   p2_065: { of: 'strings', school: 'arcane', dim: 0.5 }, // Dominação
+  p2_070: { of: 'sacrifice', school: 'shadow', dim: 0.5 }, // Faca Ritual
+  p2_073: { of: 'chain', school: 'shadow' }, // Corrente de Almas
   // The powers of the heroes (what somebody really throws, or shoots, or strikes with the head, is not here)
   p1_divine_healing: { of: 'cure', school: 'holy' }, p2_divine_healing: { of: 'gravecure', school: 'shadow' },
   p1_empower: { of: 'grace', school: 'holy' }, p2_empower: { of: 'bloodbond', school: 'shadow' },
@@ -31,6 +34,14 @@ export const AIMED = {
   hero_mage_prism: { of: 'prism', school: 'arcane' },
   hero_mage_winter: { of: 'hail', school: 'ice' },
   hero_archer_fate: { of: 'fate', school: 'holy', dim: 0.6 },
+  hero_priestess: { of: 'cure', school: 'holy' },
+  hero_priestess_penance: { of: 'lance', school: 'holy' },
+  hero_priestess_anoint: { of: 'grace', school: 'holy' },
+  hero_enchantress: { of: 'serenade', school: 'arcane' },
+  hero_enchantress_duet: { of: 'serenade', school: 'arcane' },
+  hero_enchantress_highnote: { of: 'shriek', school: 'arcane' },
+  hero_enchantress_pause: { of: 'hush', school: 'arcane', dim: 0.5 },
+  hero_enchantress_farewell: { of: 'farewell', school: 'arcane' },
 }
 
 /** What falls on many: over each one it hits. */
@@ -39,6 +50,7 @@ export const AREA = {
   p2_046: 'hail', p2_056: 'plague', p2_057: 'hands', p2_063: 'plague', p2_064: 'hail', p2_067: 'meteor',
   p1_damage_all: 'thunder', p2_damage_all: 'thunder',
   hero_mage_meteor: 'meteor', hero_mage_firerain: 'firerain', hero_warrior_avalanche: 'steelfall', hero_warrior_shout: 'cleave', hero_archer_trap: 'frost',
+  hero_priestess_judgment: 'sunray', hero_enchantress_crescendo: 'shriek',
 }
 
 const base = (id) => String(id || '').slice(0, 6)

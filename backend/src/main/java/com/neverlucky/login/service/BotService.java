@@ -49,12 +49,16 @@ public class BotService {
         ROSTER.put("Bot Brakka",  Hero.WARRIOR);
         ROSTER.put("Bot Elowen",  Hero.ARCHER);
         ROSTER.put("Bot Corvo",   Hero.MAGE);
+        ROSTER.put("Bot Celeste", Hero.PRIESTESS);
+        ROSTER.put("Bot Cadenza", Hero.ENCHANTRESS);
     }
     /** The set of the season's pass, which has a skin for every hero; the others are the shop's (ProductCatalog.SETS). */
     private static final List<List<String>> PASS_SETS = List.of(
             List.of("skin_guerreiro_cinzas", "frame_cinzas", "board_salao_cinzas"),
             List.of("skin_mago_cinzas", "frame_cinzas", "board_salao_cinzas"),
-            List.of("skin_arqueiro_cinzas", "frame_cinzas", "board_salao_cinzas"));
+            List.of("skin_arqueiro_cinzas", "frame_cinzas", "board_salao_cinzas"),
+            List.of("skin_sacerdotisa_cinzas", "frame_cinzas", "board_salao_cinzas"),
+            List.of("skin_encantadora_cinzas", "frame_cinzas", "board_salao_cinzas"));
     /** No password hashes to this, so nobody can log in as a bot. */
     private static final String NO_PASSWORD = "!bot-cannot-log-in";
 

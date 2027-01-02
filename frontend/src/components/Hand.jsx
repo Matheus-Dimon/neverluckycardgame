@@ -2,6 +2,7 @@ import React, { useContext } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import Card from './Card'
 import { GameContext } from '../context/GameContext.jsx'
+import { healPower } from '../utils/constants.js'
 
 export default function Hand({ cards = [], onPlayCard, playerMana, aimingId = null }) {
   const { state } = useContext(GameContext)
@@ -89,6 +90,7 @@ export default function Hand({ cards = [], onPlayCard, playerMana, aimingId = nu
           >
             <Card
               card={c}
+              healBonus={healPower(state.player1)}
               selected={c.id === aimingId}
               onClick={() => handleCardClick(c, index)}
               playable={playerMana >= c.mana && isCardEnabled(index)}

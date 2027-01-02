@@ -25,7 +25,7 @@ const BEGUN = 24 // seconds: what floats has been doing it for a while
 const FINER = 2 // drawn this many times as big, and then brought down
 const FOV = 20, PITCH = 0.1, SEEN = 2.16 // how much of the height of the hall
 /* How each hero is turned (0: to who looks), how far to the side their middle goes, and the moment of their stance (s) */
-const POSES = { guerreiro: { turn: 0.16, aside: -0.16, at: 0 }, mago: { turn: -0.2, aside: -0.1, at: 0 }, arqueiro: { turn: -0.62, aside: 0.24, at: 0 } }
+const POSES = { guerreiro: { turn: 0.16, aside: -0.16, at: 0 }, mago: { turn: -0.2, aside: -0.1, at: 0 }, arqueiro: { turn: -0.62, aside: 0.24, at: 0 }, sacerdotisa: { turn: -0.2, aside: -0.12, at: 0 }, encantadora: { turn: -0.14, aside: -0.16, at: 0 } }
 
 let shared = null
 

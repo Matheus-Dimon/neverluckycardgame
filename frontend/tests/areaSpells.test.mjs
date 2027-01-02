@@ -4,13 +4,13 @@ import { load } from './bundle.mjs'
 
 // The area spells of 19 December 2026 (p1_056, p1_057, p2_056, p2_057). The same cases on the
 // server: AreaSpellsTest.
-const { reducer, ai, CARD_OPTIONS, autoCast } = await load(`
+const { reducer, ai, CARD_OPTIONS, EVERY_CARD, autoCast } = await load(`
   export { reducer } from './context/GameContext.jsx'
   export * as ai from './utils/ai.js'
   export { worthCasting as autoCast } from './utils/ai.js'
-  export { CARD_OPTIONS } from './utils/constants.js'
+  export { CARD_OPTIONS, EVERY_CARD } from './utils/constants.js'
 `)
-const catalog = (id) => structuredClone([...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2].find(c => c.id === id))
+const catalog = (id) => structuredClone([...EVERY_CARD].find(c => c.id === id))
 const LAST_WORDS = { type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DAMAGE_TARGET_ENEMY', value: 3 }
 const unit = (id, lane, defense, extra = {}) => ({
   id, name: id, attack: 2, defense, effects: [], canAttack: true, mana: 1,

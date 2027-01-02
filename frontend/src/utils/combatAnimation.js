@@ -117,7 +117,7 @@ export function heroPowerAnimation(power, playerKey, targetEl, secondEl) {
   const casts = holograms.hasHero(playerKey) && !reducedMotion()
   // Each hero's own gesture (the score plays it): Godofredo goes in person, Robinaldo draws the bow first
   const drawing = effect === 'double_shot' && !reducedMotion() && !casts
-  const projectile = effect === 'smite' ? (power.id.startsWith('hero_warrior') ? 'stone' : 'arrow')
+  const projectile = effect === 'smite' ? (power.id.startsWith('hero_warrior') ? 'stone' : power.id.startsWith('hero_enchantress') ? 'spark' : 'arrow')
     : effect in POWER_PROJECTILE ? POWER_PROJECTILE[effect] : 'spark'
   // Without a hologram the hero leans into what flies, and it leaves at the end of the lean
   const leans = !!projectile && !casts && !drawing && !reducedMotion()

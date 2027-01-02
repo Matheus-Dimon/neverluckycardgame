@@ -46,6 +46,8 @@ const WAYS = {
   guerreiro: { rate: 0.23, fast: 0.8, deep: 1.2, takes: 0.44, rests: 0.16, sways: 0.42 }, // heavy and slow: all of the iron goes up with it
   mago: { rate: 0.3, fast: 1.1, deep: 0.76, takes: 0.34, rests: 0.04, stoop: 0.2, worn: 0.18 }, // short ones, and tired before anything happens
   arqueiro: { rate: 0.26, fast: 0.9, deep: 0.84, takes: 0.5, rests: 0.1, shows: 0.8 }, // even and held back, as who has to aim
+  sacerdotisa: { rate: 0.21, fast: 0.72, deep: 0.9, takes: 0.46, rests: 0.14, shows: 0.7, sways: 0.4 }, // as in prayer: hardly seen
+  encantadora: { rate: 0.25, fast: 0.95, deep: 1.05, takes: 0.3, rests: 0.05, sways: 0.8 }, // in quick, out long, as who sings
   vitor: { rate: 0.24, fast: 0.85, deep: 1.1, rests: 0.14, shows: 0.85, sways: 0.45 },
   barao: { rate: 0.3, deep: 1.2, worn: 0.08, sways: 0.45 },
   orc: { rate: 0.24, fast: 0.85, deep: 1.35, sways: 0.45 },

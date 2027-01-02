@@ -53,8 +53,8 @@ export const PORTAL_TEXTS = {
       },
       heroes: {
         title: "Os heróis",
-        lead: "Três heróis, cada um com a sua passiva, o seu poder e um passado que preferia esquecer.",
-        roles: { WARRIOR: "Paladino", MAGE: "Mago", ARCHER: "Arqueiro" },
+        lead: "Cinco heróis, cada um com a sua passiva, o seu poder e um passado que preferia esquecer.",
+        roles: { WARRIOR: "Paladino", MAGE: "Mago", ARCHER: "Arqueiro", PRIESTESS: "Sacerdotisa", ENCHANTRESS: "Encantadora" },
       },
       modes: {
         title: "Modos de jogo",
@@ -191,8 +191,8 @@ export const PORTAL_TEXTS = {
       },
       heroes: {
         title: "The heroes",
-        lead: "Three heroes, each with a passive, a power and a past they would rather forget.",
-        roles: { WARRIOR: "Paladin", MAGE: "Mage", ARCHER: "Archer" },
+        lead: "Five heroes, each with a passive, a power and a past they would rather forget.",
+        roles: { WARRIOR: "Paladin", MAGE: "Mage", ARCHER: "Archer", PRIESTESS: "Priestess", ENCHANTRESS: "Enchantress" },
       },
       modes: {
         title: "Game modes",

@@ -53,10 +53,14 @@ record HeroPower(int cost, int amount, boolean needsTarget, String effect, List<
             Map.entry("hero_warrior",   new HeroPower(2, 6, true)),
             Map.entry("hero_mage",      new HeroPower(4, 3, false)),
             Map.entry("hero_archer",    new HeroPower(2, 3, true)),
+            Map.entry("hero_priestess", new HeroPower(2, 6, true)),
+            Map.entry("hero_enchantress", new HeroPower(2, 3, true)),
             // The heroes' other abilities (Hero.altPowerId), from the fourth row of the talent tree
             Map.entry("hero_warrior_cry",   new HeroPower(3, 1, false)),
             Map.entry("hero_mage_frost",    new HeroPower(3, 3, true)),
             Map.entry("hero_archer_pierce", new HeroPower(2, 4, true)),
+            Map.entry("hero_priestess_light", new HeroPower(3, 2, false)),
+            Map.entry("hero_enchantress_lullaby", new HeroPower(3, 1, false)),
             // The ends of the paths, as constants.js writes them
             Map.entry("hero_warrior_avalanche", special(4, "damage_all_enemies", 2, false, step("armor", 4))),
             Map.entry("hero_warrior_headsman",  special(3, "smite", 8, true, step("draw", 1))),
@@ -84,7 +88,25 @@ record HeroPower(int cost, int amount, boolean needsTarget, String effect, List<
             Map.entry("hero_archer_shelter",    special(3, "fortify", 2, false, step("heal", 4))),
             Map.entry("hero_archer_trap",       special(3, "freeze_strongest", 1, false, step("damage_all_enemies", 1))),
             Map.entry("hero_archer_supplies",   special(3, "heal", 6, false, step("draw", 1))),
-            Map.entry("hero_archer_ambush",     special(3, "smite", 3, true, step("summon", 1))));
+            Map.entry("hero_archer_ambush",     special(3, "smite", 3, true, step("summon", 1))),
+            Map.entry("hero_priestess_judgment", special(5, "damage_all_enemies", 2, false, step("heal", 4))),
+            Map.entry("hero_priestess_penance", special(4, "damage", 5, true, step("heal", 2))),
+            Map.entry("hero_priestess_tithe", special(3, "face", 3, false, step("draw", 1))),
+            Map.entry("hero_priestess_choir", special(5, "summon", 2, false, step("heal_all", 1))),
+            Map.entry("hero_priestess_sanctuary", special(5, "shield_all", 1, false, step("heal", 3))),
+            Map.entry("hero_priestess_anoint", special(3, "empower", 3, true, step("heal", 2))),
+            Map.entry("hero_priestess_vigil", special(3, "heal", 5, false, step("draw", 1))),
+            Map.entry("hero_priestess_rising", special(6, "raise", 1, false, step("heal", 2))),
+            Map.entry("hero_priestess_well", special(2, "heal_all", 1, false, step("mana_boost", 1))),
+            Map.entry("hero_enchantress_crescendo", special(5, "damage_all_enemies", 2, false, step("weaken_all", 1))),
+            Map.entry("hero_enchantress_highnote", special(3, "smite", 5, true, step("weaken_all", 1))),
+            Map.entry("hero_enchantress_ballad", special(4, "drain", 3, false, step("draw", 1))),
+            Map.entry("hero_enchantress_march", special(4, "buff_all", 1, false, step("weaken_all", 1))),
+            Map.entry("hero_enchantress_duet", special(4, "charm", 4, true, step("summon", 1))),
+            Map.entry("hero_enchantress_audience", special(5, "summon", 2, false, step("freeze_strongest", 1))),
+            Map.entry("hero_enchantress_pause", special(3, "silence", 1, true, step("draw", 1))),
+            Map.entry("hero_enchantress_farewell", special(5, "bounce", 1, true, step("draw", 1))),
+            Map.entry("hero_enchantress_medley", special(3, "draw", 2, false, step("weaken_all", 1))));
 
     /** The powers whose damage the talents' powerDamage raises (talents.js DAMAGING_POWERS). */
     private static final java.util.Set<String> DAMAGING = java.util.Set.of(

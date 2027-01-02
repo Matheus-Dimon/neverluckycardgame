@@ -127,6 +127,10 @@ public class ProductCatalog {
         sets.put("set_inverno", List.of("skin_guerreiro_inverno", "frame_inverno", "board_cripta"));
         sets.put("set_sombras", List.of("skin_mago_sombra", "frame_obsidiana", "board_sombras"));
         sets.put("set_ouro", List.of("skin_arqueiro_ouro", "frame_bronze", "board_tesouro"));
+        sets.put("set_rosas", List.of("skin_sacerdotisa_rosas", "frame_rosas", "board_rosas"));
+        sets.put("set_mares", List.of("skin_sacerdotisa_mares", "frame_mares", "board_mares"));
+        sets.put("set_baile", List.of("skin_encantadora_baile", "frame_baile", "board_baile"));
+        sets.put("set_aurora", List.of("skin_encantadora_aurora", "frame_aurora", "board_aurora"));
         return java.util.Collections.unmodifiableMap(sets);
     }
 

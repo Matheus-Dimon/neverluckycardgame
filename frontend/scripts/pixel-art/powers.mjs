@@ -21,6 +21,8 @@ const SHAFT = ramp('#6e4418', '#9a6828', '#c89448', '#ecc47c', '#fff0c8')
 const BLADE = ramp('#4a5470', '#7a86a0', '#aab6c8', '#dce4ec', '#ffffff')
 const FEATHER = ramp('#7a1018', '#b41c24', '#e43c38', '#ff7c6c', '#ffc0b0')
 
+const SONG = ramp('#3a0c34', '#6a1e60', '#a0389c', '#e070c8', '#ffb0e6', '#fff0fb')
+
 const box = (x1, y1, x2, y2) => (x, y) => x >= x1 && x < x2 && y >= y1 && y < y2
 const at = (cx, cy, r, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r]
 const star = (cx, cy, r1, r2, n = 5, turn = 0) => poly(Array.from({ length: n * 2 }, (_, i) => at(cx, cy, i % 2 ? r2 : r1, turn - Math.PI / 2 + (i * Math.PI) / n)))
@@ -39,6 +41,11 @@ const playing = (p, cx, cy, turn, { back = C.night, mark = '#eab838' } = {}) => 
   p.add({ shape: poly([to(-5.6, -8), to(5.6, -8), to(5.6, 8), to(-5.6, 8)]), colors: GOLD, round: 2, light: 0.06, drop: [1, 2] })
   p.add({ shape: poly([to(-3.8, -6.2), to(3.8, -6.2), to(3.8, 6.2), to(-3.8, 6.2)]), colors: back, round: 1.4, light: -0.06, shadow: 0 })
   p.paint(poly([to(0, -3.6), to(2.2, 0), to(0, 3.6), to(-2.2, 0)]), mark)
+}
+/** A note, its head at (x, y). */
+const quaver = (p, x, y, k, colors = SONG) => {
+  p.add({ shape: poly([[x + 2.4 * k, y - 13 * k], [x + 9 * k, y - 8 * k], [x + 7 * k, y - 4 * k], [x + 7 * k, y - 6.4 * k], [x + 2.4 * k, y - 8.600 * k]]), colors, round: 1.4, light: 0.16 })
+  p.add({ shape: any(ell(x, y, 3.5 * k, 2.700 * k), box(x + 1.8 * k, y - 13 * k, x + 3.500 * k, y)), colors, round: 2 * k, light: 0.2, drop: [1, 1] })
 }
 const helm = (p, cx, cy, k, plume) => {
   p.add({ shape: stroke([[cx + 1 * k, cy - 9 * k, 1.6 * k], [cx + 7 * k, cy - 11 * k, 2.2 * k], [cx + 9 * k, cy - 6 * k, 0.8 * k]]), colors: plume, round: 2.4, light: 0.16 })
@@ -385,6 +392,136 @@ export const POWERS = {
     for (const x of [12.4, 18.8]) p.paint(ell(x, 20, 2, 1.5), '#f8e870').speck(x + 0.6, 20, '#100a0c').speck(x + 0.6, 19.5, '#100a0c')
     p.add({ shape: stroke([[3, 8, 0.8], [13, 25, 0.8]]), colors: WOOD, round: 1, light: 0.3 })
     p.add({ shape: poly([[1.4, 4], [5.6, 8.6], [2.4, 10]]), colors: C.steel, round: 1.2, light: 0.3 })
+  }],
+  // Sister Serafina
+  hero_priestess: ['holy', (p) => {
+    p.add({ shape: blob([[7, 31], [8, 20], [6, 13], [8.6, 12], [11, 18], [11, 8], [13.8, 7], [15, 17], [16.6, 6.6], [19.4, 7], [19, 18], [22, 9.6], [24.4, 11], [22.6, 22], [20, 31]]), colors: C.pale, round: 4, light: 0.1, drop: [1, 2] })
+    p.add({ shape: box(6, 26, 22, 32), colors: C.blood, round: 2, light: 0.1 }).add({ shape: box(6, 25.4, 22, 27), colors: GOLD, round: 1, light: 0.2 })
+    for (const [x, y, r] of [[25, 6, 4.4], [5, 7, 3], [27, 18, 2.4]]) spark(p, x, y, r)
+    p.glow(15, 16, 9, '#ffe08a', 0.5)
+  }],
+  hero_priestess_light: ['holy', (p) => {
+    for (let i = 0; i < 9; i++) { const a = -Math.PI + (i * Math.PI) / 8; p.add({ shape: stroke([[...at(M, 22, 9, a), 1.3], [...at(M, 22, i % 2 ? 13 : 16, a), 0.4]]), colors: GOLD, round: 1, flat: 0.95 }) }
+    p.add({ shape: both(ell(M, 22, 8, 8), (x, y) => y < 22), colors: GOLD, round: 5, light: 0.24 })
+    p.add({ shape: poly([[1, 22], [31, 22], [29, 30], [3, 30]]), colors: C.moss, round: 3, light: 0.06, drop: [0, 2] })
+    p.hair([[4, 25], [14, 24], [28, 26]], '#b0e878').hair([[8, 28], [20, 27]], '#b0e878')
+  }],
+  hero_priestess_judgment: ['holy', (p) => {
+    for (const s of [-1, 1]) for (const [x, y, l] of [[9, 9, 7], [11, 14, 6], [10, 19, 5]]) p.add({ shape: poly([[M + s * 4, y], [M + s * (x + l * 0.6), y - 3], [M + s * (x + 2), y + 3]]), colors: C.white, round: 2, light: 0.16, drop: [1, 1] })
+    p.add({ shape: poly([[14, 3], [18, 3], [18, 21], [16, 30], [14, 21]]), colors: BLADE, round: 1.8, light: 0.2, drop: [1, 2] })
+    p.add({ shape: box(9.6, 7, 22.4, 10), colors: GOLD, round: 1.6, light: 0.2, drop: [0, 2] }).add({ shape: ell(16, 3, 2.4, 2.4), colors: GOLD, round: 2, light: 0.2 })
+    p.glow(16, 20, 8, '#ffe08a', 0.7)
+  }],
+  hero_priestess_penance: ['holy', (p) => {
+    p.add({ shape: stroke([[4, 30, 2.2], [12, 19, 2]]), colors: WOOD, round: 2, light: 0.16 })
+    for (const pts of [[[12, 19], [18, 10], [27, 7], [29, 13]], [[12, 19], [20, 15], [26, 19], [30, 25]], [[12, 19], [15, 24], [22, 25], [24, 30]]]) { p.add({ shape: stroke(pts.map(([x, y], i) => [x, y, 1.5 - i * 0.2])), colors: C.leather, round: 1.4, light: 0.26, drop: [1, 1] }); const [x, y] = pts[3]; p.add({ shape: star(x, y, 3, 1.5, 6), colors: C.steel, round: 1.2, light: 0.3 }) }
+    for (const [x, y] of [[20, 11.4], [23, 16.6]]) p.paint(ell(x, y, 1, 1), '#f0cb66')
+  }],
+  hero_priestess_tithe: ['holy', (p) => {
+    p.add({ shape: blob([[9, 13], [23, 13], [28, 24], [22, 30], [10, 30], [4, 24]]), colors: C.blood, round: 6, light: 0.06, relief: (x) => Math.sin(x * 0.8) * 1.2, drop: [1, 2] })
+    p.add({ shape: blob([[9, 8], [23, 8], [21, 13], [11, 13]]), colors: C.blood, round: 2, light: 0.2 }).add({ shape: stroke([[9, 13, 1.3], [23, 13, 1.3]]), colors: GOLD, round: 1.2, light: 0.2 })
+    p.add({ shape: any(box(14.8, 17, 17.2, 27), box(12, 19.4, 20, 21.6)), colors: GOLD, round: 1, light: 0.2, shadow: 0.3 })
+    for (const [x, y] of [[7, 5], [16, 3.4], [25, 6]]) p.add({ shape: ell(x, y, 3, 3), colors: GOLD, round: 1.6, light: 0.22, drop: [1, 1] }).paint(ell(x, y, 1, 1), '#8c5a10')
+  }],
+  hero_priestess_choir: ['holy', (p) => {
+    for (const [x, y, k] of [[8, 14, 0.8], [24, 14, 0.8], [16, 12, 1]]) {
+      for (const s of [-1, 1]) p.add({ shape: poly([[x + s * 2, y + 7], [x + s * 9 * k, y + 1], [x + s * 8 * k, y + 12]]), colors: C.white, round: 2, light: 0.08 })
+      p.add({ shape: blob([[x - 5 * k, 31], [x - 4 * k, y + 5], [x + 4 * k, y + 5], [x + 5 * k, 31]]), colors: x === 16 ? C.white : C.ice, round: 3, light: 0.06, drop: [1, 2] })
+      p.add({ shape: ell(x, y, 4 * k, 4.4 * k), colors: C.pale, round: 3, light: 0.12, drop: [1, 2] }).paint(ell(x, y + 1.6 * k, 1.1 * k, 1.5 * k), '#3a1418').paint(but(ell(x, y - 6 * k, 4.4 * k, 1.8 * k), ell(x, y - 6 * k, 3 * k, 0.8 * k)), '#ffe27a')
+    }
+  }],
+  hero_priestess_sanctuary: ['holy', (p) => {
+    p.add({ shape: blob([[16, 2], [25, 11], [27, 31], [5, 31], [7, 11]]), colors: C.stone, round: 3, light: 0.06, drop: [1, 2], relief: (x, y) => (Math.floor(y / 4) + Math.floor(x / 5 + (Math.floor(y / 4) % 2) * 0.5)) % 2 ? 0.8 : -0.6 })
+    p.add({ shape: blob([[16, 7], [21.4, 13], [22.4, 31], [9.6, 31], [10.6, 13]]), colors: GOLD, flat: 0.9, shade: (x, y) => 1.1 - Math.hypot(x - 16, y - 18) / 20, shadow: 0 })
+    p.add({ shape: any(box(15, 12, 17, 26), box(12, 15.6, 20, 17.6)), colors: C.white, round: 1, light: 0.3, drop: [1, 1] })
+    p.glow(16, 19, 10, '#fff0b0', 0.6)
+  }],
+  hero_priestess_anoint: ['holy', (p) => {
+    p.add({ shape: blob([[4, 10], [17, 9], [25, 5], [27, 7], [19, 14], [17, 20], [7, 20], [3, 15]]), colors: GOLD, round: 4, light: 0.1, drop: [1, 2] })
+    p.add({ shape: but(ell(4, 13, 4, 5), ell(4, 13, 2.2, 3)), colors: GOLD, round: 1.4, light: 0.2 }).add({ shape: box(8, 7, 15, 9.6), colors: GOLD, round: 1.2, light: 0.24 }).add({ shape: poly([[7, 24], [17, 24], [14, 20], [10, 20]]), colors: GOLD, round: 1.4, light: 0 })
+    for (const [x, y, r] of [[26, 13, 2.2], [25, 20, 2.7], [26.4, 28, 2]]) p.add({ shape: blob([[x, y - r * 2], [x + r, y], [x, y + r], [x - r, y]]), colors: FIRE, round: 1.6, light: 0.34, drop: [1, 1] })
+    spark(p, 12, 13, 2.4)
+  }],
+  hero_priestess_vigil: ['holy', (p) => {
+    for (const [x, top, k] of [[7, 17, 0.9], [25, 15, 0.9], [16, 11, 1.15]]) {
+      p.add({ shape: box(x - 3 * k, top, x + 3 * k, 31), colors: C.bone, round: 2.4, light: 0.14, drop: [1, 2] })
+      for (const [dx, l] of [[-2, 4], [1.6, 6]]) p.add({ shape: stroke([[x + dx * k, top, 1], [x + dx * k, top + l, 1.1]]), colors: C.bone, round: 1, light: 0.3, shadow: 0 })
+      p.add({ shape: blob([[x, top - 8 * k], [x + 2.4 * k, top - 3 * k], [x, top - 0.4], [x - 2.4 * k, top - 3 * k]]), colors: FIRE, round: 2, light: 0.4 }).glow(x, top - 3, 6 * k, '#ffb040', 0.6)
+    }
+  }],
+  hero_priestess_rising: ['holy', (p) => {
+    p.add({ shape: blob([[7, 30], [7, 13], [12, 7], [20, 7], [25, 13], [25, 30]]), colors: C.stone, round: 4, light: 0.02, drop: [1, 2], relief: (x, y) => noise(x / 2, y / 2, 4) * 2 })
+    p.add({ shape: poly([[12, 30], [20, 30], [26, 1], [6, 1]]), colors: GOLD, flat: 0.9, shade: (x, y) => 0.5 + y / 50, shadow: 0 })
+    p.add({ shape: blob([[13, 31], [13.6, 22], [11.4, 15], [13.6, 14.6], [15, 19], [15.2, 12], [17, 12], [17.4, 19], [19.6, 14], [21, 15], [19, 24], [19, 31]]), colors: C.pale, round: 3, light: 0.06, drop: [1, 1] })
+    p.add({ shape: blob([[1, 31], [7, 26], [16, 29], [25, 26], [31, 31]]), colors: C.leather, round: 3, light: 0.04 })
+  }],
+  hero_priestess_well: ['ice', (p) => {
+    for (const s of [-1, 1]) p.add({ shape: box(M + s * 9 - 1.4, 8, M + s * 9 + 1.4, 21), colors: WOOD, round: 1.4, light: 0.1 })
+    p.add({ shape: poly([[16, 1], [29, 10], [3, 10]]), colors: C.blood, round: 2, light: 0.14, drop: [1, 2] })
+    p.add({ shape: blob([[4, 19], [28, 19], [26, 31], [6, 31]]), colors: C.stone, round: 4, light: 0.06, relief: (x, y) => (Math.floor(y / 4) + Math.floor(x / 5 + (Math.floor(y / 4) % 2) * 0.5)) % 2 ? 0.9 : -0.6, drop: [1, 2] })
+    p.add({ shape: ell(16, 19.4, 11.6, 3.6), colors: C.stone, round: 1.6, light: 0.2 }).add({ shape: ell(16, 19.4, 9, 2.3), colors: ICE, flat: 0.8, shadow: 0 })
+    p.hair([[16, 10], [16, 15]], '#dec890').glow(16, 18, 9, '#9ae8ff', 0.7)
+    for (const [x, y, r] of [[12, 14, 1.6], [20, 12.6, 1.3]]) spark(p, x, y, r * 1.6, '#f0fbff')
+  }],
+
+  // Lira Semitom
+  hero_enchantress: ['arcane', (p) => {
+    for (const r of [13, 9.4, 5.800]) p.add({ shape: both(but(ell(16, 15, r, r * 0.86), ell(16, 15, r - 1.7, (r - 1.7) * 0.86)), (x, y) => Math.atan2(y - 15, x - 16) > -2.7 || r < 7), colors: SONG, round: 1.2, flat: 0.8 })
+    p.add({ shape: ell(16, 15, 2.5, 2.5), colors: SONG, round: 2, light: 0.34 })
+    quaver(p, 9, 26, 1.1); p.glow(16, 15, 8, '#ff8ad8', 0.6)
+  }],
+  hero_enchantress_lullaby: ['arcane', (p) => {
+    p.add({ shape: but(ell(13, 15, 11, 12), ell(18.6, 12, 9.600, 10.4)), colors: GOLD, round: 4, light: 0.16, drop: [1, 2] })
+    p.paint(ell(6.4, 16, 1.3, 0.6), '#5a3408').hair([[5, 20], [7, 21.4], [9, 21]], '#5a3408')
+    for (const [x, y, k] of [[18, 20, 1.15], [24, 12.6, 0.9], [20.4, 6.6, 0.66]]) p.add({ shape: any(stroke([[x - 2.6 * k, y - 3 * k, 0.8], [x + 2.6 * k, y - 3 * k, 0.8]]), stroke([[x + 2.6 * k, y - 3 * k, 0.8], [x - 2.6 * k, y + 3 * k, 0.8]]), stroke([[x - 2.6 * k, y + 3 * k, 0.8], [x + 2.6 * k, y + 3 * k, 0.8]])), colors: SONG, round: 1, flat: 0.9 })
+  }],
+  hero_enchantress_crescendo: ['arcane', (p) => {
+    for (const [x, h, c] of [[4.6, 6, 0], [10.4, 10, 1], [16.2, 15, 2], [22, 20, 3], [27.8, 26, 4]]) p.add({ shape: box(x - 2.1, 30 - h, x + 2.1, 30), colors: c > 2 ? FIRE : SONG, round: 1.8, light: 0.06 + c * 0.05, drop: [1, 1] })
+    p.hair([[2, 20], [26, 3]], '#fff8d0').hair([[2, 22], [8, 21]], '#fff8d0')
+  }],
+  hero_enchantress_highnote: ['arcane', (p) => {
+    quaver(p, 8, 24, 1.5)
+    for (const pts of [[[19, 4], [22, 11], [19.6, 14], [24, 22]], [[24, 22], [21, 24], [24, 30]], [[22, 11], [28, 9]], [[24, 22], [30, 20]]]) p.add({ shape: stroke(pts.map(([x, y]) => [x, y, 0.9])), colors: BLADE, round: 1, flat: 0.95, shadow: 0.2 })
+    for (const [x, y, r] of [[27, 14, 2.2], [20, 27, 2]]) spark(p, x, y, r, '#ffffff')
+  }],
+  hero_enchantress_ballad: ['arcane', (p) => {
+    p.add({ shape: blob([[16, 9], [21, 3], [28, 5], [29, 13], [23, 21], [16, 28], [9, 21], [3, 13], [4, 5], [11, 3]]), colors: FEATHER, round: 7, light: 0.06, drop: [1, 2] })
+    p.path([[16, 9], [13.6, 14], [18, 17], [15, 21], [16.4, 27]], '#3a0810')
+    for (const [x, y, r] of [[24, 24, 2.4], [8, 26, 1.8]]) p.add({ shape: blob([[x, y - r * 2], [x + r, y], [x, y + r], [x - r, y]]), colors: ICE, round: 1.6, light: 0.2, drop: [1, 1] })
+    p.paint(ell(9, 8, 1.8, 1.4), '#ffe8e0')
+  }],
+  hero_enchantress_march: ['arcane', (p) => {
+    p.add({ shape: stroke([[3, 25, 1.4], [20, 14, 1.8]]), colors: GOLD, round: 1.8, light: 0.16, drop: [1, 1] })
+    p.add({ shape: poly([[19, 11.6], [30, 1.6], [31, 15], [21, 16.4]]), colors: GOLD, round: 3, light: 0.16, drop: [1, 2] }).paint(ell(30, 8.4, 1.1, 5.4), '#5a3408')
+    p.add({ shape: poly([[8, 22], [18, 15.6], [20, 27], [16, 25], [13, 30], [11, 26]]), colors: C.crimson, round: 2, light: 0.12, drop: [1, 2] }).paint(star(14.4, 22, 2.6, 1.1), '#ffdc70')
+    for (const [x, y] of [[8, 9], [15, 6]]) quaver(p, x, y, 0.62)
+  }],
+  hero_enchantress_duet: ['arcane', (p) => {
+    for (const [x, colors, s] of [[10, SONG, 1], [22, C.leather, -1]]) p.add({ shape: blob([[x, 2], [x + 5, 6], [x + 4 + s * 2, 11], [x + 6, 16], [x + 6, 31], [x - 6, 31], [x - 6, 16], [x - 4 + s * 2, 11], [x - 5, 6]]), colors, round: 4, light: 0.04, drop: [1, 2] })
+    for (const [x, c] of [[10.6, '#3a0c34'], [21.4, '#1c0e08']]) p.paint(ell(x, 8, 0.9, 0.7), c).paint(ell(x + (x < 16 ? 2 : -2), 11, 1, 0.8), c)
+    p.add({ shape: blob([[16, 16], [18.4, 13.4], [21, 15], [20, 18.6], [16, 22.6], [12, 18.6], [11, 15], [13.6, 13.4]]), colors: FEATHER, round: 3, light: 0.24, drop: [1, 2] }).paint(ell(13.6, 15.8, 1, 0.8), '#ffffff').glow(16, 18, 8, '#ff8ad8', 0.5)
+  }],
+  hero_enchantress_audience: ['arcane', (p) => {
+    for (const s of [-1, 1]) p.add({ shape: blob([[M + s * 15, 1], [M + s * 4, 1], [M + s * 8, 8], [M + s * 11, 24], [M + s * 15, 27]]), colors: C.blood, round: 3, light: 0.1, relief: (x) => Math.sin(x * 1.5) * 1.8, drop: [1, 2] })
+    p.add({ shape: poly([[13, 1], [19, 1], [24, 27], [8, 27]]), colors: GOLD, flat: 0.8, shade: (x, y) => 0.9 - y / 46, shadow: 0 })
+    for (const [x, y, c] of [[6, 27, C.leather], [13, 25.6, C.brown], [20, 25.6, C.black], [27, 27, C.red]]) p.add({ shape: any(ell(x, y, 3.2, 3.4), ell(x, y + 6.6, 4.800, 4)), colors: c, round: 2.4, light: 0.02, drop: [0, 1] })
+    quaver(p, 15, 15, 0.9)
+  }],
+  hero_enchantress_pause: ['arcane', (p) => {
+    p.add({ shape: both(but(ell(16, 18, 13, 13.6), ell(16, 19, 9.800, 10.6)), (x, y) => y < 18), colors: SONG, round: 2, light: 0.2, drop: [1, 2] })
+    p.add({ shape: ell(16, 16, 3.3, 3.3), colors: SONG, round: 2.4, light: 0.34, drop: [1, 1] })
+    for (const s of [-1, 1]) p.add({ shape: box(M + s * 4 - 2, 21, M + s * 4 + 2, 31), colors: C.bone, round: 1.6, light: 0.16, drop: [1, 1] })
+  }],
+  hero_enchantress_farewell: ['arcane', (p) => {
+    p.add({ shape: blob([[3, 13], [13, 4], [27, 3], [29, 12], [22, 19], [26, 28], [14, 24], [5, 28], [8, 20]]), colors: C.white, round: 3, light: 0.1, relief: (x, y) => Math.sin((x + y * 0.7) * 0.7) * 1.8, drop: [1, 2] })
+    p.hair([[6, 14], [14, 7], [26, 5]], '#d874b8').hair([[9, 24], [14, 21], [23, 25]], '#d874b8')
+    quaver(p, 13, 17, 0.9)
+    for (const [x, y] of [[26, 23], [4, 6]]) p.add({ shape: blob([[x, y - 3.4], [x + 1.8, y], [x, y + 1.6], [x - 1.8, y]]), colors: ICE, round: 1.4, light: 0.24 })
+  }],
+  hero_enchantress_medley: ['arcane', (p) => {
+    playing(p, 10, 17, -0.34, { mark: '#ff8ad8' }); playing(p, 22, 17, 0.34, { mark: '#8affc0' }); playing(p, 16, 15, 0, { back: C.bone, mark: '#a0389c' })
+    quaver(p, 15, 17, 0.8)
+    for (const [x, y, r] of [[5, 5, 2.6], [27, 5, 2.6], [16, 29, 2]]) spark(p, x, y, r)
   }],
 }
 

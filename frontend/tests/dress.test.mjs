@@ -35,7 +35,7 @@ test('every skin of Godofredo has a helmet and a shield of its own, and so has e
   const skins = Object.keys(DRESS).filter(id => DRESS[id].of === 'guerreiro'), weapons = WEAPON_IDS.filter(id => WEAPONS[id].of === 'guerreiro')
   assert.equal(new Set(skins.map(id => DRESS[id].wears[0])).size, 3)
   const looks = [null, ...skins].map(skin => lookOf(armsOf(cardOf(skin || 'skin_guerreiro_inverno'), null, skin))).concat(weapons.map(id => lookOf(armsOf(warrior, id))))
-  assert.equal(new Set(looks).size, 7, looks.join())
+  assert.equal(new Set(looks).size, skins.length + 1 + weapons.length, looks.join())
   // The weapon in his hand has the last word, whatever he wears
   for (const id of weapons) for (const skin of skins) assert.equal(lookOf(armsOf(cardOf(skin), id, skin)), WEAPONS[id].shield)
   for (const id of weapons) assert.ok(shieldOf(warrior, id), id)
@@ -72,7 +72,7 @@ test('the paint keeps the light of the picture, leaves the face alone and is the
 })
 
 test('every skin and weapon, and each hero as they were made, has its moving picture', () => {
-  const need = [...WEAPON_IDS.map(id => `weapons/${id}`), ...['skin_guerreiro', 'skin_mago', 'skin_arqueiro', ...Object.keys(SKIN_THEME)].map(id => `skins/${id}`)]
+  const need = [...WEAPON_IDS.map(id => `weapons/${id}`), ...['skin_guerreiro', 'skin_mago', 'skin_arqueiro', 'skin_sacerdotisa', 'skin_encantadora', ...Object.keys(SKIN_THEME)].map(id => `skins/${id}`)]
   for (const name of need) {
     const file = at(`../public/holo/${name}.webp`)
     assert.ok(existsSync(file), name)

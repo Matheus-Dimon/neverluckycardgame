@@ -16,10 +16,10 @@ export { resolveMove } from './choreography/resolver.js'
 export { ARRIVALS, SIGN_OF, THEMES, castMagic, isGrand, playedOf, themeOf } from './hooks/boardMagic.js'
 export { deathOf, noteArea } from './choreography/causes.js'
 export { spellTarget, isSpell } from './utils/cards.js'
-export { CARD_OPTIONS, HEROES } from './utils/constants.js'
+export { CARD_OPTIONS, EVERY_CARD, HEROES } from './utils/constants.js'
 export { sfx } from './utils/sfx.js'
 `)
-const cards = [...M.CARD_OPTIONS.P1, ...M.CARD_OPTIONS.P2], spells = cards.filter(M.isSpell), units = cards.filter(card => !M.isSpell(card))
+const cards = [...M.EVERY_CARD], spells = cards.filter(M.isSpell), units = cards.filter(card => !M.isSpell(card))
 const NOWHERE = { foes: [], own: [], came: [], all: [], healed: [], caster: null, rival: null, foeBox: null, ownBox: null, d: 0.2 }
 
 test('every name in the tables is a wonder that comes and lands', () => {

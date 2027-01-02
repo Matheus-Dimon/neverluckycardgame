@@ -58,7 +58,7 @@ export const dressRival = (rival, powers) => ({
   talents: { ...rival.talents, powerDamage: (rival.talents?.powerDamage || 0) + POWER_EDGE },
   passives: rival.passives.map(p => ({ ...HERO_PASSIVE_OPTIONS.P2.find(option => option.id === p.id), ...p })),
   powers: rival.powers.map(key => powers[key]),
-  deck: rival.deck.map(n => `p2_${String(n).padStart(3, '0')}`),
+  deck: rival.deck.map(n => (typeof n === 'string' ? n : `p2_${String(n).padStart(3, '0')}`)),
 })
 
 // Balanced with simulated matches, so that each rival is harder than the one before and the last ones
@@ -72,18 +72,18 @@ export const dressRival = (rival, powers) => ({
 // mana: what he begins with; growth: how much he gains each turn (the player gains 1); maxMana: where
 // it stops (player: 10). unitLife: how much more life his units have than the cards say (see asRivals).
 // draw: cards a turn (player: 1). talents: his own, in the same numbers as the player's (talents.js).
-// deck: numbers of the dark cards (p2_xxx), in the order they are drawn.
+// deck: numbers of the dark cards (p2_xxx), or the id of a light one that is shared, in the order they are drawn.
 const RIVALS = [
-  { name: 'Esqueleto Errante', portrait: 'esqueleto', hp: 40, mana: 3, growth: 2, maxMana: 14, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR], powers: ['bones', 'impulse'], deck: [1, 3, 4, 1, 32, 9, 51, 4, 1, 6, 10, 3, 32, 47, 6, 9, 13, 10, 16, 51, 62, 19] },
-  { name: 'Horda Zumbi',       portrait: 'zumbis', hp: 40, mana: 2, growth: 3, maxMana: 16, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR, CARDS], powers: ['bite', 'bones'], deck: [4, 1, 32, 4, 59, 6, 1, 10, 4, 32, 47, 16, 6, 13, 51, 10, 62, 52, 16, 19, 10, 66] },
-  { name: 'Rainha Aranha',     portrait: 'aranha', hp: 54, mana: 3, growth: 3, maxMana: 16, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR], powers: ['venom', 'brood'], deck: [5, 3, 50, 2, 49, 5, 33, 11, 50, 42, 6, 58, 5, 14, 33, 56, 11, 17, 46, 20, 36, 63, 25] },
-  { name: 'Senhor Orc',        portrait: 'orc', hp: 54, mana: 3, growth: 3, maxMana: 18, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, DIVINE], powers: ['warCry', 'impulse'], deck: [31, 6, 4, 6, 2, 13, 52, 6, 10, 36, 34, 14, 13, 45, 52, 16, 31, 36, 14, 19, 34, 39, 22, 27] },
-  { name: 'Conde Vampiro',     portrait: 'vampiro', hp: 62, mana: 5, growth: 3, maxMana: 18, unitLife: 4, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR, DIVINE], powers: ['drain', 'bats'], deck: [5, 3, 11, 4, 5, 11, 12, 6, 61, 14, 5, 22, 17, 8, 45, 20, 25, 8, 43, 21, 37, 55, 65, 48, 26] },
-  { name: 'Necromante',        portrait: 'necromante', hp: 66, mana: 3, growth: 3, maxMana: 20, unitLife: 4, draw: 2, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR], powers: ['raiseDead', 'recall'], deck: [9, 42, 12, 57, 32, 18, 62, 3, 60, 54, 15, 47, 48, 9, 20, 12, 62, 46, 18, 53, 19, 60, 30, 65, 66, 27] },
-  { name: 'Golem Ancestral',   portrait: 'golem', hp: 84, mana: 5, growth: 3, maxMana: 22, unitLife: 4, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, ARMOR, DIVINE, LIFE], powers: ['quake', 'stoneSkin'], deck: [6, 10, 6, 15, 13, 6, 10, 19, 16, 19, 15, 24, 51, 27, 24, 57, 19, 21, 53, 16, 55, 10, 64, 39, 22, 12, 67] },
-  { name: 'Hidra',             portrait: 'hidra', hp: 82, mana: 4, growth: 3, maxMana: 24, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, FURY, CARDS, ARMOR, DIVINE, LIFE], powers: ['regrow', 'acid'], deck: [25, 63, 23, 11, 20, 60, 28, 37, 17, 48, 56, 25, 14, 8, 38, 12, 36, 43, 23, 5, 61, 63, 54, 25, 17, 11, 8, 67] },
-  { name: 'Dragão Negro',      portrait: 'dragao', hp: 90, mana: 4, growth: 3, maxMana: 26, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, LIFE, MANA], powers: ['fireBreath', 'hoard'], deck: [31, 6, 2, 11, 61, 10, 52, 8, 33, 14, 46, 34, 13, 36, 17, 23, 52, 11, 16, 38, 39, 64, 19, 22, 25, 23, 39, 27, 67] },
-  { name: 'Rei Lich',          portrait: 'lich', hp: 112, mana: 6, growth: 4, maxMana: 30, unitLife: 6, draw: 1, skill: 3, talents: { unitAtk: 2, powerDamage: 1 }, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 13, 3, 16, 11, 19, 65, 51, 17, 18, 23, 9, 66, 57, 25, 62, 28, 24, 12, 48, 27, 22, 64, 47, 60, 30, 40, 24, 67] },
+  { name: 'Esqueleto Errante', portrait: 'esqueleto', hp: 40, mana: 3, growth: 2, maxMana: 14, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR], powers: ['bones', 'impulse'], deck: [1, 3, 4, 68, 69, 9, 71, 4, 1, 6, 10, 3, 32, 47, 6, 9, 13, 10, 16, 51, 62, 19] },
+  { name: 'Horda Zumbi',       portrait: 'zumbis', hp: 40, mana: 2, growth: 3, maxMana: 16, unitLife: 2, draw: 2, skill: 2, passives: [VIGOR, CARDS], powers: ['bite', 'bones'], deck: [4, 1, 32, 4, 59, 6, 68, 72, 4, 32, 47, 16, 6, 13, 51, 10, 62, 52, 16, 19, 10, 66] },
+  { name: 'Rainha Aranha',     portrait: 'aranha', hp: 54, mana: 3, growth: 3, maxMana: 16, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR], powers: ['venom', 'brood'], deck: [5, 3, 50, 2, 49, 69, 33, 11, 'p1_070', 42, 6, 58, 5, 14, 33, 56, 11, 17, 46, 20, 'p1_076', 63, 25] },
+  { name: 'Senhor Orc',        portrait: 'orc', hp: 54, mana: 3, growth: 3, maxMana: 18, unitLife: 3, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, DIVINE], powers: ['warCry', 'impulse'], deck: [31, 6, 4, 'p1_071', 2, 13, 52, 6, 72, 36, 34, 14, 13, 45, 52, 16, 31, 36, 'p1_074', 19, 34, 39, 'p1_079', 27] },
+  { name: 'Conde Vampiro',     portrait: 'vampiro', hp: 62, mana: 5, growth: 3, maxMana: 18, unitLife: 4, draw: 2, skill: 2, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR, DIVINE], powers: ['drain', 'bats'], deck: [5, 3, 11, 4, 70, 11, 12, 6, 73, 14, 5, 22, 17, 8, 45, 20, 25, 71, 43, 21, 77, 55, 65, 48, 26] },
+  { name: 'Necromante',        portrait: 'necromante', hp: 66, mana: 3, growth: 3, maxMana: 20, unitLife: 4, draw: 2, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, CARDS, ARMOR], powers: ['raiseDead', 'recall'], deck: [9, 42, 12, 57, 70, 18, 62, 3, 60, 76, 15, 47, 48, 9, 20, 12, 62, 46, 18, 53, 19, 60, 30, 78, 66, 82] },
+  { name: 'Golem Ancestral',   portrait: 'golem', hp: 84, mana: 5, growth: 3, maxMana: 22, unitLife: 4, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, ARMOR, DIVINE, LIFE], powers: ['quake', 'stoneSkin'], deck: [6, 10, 6, 15, 13, 6, 72, 19, 16, 19, 15, 24, 51, 81, 24, 57, 19, 21, 'p1_075', 'p1_076', 78, 10, 64, 39, 22, 12, 67] },
+  { name: 'Hidra',             portrait: 'hidra', hp: 82, mana: 4, growth: 3, maxMana: 24, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 2 }, passives: [VIGOR, FURY, CARDS, ARMOR, DIVINE, LIFE], powers: ['regrow', 'acid'], deck: [25, 63, 23, 11, 20, 60, 28, 37, 17, 48, 56, 25, 74, 8, 38, 12, 36, 43, 79, 69, 61, 63, 75, 25, 17, 11, 8, 67] },
+  { name: 'Dragão Negro',      portrait: 'dragao', hp: 90, mana: 4, growth: 3, maxMana: 26, unitLife: 5, draw: 1, skill: 3, talents: { unitAtk: 1 }, passives: [VIGOR, ARMOR, LIFE, MANA], powers: ['fireBreath', 'hoard'], deck: [31, 6, 2, 11, 61, 10, 52, 8, 33, 14, 73, 34, 13, 36, 17, 23, 52, 11, 75, 38, 39, 64, 19, 22, 'p1_081', 'p1_079', 39, 27, 67] },
+  { name: 'Rei Lich',          portrait: 'lich', hp: 112, mana: 6, growth: 4, maxMana: 30, unitLife: 6, draw: 1, skill: 3, talents: { unitAtk: 2, powerDamage: 1 }, passives: [VIGOR, FURY, SNIPER, ARMOR, DIVINE, LIFE, MANA], powers: ['knights', 'soulRend'], deck: [10, 14, 'p1_074', 3, 16, 11, 19, 65, 51, 17, 76, 23, 71, 'p1_080', 57, 25, 62, 81, 24, 12, 48, 27, 22, 64, 47, 'p1_072', 30, 40, 80, 67] },
 ]
 
 // The units of the rivals hit this much less than the card says (never below 1), or more when negative.

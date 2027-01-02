@@ -1,5 +1,5 @@
 /*
- * The three heroes of the main menu: the same miniatures of the field (miniature.js), on their own ground
+ * The five heroes of the main menu: the same miniatures of the field (miniature.js), on their own ground
  * (plotScene.js) and in their own stance (stances.js), seen from the front, on a canvas with nothing behind
  * them: the hall is the menu's (src/menu). It is a download of its own, asked for once the menu is on
  * screen; until it draws, and wherever it cannot, the menu shows their pictures (menu/MenuHeroes.jsx).
@@ -36,13 +36,15 @@ const FRAME_MS = 1000 / 30
 const PICTURES_MS = 3000
 const ASK_MS = 20 // between two looks at whether the graphics card has finished
 const BEGUN = 20 // seconds: what drifts and glows has been doing it for a while
-/* Who, where (across, along), which way each one looks (0: at the player) and how far into their loop each begins, so that no two do the same */
+/* From left to right, as far from one another. Who, where (across, along), which way each one looks (0: at the player) and how far into their loop each begins, so that no two do the same */
 export const CAST = [
-  { portrait: 'guerreiro', x: -1.24, z: -0.3, facing: 0.34, from: 0, plots: 0, side: 'mine' },
+  { portrait: 'guerreiro', x: -1.48, z: -0.05, facing: 0.34, from: 0, plots: 0, side: 'mine' },
+  { portrait: 'sacerdotisa', x: -0.74, z: -0.62, facing: 0.16, from: 3.7, plots: 1, side: 'theirs' },
   { portrait: 'mago', x: 0, z: 0.3, facing: -0.12, from: 5.6, plots: 1, side: 'mine' },
-  { portrait: 'arqueiro', x: 1.24, z: -0.3, facing: -0.42, from: 2.4, plots: 0, side: 'theirs' },
+  { portrait: 'encantadora', x: 0.74, z: -0.62, facing: -0.26, from: 1.1, plots: 2, side: 'mine' },
+  { portrait: 'arqueiro', x: 1.48, z: -0.05, facing: -0.42, from: 2.4, plots: 0, side: 'theirs' },
 ]
-const TALL = 1.72, WIDE = 3.75 // what has to be seen of them
+const TALL = 1.72, WIDE = 4.25 // what has to be seen of them
 const FEET = 0.36 // how much of the floor in front of them
 const FOV = 20, PITCH = 0.2
 /* What each one does when touched: the blow or the shot of a match, with nobody in front of them. ms until it lands, ms it flies */
@@ -50,6 +52,8 @@ const GESTURE = {
   guerreiro: { style: 'melee', lands: 760, step: 0.42 },
   mago: { style: 'cast', lands: 900, flies: 260, school: 'arcane' },
   arqueiro: { style: 'bow', lands: 860, flies: 200 },
+  sacerdotisa: { style: 'cast', lands: 900, flies: 260, school: 'holy' },
+  encantadora: { style: 'cast', lands: 900, flies: 260, school: 'arcane' },
 }
 const TURN = 0.22 // how soon they look at the pointer (s)
 const POKES = 3, POKED_MS = 2600 // touched that many times in that long, they lose their balance
@@ -77,7 +81,7 @@ export class MenuStage {
     this.light = lightUniforms()
     this.light.nlHaze.value.w = -50 // no fog here
     this.pixel = { value: 0.001 }
-    this.plots = [new PlotScene(this.light), new PlotScene(this.light)]
+    this.plots = [0, 1, 2].map(() => new PlotScene(this.light)) // (two in each: a side of the field apiece)
     this.plots.forEach(plots => this.scene.add(plots.group))
     this.minis = []
     this.time = BEGUN
@@ -207,7 +211,7 @@ export class MenuStage {
   }
 
   /** How far apart they stand, on the page. */
-  get apart() { return CAST[2].x * (this.close || 1) * (this.unit || 0) }
+  get apart() { return CAST.at(-1).x / 2 * (this.close || 1) * (this.unit || 0) }
 
   /**
    * What the graphics card has to do once (a shader, the first draw with it, a shape, a picture), a piece at a
@@ -258,7 +262,7 @@ export class MenuStage {
     this.renderer.setPixelRatio(pixelRatio(this.level, window.devicePixelRatio || 1))
     this.renderer.setSize(width, height, false)
     const { camera } = this, aspect = width / height, half = Math.tan((FOV * Math.PI) / 360)
-    // As close as lets all three in; in a narrow hall they stand closer
+    // As close as lets all of them in; in a narrow hall they stand closer
     this.close = Math.max(0.72, Math.min(1, aspect / 1.5))
     const far = Math.max((TALL + FEET) / (2 * half), (WIDE * this.close) / (2 * half * aspect)), seen = far * half * 2
     camera.aspect = aspect

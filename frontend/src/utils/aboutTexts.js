@@ -8,7 +8,7 @@ export const ABOUT = {
     intro: 'NeverLucky é um card game sem sorteio dentro da partida. Você decide a ordem em que suas cartas são compradas antes de a luta começar. Quem perde foi superado, não foi azarado.',
     sections: [
       { title: 'O que é decidido antes da luta', body: [
-        'O herói: Sir Godofredo (guerreiro), Zebedelfo (mago) ou Dom Robinaldo (arqueiro). Cada um tem um poder e uma passiva só dele.',
+        'O herói: Sir Godofredo (guerreiro), Zebedelfo (mago), Dom Robinaldo (arqueiro), Irmã Serafina (sacerdotisa) ou Lira Semitom (encantadora). Cada um tem um poder e uma passiva só dele.',
         'Três passivas e três poderes heroicos, escolhidos de uma lista igual para todos.',
         'O deck: de 15 a 20 cartas, no máximo 3 cópias de cada. A ordem da lista é a ordem da compra. As quatro primeiras formam a mão inicial; a quinta é a sua primeira compra, sempre.',
         'A árvore de talentos, escolhida na edição de cada deck, que guarda a sua: 16 pontos em três caminhos (dano, cartas e mana), o bastante para um caminho inteiro e mais três etapas de outro. Em todos os caminhos, a segunda e a quarta etapa dão vida ou proteção ao herói. No fim de um caminho completo, um de três poderes heroicos especiais pode tomar o lugar do poder do herói.',
@@ -37,7 +37,7 @@ export const ABOUT = {
     intro: 'NeverLucky is a card game with nothing random inside the match. You set the order your cards are drawn before the fight begins. Whoever loses was outplayed, not unlucky.',
     sections: [
       { title: 'What is decided before the fight', body: [
-        'The hero: Sir Godofredo (warrior), Zebedelfo (mage) or Dom Robinaldo (archer). Each has a power and a passive of their own.',
+        'The hero: Sir Godofredo (warrior), Zebedelfo (mage), Dom Robinaldo (archer), Irmã Serafina (priestess) or Lira Semitom (enchantress). Each has a power and a passive of their own.',
         'Three passives and three hero powers, chosen from a list that is the same for everyone.',
         'The deck: 15 to 20 cards, at most 3 copies of each. The order of the list is the order of the draw. The first four are the opening hand; the fifth is your first draw, always.',
         'The talent tree, chosen while editing each deck, which keeps its own: 16 points over three paths (damage, cards and mana), enough for one whole path and three steps of another. In every path, the second and fourth steps give the hero life or protection. At the end of a complete path, one of three special hero powers can take the place of the hero\'s own.',

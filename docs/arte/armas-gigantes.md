@@ -1,8 +1,45 @@
 # Armas, escudos e skins dos heróis
 
-Nove skins de arma (as "armas gigantes"), três por herói (Épica, Lendária e Mítica). São só visual: nenhuma regra lê a arma, e ela não muda número, alvo nem o momento em que um golpe acontece. Entram no mesmo sistema de cosméticos das skins de herói, num lugar próprio por herói (`HERO_WEAPON:<herói>`).
+Trinta skins de arma (as "armas gigantes"), seis por herói, duas de cada raridade (Épica, Lendária e Mítica). São só visual: nenhuma regra lê a arma, e ela não muda número, alvo nem o momento em que um golpe acontece. Entram no mesmo sistema de cosméticos das skins de herói, num lugar próprio por herói (`HERO_WEAPON:<herói>`).
 
 ## O que existe
+
+Cada skin de herói, e o herói original, tem pelo menos uma arma que combina com ela (campo `suits` em `holograms/weapons.js`; o teste confere). Na edição do deck ela aparece primeiro, com a marca "Combina com a skin".
+
+| Arma (PT / EN) | Id | Herói | Raridade | Combina com |
+| --- | --- | --- | --- | --- |
+| Espadão Coração de Lava / Lavaheart Greatsword | `weapon_guerreiro_lava` | Sir Godofredo | Épica | Godofredo das Cinzas |
+| Martelo Juízo de Pedra Negra / Blackstone Judgement Hammer | `weapon_guerreiro_juizo` | Sir Godofredo | Lendária | o original |
+| Lâmina do Amanhecer Eterno / Blade of the Everlasting Dawn | `weapon_guerreiro_amanhecer` | Sir Godofredo | Mítica | Godofredo, Paladino Solar |
+| Frigideira da Mãe de Todas / Mother of All Pans | `weapon_guerreiro_frigideira` | Sir Godofredo | Épica | o original |
+| Machado do Coração Glacial / Glacierheart Axe | `weapon_guerreiro_geada` | Sir Godofredo | Lendária | Godofredo do Inverno |
+| Mangual da Estrela Caída / Fallen Star Flail | `weapon_guerreiro_mangual` | Sir Godofredo | Mítica | Godofredo das Cinzas |
+| Cajado Cristal do Abismo / Abyssal Crystal Staff | `weapon_mago_abismo` | Zebedelfo | Épica | Zebedelfo das Sombras |
+| Cajado da Alma Presa / Staff of the Bound Soul | `weapon_mago_alma` | Zebedelfo | Lendária | Zebedelfo das Sombras |
+| Cajado Fúria da Tempestade / Stormfury Staff | `weapon_mago_tempestade` | Zebedelfo | Mítica | o original |
+| Cajado da Terceira Torre / Staff of the Third Tower | `weapon_mago_torre` | Zebedelfo | Épica | o original |
+| Braseiro dos Chifres / Horned Brazier | `weapon_mago_braseiro` | Zebedelfo | Lendária | Zebedelfo das Cinzas |
+| Planetário de Bolso / Pocket Orrery | `weapon_mago_planetario` | Zebedelfo | Mítica | Zebedelfo Astral |
+| Arco Chifre Flamejante / Flaming Horn Bow | `weapon_arqueiro_chifre` | Dom Robinaldo | Épica | Robinaldo das Cinzas |
+| Besta Domadora de Muralhas / Wallbreaker Crossbow | `weapon_arqueiro_muralhas` | Dom Robinaldo | Lendária | o original |
+| Arco Aurora Glacial / Glacial Aurora Bow | `weapon_arqueiro_aurora` | Dom Robinaldo | Mítica | o original |
+| Arco da Última Rodada / Last Round Bow | `weapon_arqueiro_taverna` | Dom Robinaldo | Épica | o original |
+| Galhada do Rei do Bosque / Antlers of the Grove King | `weapon_arqueiro_galhada` | Dom Robinaldo | Lendária | Robinaldo, Lorde Esmeralda |
+| Arco dos Dragões Gêmeos / Twin Dragons Bow | `weapon_arqueiro_dragoes` | Dom Robinaldo | Mítica | Robinaldo Dourado |
+| Sino da Catedral / Cathedral Bell | `weapon_sacerdotisa_sino` | Sacerdotisa | Épica | o original |
+| Rosa Devoradora / Devouring Rose | `weapon_sacerdotisa_rosas` | Sacerdotisa | Épica | Serafina das Rosas |
+| Turíbulo da Cúpula / Censer of the Dome | `weapon_sacerdotisa_turibulo` | Sacerdotisa | Lendária | Serafina das Cinzas |
+| Lua Emprestada / Borrowed Moon | `weapon_sacerdotisa_lua` | Sacerdotisa | Lendária | o original |
+| Tridente das Marés / Trident of the Tides | `weapon_sacerdotisa_mares` | Sacerdotisa | Mítica | Serafina, Voz das Marés |
+| Olho do Serafim / Seraph's Eye | `weapon_sacerdotisa_serafim` | Sacerdotisa | Mítica | o original |
+| Alaúde do Mais Uma / One More Lute | `weapon_encantadora_alaude` | Encantadora | Épica | o original |
+| Violino Mascarado / Masked Violin | `weapon_encantadora_violino` | Encantadora | Épica | Lira do Baile de Máscaras |
+| Lira do Último Ato / Last Act Lyre | `weapon_encantadora_lira` | Encantadora | Lendária | Lira das Cinzas |
+| Bandolim Estelar / Star Mandolin | `weapon_encantadora_bandolim` | Encantadora | Lendária | o original |
+| Harpa Boreal / Boreal Harp | `weapon_encantadora_harpa` | Encantadora | Mítica | Lira, Soprano Boreal |
+| Violoncelo da Trovoada / Thunder Cello | `weapon_encantadora_violoncelo` | Encantadora | Mítica | o original |
+
+As da Encantadora são todas instrumentos de corda (`kind: 'strings'`); a dela de sempre é uma harpa. As nove primeiras, em detalhe:
 
 | Arma (PT / EN) | Id | Herói | Raridade | Rastro ou cauda | No impacto |
 | --- | --- | --- | --- | --- | --- |
@@ -63,7 +100,7 @@ Nenhum teste confere se ela cobre número ou anel de estado. Ao mudar tamanho ou
 
 ## Skins: roupa, elmo e escudo
 
-As nove skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo; Sombras, Astral e Cinzas do Zebedelfo; Cinzas, Dourado e Esmeralda do Robinaldo. A Esmeralda tem galhada, manto de folhas, aljava acesa e, atrás, uma árvore de luz.
+As quinze skins mudam o corpo, não só a luz (`DRESS` em `holograms/dress.js`): Inverno, Solar e Cinzas do Godofredo; Sombras, Astral e Cinzas do Zebedelfo; Cinzas, Dourado e Esmeralda do Robinaldo; Rosas, Cinzas e Marés da Serafina; Baile, Cinzas e Aurora da Lira. A Esmeralda tem galhada, manto de folhas, aljava acesa e, atrás, uma árvore de luz.
 
 Sombras, Astral e Esmeralda têm também retrato próprio (`mago-sombra`, `mago-astral` e `arqueiro-esmeralda` em `scripts/pixel-art/heroes.mjs`). O que no retrato é halo, chifre ou lua não entra na figura esculpida (`trace.on`): no campo, são peças de `REGALIA`. Depois de mudar o desenho: `npm run pixel-art -- mago-sombra mago-astral` e `npm run holo-art -- hero-mago-sombra hero-mago-astral`.
 
@@ -79,14 +116,14 @@ Sombras, Astral e Esmeralda têm também retrato próprio (`mago-sombra`, `mago-
 - **Qualidade baixa:** sem as fitas da Aurora e sem os raios estalando na cauda da Tempestade. Sobre os hologramas, a arma não ganha partículas.
 - **`prefers-reduced-motion`:** sem rastro, cauda, impacto nem faíscas e tremor do disparo; o que vive em volta da arma fica parado, e a tira da loja fica parada no primeiro quadro. A arma continua na mão.
 
-## Como adicionar a décima arma
+## Como adicionar mais uma arma
 
 1. **Catálogo:** um `item(...)` com `CosmeticType.HERO_WEAPON` em `CosmeticCatalog.java`, com nome e descrição em PT e EN, raridade, preço `0, 0`, `Origin.SHOP` e o herói. O teste do front lê essa linha como texto, então siga o formato das outras.
 2. **Dados:** a entrada em `WEAPONS` (`holograms/weapons.js`). `ramp` tem de existir em `vfx/textures.js` e `particles` em `PARTICLES` de `holograms/stage.js`. Use um `air` que já exista; um novo pede entrada em `ROUND` (`engine/plotScene.js`) e em `SHEDS` (`vfx/weapons.js`).
 3. **Modelo:** a função em `holograms/model/arsenal.js` e a linha em `ARSENAL`. Arco que não seja `heavy` precisa também de `<id>_arrow`.
 4. **Textos:** `shop.weapon.fx.<id>` com `a`, `b` e `c`, em `pt` e `en` (`utils/translationsShop.js`).
 5. **Tira da loja:** gerar como abaixo.
-6. **Testes:** hoje eles exigem nove armas, três por herói, uma de cada raridade. Ajuste `frontend/tests/weapons.test.mjs`, `frontend/tests/weaponShop.test.mjs` e `CosmeticsTest.java`. Depois, `npm test` em `frontend/` e os testes do backend.
+6. **Testes:** hoje eles exigem trinta armas, seis por herói, duas de cada raridade, e uma que combine com cada skin. Ajuste `frontend/tests/weapons.test.mjs`, `frontend/tests/weaponShop.test.mjs` e `CosmeticsTest.java`. Depois, `npm test` em `frontend/` e os testes do backend.
 
 ## Refazer as tiras da loja
 

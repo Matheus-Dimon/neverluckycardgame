@@ -14,13 +14,19 @@ export const SKIN_PORTRAIT = {
   skin_mago_astral: 'mago-astral',
   skin_mago_sombra: 'mago-sombra',
   skin_arqueiro_esmeralda: 'arqueiro-esmeralda',
+  skin_sacerdotisa_rosas: 'sacerdotisa-rosas',
+  skin_sacerdotisa_mares: 'sacerdotisa-mares',
+  skin_sacerdotisa_cinzas: 'sacerdotisa-cinzas',
+  skin_encantadora_baile: 'encantadora-baile',
+  skin_encantadora_aurora: 'encantadora-aurora',
+  skin_encantadora_cinzas: 'encantadora-cinzas',
 }
 /** The portrait to draw: the skin's, if it has one, or the hero's own. */
 export const skinPortrait = (skin, portrait) => (portrait && SKIN_PORTRAIT[skin]) || portrait
 
 /*
  * The matching sets: what belongs together wears the same colours, starting with its name
- * (styles/sets.css). The first six are sold together in the shop (ProductCatalog.SETS in the
+ * (styles/sets.css). The first ten are sold together in the shop (ProductCatalog.SETS in the
  * server); the ash comes with the pass and the lantern with supporting the game.
  */
 export const PALETTES = {
@@ -30,8 +36,12 @@ export const PALETTES = {
   inverno: ['skin_guerreiro_inverno', 'frame_inverno', 'board_cripta'],
   sombras: ['skin_mago_sombra', 'frame_obsidiana', 'board_sombras'],
   ouro: ['skin_arqueiro_ouro', 'frame_bronze', 'board_tesouro'],
+  rosas: ['skin_sacerdotisa_rosas', 'frame_rosas', 'board_rosas'],
+  mares: ['skin_sacerdotisa_mares', 'frame_mares', 'board_mares'],
+  baile: ['skin_encantadora_baile', 'frame_baile', 'board_baile'],
+  aurora: ['skin_encantadora_aurora', 'frame_aurora', 'board_aurora'],
   cinzas: [
-    'skin_guerreiro_cinzas', 'skin_mago_cinzas', 'skin_arqueiro_cinzas', 'frame_cinzas', 'frame_coroa_cinzas', 'board_salao_cinzas',
+    'skin_guerreiro_cinzas', 'skin_mago_cinzas', 'skin_arqueiro_cinzas', 'skin_sacerdotisa_cinzas', 'skin_encantadora_cinzas', 'frame_cinzas', 'frame_coroa_cinzas', 'board_salao_cinzas',
     'title_cinzas', 'title_aticador', 'title_mestre_cinzas', 'badge_cinzas', 'badge_passe_cinzas',
   ],
   lanterna: ['title_lanterna', 'frame_lanterna', 'board_lanterna'],

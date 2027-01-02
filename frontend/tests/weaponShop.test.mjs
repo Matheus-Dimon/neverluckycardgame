@@ -11,10 +11,10 @@ const catalog = read('../../backend/src/main/java/com/neverlucky/login/cosmetics
 const server = [...catalog.matchAll(/item\("(weapon_\w+)", CosmeticType\.HERO_WEAPON, "([^"]*)", "([^"]*)",\s*"([^"]*)",\s*"([^"]*)",\s*"(\w+)", (\d+), (\d+), Origin\.(\w+), Hero\.(\w+)\)/g)]
   .map(([, id, pt, en, aboutPt, aboutEn, rarity, brl, usd, origin, hero]) => ({ id, pt, en, aboutPt, aboutEn, rarity, brl, usd, origin, hero }))
 
-const FAMILY = { WARRIOR: 'guerreiro', MAGE: 'mago', ARCHER: 'arqueiro' }
+const FAMILY = { WARRIOR: 'guerreiro', MAGE: 'mago', ARCHER: 'arqueiro', PRIESTESS: 'sacerdotisa', ENCHANTRESS: 'encantadora' }
 
 test('every weapon of the server is drawn, for the same hero, with its name and its three lines', () => {
-  assert.equal(server.length, 9)
+  assert.equal(server.length, 30)
   assert.deepEqual(server.map(w => w.id).sort(), [...WEAPON_IDS].sort())
   for (const weapon of server) {
     assert.equal(WEAPONS[weapon.id].of, FAMILY[weapon.hero], weapon.id)
@@ -24,7 +24,8 @@ test('every weapon of the server is drawn, for the same hero, with its name and 
       assert.ok(lines?.a && lines.b && lines.c, `${lang} ${weapon.id}`)
     }
   }
-  for (const hero of Object.keys(FAMILY)) assert.deepEqual(server.filter(w => w.hero === hero).map(w => w.rarity), ['EPIC', 'LEGENDARY', 'MYTHIC'])
+  // Two of each rarity for every hero
+  for (const hero of Object.keys(FAMILY)) assert.deepEqual(server.filter(w => w.hero === hero).map(w => w.rarity).sort(), ['EPIC', 'EPIC', 'LEGENDARY', 'LEGENDARY', 'MYTHIC', 'MYTHIC'], hero)
 })
 
 test('each weapon is sold at the price of its rarity, and one with no price would say so', () => {

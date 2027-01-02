@@ -2,7 +2,8 @@
  * The cards. Each side has, for every mana cost from 1 to 10, one warrior, one archer and one
  * cleric (numbers 1 to 30), ten more added in December 2026 (31 to 40), one for each cost, and
  * fifteen more from 18 December 2026 (41 to 55): eight spells and seven units, two area spells
- * of 19 December 2026 (56 and 57) and a spell for each cost from 23 December 2026 (58 to 67).
+ * of 19 December 2026 (56 and 57), a spell for each cost from 23 December 2026 (58 to 67) and fifteen of
+ * 1 January 2027 (68 to 82), three of each cost between the two sides, each with a power of its own.
  * The same table is in the backend's CardCatalogService, which decides the online matches.
  *
  * ── What a unit is worth ────────────────────────────────────────────────────────────────────────
@@ -20,6 +21,12 @@
  *   with n of life, half of n and of its attack (or healing) · drain 1½ a point · a shield on the
  *   others 4 · freezing the enemy unit with most attack 2 · one attack less to every enemy unit 2½.
  *   An archer hits from behind the line: 1 point, 2 from 6 mana on.
+ *   From 1 January 2027, what goes on while the unit stands: +1/+1 each turn 2½ · every turn, healing everyone 2 a point, damage
+ *   to the weakest enemy 1½, a card 4 · for each spell cast, +1/+1 1½, damage to the weakest enemy 1½, to all 2½ ·
+ *   +1/+1 for each ally that falls 2 · damage to the enemy hero for each cure 1½ · thorns 1 a point · poison 3 · the
+ *   blow that reaches the neighbours, a third of the attack · the one whose rest goes on to the hero, a fifth. On arrival: +1/+1
+ *   for each other ally 4 · for each fallen one (up to 5) 5 · attack stolen 2 a point · silencing 2 · sending back 5. Last words
+ *   that heal everyone 1 a point · +1/+1 to every ally 2.
  * Every unit is within half a point of its budget.
  *
  * ── What a spell is worth ───────────────────────────────────────────────────────────────────────
@@ -33,6 +40,9 @@
  *   From 23 December 2026: healing every ally and the hero 1½ a point · every unit acting again 5 ·
  *   a shield on every unit 6 · silencing 3 · a copy of an ally 10 · doubling one 10 · each fallen unit
  *   back 5 · destroying every unit 14 · taking an enemy unit 20 · one attack less to every enemy 2½.
+ *   From 1 January 2027: a hand filled up to 4, 6 · a unit made 1/1 and mute 11 · damage to a unit and half to its
+ *   neighbours 1¾ a point · muting every enemy 6 · every ally reborn once 6 · destroying the mighty of both sides 14 · the
+ *   attack of a sacrificed ally to every enemy 7 · a point to every enemy for each fallen ally (up to 8) 15.
  * Damage to part of the field, a point: the enemy back line 1.75 (it reaches the clerics and archers
  * that melee cannot), the enemy front line 1.5 (the one anybody can reach), every unit of both sides
  * 2 (less than the 2.5 of the enemy's alone, because it costs the caster's own units, but not much
@@ -87,6 +97,23 @@ const SIZED = {
   DEATHRATTLE_DAMAGE_ALL: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_DAMAGE_ALL', value, icon: 'skull', description: `Ao morrer, causa ${value} de dano a todas as unidades inimigas` }),
   DEATHRATTLE_SUMMON: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_SUMMON', value, icon: 'helm', description: value === 1 ? 'Ao morrer, deixa 1 soldado 2/2 no lugar' : `Ao morrer, deixa ${value} soldados 2/2 no lugar` }),
   DEATHRATTLE_REBORN: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_REBORN', value, icon: 'flame', description: `Ao morrer, renasce uma vez com ${value} de vida` }),
+  DEATHRATTLE_HEAL: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_HEAL', value, icon: 'cross', description: `Ao morrer, cura ${value} de vida do seu herói e de todas as suas unidades` }),
+  DEATHRATTLE_BUFF: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DEATH_BUFF', value, icon: 'chevrons', description: `Ao morrer, suas unidades ganham +${value}/+${value}` }),
+  // 1 January 2027: what a unit brings by who is on the field, or is no longer
+  BATTLECRY_LEGION: (value) => ({ ...onPlay, effect: 'LEGION', value, icon: 'flag', description: `Ganha +${value}/+${value} por cada outra unidade sua em campo` }),
+  BATTLECRY_AVENGER: (value) => ({ ...onPlay, effect: 'AVENGER', value, icon: 'tomb', description: `Ganha +${value}/+${value} por cada unidade sua que já caiu (até 5)` }),
+  BATTLECRY_SIPHON: (value) => ({ ...onPlay, effect: 'SIPHON_STRONGEST', value, icon: 'hand', description: `Rouba ${value} de ataque da unidade inimiga com mais ataque` }),
+  // What goes on for as long as the unit stands: at each turn of its owner (TURN), at each spell of theirs (VERSE), or always
+  TURN_GROW: (value) => ({ type: 'TURN', trigger: 'ON_TURN', effect: 'TURN_GROW', value, icon: 'chevrons', description: `No começo do seu turno, ganha +${value}/+${value}` }),
+  TURN_HEAL_ALL: (value) => ({ type: 'TURN', trigger: 'ON_TURN', effect: 'TURN_HEAL_ALL', value, icon: 'candle', description: `No começo do seu turno, cura ${value} de vida do seu herói e de todas as suas unidades` }),
+  TURN_STRIKE: (value) => ({ type: 'TURN', trigger: 'ON_TURN', effect: 'TURN_STRIKE', value, icon: 'target', description: `No começo do seu turno, causa ${value} de dano à unidade inimiga com menos vida` }),
+  TURN_DRAW: (value) => ({ type: 'TURN', trigger: 'ON_TURN', effect: 'TURN_DRAW', value, icon: 'cards', description: value === 1 ? 'No começo do seu turno, compra 1 carta' : `No começo do seu turno, compra ${value} cartas` }),
+  VERSE_GROW: (value) => ({ type: 'VERSE', trigger: 'ON_SPELL', effect: 'VERSE_GROW', value, icon: 'lute', description: `Sempre que você lança uma magia, ganha +${value}/+${value}` }),
+  VERSE_STRIKE: (value) => ({ type: 'VERSE', trigger: 'ON_SPELL', effect: 'VERSE_STRIKE', value, icon: 'lute', description: `Sempre que você lança uma magia, causa ${value} de dano à unidade inimiga com menos vida` }),
+  VERSE_DAMAGE_ALL: (value) => ({ type: 'VERSE', trigger: 'ON_SPELL', effect: 'VERSE_DAMAGE_ALL', value, icon: 'lute', description: `Sempre que você lança uma magia, causa ${value} de dano a todas as unidades inimigas` }),
+  AVENGE: (value) => ({ type: 'PASSIVE', effect: 'AVENGE', value, icon: 'tomb', description: `Sempre que outra unidade sua morre, ganha +${value}/+${value}` }),
+  HEAL_SPARK: (value) => ({ type: 'PASSIVE', effect: 'HEAL_SPARK', value, icon: 'coins', description: `Sempre que o seu herói é curado, causa ${value} de dano ao herói inimigo` }),
+  THORNS: (value) => ({ type: 'PASSIVE', effect: 'THORNS', value, icon: 'thorns', description: `Espinhos: quem a ataca sofre ${value} de dano` }),
   DEATHRATTLE_DAMAGE: (value) => ({ type: 'DEATHRATTLE', trigger: 'ON_DEATH', effect: 'DAMAGE_TARGET_ENEMY', value, icon: 'skull', description: `Ao morrer, causa ${value} de dano ao inimigo com menos vida` }),
 }
 
@@ -118,6 +145,12 @@ const SPELLS = {
   SPELL_HEAL_ALL: spell('SPELL_HEAL_ALL', 'cross', null, v => `Cura ${v} de vida do seu herói e de todas as suas unidades`),
   SPELL_RAISE: spell('SPELL_RAISE', 'tomb', null, v => v === 1 ? 'Traz de volta ao campo a sua unidade caída de maior custo' : `Traz de volta ao campo as suas ${v} unidades caídas de maior custo`),
   SPELL_WEAKEN_ALL: spell('SPELL_WEAKEN_ALL', 'skull', null, v => `As unidades inimigas perdem ${v} de ataque`),
+  // 1 January 2027
+  SPELL_REFILL: spell('SPELL_REFILL', 'cards', null, v => `Compra até ter ${v} cartas na mão`),
+  SPELL_CHAIN: spell('SPELL_CHAIN', 'chain', 'enemyUnit', v => `Causa ${v} de dano a uma unidade inimiga e metade às vizinhas dela`),
+  SPELL_REBORN: spell('SPELL_REBORN', 'flame', null, v => `Suas unidades passam a renascer uma vez, com ${v} de vida`),
+  SPELL_JUDGE: spell('SPELL_JUDGE', 'scales', null, v => `Destrói todas as unidades com ${v} ou mais de ataque, as suas também`),
+  SPELL_RECKON: spell('SPELL_RECKON', 'tomb', null, v => `Causa 1 de dano a todas as unidades inimigas por cada unidade sua que já caiu (até ${v})`),
 }
 // The ones without a size
 const SPELL_FLAGS = {
@@ -131,6 +164,9 @@ const SPELL_FLAGS = {
   SPELL_COPY: { type: 'SPELL', effect: 'SPELL_COPY', icon: 'cards', target: 'allyUnit', description: 'Invoca uma cópia de uma unidade aliada' },
   SPELL_DOUBLE: { type: 'SPELL', effect: 'SPELL_DOUBLE', icon: 'chevrons', target: 'allyUnit', description: 'Uma unidade aliada dobra o ataque ou a cura, e a vida' },
   SPELL_DESTROY_ALL: { type: 'SPELL', effect: 'SPELL_DESTROY_ALL', icon: 'skull', target: null, description: 'Destrói todas as unidades em campo, as suas também' },
+  SPELL_HUMBLE: { type: 'SPELL', effect: 'SPELL_HUMBLE', icon: 'hand', target: 'enemyUnit', description: 'Uma unidade inimiga perde todos os efeitos e fica com 1 de ataque e 1 de vida' },
+  SPELL_SILENCE_ALL: { type: 'SPELL', effect: 'SPELL_SILENCE_ALL', icon: 'back', target: null, description: 'Todas as unidades inimigas perdem todos os efeitos' },
+  SPELL_SACRIFICE: { type: 'SPELL', effect: 'SPELL_SACRIFICE', icon: 'drop', target: 'allyUnit', description: 'Sacrifica uma unidade aliada e causa o ataque (ou a cura) dela como dano a todas as unidades inimigas' },
   SPELL_STEAL: { type: 'SPELL', effect: 'SPELL_STEAL', icon: 'hand', target: 'enemyUnit', description: 'Uma unidade inimiga passa para o seu lado' },
 }
 
@@ -146,6 +182,11 @@ export const CARD_EFFECTS = {
   BATTLECRY_FREEZE_ALL: { ...onPlay, effect: 'FREEZE_ALL_ENEMIES', icon: 'snow', description: 'Congela todas as unidades inimigas' },
   BATTLECRY_FREEZE_STRONGEST: { ...onPlay, effect: 'FREEZE_STRONGEST', icon: 'snow', description: 'Congela a unidade inimiga com mais ataque' },
   BATTLECRY_SHIELD: { ...onPlay, effect: 'SHIELD_ALLIES', icon: 'ward', description: 'Suas outras unidades não sofrem dano até o seu próximo turno' },
+  BATTLECRY_SILENCE: { ...onPlay, effect: 'SILENCE_STRONGEST', icon: 'back', description: 'A unidade inimiga com mais ataque perde todos os efeitos' },
+  BATTLECRY_BOUNCE: { ...onPlay, effect: 'BOUNCE_STRONGEST', icon: 'swirl', description: 'Devolve à mão do dono a unidade inimiga com mais ataque' },
+  CLEAVE: { type: 'PASSIVE', effect: 'CLEAVE', icon: 'scythe', description: 'Golpe amplo: ao atacar uma unidade, fere também as vizinhas dela' },
+  TRAMPLE: { type: 'PASSIVE', effect: 'TRAMPLE', icon: 'target', description: 'Atropelar: o dano que sobra ao derrubar uma unidade atinge o herói inimigo' },
+  POISON: { type: 'PASSIVE', effect: 'POISON', icon: 'skull', description: 'Veneno: destrói qualquer unidade que ferir em combate' },
   // Not on any card: what a unit hit by ice carries until its next turn has passed
   FROZEN: { type: 'STATUS', effect: 'FROZEN', description: 'Congelada: não age no próximo turno', icon: 'snow' },
   // Not on any card either: what a shield spell or battlecry leaves on the units
@@ -197,8 +238,8 @@ const deck = (side, rows) => rows.map(([number, unit, mana, power, defense, effe
 })
 
 // The numbers of the cards are in the decks people have saved: they never change
-export const CARD_OPTIONS = {
-  P1: deck('p1', [
+const SIDES = {
+  LIGHT: deck('p1', [
     [1, 'WARRIOR', 1, 2, 4, [taunt], 'old', 'Velho Broquel', 'Escudeiro há quarenta anos. Sobreviveu aos três cavaleiros que serviu.'],
     [2, 'ARCHER', 1, 2, 2, [strike(2)], 'kid', 'Fundeiro da Vila', 'Começou pelas janelas da vila. Hoje acerta elmos.'],
     [3, 'CLERIC', 1, 3, 3, [heal(2)], 'man', 'Irmão Esmoler', 'Divide o pão com os feridos. Quase sempre em partes iguais.'],
@@ -270,8 +311,24 @@ export const CARD_OPTIONS = {
     [65, 'SPELL', 8, 0, 0, [S('SPELL_RAISE', 3), S('SPELL_HEAL_ALL', 3)], 'choir', 'Chamado dos Mártires', 'Eles não reclamam. Já reclamaram em vida.'],
     [66, 'SPELL', 9, 0, 0, [S('SPELL_HEAL_ALL', 6), S('SPELL_SHIELD'), S('SPELL_DRAW', 2)], 'choir', 'Milagre', 'Acontece uma vez por século. O século começou agora.'],
     [67, 'SPELL', 10, 0, 0, [S('SPELL_DESTROY_ALL'), S('SPELL_SUMMON', 2)], 'thunder', 'Juízo Final', 'Todos são chamados. Dois voltam.'],
+    // Added on 1 January 2027: powers that go on working while the unit stands, or depend on the board
+    [68, 'CLERIC', 1, 2, 3, ['DEATHRATTLE_HEAL_2'], 'kid', 'Coroinha do Sino', 'Toca o sino na hora certa. Uma vez, tocou na própria.'],
+    [69, 'ARCHER', 1, 2, 3, ['VERSE_GROW_1'], 'man', 'Menestrel de Taverna', 'Pagam para ele tocar. Depois, pagam mais para ele parar.'],
+    [70, 'WARRIOR', 2, 2, 4, ['TAUNT', 'THORNS_2'], 'woman', 'Escudeira de Espinhos', 'O escudo é de roseira. Abraçá-la nunca foi boa ideia.'],
+    [71, 'ARCHER', 3, 5, 4, ['TRAMPLE'], 'man', 'Besteiro Atravessador', 'O virote passa pelo alvo, pela parede e pela reputação do alvo.'],
+    [72, 'SPELL', 3, 0, 0, ['SPELL_REFILL_4', 'SPELL_ARMOR_3'], 'horn', 'Colheita Farta', 'O celeiro encheu. O rato já mandou os convites.'],
+    [73, 'SPELL', 4, 0, 0, ['SPELL_HUMBLE'], 'choir', 'Lição de Humildade', 'O gigante ajoelhou para ouvir melhor. Nunca mais levantou.'],
+    [74, 'WARRIOR', 5, 5, 6, ['AVENGE_2'], 'woman', 'Viúva Vingadora', 'Enterrou três maridos e os três assassinos. Fez questão da ordem.'],
+    [75, 'CLERIC', 5, 5, 7, ['HEAL_SPARK_2'], 'man', 'Cardeal do Dízimo', 'Toda cura tem preço. Ele manda a conta para o outro lado.'],
+    [76, 'WARRIOR', 6, 7, 8, ['CLEAVE'], 'woman', 'Ceifeira dos Campos', 'Trigo, joio, cavalaria: para a foice dela, tudo é colheita.'],
+    [77, 'CLERIC', 7, 7, 10, ['TURN_HEAL_ALL_2'], 'choir', 'Guardiã das Mil Velas', 'Acende uma vela por ferido. O teto já reclamou duas vezes.'],
+    [78, 'ARCHER', 7, 7, 7, ['TURN_STRIKE_3'], 'bird', 'Falcoeira Real', 'Ela aponta, o falcão escolhe. Sempre o mais fraco: ele é prático.'],
+    [79, 'WARRIOR', 8, 8, 8, ['BATTLECRY_BUFF_ALLIES_1', 'BATTLECRY_LEGION_1'], 'horn', 'Porta-Estandarte Dourado', 'Quanto mais gente atrás da bandeira, mais alta ela fica. Ele também.'],
+    [80, 'SPELL', 9, 0, 0, ['SPELL_JUDGE_5', 'SPELL_DRAW_2', 'SPELL_ARMOR_2'], 'thunder', 'Balança da Justiça', 'Pesou os fortes e achou que era demais.'],
+    [81, 'ARCHER', 9, 10, 10, ['VERSE_DAMAGE_ALL_2'], 'thunder', 'Maestrina das Tormentas', 'Rege trovões sem partitura. O público é atingido pela emoção.'],
+    [82, 'SPELL', 10, 0, 0, ['SPELL_RALLY_2', 'SPELL_REBORN_4', 'SPELL_READY', 'SPELL_DRAW_2'], 'choir', 'Hino dos Imortais', 'Tem dez estrofes. Ninguém morre antes da última.'],
   ]),
-  P2: deck('p2', [
+  DARK: deck('p2', [
     [1, 'WARRIOR', 1, 3, 3, [last(1)], 'bones', 'Esqueleto Errante', 'Perde a cabeça com facilidade. Depois a arremessa em você.'],
     [2, 'ARCHER', 1, 3, 2, [strike(1)], 'goblin', 'Goblin da Zarabatana', 'Sopra dardos envenenados. Nunca lavou a zarabatana.'],
     [3, 'CLERIC', 1, 3, 3, [last(1)], 'undead', 'Acólito Morto-Vivo', 'Ainda carrega a vela da própria missa de sétimo dia.'],
@@ -343,8 +400,36 @@ export const CARD_OPTIONS = {
     [65, 'SPELL', 8, 0, 0, [S('SPELL_STEAL')], 'magic', 'Dominação', 'Ninguém muda de lado por vontade própria. Melhor assim.'],
     [66, 'SPELL', 9, 0, 0, [S('SPELL_SUMMON', 4), S('SPELL_DRAW', 1)], 'undead', 'Exército das Sombras', 'Marcham sem fazer barulho. Os vivos fazem por eles.'],
     [67, 'SPELL', 10, 0, 0, [S('SPELL_DAMAGE_ALL', 7), S('SPELL_FACE', 5)], 'dragon', 'Apocalipse', 'O fim do mundo chegou cedo. Não havia lugar sentado.'],
+    // Added on 1 January 2027: powers that go on working while the unit stands, or depend on the board
+    [68, 'ARCHER', 1, 2, 2, ['DEATHRATTLE_BUFF_1'], 'woman', 'Cultista Voluntária', 'Ofereceu-se para o sacrifício. Leu o contrato depois.'],
+    [69, 'ARCHER', 2, 2, 3, ['POISON'], 'slime', 'Envenenadora do Poço', 'A água do poço é de graça. O antídoto, não.'],
+    [70, 'SPELL', 2, 0, 0, ['SPELL_SACRIFICE'], 'undead', 'Faca Ritual', 'O voluntário foi escolhido por unanimidade. Ele não votou.'],
+    [71, 'CLERIC', 3, 3, 4, ['BATTLECRY_SIPHON_2'], 'slime', 'Boticária das Sanguessugas', 'Tira o excesso de força do paciente e guarda em potes.'],
+    [72, 'WARRIOR', 4, 4, 6, ['THORNS_3'], 'iron', 'Verdugo de Farpas', 'Pôs espinhos por fora da armadura. E por dentro, por disciplina.'],
+    [73, 'SPELL', 4, 0, 0, ['SPELL_CHAIN_6'], 'thunder', 'Corrente de Almas', 'Uma alma puxa a outra. A terceira nem estava na conversa.'],
+    [74, 'ARCHER', 5, 5, 6, ['VERSE_STRIKE_2'], 'magic', 'Flautista dos Ratos', 'A vila não pagou. Ele voltou com uma música nova.'],
+    [75, 'WARRIOR', 6, 6, 6, ['TURN_GROW_2'], 'troll', 'Glutão do Calabouço', 'Começou pela ração. Terminou com o prato, a mesa e o carcereiro.'],
+    [76, 'CLERIC', 6, 6, 7, ['TURN_DRAW_1'], 'old', 'Astrônomo Cego', 'Perdeu a vista para uma estrela. Em troca, ela lhe conta as cartas.'],
+    [77, 'SPELL', 7, 0, 0, ['SPELL_SILENCE_ALL', 'SPELL_DAMAGE_ALL_4'], 'undead', 'Maldição do Silêncio', 'O coro parou no meio da nota. Ninguém achou a outra metade.'],
+    [78, 'WARRIOR', 8, 8, 9, ['TAUNT', 'BATTLECRY_AVENGER_1'], 'undead', 'Colosso de Cadáveres', 'Cada batalha perdida lhe dá mais um braço. Já perdeu muitas.'],
+    [79, 'ARCHER', 8, 8, 9, ['BATTLECRY_BOUNCE'], 'woman', 'Sereia do Fosso', 'Canta tão bem que o cavaleiro volta para casa só para contar.'],
+    [80, 'CLERIC', 9, 8, 9, ['BATTLECRY_SILENCE', 'BATTLECRY_SIPHON_4'], 'magic', 'Hipnotista do Conclave', 'Olhe para o pêndulo. Esqueça o que sabe. Entregue a espada.'],
+    [81, 'WARRIOR', 10, 11, 9, ['CLEAVE', 'TRAMPLE', 'TURN_GROW_2'], 'troll', 'Tirano do Abismo', 'Nunca bateu na porta. Nunca houve porta depois.'],
+    [82, 'SPELL', 10, 0, 0, ['SPELL_RECKON_8', 'SPELL_RAISE_1', 'SPELL_DRAW_1'], 'undead', 'Réquiem dos Caídos', 'A plateia se levantou no fim. Estava enterrada desde o começo.'],
   ]),
 }
+
+/** The thirty of 1 January 2027 go in the decks of everybody, players and rivals (the server: CardCatalogService.isPlayable). */
+const FIRST_SHARED = 68
+const shared = (cards) => cards.filter(card => Number(card.id.slice(3)) >= FIRST_SHARED)
+
+/** What each side can put in a deck. P1: the players; P2: the rivals of the computer. */
+export const CARD_OPTIONS = {
+  P1: [...SIDES.LIGHT, ...shared(SIDES.DARK)],
+  P2: [...SIDES.DARK, ...shared(SIDES.LIGHT)],
+}
+/** Each card of the game once, without the tokens. */
+export const EVERY_CARD = [...SIDES.LIGHT, ...SIDES.DARK]
 
 /** What the summoning spells and the power Chamado às Armas bring: not in any deck. */
 export const TOKENS = {

@@ -137,6 +137,29 @@ const P1 = {
     left: { item: 'shield', kind: 'round', face: 'steel', rim: 'gold', emblem: 'boss' }, right: { item: 'sword', len: 0.52 } },
   p1_t01: { build: 'kid', skin: 'blush', face: { mood: 'wide', eyes: '#6a8a9a', freckles: true }, hair: { style: 'short', ramp: 'brown' },
     hat: { kind: 'pot', ramp: 'iron', low: 0.12, size: 1.1, handle: false }, ...clad('leather', { leg: 'brown', to: 'knee' }), right: { item: 'pitchfork' } },
+  /* The living cards (scripts/pixel-art/cards-living.mjs) */
+  p1_068: { ...robe('crimson', 'white'), build: 'kid', skin: 'blush', face: { mood: 'calm', eyes: '#6a8a9a', freckles: true }, hair: { style: 'short', ramp: 'brown' },
+    mantle: { ramp: 'white', thick: 0.9, smooth: true }, left: { item: 'censer' }, right: { pose: 'chalice' } },
+  p1_069: { skin: 'tan', face: { mood: 'grin', eyes: '#8a6a3a' }, hair: { style: 'long', ramp: 'brown' }, beard: { style: 'moustache', ramp: 'brown', curl: true },
+    hat: { kind: 'feathered', ramp: 'crimson' }, ...clad('moss', { leg: 'crimson', to: 'knee' }), both: { item: 'lute', pose: 'hug' } },
+  p1_070: { build: 'woman', skin: 'pale', face: { mood: 'angry', eyes: '#6ac86a', freckles: true, lips: '#a84a40' }, hair: { style: 'long', ramp: 'red' }, ...plated('steel', 'moss', 'spikes'),
+    tunic: { ramp: 'moss', to: 'knee' }, left: { item: 'shield', kind: 'round', face: 'moss', rim: 'steel', emblem: 'boss' }, right: { pose: 'fists' } },
+  p1_071: { skin: 'tan', face: { mood: 'grim', eyes: '#8a6a4a' }, beard: { style: 'full', ramp: 'black' }, hat: { kind: 'helm', ramp: 'iron', trim: 'steel' }, ...plated('iron', 'leather', 'pads'),
+    tunic: { ramp: 'blood', to: 'knee' }, back: 'quiver', both: { item: 'crossbow' } },
+  p1_074: { build: 'woman', skin: 'pale', face: { mood: 'sad', eyes: '#a8c8e8', lips: '#7a3038', tears: 1 }, hair: { style: 'long', ramp: 'black' }, hat: { kind: 'coif', ramp: 'night', veil: 'black' },
+    ...plated('soot', 'steel'), tunic: { ramp: 'night', to: 'shin', jag: 0.05 }, right: { item: 'greatsword' }, left: { pose: 'fists' } },
+  p1_075: { ...robe('crimson', 'gold'), build: 'fat', skin: 'blush', face: { mood: 'smug', eyes: '#8a6a2a', wrinkles: true }, hat: { kind: 'tall', ramp: 'crimson', band: 'gold', height: 0.04, wide: 2 },
+    mantle: { ramp: 'crimson', thick: 0.95, smooth: true }, stole: 'gold', left: { item: 'pouch' }, right: { pose: 'chalice' } },
+  p1_076: { build: 'woman', skin: 'tan', face: { mood: 'calm', eyes: '#5a9ad8', freckles: true }, hair: { style: 'long', ramp: 'blond' }, hat: { kind: 'tall', ramp: 'blond', band: 'crimson', height: 0.05, wide: 1.9 },
+    ...clad('white', { leg: 'brown', to: 'knee' }), panel: { ramp: 'leather', to: 'knee', wide: 0.1 }, right: { item: 'scythe' }, left: { pose: 'hip' } },
+  p1_077: { she: true, ...robe('blue', 'brass'), build: 'old', skin: 'dark', face: { mood: 'calm', eyes: '#ffc86a', wrinkles: true }, hair: { style: 'short', ramp: 'white' },
+    hat: [{ kind: 'hood', ramp: 'blue', trim: 'brass' }, { kind: 'crown', ramp: 'gold', gem: 'glowAmber' }], left: { item: 'lantern' }, right: { item: 'candle' } },
+  p1_078: { build: 'woman', skin: 'tan', face: { mood: 'smug', eyes: '#e8b83a', lips: '#a8504a' }, hair: { style: 'long', ramp: 'black' }, hat: { kind: 'feathered', ramp: 'blue' },
+    ...clad('blue', { leg: 'brown', to: 'knee' }), mantle: { ramp: 'fur' }, back: 'raven', left: { pose: 'raised' }, right: { pose: 'hip' } },
+  p1_079: { skin: 'dark', face: { mood: 'shout', eyes: '#f0c85a' }, ...plated('gold', 'silver'), hat: { kind: 'helm', ramp: 'gold', trim: 'silver', crest: 'crimson' },
+    cape: { ramp: 'crimson', lining: 'blood' }, right: { item: 'banner', flag: 'gold', emblem: 'crimson' }, left: { pose: 'fists' } },
+  p1_081: { build: 'woman', skin: 'pale', face: { mood: 'angry', eyes: '#8ae8ff', glow: true }, hair: [{ style: 'long', ramp: 'white' }, { style: 'spiky', ramp: 'white' }], ...clad('night', { leg: 'black', boots: 'soot', to: 'knee', cuff: 'white' }),
+    emblem: 'jabot', right: { item: 'stick' }, left: { pose: 'raised' } },
 }
 
 /* ── The dark side (P2) ── */
@@ -210,6 +233,28 @@ const P2 = {
   p2_t01: { build: 'old', skin: 'corpse', face: { mood: 'wide', eyes: '#f0d840', glow: true, fangs: true }, hair: { style: 'tonsure', ramp: 'white' },
     torso: 'rot', tunic: { ramp: 'rot', to: 'knee', jag: 0.08 }, legs: { kind: 'bare', wraps: 'bone' }, arms: { kind: 'bare', wraps: 'bone' },
     right: { item: 'claws' }, left: { item: 'claws' } },
+  /* The living cards (scripts/pixel-art/cards-living.mjs) */
+  p2_068: { ...robe('blood', 'bone'), build: 'woman', skin: 'pale', face: { mood: 'wide', eyes: '#e8a05a' }, hair: { style: 'long', ramp: 'brown' }, hat: { kind: 'hood', ramp: 'blood' }, both: { item: 'candle', pose: 'cupped' } },
+  p2_069: { she: true, build: 'thin', skin: 'corpse', face: { mood: 'smug', eyes: '#8aff6a', glow: true }, hair: { style: 'long', ramp: 'black' }, hat: [{ kind: 'hood', ramp: 'moss' }, { kind: 'mask', ramp: 'night' }],
+    ...clad('leather', { leg: 'moss', to: 'knee', jag: 0.05 }), right: { item: 'bottle', brew: 'goblin' }, left: { pose: 'fists' } },
+  p2_071: { build: 'woman', skin: 'pale', face: { mood: 'smug', eyes: '#8a4a3a', lips: '#a83a3a' }, hair: { style: 'bun', ramp: 'red' }, hat: { kind: 'spectacles', ramp: 'brass' },
+    ...clad('white', { leg: 'brown', to: 'knee' }), extra: 'blood', left: { item: 'bottle', brew: 'blood' }, right: { item: 'finger' } },
+  p2_072: { build: 'big', skin: 'ash', face: { mood: 'angry', eyes: '#ff4a30', glow: true }, hat: { kind: 'hood', ramp: 'soot' }, ...plated('iron', 'crimson', 'spikes'),
+    tunic: { ramp: 'blood', to: 'knee', jag: 0.06 }, right: { item: 'axe' }, left: { pose: 'fists' } },
+  p2_074: { build: 'thin', skin: 'pale', face: { mood: 'grin', eyes: '#b88aff' }, hair: { style: 'long', ramp: 'brown' }, hat: { kind: 'feathered', ramp: 'plum' },
+    ...clad('plum', { leg: 'brass', boots: 'black', to: 'knee', jag: 0.05 }), both: { item: 'flute', pose: 'chalice' } },
+  p2_075: { build: 'fat', skin: 'goblin', face: { mood: 'grin', eyes: '#f0d840', fangs: true }, ears: 'goblin', nose: 1.7, torso: 'leather', tunic: { ramp: 'brown', to: 'knee', jag: 0.05 },
+    legs: { kind: 'bare', wraps: 'leather' }, arms: { kind: 'bare', wraps: 'leather' }, right: { item: 'bigBone' }, left: { pose: 'hip' } },
+  p2_076: { ...robe('night', 'plum'), build: 'old', skin: 'ash', face: { mood: 'calm', blind: true, wrinkles: true }, hat: [{ kind: 'hood', ramp: 'night' }, { kind: 'blindfold', ramp: 'plum' }], beard: { style: 'long', ramp: 'white', length: 0.22 },
+    deco: [['stars', 'hem'], ['stars', 'hat']], left: { item: 'orb', glow: 'glowBlue' }, right: { item: 'orb', glow: 'glowViolet' } },
+  p2_078: { build: 'big', skin: 'rot', face: { mood: 'shout', eyes: '#d8e0c0', glow: true, fangs: true }, extra: 'wound', back: 'zombieHeads', torso: 'rot', tunic: { ramp: 'rot', to: 'knee', jag: 0.08 },
+    legs: { kind: 'bare', wraps: 'bone' }, arms: { kind: 'bare', wraps: 'bone' }, right: { pose: 'fists' }, left: { pose: 'fists' } },
+  p2_079: { build: 'woman', skin: 'ash', face: { mood: 'calm', eyes: '#6affe0', glow: true, lips: '#3a6a7a' }, hair: { style: 'long', ramp: 'teal' }, hat: { kind: 'crown', ramp: 'crimson', gem: 'glowBlue' },
+    torso: 'teal', robe: { ramp: 'teal', trim: 'ice', jag: 0.05 }, arch: 'robed', right: { pose: 'raised' }, left: { pose: 'chalice' } },
+  p2_080: { ...robe('violet', 'gold'), skin: 'corpse', face: { mood: 'smug', eyes: '#d89aff', glow: true }, hair: { style: 'short', ramp: 'black', widow: true }, beard: { style: 'goatee', ramp: 'black' },
+    highCollar: { ramp: 'violet', lining: 'night' }, left: { item: 'censer' }, right: { pose: 'point' } },
+  p2_081: { build: 'big', skin: 'plum', face: { mood: 'angry', eyes: '#ffb03a', glow: true, fangs: true }, beard: { style: 'long', ramp: 'plum', length: 0.16 }, hat: { kind: 'crown', ramp: 'soot', gem: 'glowRed', tall: 0.1 },
+    ...plated('soot', 'crimson', 'spikes'), cape: { ramp: 'night', lining: 'crimson' }, tunic: { ramp: 'night', to: 'shin', jag: 0.05 }, right: { item: 'greatsword', blade: 'fire', guard: 'iron', glow: true }, left: { pose: 'fists' } },
 }
 
 /* ── The heroes, on their altars: the class ones, their skins, the story's and the rivals ── */
@@ -224,6 +269,13 @@ const MAGO = {
 const ARQUEIRO = {
   skin: 'tan', face: { mood: 'grim', eyes: '#d8c040', squint: 1 }, hair: { style: 'short', ramp: 'brown' }, right: { item: 'arrow' },
   strap: 'leather', belt: { buckle: 'gold', pouch: 'leather' }, legs: { ramp: 'brown', boots: 'brown', buckles: true },
+}
+
+const SACERDOTISA = {
+  build: 'woman', skin: 'pale', face: { mood: 'calm', eyes: '#f0c050', lips: '#9a3a3c' }, left: { pose: 'chalice' }, belt: { ramp: 'leather', buckle: 'gold' },
+}
+const ENCANTADORA = {
+  build: 'woman', skin: 'pale', face: { mood: 'smug', eyes: '#ff8ad8', lips: '#b8306a' }, hair: { style: 'long', ramp: 'black' }, left: { pose: 'chalice' }, belt: { ramp: 'leather', buckle: 'gold' },
 }
 
 const HEROES = {
@@ -243,6 +295,18 @@ const HEROES = {
     face: { ...ARQUEIRO.face, eyes: '#e8fff0' }, hat: [{ kind: 'hood', ramp: 'emerald', peak: 0.055, trim: 'gold' }, { kind: 'mask', ramp: 'silver', trim: 'gold' }],
     extra: ['hoodArrow', 'hoodGem'], cape: { ramp: 'emerald', jag: 0.045 }, mantle: { ramp: 'emerald', thick: 0.86, smooth: true },
     left: { item: 'bow', len: 0.9, wood: 'gold' }, back: { item: 'quiver', fletch: 'emerald' } },
+  // The heroines: in their hands, what is theirs (holograms/weapons.js, ARMS)
+  'hero-sacerdotisa': { ...SACERDOTISA, ...robe('white', 'gold'), stole: 'blood', hat: { kind: 'hood', ramp: 'white', trim: 'gold' }, hair: { style: 'long', ramp: 'brown' }, right: { item: 'crozier', look: 'bell' } },
+  'hero-sacerdotisa-rosas': { ...SACERDOTISA, ...robe('crimson', 'moss'), stole: 'blood', hat: { kind: 'hood', ramp: 'crimson', trim: 'moss' }, hair: { style: 'long', ramp: 'red' }, right: { item: 'crozier', look: 'rose' } },
+  'hero-sacerdotisa-mares': { ...SACERDOTISA, ...robe('sapphire', 'silver'), skin: 'ash', stole: 'teal', hat: [{ kind: 'hood', ramp: 'sapphire', trim: 'silver' }, { kind: 'crown', ramp: 'silver', gem: 'glowBlue' }], hair: { style: 'long', ramp: 'teal' },
+    face: { ...SACERDOTISA.face, eyes: '#7affea', glow: true }, right: { item: 'crozier', look: 'tide' } },
+  'hero-sacerdotisa-cinzas': { ...SACERDOTISA, ...robe('soot', 'fire'), skin: 'ash', stole: 'night', hat: [{ kind: 'hood', ramp: 'soot', trim: 'iron' }, { kind: 'crown', ramp: 'iron', gem: 'glowAmber' }], hair: { style: 'long', ramp: 'grey' },
+    face: { ...SACERDOTISA.face, eyes: '#ff8a34', glow: true }, right: { item: 'crozier', look: 'censer' } },
+  'hero-encantadora': { ...ENCANTADORA, ...robe('plum', 'gold'), skin: 'tan', hat: { kind: 'feathered', ramp: 'plum' }, right: { item: 'harp', look: 'gilded' } },
+  'hero-encantadora-baile': { ...ENCANTADORA, ...robe('teal', 'gold'), hair: { style: 'long', ramp: 'red' }, hat: { kind: 'mask', ramp: 'gold' }, face: { ...ENCANTADORA.face, eyes: '#58f0d0' }, right: { item: 'harp', look: 'violin' } },
+  'hero-encantadora-aurora': { ...ENCANTADORA, ...robe('sapphire', 'ice'), skin: 'ash', hair: { style: 'long', ramp: 'white' }, hat: { kind: 'crown', ramp: 'ice', gem: 'glowGreen' }, face: { ...ENCANTADORA.face, eyes: '#8affc0', glow: true },
+    right: { item: 'harp', look: 'ice' } },
+  'hero-encantadora-cinzas': { ...ENCANTADORA, ...robe('soot', 'fire'), skin: 'ash', hat: { kind: 'circlet', ramp: 'iron' }, face: { ...ENCANTADORA.face, eyes: '#ff9a34', glow: true }, right: { item: 'harp', look: 'lyre' } },
   'hero-john': { skin: 'blush', face: { mood: 'grim', eyes: '#8ab8d8', scar: 1 }, hair: { style: 'spiky', ramp: 'black' }, mantle: { ramp: 'night' }, cape: { ramp: 'night' },
     ...clad('leather', { leg: 'soot', boots: 'brown', to: 'knee' }), arms: { kind: 'bracer', ramp: 'leather', cuff: 'brown' }, strap: 'brown',
     belt: { buckle: 'gold' }, right: { pose: 'fists' }, left: { pose: 'idle' } },

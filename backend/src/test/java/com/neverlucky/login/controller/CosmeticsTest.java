@@ -73,8 +73,9 @@ class CosmeticsTest {
         assertThat(count.get(CosmeticType.BOARD)).isGreaterThanOrEqualTo(2);
         assertThat(count.get(CosmeticType.TITLE)).isGreaterThanOrEqualTo(2);
         assertThat(count.get(CosmeticType.BADGE)).isGreaterThanOrEqualTo(1);
-        assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_SKIN).map(CosmeticItem::hero).distinct())
-                .as("one skin for each hero").hasSize(3);
+        for (com.neverlucky.login.model.Hero hero : com.neverlucky.login.model.Hero.values())
+            assertThat(catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_SKIN && i.active() && i.hero() == hero))
+                    .as("as many skins for each hero: " + hero).hasSize(3);
 
         for (CosmeticItem item : catalog.all()) {
             if (!item.soldAlone()) continue;
@@ -114,11 +115,12 @@ class CosmeticsTest {
     }
 
     @Test
-    void eachHeroHasThreeWeaponsInItsOwnPlaceSoldOneByOneAndInNoPack() throws Exception {
+    void eachHeroHasSixWeaponsInItsOwnPlaceSoldOneByOneAndInNoPack() throws Exception {
         List<CosmeticItem> weapons = catalog.all().stream().filter(i -> i.type() == CosmeticType.HERO_WEAPON).toList();
         for (com.neverlucky.login.model.Hero hero : com.neverlucky.login.model.Hero.values())
-            assertThat(weapons.stream().filter(i -> i.hero() == hero).map(CosmeticItem::rarity)).as(hero.name()).containsExactly("EPIC", "LEGENDARY", "MYTHIC");
-        assertThat(weapons).hasSize(9).allMatch(i -> i.active() && i.wearable() && i.soldAlone());
+            assertThat(weapons.stream().filter(i -> i.hero() == hero).map(CosmeticItem::rarity)).as(hero.name())
+                    .containsExactlyInAnyOrder("EPIC", "EPIC", "LEGENDARY", "LEGENDARY", "MYTHIC", "MYTHIC");
+        assertThat(weapons).hasSize(30).allMatch(i -> i.active() && i.wearable() && i.soldAlone());
         Map<String, Integer> prices = Map.of("EPIC", 490, "LEGENDARY", 790, "MYTHIC", 990);
         assertThat(weapons).allMatch(i -> i.priceBrlCents() == prices.get(i.rarity()));
         for (var product : products.all()) {

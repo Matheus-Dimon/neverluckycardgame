@@ -51,6 +51,9 @@ export const RAMPS = {
   solar: ['#ffffff', '#fff2a0', '#ffd84a', '#ffa020', '#6a3404'],
   astral: ['#ffffff', '#6cf0ff', '#8fa8ff', '#d38cff', '#2c1a5a'],
   emerald: ['#fff6a0', '#c8ff6a', '#5dff8f', '#1fd07a', '#07402a'],
+  rose: ['#fff2f2', '#ffc0cc', '#ff6a86', '#b8203c', '#3c0614'],
+  tide: ['#ffffff', '#c4fff4', '#4ae0d8', '#1484a4', '#06283e'],
+  song: ['#ffffff', '#ffc4ee', '#ff7ad0', '#a0389c', '#300e3a'],
 }
 const RAMP_NAMES = Object.keys(RAMPS)
 export const RAMP_W = 128, RAMP_H = 48

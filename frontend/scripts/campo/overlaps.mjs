@@ -22,7 +22,7 @@ const SIZES = args.filter(a => /^\d+x\d+$/.test(a))
 const VIEWS = SIZES.length ? SIZES : ['360x560', '360x640', '390x844', '412x915', '568x320', '640x360', '844x390', '915x412', '768x1024', '1366x768']
 const PORT = Number(option('port', 4183)), OUT = option('out', null) && resolve(root, option('out'))
 const STATES = (option('states', 'repouso,escolhida,mira,rival')).split(',')
-const LOOKS = option('looks', null)?.split(','), HERO = { guerreiro: 'WARRIOR', mago: 'MAGE', arqueiro: 'ARCHER' }
+const LOOKS = option('looks', null)?.split(','), HERO = { guerreiro: 'WARRIOR', mago: 'MAGE', arqueiro: 'ARCHER', sacerdotisa: 'PRIESTESS', encantadora: 'ENCHANTRESS' }
 if (OUT) mkdirSync(OUT, { recursive: true })
 
 /* With --looks: the page asks what each one wears, and is answered here as the server would */

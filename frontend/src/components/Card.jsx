@@ -20,6 +20,7 @@ export default function Card({
   isTargetable = false,
   playable = false,
   combatState = null, // 'ready' | 'summoned' | 'attacked' (só em campo)
+  healBonus = 0, // what the hero of its side adds to every cure (healPower)
   inert = false, // clicar nela agora não faz nada: no celular, o toque mostra a descrição
 }) {
   const { tr } = useLanguage()
@@ -30,7 +31,7 @@ export default function Card({
 
   const attack = card.attack || card.currentAttack || 0
   const defense = card.defense || 0
-  const heal = card.healValue || card.currentHeal || 0
+  const cures = card.healValue || card.currentHeal || 0, heal = cures > 0 ? cures + healBonus : 0
 
   const spell = isSpell(card)
   const discounted = card.printedMana != null && card.mana < card.printedMana

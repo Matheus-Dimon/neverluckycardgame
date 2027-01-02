@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { load } from './bundle.mjs'
 
 const { GAITS } = await load(`export { GAITS } from './holograms/gaits.js'`)
-const { CARD_OPTIONS, TOKENS } = await load(`export { CARD_OPTIONS, TOKENS } from './utils/cards.js'`)
+const { CARD_OPTIONS, EVERY_CARD, TOKENS } = await load(`export { CARD_OPTIONS, EVERY_CARD, TOKENS } from './utils/cards.js'`)
 
 /** The size of a drawing, from the header of its lossless WebP (VP8L: 14 bits of width - 1, then of height - 1). */
 const size = (name) => { // a hero's picture, kept for the screens without holograms
@@ -21,7 +21,7 @@ export { ROSTER } from './holograms/model/roster.js'
 `)
 
 test('every unit has a figure of its own, built from code', () => {
-  const units = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2].filter(c => c.kind !== 'spell')
+  const units = [...EVERY_CARD, TOKENS.P1, TOKENS.P2].filter(c => c.kind !== 'spell')
   for (const card of units) assert.equal(model.specOf(card), card.id.slice(0, 6), card.id)
   // A unit the catalog does not know takes its side's recruit
   assert.equal(model.specOf({ id: 'p2_999_x' }), 'p2_t01')

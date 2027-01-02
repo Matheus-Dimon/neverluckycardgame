@@ -4,29 +4,41 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { WEAPONS, WEAPON_IDS, armsOf, lightOf, BOW_LOOKS, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, STAFF_MADE, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
-export { WEAPONS, WEAPON_IDS, armsOf, lightOf, weaponOf } from './holograms/weapons.js'
+const { WEAPONS, WEAPON_IDS, armsOf, lightOf, suitsOf, SKIN_THEME, UPRIGHT, BOW_LOOKS, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, STAFF_MADE, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
+export { WEAPONS, WEAPON_IDS, armsOf, lightOf, suitsOf, weaponOf } from './holograms/weapons.js'
+export { SKIN_THEME } from './holograms/themes.js'
 export { BOW_LOOKS } from './holograms/model/bows.js'
 export { buildBody } from './holograms/model/build.js'
 export { ARSENAL } from './holograms/model/arsenal.js'
 export { HOLD } from './holograms/model/gear.js'
-export { KINDS, stanceOf, STAFF_MADE, handAt, carried } from './engine/stances.js'
+export { KINDS, UPRIGHT, stanceOf, STAFF_MADE, handAt, carried } from './engine/stances.js'
 export { RAMPS } from './vfx/textures.js'
 export { sheetOf, litAt } from './engine/trail.js'
 export * as poses from './engine/poses.js'
 `)
 const stage = readFileSync(new URL('../src/holograms/stage.js', import.meta.url), 'utf8')
-const PORTRAITS = { guerreiro: ['guerreiro', 'guerreiro-solar'], mago: ['mago', 'mago-astral', 'mago-sombra'], arqueiro: ['arqueiro', 'arqueiro-esmeralda'] }
+const PORTRAITS = { guerreiro: ['guerreiro', 'guerreiro-solar'], mago: ['mago', 'mago-astral', 'mago-sombra'], arqueiro: ['arqueiro', 'arqueiro-esmeralda'],
+  sacerdotisa: ['sacerdotisa', 'sacerdotisa-rosas', 'sacerdotisa-mares', 'sacerdotisa-cinzas'], encantadora: ['encantadora', 'encantadora-baile', 'encantadora-aurora', 'encantadora-cinzas'] }
 const each = (what) => { for (const id of WEAPON_IDS) for (const portrait of PORTRAITS[WEAPONS[id].of]) what(id, { hero: true, portrait }, `${id} on ${portrait}`) }
 
-test('there are three for each hero, with colours, an air and a paint that exist', () => {
-  for (const hero of Object.keys(PORTRAITS)) assert.equal(WEAPON_IDS.filter(id => WEAPONS[id].of === hero).length, 3)
+test('there are six for each hero, with colours, an air and a paint that exist', () => {
+  for (const hero of Object.keys(PORTRAITS)) assert.equal(WEAPON_IDS.filter(id => WEAPONS[id].of === hero).length, 6)
   for (const [id, w] of Object.entries(WEAPONS)) {
     assert.ok(RAMPS[w.ramp] && KINDS.includes(w.kind) && ARSENAL[id], id)
     assert.ok(stage.includes(`\n  ${w.particles}: { sprite`), id) // (its PARTICLES)
     assert.match(w.color + w.core, /^(#[0-9a-f]{6}){2}$/, id)
     assert.ok(w.from < w.to && w.hub > -0.1 && w.hub <= w.to, id)
   }
+})
+
+test('every look of every hero, the one they were made with too, has a weapon made to go with it', () => {
+  const skins = Object.keys(SKIN_THEME)
+  for (const hero of Object.keys(PORTRAITS)) {
+    const own = skins.filter(skin => skin.startsWith(`skin_${hero}_`))
+    assert.equal(own.length, 3, hero)
+    for (const skin of [null, ...own]) assert.ok(suitsOf(hero, skin).length > 0, `${hero} in ${skin}`)
+  }
+  for (const [id, { of, suits }] of Object.entries(WEAPONS)) assert.ok(suits === null || (skins.includes(suits) && suits.startsWith(`skin_${of}_`)), id)
 })
 
 test('it takes the place of their own weapon, and only its hero can wear it', () => {
@@ -51,7 +63,7 @@ test('every one is built on each look of its hero, bigger than their own, where 
     assert.ok(body.position.every(Number.isFinite), name)
     assert.ok(body.triangles <= plain.triangles + 2200, `${name}: ${body.triangles} triangles, ${plain.triangles} without it`)
     // (a body is kept with its arms hanging: the way it points is carried there from how it was made)
-    const none = [0, 0, 0], made = w.kind === 'staff' ? STAFF_MADE.arm : HOLD[w.kind === 'bow' ? 'bow' : 'sword'].angles, hand = handAt(body.shoulder, w.side, none)
+    const none = [0, 0, 0], made = UPRIGHT.has(w.kind) ? STAFF_MADE.arm : HOLD[w.kind === 'bow' ? 'bow' : 'sword'].angles, hand = handAt(body.shoulder, w.side, none)
     const long = Math.hypot(...w.way), way = carried([w.side * w.way[0] / long, w.way[1] / long, w.way[2] / long], w.side, none, made)
     const reach = ({ position }) => { let most = 0; for (let i = 0; i < position.length; i += 3) { const d = way.map((_, k) => position[i + k] - hand[k]), along = d.reduce((n, v, k) => n + v * way[k], 0); if (Math.hypot(...d.map((v, k) => v - way[k] * along)) < 0.3) most = Math.max(most, along) } return most }
     const far = reach(body)

@@ -19,7 +19,7 @@ const other = args.find(a => a.startsWith('--out='))?.slice(6)
 const folderOf = (id) => resolve(root, other || `public/holo/${{ skin: 'skins', board: 'boards' }[id.split('_')[0]] || 'weapons'}`)
 // (boards.js brings pictures with it, which only the bundler reads)
 const BOARDS = readFileSync(join(root, 'src/engine/relics.js'), 'utf8').match(/^  board_\w+(?=: \{$)/gm).map(id => id.trim())
-const ALL = [...WEAPON_IDS, 'skin_guerreiro', 'skin_mago', 'skin_arqueiro', ...Object.keys(SKIN_THEME), ...BOARDS]
+const ALL = [...WEAPON_IDS, 'skin_guerreiro', 'skin_mago', 'skin_arqueiro', 'skin_sacerdotisa', 'skin_encantadora', ...Object.keys(SKIN_THEME), ...BOARDS]
 const only = args.filter(a => !a.startsWith('--')), PORT = 4183
 const harness = session({ port: PORT, debug: 9337, prefix: 'nl-weapons-' })
 try {

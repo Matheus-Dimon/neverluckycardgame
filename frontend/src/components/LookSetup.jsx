@@ -35,10 +35,11 @@ export default function LookSetup() {
   // The deck's look: the one it keeps, or, for a deck with none yet, what is worn now
   const looks = (presetEdit.looks ?? currentLook(equipped, selectedHero))
     .filter(entry => lookPlaces(selectedHero).includes(entry.split('=')[0]))
-  // A locked skin or weapon being looked at on the hero: only seen, never part of the deck
-  const [trying, setTrying] = useState(null)
-  const choose = (next) => {
-    setTrying(null)
+  // A locked skin and a locked weapon being looked at on the hero, by type: only seen, never part of the deck
+  const [trying, setTrying] = useState({})
+  const look = (type, item) => setTrying(({ [type]: _, ...others }) => (item ? { ...others, [type]: item } : others))
+  const choose = (next, type) => {
+    look(type, null)
     if (!saving) dispatch({ type: 'SET_PRESET_LOOKS', payload: next })
   }
 
@@ -46,9 +47,9 @@ export default function LookSetup() {
     <div className="look-setup">
       <SetupHeader icon="star" texts="setup.look" step={step} />
       <div className="look-columns">
-        <DeckLookStage heroId={selectedHero} items={lookItems(looks)} trying={trying} onStop={() => setTrying(null)} />
+        <DeckLookStage heroId={selectedHero} items={lookItems(looks)} trying={trying} onStop={() => setTrying({})} />
         <div className="look-choices">
-          <DeckLookPicker heroId={selectedHero} value={looks} onChange={choose} trying={trying?.id} onTry={setTrying} />
+          <DeckLookPicker heroId={selectedHero} value={looks} onChange={choose} trying={trying} onTry={look} />
           <div className="save-preset panel-flat">
             <h3><Icon name="quill" /> {t('presets.name')}</h3>
             <div className="save-preset-row">

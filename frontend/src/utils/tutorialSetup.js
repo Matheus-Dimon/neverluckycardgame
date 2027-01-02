@@ -92,10 +92,10 @@ export const DECK_CHAPTERS = [
         type: 'do',
         title: { pt: 'Escolha o Herói', en: 'Choose the Hero' },
         text: {
-          pt: 'Cada herói traz uma passiva e um poder só dele. O guerreiro aguenta mais, o mago vive de magia e cura, o arqueiro bate de longe.',
-          en: 'Each hero brings a passive and a power of their own. The warrior takes more, the mage lives on magic and healing, the archer strikes from afar.',
+          pt: 'Cada herói traz uma passiva e um poder só dele. O guerreiro aguenta mais, o mago vive de magia e cura, o arqueiro bate de longe, a sacerdotisa cura mais que todos e a encantadora fortalece as suas unidades a cada magia.',
+          en: 'Each hero brings a passive and a power of their own. The warrior takes more, the mage lives on magic and healing, the archer strikes from afar, the priestess heals more than anyone and the enchantress makes your units stronger with every spell.',
         },
-        hint: { pt: 'Clique em um dos três heróis', en: 'Click one of the three heroes' },
+        hint: { pt: 'Clique em um dos cinco heróis', en: 'Click one of the five heroes' },
         done: (state) => !!state.selectedHero,
       },
       {

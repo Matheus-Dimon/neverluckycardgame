@@ -1,4 +1,4 @@
-// The three heroes of the main menu (src/menu/MenuHeroes.jsx and src/engine/menuStage.js): the menu never waits for them, and leaving it frees
+// The five heroes of the main menu (src/menu/MenuHeroes.jsx and src/engine/menuStage.js): the menu never waits for them, and leaving it frees
 // the graphics card. In Node, with a page and a renderer that only take notes; the figures are the real ones.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -110,7 +110,7 @@ test('the first picture is always the same, whatever the pace, with each hero at
     const before = stage.minis.map(joints)
     frames(120, 34) // (the warrior holds his guard for two seconds)
     stage.minis.forEach((mini, n) => assert.notDeepEqual(joints(mini), before[n], `${mini.one.portrait} stands still`))
-    assert.equal(new Set(CAST.map(({ from }) => from)).size, 3)
+    assert.equal(new Set(CAST.map(({ from }) => from)).size, CAST.length)
     stage.dispose()
   }
   assert.equal(seen[0], seen[1])
@@ -168,6 +168,7 @@ test('a context that is lost gives the place back to the pictures, once', async 
 /* ── What they wear, and being touched ── */
 
 const LOOKS = { guerreiro: { skin: 'skin_guerreiro_solar', weapon: 'weapon_guerreiro_lava' }, mago: { skin: null, weapon: null }, arqueiro: { skin: 'skin_arqueiro_ouro', weapon: null } }
+const who = (stage, portrait) => stage.minis.find(mini => mini.one.portrait === portrait)
 const ready = async (more) => {
   const all = made(more)
   await until(() => all.stage.raised, 'raised')
@@ -178,7 +179,7 @@ const ready = async (more) => {
 
 test('they stand in the skins and with the weapons that are worn, and only who changes clothes is made again', async () => {
   const { stage } = await ready({ looks: LOOKS })
-  const [warrior, mage, archer] = stage.minis
+  const [warrior, mage, archer] = ['guerreiro', 'mago', 'arqueiro'].map(one => who(stage, one)), others = stage.minis.filter(mini => mini !== mage)
   assert.equal(warrior.unit.card.id, heroCard('guerreiro-solar').id)
   assert.deepEqual(warrior.weapon, { ...warrior.weapon, ...WEAPONS.weapon_guerreiro_lava })
   assert.equal(mage.weapon, null)
@@ -188,11 +189,12 @@ test('they stand in the skins and with the weapons that are worn, and only who c
   const last = { ...LOOKS, mago: { skin: null, weapon: 'weapon_mago_alma' } }
   stage.wear(last)
   await until(() => !stage.changing, 'changed')
-  assert.deepEqual([stage.minis[0], stage.minis[2]], [warrior, archer])
-  assert.deepEqual(stage.minis[1].weapon, { ...stage.minis[1].weapon, ...WEAPONS.weapon_mago_alma })
-  assert.equal(stage.minis[1].unit.skin, null)
+  assert.ok(others.length === CAST.length - 1 && others.every(mini => stage.minis.includes(mini)))
+  const dressed = who(stage, 'mago')
+  assert.deepEqual(dressed.weapon, { ...dressed.weapon, ...WEAPONS.weapon_mago_alma })
+  assert.equal(dressed.unit.skin, null)
   assert.equal(mage.root.parent, null, 'who it was before stays in the hall')
-  assert.equal(stage.minis[1].root.position.x, 0)
+  assert.equal(dressed.root.position.x, 0)
   stage.dispose()
 })
 
@@ -210,7 +212,7 @@ test('touched, each one strikes, shoots or casts, dances what it is told, and st
   frames(150)
   stage.minis.forEach(mini => assert.equal(mini.actor, null, `${mini.one.portrait} never ends`))
   assert.ok(stage.act('mago', 'emote_aceno'))
-  assert.ok(stage.minis[1].actor.dance)
+  assert.ok(who(stage, 'mago').actor.dance)
   frames(90)
   stage.minis.forEach(mini => {
     assert.equal(mini.actor, null, `${mini.one.portrait} never rests`)
@@ -260,7 +262,7 @@ test('with reduced motion they change clothes in one new picture, and make no ge
 })
 
 test('each hero of the menu wears what is worn in their places, and clothes are chosen only in the editing of a deck', () => {
-  assert.deepEqual(looksOf({ 'HERO_SKIN:MAGE': 'a', 'HERO_WEAPON:ARCHER': 'x', BOARD: 'y' }), { guerreiro: { skin: null, weapon: null }, mago: { skin: 'a', weapon: null }, arqueiro: { skin: null, weapon: 'x' } })
+  assert.deepEqual(looksOf({ 'HERO_SKIN:MAGE': 'a', 'HERO_WEAPON:ARCHER': 'x', BOARD: 'y' }), { guerreiro: { skin: null, weapon: null }, mago: { skin: 'a', weapon: null }, arqueiro: { skin: null, weapon: 'x' }, sacerdotisa: { skin: null, weapon: null }, encantadora: { skin: null, weapon: null } })
   const src = new URL('../src/', import.meta.url)
   const files = readdirSync(src, { recursive: true }).map(String).filter(name => /\.jsx?$/.test(name))
   assert.ok(files.length > 100)

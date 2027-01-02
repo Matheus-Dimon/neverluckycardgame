@@ -227,6 +227,111 @@ export function aurora(add, h, side) {
   b.put(ball(0.027, 0.027, 0.027, { seg: 9, rows: 6 }), [0.064, 0], alive('frost', 0.6))
 }
 
+/** The tavern's own: the staves of a barrel, its hoops, the barrel it still serves from, and a lantern at each end. */
+export function tavern(add, h, side) {
+  const b = plane(add, h, side), curve = (t) => { const a = abs(t); return [0.06 - 0.24 * a * a + (a > 0.84 ? 0.5 * (a - 0.84) : 0), t * 0.66] }, BEER = alive('sun', 0), FOAM = { ramp: 'white', mat: MAT.fur, line: 0.5 }
+  const steps = [0.06, 0.2, 0.36, 0.52, 0.68, 0.82, 0.94, 1]
+  for (const s of [-1, 1]) {
+    // Three staves to a side, a finger of light between them
+    for (const [aside, ramp] of [[-0.034, 'brown'], [0, 'leather'], [0.034, 'brown']]) b.line(steps.map(t => { const [o, u] = curve(s * t); return [o, u, aside * (1.15 - 0.6 * t)] }), steps.map(t => 0.036 - 0.015 * t), { seg: 6, flat: 0.7 }, { ramp, mat: MAT.wood })
+    for (const t of [0.24, 0.5, 0.74]) { b.line([curve(s * t), curve(s * (t + 0.05))], 0.07 - 0.03 * t, { seg: 9, caps: false }, IRON); for (const aside of [-1, 1]) { const [o, u] = curve(s * (t + 0.025)); b.put(ball(0.009, 0.009, 0.009, { seg: 5, rows: 3 }), [o + 0.03, u, aside * (0.05 - 0.03 * t)], { ...GOLD, line: 0 }) } }
+    // The lantern at its end, always lit: there is always somebody coming back
+    const [o, u] = curve(s), y = u + (s > 0 ? -0.09 : -0.07)
+    b.line([[o, u], [o + 0.07, u + 0.03], [o + 0.12, u]], [0.014, 0.011, 0.008], {}, IRON)
+    b.line([[o + 0.12, u], [o + 0.12, y + 0.04]], 0.004, { seg: 4 }, IRON)
+    b.put(solid([[-0.05, 0.03], [-0.045, 0.036], [-0.035, 0.03]], 6), [o + 0.12, y], IRON)
+    b.put(solid([[-0.036, 0.026], [0.02, 0.026]], 6), [o + 0.12, y], alive('glowAmber', 0.5))
+    b.put(solid([[0.02, 0.038], [0.05, 0.012], [0.055, 0]], 6), [o + 0.12, y], IRON)
+  }
+  // The barrel over the hand, its tap, and a mug under it that is never full
+  const keg = [0.15, 0.085]
+  b.point(solid([[-0.1, 0], [-0.098, 0.068], [-0.05, 0.084], [0.05, 0.084], [0.098, 0.068], [0.1, 0]], 12), keg, [1, 0], WOOD)
+  for (const z of [-0.075, -0.03, 0.03, 0.075]) b.point(move(ringOf(0.083 - abs(z) * 0.09, 0.009, 12), 0, z, 0), keg, [1, 0], IRON)
+  b.line([[keg[0] + 0.1, 0.06], [keg[0] + 0.14, 0.06], [keg[0] + 0.145, 0.035]], [0.013, 0.012, 0.01], {}, GOLD)
+  b.line([[keg[0] + 0.125, 0.06], [keg[0] + 0.125, 0.095]], [0.008, 0.014], {}, GOLD)
+  b.line([[keg[0] + 0.146, 0.035], [keg[0] + 0.148, -0.05]], 0.008, { seg: 5 }, BEER)
+  b.put(solid([[-0.045, 0.036], [0.03, 0.04], [0.03, 0.03]], 9), [keg[0] + 0.15, -0.085], { ramp: 'silver', mat: MAT.metal })
+  for (const [x, a] of [[0.012, 0.012], [-0.014, -0.01], [0.002, 0.02]]) b.put(ball(0.024, 0.02, 0.024, { seg: 7, rows: 4 }), [keg[0] + 0.15 + x, -0.05, a], FOAM)
+  b.line([[keg[0] + 0.187, -0.065], [keg[0] + 0.215, -0.085], [keg[0] + 0.185, -0.115]], 0.008, {}, { ramp: 'silver', mat: MAT.metal })
+  b.line([[0.07, -0.03], [0.09, 0.02]], 0.016, {}, IRON)
+  // The string is the rope of the flags of the last feast
+  const [x, y] = curve(0.9)
+  b.line([[x, -y], [x, y]], 0.007, { seg: 5 }, { ramp: 'blond', mat: MAT.hair })
+  for (const [i, t] of [-0.78, -0.56, -0.34, 0.34, 0.56, 0.78].entries()) b.plate([[-0.036, 0], [0.036, 0], [0, 0.07]], 0.006, [x, y * t], [-1, -0.25], { ramp: ['crimson', 'gold', 'moss'][i % 3], mat: MAT.cloth, line: 0.5 }, 0.3)
+  grip(b, [0.045, 0.06], 0.036, LEATHER, IRON)
+}
+
+/** The antlers of the king of the wood, who is well and wants them back. Emeralds have grown where the moss was. */
+export function antlers(add, h, side) {
+  const b = plane(add, h, side), curve = (k) => [0.04 + 0.2 * sin(k * 2.5) - 0.24 * k * k, 0.05 + 0.6 * k], HORN2 = { ramp: 'bone', mat: MAT.bone }, SAP = alive('glowGreen', 0), LEAF2 = { ramp: 'emerald', mat: MAT.cloth, line: 0.6 }
+  for (const s of [-1, 1]) {
+    const on = (k, off = 0, aside = 0) => { const [o, u] = curve(k); return [o + off, s * u, aside] }
+    const beam = [0, 0.16, 0.32, 0.48, 0.64, 0.8, 0.94, 1.08]
+    b.line(beam.map(k => on(k)), beam.map(k => 0.046 - 0.036 * k), { seg: 8 }, HORN2)
+    for (const aside of [-1, 1]) b.line([0.05, 0.16, 0.28, 0.4, 0.52, 0.66, 0.8].map((k, i) => on(k, i % 2 ? 0.014 : -0.012, aside * (0.043 - 0.034 * k))), [0.009, 0.01, 0.009, 0.008, 0.007, 0.006, 0.002], { seg: 4 }, SAP)
+    // Its points, each with one of its own
+    for (const [i, [k, long, up]] of [[0.12, 0.2, 0.75], [0.34, 0.26, 0.9], [0.56, 0.24, 1.1], [0.78, 0.18, 1.4]].entries()) {
+      const [o, u] = on(k, 0.02), aside = i % 2 ? 0.02 : -0.02, tip = [o + long * 0.9, u + s * long * up, aside * 2]
+      b.line([[o, u], [o + long * 0.5, u + s * long * up * 0.25, aside], [o + long * 0.82, u + s * long * up * 0.62, aside * 1.6], tip], [0.028, 0.022, 0.015, 0.002], { seg: 6 }, HORN2)
+      if (i < 3) b.line([[o + long * 0.5, u + s * long * up * 0.25, aside], [o + long * 0.78, u + s * long * 0.12, aside * 0.5], [o + long * 1.02, u + s * long * 0.2, 0]], [0.016, 0.011, 0.001], { seg: 5 }, HORN2)
+      b.point(CUT(0.019, 0.055, 0.02), [o + long * 0.5, u + s * long * up * 0.32, aside], [0.5, s], alive('glowGreen', 0.6))
+      for (const d of [-0.6, 0.5]) b.plate(LEAF(0.085, 0.024), 0.007, [o + 0.02, u + s * 0.02, aside * 1.4], [0.5 + d * 0.3, s * d], LEAF2, d)
+    }
+    // Moss hangs from it, and a bud at the end that is about to open
+    for (const [k, long] of [[0.26, 0.1], [0.5, 0.08], [0.72, 0.09]]) { const [o, u] = on(k, -0.03); b.line([[o, u], [o - 0.012, u - long * 0.6], [o + 0.004, u - long]], [0.016, 0.012, 0.002], { seg: 5 }, { ramp: 'moss', mat: MAT.fur, line: 0.5 }) }
+    b.line([on(0.02), on(0.09)], 0.053, { seg: 9, caps: false }, GOLD)
+    const [o, u] = on(1.05)
+    for (const a of [-0.5, 0, 0.5]) b.plate(LEAF(0.1, 0.026), 0.008, [o, u], [a + 0.1, s], LEAF2, a)
+    b.point(CUT(0.018, 0.05, 0.02), [o, u + s * 0.02], [0.1, s], alive('glowGreen', 0.5))
+  }
+  const [x, y] = curve(0.95)
+  string2(b, x - 0.012, y, SAP)
+  grip(b, [0.006, 0.055], 0.032, { ramp: 'moss', mat: MAT.leather }, GOLD)
+  b.point(CUT(0.038, 0.072, 0.072), [0.075, 0], [0, 1], alive('glowGreen', 0.7))
+  for (const s of [-1, 1]) b.line([[0.03, s * 0.07], [0.085, s * 0.075], [0.115, s * 0.03]], [0.013, 0.011, 0.002], { seg: 5 }, GOLD)
+}
+/** Two threads of light wound round each other, from -y to y at x. */
+const string2 = (b, x, y, look) => { for (const turned of [0, PI]) b.line(Array.from({ length: 17 }, (_, i) => { const t = (i / 16) * 2 - 1, a = i * 1.3 + turned; return [x + 0.006 * cos(a), t * y, 0.006 * sin(a)] }), 0.0055, { seg: 4 }, look) }
+
+/** Two dragons of gold that bite the two ends of the same string. They have been arguing about a coin since the mould. */
+export function hoard(add, h, side) {
+  const b = plane(add, h, side), curve = (k) => [0.05 + 0.19 * sin(k * 2.7) - 0.22 * k * k, 0.05 + 0.56 * k], RUBY = alive('glowRed', 0.5)
+  for (const s of [-1, 1]) {
+    const on = (k, off = 0, aside = 0) => { const [o, u] = curve(k); return [o + off, s * u, aside] }, r = (k) => 0.056 - 0.026 * k
+    const body = [0, 0.14, 0.3, 0.46, 0.62, 0.78, 0.92]
+    b.line(body.map(k => on(k)), body.map(r), { seg: 9 }, GOLD)
+    for (let k = 0.08; k < 0.9; k += 0.085) b.line([on(k), on(k + 0.014)], r(k) * 1.1, { seg: 9, caps: false }, { ...GOLD, ramp: 'brass', line: 0.3 }) // its scales, by rings
+    b.line([0.06, 0.22, 0.4, 0.58, 0.76, 0.9].map(k => on(k, r(k) * 0.94)), [0.012, 0.014, 0.013, 0.012, 0.01, 0.004], { seg: 5 }, alive('sun', 0)) // the fire goes up the belly
+    for (let i = 0; i < 7; i++) { const k = 0.14 + i * 0.11, [o, u] = on(k, -r(k) * 0.8); b.plate([[-0.016, 0], [0.018, 0], [0.004, 0.05 - i * 0.003]], 0.01, [o, u], [-1, s * 0.5], RUBY) } // the crest
+    // A wing of each, half open
+    const [wo, wu] = on(0.34, 0.03)
+    for (const aside of [-1, 1]) {
+      const bone = [[0.06, 0.13], [0.15, 0.17], [0.2, 0.06]]
+      b.line([[wo, wu, aside * 0.03], [wo + bone[0][0], wu + s * bone[0][1], aside * 0.07], [wo + bone[1][0], wu + s * bone[1][1], aside * 0.1]], [0.015, 0.011, 0.002], { seg: 5 }, GOLD)
+      for (const [dx, dy] of [[0.17, 0.08], [0.15, 0.0], [0.1, -0.05]]) b.line([[wo + 0.06, wu + s * 0.13, aside * 0.07], [wo + dx, wu + s * dy, aside * 0.09]], [0.009, 0.002], { seg: 4 }, GOLD)
+      b.plate([[0, 0], [0.15, 0.035], [0.13, 0.085], [0.145, 0.13], [0.09, 0.14], [0.05, 0.13]].map(([px, py]) => [px * -s, py]), 0.006, [wo + 0.01, wu + s * 0.02, aside * 0.075], [1, s * 0.32], { ramp: 'crimson', mat: MAT.cloth, line: 0.5 })
+    }
+    // The head: it looks back along the string, horns and all
+    const [o, u] = on(0.97), way = [-0.5, s * 0.55]
+    b.point(solid([[-0.04, 0.034], [0.01, 0.05, 0.044], [0.05, 0.036, 0.034], [0.11, 0.024, 0.022], [0.128, 0.008]], 9), [o + 0.01, u], way, GOLD)
+    b.point(solid([[0, 0.02], [0.07, 0.016, 0.01], [0.09, 0.004]], 7), [o - 0.03, u - s * 0.025], [-0.9, s * 0.25], GOLD)
+    for (const aside of [-1, 1]) {
+      b.put(ball(0.011, 0.011, 0.009, { seg: 6, rows: 4 }), [o - 0.018, u + s * 0.04, aside * 0.036], RUBY)
+      b.line([[o + 0.02, u + s * 0.02, aside * 0.03], [o + 0.075, u + s * 0.06, aside * 0.045], [o + 0.09, u + s * 0.12, aside * 0.04]], [0.014, 0.011, 0.001], { seg: 5 }, { ramp: 'silver', mat: MAT.metal })
+      b.line([[o + 0.01, u - s * 0.01, aside * 0.036], [o + 0.05, u - s * 0.02, aside * 0.065]], [0.012, 0.001], { seg: 5 }, GOLD)
+    }
+    b.line([on(0.0), on(0.06)], 0.065, { seg: 9, caps: false }, { ramp: 'silver', mat: MAT.metal })
+    // Coins that got caught on it
+    for (const [k, off] of [[0.2, 0.1], [0.52, 0.12]]) { const [co, cu] = on(k, off); b.line([[co - off + 0.03, cu], [co, cu - 0.03]], 0.003, { seg: 4 }, GOLD); b.point(solid([[-0.005, 0], [-0.005, 0.024], [0.005, 0.024], [0.005, 0]], 10), [co, cu - 0.05], [0.1, 0, 1], { ...GOLD, ramp: 'sun' }) }
+  }
+  const [x, y] = curve(0.93)
+  string2(b, x - 0.07, y + 0.02, alive('glowRed', 0))
+  grip(b, [0.0, 0.056], 0.034, { ramp: 'crimson', mat: MAT.leather }, GOLD)
+  // What they are arguing about: a ruby the size of a fist, in a sun of gold
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; b.plate([[-0.011, 0.034], [0.011, 0.034], [0, i % 2 ? 0.066 : 0.088]], 0.014, [0.08, 0], [cos(a), sin(a)], GOLD) }
+  b.point(solid([[-0.04, 0], [-0.016, 0.04], [0.014, 0.04], [0.044, 0]], 8), [0.08, 0], [0, 0, 1], alive('glowRed', 0.7))
+}
+
 /** The arrow on the string or in the other hand, from its tail along u: a head with barbs, and its feathers. */
 export function shaft(add, tail, u, long, { wood, head, ramp, wide = 0.03, r = 0.01 }) {
   const at = (k) => tail.map((c, i) => c + u[i] * k)

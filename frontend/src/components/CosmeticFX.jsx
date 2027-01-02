@@ -69,6 +69,12 @@ const SKIN_FX = {
   skin_guerreiro_solar: { back: 'sun', sparks: [['rise', 16], ['twinkle', 10], ['spark', 6]], flare: true },
   skin_mago_astral: { back: 'astral', disc: true, sparks: [['planet', 3], ['meteor', 3], ['swirl', 9], ['twinkle', 12]], flare: true },
   skin_arqueiro_esmeralda: { back: 'leaf', disc: true, sparks: [['vine', 16], ['firefly', 10], ['leaf', 8], ['twinkle', 6]], flare: true },
+  skin_sacerdotisa_rosas: { back: 'rose', disc: true, sparks: [['leaf', 14], ['rise', 8], ['twinkle', 5]] },
+  skin_sacerdotisa_mares: { back: 'tide', disc: true, sparks: [['swirl', 12], ['rise', 14], ['halo', 3], ['twinkle', 6]], flare: true },
+  skin_sacerdotisa_cinzas: { back: 'smoke', sparks: [['wisp', 8], ['rise', 12], ['ash', 8]] },
+  skin_encantadora_baile: { back: 'glint', disc: true, sparks: [['coin', 5], ['leaf', 8], ['twinkle', 12]] },
+  skin_encantadora_aurora: { back: 'north', disc: true, sparks: [['helix', 14], ['fall', 10], ['meteor', 2], ['twinkle', 8]], flare: true },
+  skin_encantadora_cinzas: { back: 'ember', sparks: [['glyph', 5], ['rise', 14], ['spark', 6]] },
 }
 
 /** The light behind a hero's portrait, for the look worn. */
@@ -110,6 +116,11 @@ const BOARD_FX = {
   board_solar: { lights: 3, sparks: [['rise', 14], ['twinkle', 10]] },
   board_astral: { lights: 3, sparks: [['twinkle', 20]] },
   board_esmeralda: { lights: 2, sparks: [['firefly', 16], ['leaf', 8]] },
+  // 1 January 2027: the light of the rose window, the spotlights, the light through the water, the strings of the aurora
+  board_rosas: { lights: 2, sparks: [['leaf', 16], ['twinkle', 8]] },
+  board_baile: { lights: 2, sparks: [['coin', 6], ['twinkle', 16]] },
+  board_mares: { lights: 3, sparks: [['rise', 20], ['twinkle', 8]] },
+  board_aurora: { lights: 3, sparks: [['fall', 16], ['twinkle', 14]] },
 }
 
 /** Everything a board skin draws, behind the lanes of the half of whoever wears it. */

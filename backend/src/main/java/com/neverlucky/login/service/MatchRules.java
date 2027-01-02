@@ -52,6 +52,28 @@ final class MatchRules {
             c.setCurrentTurn(currentTurn);
             c.setImmuneFirstTurn(false); // it lasted through the opponent's turn
         }
+        turnBegins(next, resolveState(game, playerKey), game);
+    }
+
+    /**
+     * What the units do as their owner's turn begins (TURN_...), melee first and in the order they stand;
+     * a frozen one too: none of it is an action. Mirrors turnBegins in frontend/src/context/GameContext.jsx.
+     */
+    private static void turnBegins(PlayerState own, PlayerState opp, Game game) {
+        for (Card unit : field(own)) {
+            for (String effect : List.copyOf(unit.getEffects())) {
+                if (own.getHp() <= 0 || opp.getHp() <= 0) return;
+                if (findInField(own, unit.getUniqueId()) == null) break; // the last words of another killed it
+                int n = sizeOf(effect, 1);
+                switch (kindOf(effect)) {
+                    case "TURN_GROW" -> bless(unit, n);
+                    case "TURN_HEAL_ALL" -> healAll(own, opp, n, null);
+                    case "TURN_STRIKE" -> strikeWeakest(opp, own, n + effectPower(own), game);
+                    case "TURN_DRAW" -> draw(own, n, game);
+                    default -> { }
+                }
+            }
+        }
     }
 
     /**
@@ -115,13 +137,14 @@ final class MatchRules {
         int amount = heals ? attacker.getHealValue() : attacker.getAttack();
 
         if (heals) {
-            applyHeal(atk, targetId, targetIsHero, amount);
+            applyHeal(atk, def, targetId, targetIsHero, amount);
+            amount += healPower(atk);
         } else {
             Card target = atHero ? null : findInField(def, targetId);
             if (!atHero && target == null) throw new IllegalArgumentException("Target not found");
             requireReachable(attacker, target, def);
 
-            if (attacker.hasLifesteal()) lifesteal(atk, amount);
+            if (attacker.hasLifesteal()) lifesteal(atk, def, amount);
             if (atHero) damageHero(def, amount);
             else        resolveCardCombat(attacker, target, atk, def, game);
         }
@@ -166,7 +189,7 @@ final class MatchRules {
         ps.getUsedHeroPowers().add(powerId);
         int burn = first ? talent(ps, TalentTree.Kind.POWER_BURN) : 0;
         if (burn > 0 && ps.getHp() > 0 && opp.getHp() > 0) damageHero(opp, burn);
-        if (ps.getHp() > 0 && talent(ps, TalentTree.Kind.POWER_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.POWER_HEAL));
+        if (ps.getHp() > 0 && talent(ps, TalentTree.Kind.POWER_HEAL) > 0) lifesteal(ps, opp, talent(ps, TalentTree.Kind.POWER_HEAL));
         return power;
     }
 
@@ -187,7 +210,7 @@ final class MatchRules {
                     buffField(own.getRangedField(), buff, buff, card.getUniqueId());
                 }
                 case "BATTLECRY_DRAW" -> draw(own, sizeOf(effect, BATTLECRY_DRAW), game);
-                case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
+                case "BATTLECRY_HEAL_TARGET" -> applyHeal(own, opp, targetId, targetIsHero, sizeOf(effect, BATTLECRY_HEAL));
                 // From 7 mana on (20 December 2026). They choose by themselves, always the same way
                 case "BATTLECRY_STRIKE" -> strongest(opp).ifPresent(unit -> damageUnit(unit, sizeOf(effect, 0) + effectPower(own), opp, own, game));
                 case "BATTLECRY_EXECUTE" -> strongest(opp).ifPresent(unit -> {
@@ -198,20 +221,26 @@ final class MatchRules {
                 case "BATTLECRY_FACE" -> damageHero(opp, sizeOf(effect, 0) + effectPower(own));
                 case "BATTLECRY_ARMOR" -> own.setArmor(Math.min(MAX_ARMOR, own.getArmor() + sizeOf(effect, 0)));
                 case "BATTLECRY_SUMMON" -> summon(own, tokenFor(card.getCardId()), sizeOf(effect, 0), game);
-                case "BATTLECRY_HEAL_ALL" -> {
-                    int healed = sizeOf(effect, 0);
-                    own.setHp(own.getHp() + healed);
-                    for (Card ally : field(own))
-                        if (ally != card) ally.setDefense(ally.getDefense() + healed);
-                }
+                case "BATTLECRY_HEAL_ALL" -> healAll(own, opp, sizeOf(effect, 0), card);
                 case "BATTLECRY_RAISE" -> raise(own, sizeOf(effect, 0), game);
                 case "BATTLECRY_FREEZE_STRONGEST" -> strongest(opp).ifPresent(MatchRules::freeze);
                 case "BATTLECRY_SHIELD" -> field(own).stream().filter(ally -> ally != card).forEach(MatchRules::shield);
                 case "BATTLECRY_DRAIN" -> {
                     damageHero(opp, sizeOf(effect, 0) + effectPower(own));
-                    lifesteal(own, sizeOf(effect, 0));
+                    lifesteal(own, opp, sizeOf(effect, 0));
                 }
                 case "BATTLECRY_WEAKEN_ALL" -> weaken(opp, sizeOf(effect, 0));
+                // From 1 January 2027 on: what it brings depends on who is there, or is no longer
+                case "BATTLECRY_LEGION" -> bless(card, sizeOf(effect, 1) * (field(own).size() - 1));
+                case "BATTLECRY_AVENGER" -> bless(card, sizeOf(effect, 1) * Math.min(MOST_AVENGED, fallen(own)));
+                case "BATTLECRY_SILENCE" -> strongest(opp).ifPresent(MatchRules::silence);
+                case "BATTLECRY_BOUNCE" -> strongest(opp).ifPresent(unit -> sendBack(unit, opp, game));
+                case "BATTLECRY_SIPHON" -> strongest(opp).ifPresent(unit -> {
+                    int taken = Math.min(sizeOf(effect, 1), unit.getAttack());
+                    unit.setAttack(unit.getAttack() - taken);
+                    if (heals(card)) card.setHealValue(card.getHealValue() + taken);
+                    else card.setAttack(card.getAttack() + taken);
+                });
                 default -> { /* passive effects handled inline */ }
             }
         }
@@ -223,6 +252,32 @@ final class MatchRules {
      */
     static Optional<Card> strongest(PlayerState ps) {
         return field(ps).stream().min(Comparator.comparingInt((Card c) -> -c.getAttack()).thenComparingInt(c -> -c.getDefense()));
+    }
+
+    /** How many fallen units BATTLECRY_AVENGER counts, at most. */
+    static final int MOST_AVENGED = 5;
+
+    /** How many of the player's units have fallen, tokens included; spells are not units. */
+    static int fallen(PlayerState ps) {
+        return (int) ps.getGraveyard().stream().filter(c -> !c.isSpell()).count();
+    }
+
+    static boolean heals(Card unit) {
+        return unit.getHealValue() != null && unit.getHealValue() > 0;
+    }
+
+    /** Back to its owner's hand as the card it was printed as. */
+    static void sendBack(Card unit, PlayerState owner, Game game) {
+        owner.getMeleeField().remove(unit);
+        owner.getRangedField().remove(unit);
+        place(CardCatalogService.fresh(unit.getCardId(), game.getTurnCount()), owner.getHand(), game);
+    }
+
+    /** Damage to the unit of `owner` with the least defense (melee first on a tie), or to that hero without one. */
+    static void strikeWeakest(PlayerState owner, PlayerState enemy, int damage, Game game) {
+        field(owner).stream().min(Comparator.comparingInt(Card::getDefense)).ifPresentOrElse(
+                target -> damageUnit(target, damage, owner, enemy, game),
+                () -> damageHero(owner, damage));
     }
 
     /** The last unit of the player to have died. Tokens and spells do not come back. */
@@ -289,7 +344,7 @@ final class MatchRules {
                                  Game game, String targetId, Boolean targetIsHero, String secondTargetId) {
         switch (HeroPower.nameOf(powerId)) {
             case "fireblast"      -> applyDamage(ps, opp, game, targetId, targetIsHero, amount);
-            case "divine_healing" -> applyHeal(ps, targetId, targetIsHero, amount);
+            case "divine_healing", "hero_priestess" -> applyHeal(ps, opp, targetId, targetIsHero, amount);
             case "armor"          -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + amount));
             case "draw"           -> draw(ps, amount, game);
             case "charge"         -> ps.getMeleeField().forEach(c -> c.setCanAttack(true));
@@ -304,12 +359,19 @@ final class MatchRules {
             // Sifão de Alma: what it deals to the enemy hero, it heals
             case "siphon" -> {
                 damageHero(opp, amount);
-                lifesteal(ps, amount);
+                lifesteal(ps, opp, amount);
             }
             case "empower" -> {
                 Card ally = findInField(ps, targetId);
                 if (Boolean.TRUE.equals(targetIsHero) || ally == null) throw new IllegalArgumentException("Choose one of your units");
                 bless(ally, amount);
+            }
+            // The priestess's other ability, and the two of the enchantress
+            case "hero_priestess_light" -> healAll(ps, opp, amount, null);
+            case "hero_enchantress" -> charm(enemyUnit(opp, targetId, targetIsHero), ps, amount);
+            case "hero_enchantress_lullaby" -> {
+                weaken(opp, amount);
+                strongest(opp).ifPresent(MatchRules::freeze);
             }
             case "hero_warrior_cry" -> field(ps).forEach(c -> {
                 c.setAttack(c.getAttack() + amount);
@@ -372,10 +434,23 @@ final class MatchRules {
             case "face"        -> damageHero(opp, amount);
             case "drain"       -> {
                 damageHero(opp, amount);
-                lifesteal(ps, amount);
+                lifesteal(ps, opp, amount);
             }
             case "armor"       -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + amount));
-            case "heal"        -> lifesteal(ps, amount);
+            case "heal"        -> lifesteal(ps, opp, amount);
+            case "heal_target" -> applyHeal(ps, opp, targetId, targetIsHero, amount);
+            case "heal_all"    -> healAll(ps, opp, amount, null);
+            case "shield_all"  -> field(ps).forEach(MatchRules::shield);
+            case "weaken_all"  -> weaken(opp, amount);
+            case "charm"       -> charm(enemyUnit(opp, targetId, targetIsHero), ps, amount);
+            case "empower"     -> {
+                Card ally = findInField(ps, targetId);
+                if (Boolean.TRUE.equals(targetIsHero) || ally == null) throw new IllegalArgumentException("Choose one of your units");
+                bless(ally, amount);
+            }
+            case "bounce"      -> sendBack(enemyUnit(opp, targetId, targetIsHero), opp, game);
+            case "silence"     -> silence(enemyUnit(opp, targetId, targetIsHero));
+            case "raise"       -> raise(ps, amount, game);
             case "draw"        -> draw(ps, amount, game);
             case "mana_boost"  -> ps.setMana(ps.getMana() + amount);
             case "summon"      -> summon(ps, tokenFor(powerId), amount, game);
@@ -390,16 +465,55 @@ final class MatchRules {
         }
     }
 
-    /** Only melee against melee is answered, even when the target dies. */
+    /**
+     * The enchantress sings to an enemy unit: it loses `amount` of attack, and her weakest unit that attacks gains as
+     * much as was lost (Mirrors 'charm' in GameContext.applyHeroPowerEffect).
+     */
+    private static void charm(Card target, PlayerState own, int amount) {
+        int taken = Math.min(amount, target.getAttack());
+        target.setAttack(target.getAttack() - taken);
+        field(own).stream().filter(c -> !heals(c)).min(Comparator.comparingInt(Card::getAttack))
+                .ifPresent(ally -> ally.setAttack(ally.getAttack() + taken));
+    }
+
+    /**
+     * Only melee against melee is answered, even when the target dies. CLEAVE reaches the two beside the
+     * target, TRAMPLE sends what it could not take on to the hero, POISON kills whoever it wounds (also when it
+     * answers) and THORNS wound whoever attacks, from any distance. Mirrors clash in GameContext.jsx.
+     */
     static void resolveCardCombat(Card attacker, Card target,
                                     PlayerState atkState, PlayerState defState, Game game) {
         boolean answered = attacker.getLane() == Card.Lane.MELEE && target.getLane() == Card.Lane.MELEE;
-        int answer = target.getAttack();
+        int answer = (answered ? wound(target, attacker) : 0) + sizeOfKind(target, "THORNS");
+        List<Card> lane = laneOf(defState, target);
+        int at = lane.indexOf(target);
+        List<Card> beside = new ArrayList<>();
+        if (attacker.getEffects().contains("CLEAVE")) {
+            if (at > 0) beside.add(lane.get(at - 1));
+            if (at >= 0 && at + 1 < lane.size()) beside.add(lane.get(at + 1));
+        }
+        int through = attacker.getEffects().contains("TRAMPLE") && !target.isShielded()
+                ? Math.max(0, attacker.getAttack() - target.getDefense()) : 0;
 
-        damageUnit(target, attacker.getAttack(), defState, atkState, game);
+        damageUnit(target, wound(attacker, target), defState, atkState, game);
+        for (Card unit : beside)
+            if (findInField(defState, unit.getUniqueId()) != null) damageUnit(unit, wound(attacker, unit), defState, atkState, game);
+        if (through > 0) damageHero(defState, through);
         // The target's deathrattle may have killed the attacker already
-        if (answered && findInField(atkState, attacker.getUniqueId()) != null)
+        if (answer > 0 && findInField(atkState, attacker.getUniqueId()) != null)
             damageUnit(attacker, answer, atkState, defState, game);
+    }
+
+    /** What `from` takes from `to` with one blow: its attack, or the whole life if it is poisonous. */
+    private static int wound(Card from, Card to) {
+        return from.getAttack() > 0 && from.getEffects().contains("POISON")
+                ? Math.max(from.getAttack(), to.getDefense()) : from.getAttack();
+    }
+
+    /** The number of the unit's effect of that kind; 0 without it. */
+    static int sizeOfKind(Card unit, String kind) {
+        for (String effect : unit.getEffects()) if (kindOf(effect).equals(kind)) return sizeOf(effect, 1);
+        return 0;
     }
 
     /**
@@ -435,6 +549,8 @@ final class MatchRules {
                 case "DEATHRATTLE_DAMAGE_ALL" -> damageAll(enemy, sizeOf(effect, 0) + effectPower(owner), game);
                 case "DEATHRATTLE_SUMMON" -> summon(owner, tokenFor(dead.getCardId()), sizeOf(effect, 0), game);
                 case "DEATHRATTLE_REBORN" -> reborn(dead, effect, owner, game);
+                case "DEATHRATTLE_HEAL" -> healAll(owner, enemy, sizeOf(effect, 1), null);
+                case "DEATHRATTLE_BUFF" -> field(owner).forEach(ally -> bless(ally, sizeOf(effect, 1)));
                 default -> { }
             }
         }
@@ -463,9 +579,32 @@ final class MatchRules {
         hero.setHp(Math.max(0, hero.getHp() - (amount - absorbed)));
     }
 
+    /** The priestess's passive: every cure of hers, of whatever origin, heals this much more. */
+    static int healPower(PlayerState ps) {
+        return ps.getHero() == Hero.PRIESTESS ? GRACE : 0;
+    }
+
     /** Capped to prevent infinite overheal, but never takes away health gained otherwise. */
-    static void lifesteal(PlayerState hero, int amount) {
-        hero.setHp(Math.max(hero.getHp(), Math.min(MAX_LIFESTEAL_HP, hero.getHp() + amount)));
+    static void lifesteal(PlayerState hero, PlayerState enemy, int amount) {
+        if (amount <= 0) return;
+        hero.setHp(Math.max(hero.getHp(), Math.min(MAX_LIFESTEAL_HP, hero.getHp() + amount + healPower(hero))));
+        healed(hero, enemy);
+    }
+
+    /** Life for the hero and for every unit of theirs (`apart`, if given, is left out). */
+    static void healAll(PlayerState own, PlayerState enemy, int amount, Card apart) {
+        int healed = amount + healPower(own);
+        own.setHp(own.getHp() + healed);
+        for (Card ally : field(own)) if (ally != apart) ally.setDefense(ally.getDefense() + healed);
+        healed(own, enemy);
+    }
+
+    /** The hero has just been healed: HEAL_SPARK units charge the enemy hero for it. */
+    private static void healed(PlayerState own, PlayerState enemy) {
+        for (Card unit : field(own)) {
+            int spark = sizeOfKind(unit, "HEAL_SPARK");
+            if (spark > 0 && own.getHp() > 0 && enemy.getHp() > 0) damageHero(enemy, spark + effectPower(own));
+        }
     }
 
     static void applyDamage(PlayerState own, PlayerState opp, Game game,
@@ -513,9 +652,11 @@ final class MatchRules {
     }
 
     /** Heals the player's own hero or one of their units. Overheal allowed (design decision). */
-    static void applyHeal(PlayerState own, String targetId, Boolean targetIsHero, int amount) {
+    static void applyHeal(PlayerState own, PlayerState enemy, String targetId, Boolean targetIsHero, int printed) {
+        int amount = printed + healPower(own);
         if (Boolean.TRUE.equals(targetIsHero)) {
             own.setHp(own.getHp() + amount);
+            healed(own, enemy);
         } else if (targetId != null) {
             Card target = findInField(own, targetId);
             if (target == null) throw new IllegalArgumentException("Target not found");
@@ -541,6 +682,11 @@ final class MatchRules {
         owner.getMeleeField().remove(unit);
         owner.getRangedField().remove(unit);
         place(unit, owner.getGraveyard(), game);
+        // Whoever swore to avenge the fallen grows
+        for (Card ally : field(owner)) {
+            int fury = sizeOfKind(ally, "AVENGE");
+            if (fury > 0) bless(ally, fury);
+        }
     }
 
     static void draw(PlayerState ps, int count, Game game) {
@@ -618,7 +764,8 @@ final class MatchRules {
 
     /**
      * The hero's own passive, on each unit it puts on the field: the warrior's get +1 defense,
-     * the archer's ranged attackers +1 attack. The mage's is damage instead (heroDamage).
+     * the archer's ranged attackers +1 attack. The mage's is damage instead (heroDamage), the
+     * priestess's is healing (healPower) and the enchantress's comes with each spell (encore).
      * Mirrors heroBonus in frontend/src/utils/constants.js.
      */
     static void heroPassive(Card card, Hero hero) {
@@ -629,7 +776,7 @@ final class MatchRules {
             case ARCHER -> {
                 if (card.getLane() == Card.Lane.RANGED && !healer) card.setAttack(card.getAttack() + HERO_BONUS);
             }
-            case MAGE -> { }
+            case MAGE, PRIESTESS, ENCHANTRESS -> { }
         }
     }
 
@@ -861,9 +1008,10 @@ final class MatchRules {
     private static String aimOf(String kind) {
         return switch (kind) {
             case "SPELL_DAMAGE" -> "enemy";
-            case "SPELL_STRIKE", "SPELL_FREEZE", "SPELL_DESTROY", "SPELL_BOUNCE", "SPELL_SILENCE", "SPELL_STEAL" -> "enemyUnit";
+            case "SPELL_STRIKE", "SPELL_FREEZE", "SPELL_DESTROY", "SPELL_BOUNCE", "SPELL_SILENCE", "SPELL_STEAL",
+                 "SPELL_HUMBLE", "SPELL_CHAIN" -> "enemyUnit";
             case "SPELL_HEAL" -> "ally";
-            case "SPELL_BUFF", "SPELL_COPY", "SPELL_DOUBLE" -> "allyUnit";
+            case "SPELL_BUFF", "SPELL_COPY", "SPELL_DOUBLE", "SPELL_SACRIFICE" -> "allyUnit";
             case "SPELL_LIFESTEAL" -> "allyFighter";
             case "SPELL_GUARD" -> "allyMelee";
             default -> null;
@@ -943,9 +1091,9 @@ final class MatchRules {
                 case "SPELL_FACE" -> damageHero(opp, v + power);
                 case "SPELL_DRAIN" -> {
                     damageHero(opp, v + power);
-                    lifesteal(ps, v);
+                    lifesteal(ps, opp, v);
                 }
-                case "SPELL_HEAL" -> applyHeal(ps, atHero ? null : targetId, atHero, v);
+                case "SPELL_HEAL" -> applyHeal(ps, opp, atHero ? null : targetId, atHero, v);
                 case "SPELL_ARMOR" -> ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + v));
                 case "SPELL_DRAW" -> draw(ps, v, game);
                 case "SPELL_SELF" -> ps.setHp(Math.max(0, ps.getHp() - v));
@@ -965,17 +1113,9 @@ final class MatchRules {
                     bury(unit, opp, game);
                     triggerDeathrattle(unit, ps, opp, game);
                 });
-                case "SPELL_BOUNCE" -> ifThere(opp, targetId, unit -> {
-                    // Back to the hand as the card it was printed as
-                    opp.getMeleeField().remove(unit);
-                    opp.getRangedField().remove(unit);
-                    place(CardCatalogService.fresh(unit.getCardId(), game.getTurnCount()), opp.getHand(), game);
-                });
+                case "SPELL_BOUNCE" -> ifThere(opp, targetId, unit -> sendBack(unit, opp, game));
                 case "SPELL_SUMMON" -> summon(ps, tokenFor(spell.getCardId()), v, game);
-                case "SPELL_HEAL_ALL" -> {
-                    ps.setHp(ps.getHp() + v);
-                    field(ps).forEach(unit -> unit.setDefense(unit.getDefense() + v));
-                }
+                case "SPELL_HEAL_ALL" -> healAll(ps, opp, v, null);
                 case "SPELL_READY" -> ready(ps);
                 case "SPELL_SHIELD" -> field(ps).forEach(MatchRules::shield);
                 case "SPELL_SILENCE" -> ifThere(opp, targetId, MatchRules::silence);
@@ -989,16 +1129,87 @@ final class MatchRules {
                 }
                 case "SPELL_WEAKEN_ALL" -> weaken(opp, v);
                 case "SPELL_STEAL" -> ifThere(opp, targetId, unit -> steal(unit, opp, ps, game));
+                // 1 January 2027
+                case "SPELL_REFILL" -> draw(ps, Math.max(0, v - ps.getHand().size()), game);
+                case "SPELL_HUMBLE" -> ifThere(opp, targetId, MatchRules::humble);
+                case "SPELL_CHAIN" -> chain(opp, ps, targetId, v + power, game);
+                case "SPELL_SILENCE_ALL" -> field(opp).forEach(MatchRules::silence);
+                case "SPELL_REBORN" -> field(ps).stream().filter(unit -> sizeOfKind(unit, "DEATHRATTLE_REBORN") == 0)
+                        .forEach(unit -> unit.getEffects().add("DEATHRATTLE_REBORN_" + v));
+                // The mighty of both sides, whoever they are: they say their last words
+                case "SPELL_JUDGE" -> {
+                    for (PlayerState side : List.of(opp, ps))
+                        for (Card unit : field(side))
+                            if (unit.getAttack() >= v && findInField(side, unit.getUniqueId()) != null) {
+                                bury(unit, side, game);
+                                triggerDeathrattle(unit, side == ps ? opp : ps, side, game);
+                            }
+                }
+                case "SPELL_SACRIFICE" -> ifThere(ps, targetId, unit -> {
+                    int blood = heals(unit) ? unit.getHealValue() : unit.getAttack();
+                    bury(unit, ps, game);
+                    triggerDeathrattle(unit, opp, ps, game);
+                    damageAll(opp, blood + power, game);
+                });
+                case "SPELL_RECKON" -> {
+                    int souls = Math.min(v, fallen(ps));
+                    if (souls > 0) damageAll(opp, souls + power, game);
+                }
                 default -> { }
             }
         }
+        if (ps.getHp() > 0 && opp.getHp() > 0) encore(ps, opp, game);
         // What the talents give for each spell, once it has done its own work
         if (ps.getHp() > 0) {
             ps.setArmor(Math.min(MAX_ARMOR, ps.getArmor() + talent(ps, TalentTree.Kind.SPELL_ARMOR)));
-            if (talent(ps, TalentTree.Kind.SPELL_HEAL) > 0) lifesteal(ps, talent(ps, TalentTree.Kind.SPELL_HEAL));
+            if (talent(ps, TalentTree.Kind.SPELL_HEAL) > 0) lifesteal(ps, opp, talent(ps, TalentTree.Kind.SPELL_HEAL));
             int burn = talent(ps, TalentTree.Kind.SPELL_BURN);
             if (burn > 0 && opp.getHp() > 0) damageHero(opp, burn);
         }
+    }
+
+    /**
+     * After each spell: the enchantress's passive, +1/+1 to her unit with least attack (or healing) plus
+     * life, the first on the field on a tie; then the units that answer to music (VERSE_...), in order.
+     */
+    private static void encore(PlayerState ps, PlayerState opp, Game game) {
+        if (ps.getHero() == Hero.ENCHANTRESS)
+            field(ps).stream().min(Comparator.comparingInt(c -> (heals(c) ? c.getHealValue() : c.getAttack()) + c.getDefense()))
+                    .ifPresent(unit -> bless(unit, HERO_BONUS));
+        for (Card unit : field(ps)) {
+            for (String effect : List.copyOf(unit.getEffects())) {
+                if (ps.getHp() <= 0 || opp.getHp() <= 0) return;
+                if (findInField(ps, unit.getUniqueId()) == null) break;
+                int n = sizeOf(effect, 1);
+                switch (kindOf(effect)) {
+                    case "VERSE_GROW" -> bless(unit, n);
+                    case "VERSE_STRIKE" -> strikeWeakest(opp, ps, n + effectPower(ps), game);
+                    case "VERSE_DAMAGE_ALL" -> damageAll(opp, n + effectPower(ps), game);
+                    default -> { }
+                }
+            }
+        }
+    }
+
+    /** One of attack (or healing), one of life, and nothing else to say. */
+    static void humble(Card unit) {
+        silence(unit);
+        if (heals(unit)) unit.setHealValue(1);
+        else unit.setAttack(1);
+        unit.setDefense(1);
+    }
+
+    /** The damage falls on the target and half of it, rounded down, on the two beside it, as they stood. */
+    private static void chain(PlayerState owner, PlayerState enemy, String unitId, int amount, Game game) {
+        ifThere(owner, unitId, unit -> {
+            List<Card> lane = laneOf(owner, unit);
+            int at = lane.indexOf(unit);
+            List<Card> beside = new ArrayList<>();
+            if (at > 0) beside.add(lane.get(at - 1));
+            if (at + 1 < lane.size()) beside.add(lane.get(at + 1));
+            damageUnit(unit, amount, owner, enemy, game);
+            for (Card near : beside) damageIfThere(owner, enemy, near.getUniqueId(), amount / 2, game);
+        });
     }
 
     private static void ifThere(PlayerState owner, String unitId, java.util.function.Consumer<Card> change) {

@@ -113,6 +113,30 @@ const STAFF = {
     [9.8, { l: [0.8, 0.1, 1.5], orb: 0.8 }],
   ],
 }
+/* One hand holds the instrument up, by its neck or its column, and the other plays it: what comes out of it is magic */
+const STRINGS = {
+  lead: 1,
+  loop: 12,
+  spent: { l: [0.24, 0.12, 0.45], r: [0.7, 0.22, 0.48], bend: 0.32, twist: 0.05, dip: 0.06, split: 0.4, nod: 0.26, orb: 0.1 },
+  keys: [
+    [0, { l: [0.86, -0.34, 1.02], r: [0.34, 0.3, 0.78], bend: 0.05, twist: 0.1, dip: 0.02, split: 0.4, nod: 0.06, orb: 0.3 }],
+    [0.7, { l: [0.96, -0.2, 0.86] }], // over the strings, and back
+    [1.3, { l: [0.84, -0.36, 1.12], nod: 0.1 }],
+    [2, { l: [1.02, -0.16, 0.8], twist: 0.16, orb: 0.5 }],
+    [2.7, { l: [0.84, -0.38, 1.1], twist: 0.06, orb: 0.4 }],
+    [3.3, { l: [1.1, 0.5, 0.7], bend: -0.05, twist: -0.12, nod: -0.08, orb: 0.9 }], // the hand opens with the last note in it
+    [4.6, {}],
+    [5.2, { l: [0.84, -0.36, 1.08], bend: 0.07, twist: 0.1, nod: 0.12, orb: 0.2 }],
+    [5.7, { l: [0.98, -0.18, 0.84] }],
+    [6.1, { l: [0.84, -0.36, 1.1] }],
+    [6.5, { l: [0.98, -0.18, 0.84], orb: 0.4 }],
+    [6.9, { l: [0.82, -0.38, 1.14], bend: 0.12, nod: 0.16 }], // low, before it goes up
+    [7.5, { l: [1.5, 0.35, 0.3], r: [0.62, 0.36, 0.5], bend: -0.1, twist: -0.06, dip: 0, nod: -0.14, orb: 0.8, bolt: 1 }], // the high one: everybody hears it
+    [9, {}],
+    [9.6, { l: [0.6, 0.55, 0.9], r: [0.34, 0.3, 0.78], bend: 0.22, dip: 0.07, nod: 0.22, orb: 0.2, bolt: 0 }], // and she bows
+    [10.6, {}],
+  ],
+}
 /* Magic in both hands, with no staff */
 const CAST = {
   lead: -1,
@@ -177,8 +201,10 @@ const BEAST = {
   ],
 }
 
-const STANCES = { sword: SWORD, greatsword: GREATSWORD, bow: BOW, staff: STAFF, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
+const STANCES = { sword: SWORD, greatsword: GREATSWORD, bow: BOW, staff: STAFF, strings: STRINGS, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
 export const KINDS = Object.keys(STANCES)
+/** Those with something upright in the right hand, from the floor up. */
+export const UPRIGHT = new Set(['staff', 'strings'])
 
 /* What each loop is made of, worked out once: every moment with all of its parts */
 for (const stance of Object.values(STANCES)) {
@@ -189,7 +215,7 @@ for (const stance of Object.values(STANCES)) {
 }
 
 /* Who fights how; the others gather magic between their hands */
-const OF = { guerreiro: 'sword', vitor: 'sword', arqueiro: 'bow', mago: 'staff', necromante: 'staff', esqueleto: 'spear', orc: 'fists', john: 'fists', barao: 'fists', zumbis: 'beast', golem: 'beast', aranha: 'beast', hidra: 'beast', dragao: 'beast' }
+const OF = { guerreiro: 'sword', vitor: 'sword', arqueiro: 'bow', mago: 'staff', sacerdotisa: 'staff', encantadora: 'strings', necromante: 'staff', esqueleto: 'spear', orc: 'fists', john: 'fists', barao: 'fists', zumbis: 'beast', golem: 'beast', aranha: 'beast', hidra: 'beast', dragao: 'beast' }
 /** How a hero stands: one of KINDS. A giant weapon from the shop (holograms/weapons.js) may ask for a stance of its own. */
 export const stanceOf = (card, weapon = null) => weaponOf(card, weapon)?.kind || OF[familyOf(card)] || 'cast'
 

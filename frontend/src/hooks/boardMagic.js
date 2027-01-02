@@ -52,6 +52,19 @@ const CASTS = {
     combatFX.screenFlash(0xfdedb0, 0.2, 0.7)
   },
   p1_067({ all, came }) { dim(middleOf(places.lane('player2')), 0.7, 1700); each('judgement', all, 0.2, { gap: 0.06 }); combatFX.screenFlash(0xffffff, 0.22, 0.5); came.forEach((t, i) => on(t, risen('holy'), 1 + i * 0.2)) },
+  p1_072({ caster }) { on(caster, harvest); pages(caster, 'gold', 0.3); wonder('oath', caster, 0.25, { delay: 0.45 }) },
+  p1_080({ all, caster, foeBox }) { // two plates over the hall: it weighs, and whoever is too much goes down with theirs
+    dim(middleOf(foeBox), 0.6, 1500)
+    on(foeBox && { x: foeBox.x, y: foeBox.y + foeBox.h * 0.5, h: 120 }, scales)
+    all.forEach((t, i) => wonder('judgement', t, 0.2, { delay: i * 0.05, power: 0.5 }))
+    pages(caster, 'gold', 0.6)
+  },
+  p1_082({ own, caster, ownBox }) { // ten verses, all of them standing
+    dim(middleOf(ownBox), 0.5, 1600)
+    on(middleOf(ownBox), (t, s, y) => { staves(t, Math.min(360, ownBox.w * 0.42) / s, 'gold')(t, s, y); sunDisc(t, 'holy', 1.1) })
+    own.forEach((t, i) => { on(t, banner('gold'), 0.15 + i * 0.07); on(t, (o, s, y) => { coil(o.x, y, s, { ramp: 'fire', radius: 36, height: 130, turns: 2, width: 9, rise: 0.6, life: 1 }); embers(o.x, y, s, { n: 14, ramp: 'ember', rise: [60, 170] }) }, 0.4 + i * 0.07) })
+    pages(caster, 'holy', 0.7)
+  },
   p2_041({ caster }) { on(caster, bloodSeal); pages(caster, 'crimson', 0.35) },
   p2_043({ rival, caster }) { on(rival, (t, s) => { ring(t.x, t.y, s, 'crimson', { from: 150, to: 30, life: 0.35, alpha: 0.9 }); inflow(t.x, t.y, s, { n: 16, ramp: 'crimson', dur: 0.3, reach: [50, 100] }) }); siphon(rival, caster, 'blood', { n: 7, ms: 560, size: 90 }) },
   p2_046({ foes, foeBox, d }) { gale(foeBox); each('hail', spotsOf(foes, foeBox), d) },
@@ -65,6 +78,18 @@ const CASTS = {
   p2_063({ foes, foeBox, rival, d }) { if (foeBox) spellFX.mist(foeBox); dim(middleOf(foeBox), 0.45, 1500); on(middleOf(foeBox), (t, s) => { for (const k of [-0.35, -0.1, 0.15, 0.4]) smoke(t.x + k * foeBox.w, t.y, s, { n: 3, ramp: 'dark', size: [70, 120], speed: [20, 70], rise: 6, alpha: 0.5, life: [1, 1.7] }) }); each('plague', [...spotsOf(foes, foeBox), rival].filter(Boolean), d) },
   p2_064({ foes, foeBox, rival, d }) { dim(middleOf(foeBox), 0.75, 1900); sunOver(foeBox, 'dark'); each('hail', spotsOf(foes, foeBox), d, { gap: 0.06 }); wonder('frost', rival, 0.35, { delay: 0.2 }) },
   p2_066({ came, ownBox }) { dim(middleOf(ownBox), 0.55, 1600); came.forEach((t, i) => on(t, risen('dark'), i * 0.12)) },
+  p2_077({ foes, foeBox, d }) { // the sound goes out of the room
+    dim(middleOf(foeBox), 0.7, 1500)
+    on(middleOf(foeBox), (t, s) => { for (const delay of [0, 0.08, 0.16]) ring(t.x, t.y, s, 'dark', { from: Math.min(640, foeBox.w * 0.9) / s, to: 40, squash: 0.4, life: 0.5, delay, add: 0 }) })
+    each('hush', spotsOf(foes, foeBox), d)
+  },
+  p2_082({ foes, foeBox, ownBox, came, caster, d }) { // everybody who fell sings once more
+    dim(middleOf(foeBox), 0.65, 1800)
+    on(middleOf(ownBox), (t, s, y) => { for (let i = 0; i < 14 + extra(10); i++) vfx.emit('mid', { x: t.x + rand(-0.45, 0.45) * ownBox.w, y, sprite: 'wisp', ramp: i % 3 ? 'ice' : 'shadow', vy: -rand(260, 460) * s, turb: 18 * s, size: rand(24, 40) * s, end: 8 * s, rot: -Math.PI / 2, delay: rand(0, 0.25), life: rand(0.6, 1), alpha: 0.8, u0: 0.05, u1: 0.55 }) })
+    each('hands', spotsOf(foes, foeBox), d, { gap: 0.06 })
+    came.forEach((t, i) => on(t, risen('dark'), 0.6 + i * 0.16))
+    pages(caster, 'crimson', 0.8)
+  },
   p2_067({ foes, foeBox, rival, d }) { // the sky comes down, all of it
     dim(middleOf(foeBox), 0.6, 2000)
     combatFX.screenFlash(0x8a1c08, 0.24, 1.1)
@@ -114,6 +139,18 @@ const POWERS = {
   hero_archer_shelter: ({ own }) => own.forEach((t, i) => on(t, canopy, i * 0.05)),
   hero_archer_trap: ({ held }) => wonder('frost', held, 0.28),
   hero_archer_supplies: ({ caster }) => wonder('cure', caster, 0.25),
+  hero_priestess_light: ({ caster, own }) => { on(caster, (t) => sunDisc(t, 'holy', 0.8)); [caster, ...own].forEach((t, i) => wonder('cure', t, 0.25, { delay: 0.05 + i * 0.05, power: 0.7 })) },
+  hero_priestess_tithe: ({ caster, rival }) => { on(rival, hoard); siphon(rival, caster, 'holy', { n: 6, ms: 520, size: 70 }); pages(caster, 'gold', 0.5) },
+  hero_priestess_choir: ({ came, caster, own }) => { came.forEach((t, i) => on(t, risen('holy'), i * 0.14)); [caster, ...own].forEach((t, i) => on(t, holyWater, 0.3 + i * 0.05)) },
+  hero_priestess_sanctuary: ({ caster, own }) => { on(caster, (t, s, y) => ring(t.x, y, s, 'holy', { from: 40, to: 420, squash: 0.36, life: 0.8 })); own.forEach((t, i) => on(t, wall, 0.1 + i * 0.05)); wonder('cure', caster, 0.25, { delay: 0.2 }) },
+  hero_priestess_vigil: ({ caster }) => { on(caster, candles); wonder('cure', caster, 0.25, { delay: 0.2 }); pages(caster, 'holy', 0.5) },
+  hero_priestess_rising: ({ came, caster }) => { came.forEach(t => { dim(t, 0.5, 1200); on(t, risen('holy')); on(t, (o) => beam(o, { width: 90, life: 1.3 }), 0.1) }); wonder('cure', caster, 0.25, { delay: 0.3 }) },
+  hero_priestess_well: ({ caster, own }) => [caster, ...own].forEach((t, i) => on(t, holyWater, i * 0.05)),
+  hero_enchantress_lullaby: ({ caster, foes, foeBox, strongest: held }) => { on(caster, song); on(middleOf(foeBox), (t, s, y) => staves(t, Math.min(330, foeBox.w * 0.42) / s, 'winter')(t, s, y), 0.1); foes.forEach((t, i) => on(t, drowsy, 0.15 + i * 0.05)); wonder('frost', held, 0.3, { delay: 0.3 }) },
+  hero_enchantress_ballad: ({ caster, rival }) => { on(caster, song); wonder('serenade', rival, 0.24, { from: caster }); later(0.3, () => siphon(rival, caster, 'blood', { n: 5, ms: 480, size: 76 })); pages(caster, 'arcane', 0.5) },
+  hero_enchantress_march: ({ caster, own, foes }) => { on(caster, song); own.forEach((t, i) => on(t, march('gold'), 0.1 + i * 0.05)); foes.forEach((t, i) => on(t, drowsy, 0.2 + i * 0.05)) },
+  hero_enchantress_audience: ({ caster, came, strongest: held }) => { on(caster, song); came.forEach((t, i) => on(t, banner('arcane'), 0.15 + i * 0.1)); wonder('frost', held, 0.3, { delay: 0.25 }) },
+  hero_enchantress_medley: ({ caster, foes }) => { on(caster, song); pages(caster, 'arcane', 0.15); foes.forEach((t, i) => on(t, drowsy, 0.2 + i * 0.05)) },
   resurrect: ({ came, key }) => came.forEach(t => on(t, risen(key === 'player1' ? 'holy' : 'dark'))),
   siphon: ({ caster, rival }) => siphon(rival, caster, 'blood', { n: 5, ms: 480, size: 76 }),
   call: ({ came, dark }) => came.forEach(t => on(t, dark ? risen('dark') : banner('gold'), 0.15)),
@@ -126,6 +163,27 @@ export function powerMagic(powerId, field) {
 }
 
 /* ── What they are made of ── */
+
+/** Five lines across the air, drawn from left to right, and what is written on them. wide: half of it. */
+const staves = (at, wide, ramp) => (t, s) => {
+  for (let i = 0; i < 5; i++) slit(t.x - wide * s, t.y + (i - 2) * 13 * s, t.x + wide * s, t.y + (i - 2) * 13 * s, s, { ramp, width: 3.6, drawTime: 0.3, life: 1, delay: i * 0.03, bend: 18 })
+  for (let i = 0; i < 9 + extra(6); i++) vfx.emit('top', { x: t.x + (-0.9 + i * 0.13) * wide * s, y: t.y + rand(-26, 26) * s, sprite: 'star', ramp: i % 2 ? 'gold' : ramp, size: rand(13, 22) * s, vy: -rand(14, 44) * s, delay: 0.05 + i * 0.04, life: rand(0.6, 1), u0: 0, u1: 0.4, fade: 0.5 })
+}
+/** The strings have been plucked: it goes round whoever plays, and out. */
+const song = (t, s, y) => { staves(t, 110, 'arcane')(t, s, y); for (const delay of [0, 0.14, 0.28]) ring(t.x, t.y, s, delay ? 'arcane' : 'gold', { from: 30, to: 260, life: 0.6, delay, alpha: 0.7 }) }
+/** It hears it, and its arms weigh more. */
+const drowsy = (t, s) => { for (let i = 0; i < 3; i++) vfx.emit('top', { x: t.x + (i - 1) * 16 * s, y: t.y - 30 * s, vx: 16 * s, vy: -rand(40, 80) * s, turb: 14 * s, sprite: 'wisp', ramp: 'arcane', size: (18 + i * 5) * s, delay: i * 0.12, life: 0.9, alpha: 0.8, u0: 0.05, u1: 0.5 }); ring(t.x, t.y, s, 'arcane', { from: 110, to: 40, life: 0.4, alpha: 0.7 }) }
+/** Candles round the altar, one after the other. */
+const candles = (t, s, y) => { for (let i = 0; i < 7; i++) { const a = Math.PI * (i / 6), x = t.x - Math.cos(a) * 78 * s, at = y + Math.sin(a) * 20 * s; vfx.emit('top', { x, y: at - 22 * s, sprite: 'flame', ramp: 'fire', size: 22 * s, end: 15 * s, rot: 0, delay: i * 0.07, life: 1.1, u0: 0, u1: 0.35, fade: 0.6 }); mark(x, at, s, { sprite: 'glow', ramp: 'holy', add: 1, size: 54, squash: 0.42, life: 1.2, alpha: 0.7 }) } }
+/** Ears of wheat, and the scythe that passes through them. */
+const harvest = (t, s, y) => { for (let i = 0; i < 9; i++) slit(t.x + (i - 4) * 17 * s, y, t.x + (i - 4) * 19 * s, y - rand(64, 92) * s, s, { ramp: 'gold', width: 8, drawTime: 0.18, life: 0.75, delay: i * 0.02, bend: 9 }); later(0.28, () => vfx.about(t.x, t.y, () => { arc(t.x, y - 30 * s, s, 0.1, { ramp: 'metal', radius: 92, width: 20, life: 0.35 }); for (let i = 0; i < 12 + extra(8); i++) vfx.emit('top', { x: t.x + rand(-76, 76) * s, y: y - rand(30, 80) * s, vx: rand(-90, 90) * s, vy: -rand(80, 220) * s, g: 320 * s, sprite: 'leaf', ramp: 'gold', size: rand(9, 16) * s, spin: rand(-7, 7), life: rand(0.6, 1) }) })) }
+/** A pair of scales as tall as the hall, and the heavier plate goes down. */
+const scales = (t, s, y) => above(t, () => {
+  const top = t.y - 120 * s, beamAt = (k) => top + k * 26 * s
+  slit(t.x, y, t.x, top, s, { ramp: 'gold', width: 11, drawTime: 0.15, life: 1.2 })
+  slit(t.x - 140 * s, beamAt(-1), t.x + 140 * s, beamAt(1), s, { ramp: 'gold', width: 10, drawTime: 0.15, life: 1.15, delay: 0.08 })
+  for (const k of [-1, 1]) { for (const dx of [-26, 26]) slit(t.x + k * 140 * s, beamAt(k), t.x + (k * 140 + dx) * s, beamAt(k) + 62 * s, s, { ramp: 'holy', width: 3.5, drawTime: 0.12, life: 1, delay: 0.16 }); ring(t.x + k * 140 * s, beamAt(k) + 62 * s, s, k > 0 ? 'crimson' : 'holy', { from: 20, to: 78, squash: 0.3, life: 1, delay: 0.2 }) }
+})
 
 /** Leaves of a book fly up from whoever draws. */
 function pages(t, ramp, delay = 0) {
@@ -215,6 +273,7 @@ const VOICES = {
 const OWN = {
   p1_025: 'fire', p1_022: 'blood', p1_038: 'blood', p1_011: 'blood', p1_028: 'arrows', p1_023: 'fire', p1_014: 'fire', p1_020: 'thunder', p1_017: 'arcane', p1_015: 'holy', p1_037: 'holy',
   p2_008: 'blood', p2_022: 'blood', p2_055: 'blood', p2_011: 'blood', p2_021: 'blood', p2_012: 'poison', p2_015: 'poison', p2_020: 'arcane', p2_025: 'poison', p2_026: 'death', p2_007: 'death', p2_017: 'fire',
+  p1_078: 'arrows', p1_077: 'holy', p2_068: 'blood', p2_076: 'arcane', p2_079: 'arcane', p2_081: 'fire',
   p2_028: 'death', p2_030: 'fire', p2_037: 'poison', p2_054: 'death', p2_034: 'beast', p2_024: 'rock',
 }
 export function themeOf(unit) {
@@ -252,8 +311,16 @@ const SIGNS = {
   inferno: (t) => { for (const k of [-0.62, 0, 0.62]) wonder('eruption', off(t, k), 0.16, { delay: Math.abs(k) * 0.2, power: 0.7 }) },
   wyvern: (t, s, y) => { wings(t, s * 1.35, 'dust', 'smoke2'); for (const dy of [0, -26, -52]) slit(t.x - 150 * s, y + dy * s - 30 * s, t.x + 150 * s, y + dy * s, s, { ramp: 'steel', width: 7, drawTime: 0.12, life: 0.4, delay: -dy * 0.002 }); SIGNS.dragon(t, s * 0.8, y) },
   void: (t, s, y) => { vfx.emit('top', { x: t.x, y: t.y - 10 * s, sprite: 'glow', ramp: 'dark', size: 60 * s, end: 210 * s, life: 1.1, add: 0, alpha: 0.95, u0: 0.85, u1: 1, rot: 0, fade: 0.15 }); inflow(t.x, t.y - 10 * s, s, { n: 34, ramp: 'arcane', sprite: 'star', dur: 0.8, reach: [110, 210], size: [8, 18], swirl: 4 }); ring(t.x, t.y - 10 * s, s, 'shade', { sprite: 'ring', from: 230, to: 70, life: 0.9, alpha: 0.95 }); for (let i = 0; i < 4; i++) lightning(t.x + rand(-90, 90) * s, t.y - rand(30, 110) * s, t.x, t.y, s, { ramp: 'arcane', width: 3, life: 0.14, delay: i * 0.14, branches: 1 }); ring(t.x, y, s, 'arcane', { sprite: 'rune', from: 60, to: 260, squash: 0.4, life: 1 }) },
+  // 1 January 2027
+  standard: (t, s, y) => { for (const k of [-2, -1, 0, 1, 2]) banner(k % 2 ? 'metal' : 'gold')({ ...t, x: t.x + k * 44 * s }, s * (k ? 0.85 : 1.2), y); horn(t, 'gold') },
+  maestro: (t, s, y) => { staves(t, 190, 'bolt')(t, s, y); if (!rich()) return; for (const k of [-1, 0, 1]) later(0.15 + 0.1 * (k + 1), () => vfx.about(t.x, t.y, () => lightning(t.x + k * 90 * s, t.y - 300 * s, t.x + k * 120 * s, y, s, { width: 6, life: 0.2, branches: 3 }))) },
+  corpses: (t, s, y) => { for (const k of [-1.1, -0.4, 0.4, 1.1]) later(Math.abs(k) * 0.12, () => combatFX.play('hands', t.x + k * 70 * s, y, { at: 0.94, size: t.h * 0.6 })); quake(t, s * 1.4, { chips: 24, size: 200, ramp: 'bone' }); smoke(t.x, y, s, { n: 12, ramp: 'dark', flat: 0.35, speed: [60, 200], alpha: 0.5 }) },
+  siren: (t, s, y) => { for (const delay of [0, 0.12, 0.24, 0.36]) ring(t.x, t.y - 10 * s, s, delay % 0.24 ? 'winter' : 'arcane', { from: 30, to: 320, squash: 0.5, life: 0.7, delay }); for (let i = 0; i < 16 + extra(12); i++) vfx.emit('top', { x: t.x + rand(-90, 90) * s, y, sprite: 'bubble', ramp: 'ice', vy: -rand(90, 240) * s, turb: 20 * s, size: rand(10, 24) * s, delay: rand(0, 0.4), life: rand(0.7, 1.2), alpha: 0.8, u0: 0.05, u1: 0.5 }) },
+  pendulum: (t, s, y) => { above(t, () => { for (const [i, k] of [-1, 1, -0.6, 0.6, 0].entries()) { slit(t.x, t.y - 230 * s, t.x + k * 90 * s, t.y - 60 * s, s, { ramp: 'gold', width: 5, drawTime: 0.05, life: 0.3, delay: i * 0.2 }); vfx.emit('top', { x: t.x + k * 90 * s, y: t.y - 56 * s, sprite: 'core', ramp: 'arcane', size: 54 * s, end: 40 * s, delay: i * 0.2, life: 0.32, u0: 0.1, u1: 0.5, rot: 0 }) } }); ring(t.x, t.y, s, 'arcane', { sprite: 'rune2', from: 240, to: 60, life: 1, rot: -0.9 }); column(t, s, y, 'arcane', 60) },
+  tyrant: (t, s, y) => { quake(t, s * 1.6, { chips: 32, size: 230 }); for (let i = 0; i < 7; i++) { const a = -Math.PI + (i / 6) * Math.PI; slit(t.x + Math.cos(a) * 46 * s, y, t.x + Math.cos(a) * 128 * s, y + Math.sin(a) * 104 * s, s, { ramp: 'fire', width: 15, drawTime: 0.14, life: 0.9, delay: i * 0.03 }) } column(t, s, y, 'crimson', 120) },
 }
 export const SIGN_OF = {
+  p1_079: 'standard', p1_081: 'maestro', p2_078: 'corpses', p2_079: 'siren', p2_080: 'pendulum', p2_081: 'tyrant',
   p1_022: 'blood', p1_023: 'hoard', p1_029: 'oracle', p1_024: 'colossus', p1_025: 'phoenix', p1_026: 'angel', p1_027: 'king', p1_028: 'storm', p1_030: 'altar', p1_038: 'moon', p1_039: 'sun', p1_040: 'order', p1_055: 'paladin',
   p2_022: 'bats', p2_023: 'dragon', p2_029: 'omen', p2_024: 'ruin', p2_025: 'hydra', p2_026: 'fallen', p2_027: 'boneking', p2_028: 'reaper', p2_030: 'darkfire', p2_038: 'inferno', p2_039: 'wyvern', p2_040: 'void', p2_055: 'bats',
 }
@@ -265,6 +332,9 @@ function assail(theme, unit, from, list, d, o) {
   if (unit.voice === 'dragon' && !still()) { list.forEach((t, i) => { later((o.delay || 0) + i * 0.05, () => combatFX.projectile(from, t, 'fireball', 0, null, { flight: d * 1000, school: 'fire', size: t.h, over: 12 })); wonder('eruption', t, d, { delay: (o.delay || 0) + i * 0.05, power: 0.55 }) }); return }
   each(THEMES[theme].strike, list, d, { from, ...o })
 }
+
+/** Its hour has come: a hand goes round a dial on the floor. */
+const hourly = (ramp) => (t, s, y) => { mark(t.x, y, s, { sprite: 'rune2', ramp, add: 1, size: 130, squash: 0.42, life: 1, spin: 1.6, rot: 0, u: [0.1, 0.5] }); ring(t.x, y, s, ramp, { from: 30, to: 140, squash: 0.36, life: 0.5 }); embers(t.x, y, s, { n: 12, ramp, rise: [50, 140] }) }
 
 export const ARRIVALS = {
   TAUNT: ({ t, at, ramp }) => on(t, (o, s, y) => { combatFX.play('shield', o.x, o.y, { size: o.h }); ring(o.x, y, s, ramp, { from: 170, to: 60, squash: 0.36, life: 0.4 }); quake(o, s * 0.8, { chips: 6, size: 90 }) }, at),
@@ -280,7 +350,23 @@ export const ARRIVALS = {
   DEATH_SUMMON: ({ t, at, ramp, theme }) => on(t, (o, s, y) => { for (const k of [-1, 1]) { mark(o.x + k * 34 * s, y, s, { sprite: 'crack', ramp, add: 0.7, size: 60, squash: 0.42, life: 1.1, alpha: 0.8 }); smoke(o.x + k * 34 * s, y, s, { n: 3, ramp: 'dark', alpha: 0.4 }) } if (theme !== 'steel') combatFX.play('hands', o.x, y, { at: 0.94, size: o.h * 0.55 }); else sparks(o.x, y, s, { n: 16, speed: [100, 320], floor: y + 3 }) }, at + 0.1),
   DEATH_DAMAGE_ALL: ({ t, at }) => on(t, (o, s, y) => { mark(o.x, y, s, { sprite: 'crack', ramp: 'ember', add: 1, size: 130, squash: 0.42, life: 1.4, alpha: 0.9, u: [0.1, 0.7] }); embers(o.x, y, s, { n: 14, rise: [30, 110] }) }, at + 0.1),
   DAMAGE_TARGET_ENEMY: ({ t, at }) => on(t, (o, s) => { for (let i = 0; i < 4; i++) vfx.emit('top', { x: o.x + rand(-26, 26) * s, y: o.y + 20 * s, sprite: 'wisp', ramp: 'shadow', vy: -rand(60, 130) * s, turb: 12 * s, size: rand(22, 32) * s, end: 8 * s, rot: -Math.PI / 2, delay: i * 0.08, life: 0.9, alpha: 0.7, u0: 0.05, u1: 0.55 }) }, at + 0.1),
+  DEATH_HEAL: ({ t, at }) => on(t, (o, s, y) => { ring(o.x, o.y - 40 * s, s, 'holy', { from: 20, to: 120, life: 0.5 }); embers(o.x, y, s, { n: 14, ramp: 'heal', rise: [40, 120] }) }, at + 0.1),
+  DEATH_BUFF: ({ t, at }) => on(t, (o, s, y) => { mark(o.x, y, s, { sprite: 'sigil', ramp: 'crimson', add: 1, size: 130, squash: 0.42, life: 1.2, spin: -1, rot: 0, u: [0.1, 0.5] }); embers(o.x, y, s, { n: 12, ramp: 'crimson', rise: [40, 120] }) }, at + 0.1),
+  // What it goes on doing while it stands: shown as it comes, and again each time (triggerMagic)
+  ...Object.fromEntries(['VERSE_GROW', 'VERSE_STRIKE', 'VERSE_DAMAGE_ALL'].map(effect => [effect, ({ t, at }) => on(t, song, at + 0.1)])),
+  ...Object.fromEntries(['TURN_HEAL_ALL', 'TURN_STRIKE', 'TURN_GROW', 'TURN_DRAW'].map(effect => [effect, ({ t, at, ramp }) => on(t, hourly(ramp), at + 0.1)])),
+  AVENGE: ({ t, at }) => on(t, (o, s, y) => { for (const k of [-1, 1]) mark(o.x + k * 40 * s, y, s, { sprite: 'glow', ramp: 'crimson', add: 1, size: 60, squash: 0.42, life: 1, alpha: 0.9 }); inflow(o.x, o.y, s, { n: 14, ramp: 'ice', sprite: 'wisp', dur: 0.6, reach: [70, 130], size: [14, 22] }) }, at + 0.1),
+  HEAL_SPARK: ({ t, at }) => on(t, (o, s, y) => { ring(o.x, o.y, s, 'holy', { from: 40, to: 130, life: 0.5 }); sparks(o.x, o.y, s, { n: 16, ramp: 'gold', speed: [90, 300], floor: y + 3 }) }, at + 0.1),
+  THORNS: ({ t, at }) => on(t, (o, s, y) => { for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; slit(o.x + Math.cos(a) * 40 * s, y - 8 * s, o.x + Math.cos(a) * 74 * s, y + Math.sin(a) * 60 * s, s, { ramp: 'metal', width: 9, drawTime: 0.1, life: 0.6, delay: i * 0.012 }) } }, at),
+  TRAMPLE: ({ t, at }) => on(t, (o, s) => { glare(o.x, o.y, s, -Math.PI / 2, { ramp: 'metal', length: 240 }); for (const delay of [0, 0.09]) slit(o.x, o.y + 20 * s, o.x, o.y - 150 * s, s, { ramp: 'metal', width: 12, drawTime: 0.1, life: 0.4, delay }) }, at),
+  CLEAVE: ({ t, at, ramp }) => on(t, (o, s) => arc(o.x, o.y, s, -Math.PI / 2, { ramp: ramp === 'gold' ? 'metal' : ramp, radius: 104, width: 26, sweep: 3.4, sweepTime: 0.16, life: 0.5, echo: true }), at),
+  POISON: ({ t, at }) => on(t, (o, s, y) => { for (let i = 0; i < 9; i++) vfx.emit('top', { x: o.x + rand(-34, 34) * s, y, sprite: 'bubble', ramp: 'poison', vy: -rand(50, 130) * s, turb: 12 * s, size: rand(8, 18) * s, delay: rand(0, 0.3), life: 0.9, alpha: 0.9, u0: 0.05, u1: 0.5 }); mark(o.x, y, s, { sprite: 'splat', ramp: 'poison', size: 110, life: 1.3, alpha: 0.8 }) }, at),
   // What it does now, once, if it came from the hand
+  LEGION: ({ t, at, own }) => { own.forEach((a, i) => later(at + i * 0.05, () => siphon(a, t, 'holy', { n: 2, ms: 380, size: 54 }))); on(t, banner('gold'), at + 0.35) },
+  AVENGER: ({ t, at }) => on(t, (o, s) => inflow(o.x, o.y, s, { n: 30, ramp: 'ice', sprite: 'wisp', dur: 0.7, reach: [110, 220], size: [16, 28], swirl: 3 }), at),
+  SIPHON_STRONGEST: ({ t, at, strongest: to }) => { if (to) { wonder('bloodbond', to, 0.24, { delay: at }); later(at + 0.24, () => siphon(to, t, 'blood', { n: 5, ms: 460, size: 70 })) } },
+  BOUNCE_STRONGEST: ({ t, at, strongest: to }) => { on(t, song, at); if (to) wonder('farewell', to, 0.24, { delay: at }) },
+  SILENCE_STRONGEST: ({ at, strongest: to }) => { if (to) wonder('hush', to, 0.24, { delay: at }) },
   STRIKE_STRONGEST: ({ t, at, theme, unit, strongest: to, d }) => { if (to) assail(theme, unit, t, [to], d, { delay: at }) },
   DAMAGE_ALL_ENEMIES: ({ t, at, theme, unit, foes, d }) => assail(theme, unit, t, foes, d, { delay: at }),
   DESTROY_STRONGEST: ({ at, theme, strongest: to, d }) => { if (to) { later(at, () => dim(to, 0.6, 1100)); wonder(theme === 'holy' ? 'wrath' : 'reap', to, d, { delay: at }) } },
@@ -303,7 +389,14 @@ export const ARRIVALS = {
   DRAW_CARD: ({ at, theme, caster }) => pages(caster, theme === 'blood' || theme === 'death' || theme === 'bone' ? 'crimson' : THEMES[theme].ramp, at + 0.05),
 }
 /** What a unit carries, whoever brought it to the field; the rest it does only as it is played. */
-const CARRIED = new Set(['TAUNT', 'CHARGE', 'LIFESTEAL', 'IMMUNE_FIRST_TURN', 'DEATH_REBORN', 'DEATH_SUMMON', 'DEATH_DAMAGE_ALL', 'DAMAGE_TARGET_ENEMY'])
+const CARRIED = new Set(['TAUNT', 'CHARGE', 'LIFESTEAL', 'IMMUNE_FIRST_TURN', 'DEATH_REBORN', 'DEATH_SUMMON', 'DEATH_DAMAGE_ALL', 'DAMAGE_TARGET_ENEMY',
+  'DEATH_HEAL', 'DEATH_BUFF', 'VERSE_GROW', 'VERSE_STRIKE', 'VERSE_DAMAGE_ALL', 'TURN_HEAL_ALL', 'TURN_STRIKE', 'TURN_GROW', 'TURN_DRAW', 'AVENGE', 'HEAL_SPARK', 'THORNS', 'TRAMPLE', 'CLEAVE', 'POISON'])
+
+/** What a unit does each time it is its moment: a spell of its side ('VERSE'), or the start of its turn ('TURN'). */
+export function triggerMagic(unit, t, kind) {
+  const does = unit.effects?.find(e => e?.type === kind)
+  if (does && t) on(t, kind === 'VERSE' ? song : hourly(THEMES[themeOf(unit)].ramp))
+}
 /** The effects of a card on arrival that hurt somebody: their wounds wait for it to land. */
 export const HARMS = ['STRIKE_STRONGEST', 'DAMAGE_ALL_ENEMIES', 'DESTROY_STRONGEST', 'DAMAGE_ENEMY_HERO', 'DRAIN_ENEMY_HERO']
 /** Seconds what it does takes to land, once it begins: it begins as the unit is about to touch the floor. */
@@ -313,7 +406,7 @@ const LANDING = paramOf('entry.land', 'landing') / 1000
 /* ── When each thing reaches whom it strikes, in seconds: their wounds and their falls wait for it ── */
 const SHAPES = { SPELL_DAMAGE_RANGED: 'ranged', SPELL_DAMAGE_MELEE: 'melee', SPELL_DAMAGE_EVERYONE: 'everyone', SPELL_DAMAGE_ALL: 'all' }
 /** An area spell, by its effect. */
-export const AREA_LANDS = { ...Object.fromEntries(Object.entries(SHAPES).map(([effect, shape]) => [effect, cueOf(`spell.area-${shape}`).impactMs / 1000])), SPELL_DESTROY_ALL: 0.2 }
+export const AREA_LANDS = { ...Object.fromEntries(Object.entries(SHAPES).map(([effect, shape]) => [effect, cueOf(`spell.area-${shape}`).impactMs / 1000])), SPELL_RECKON: cueOf('spell.area-all').impactMs / 1000, SPELL_DESTROY_ALL: 0.2, SPELL_JUDGE: 0.2 }
 /** A power that strikes a side (the sneeze has its own time: heroMotion.js). */
 export const POWER_LANDS = 0.24
 /** What a unit does as it comes in. */

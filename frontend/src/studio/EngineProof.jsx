@@ -32,7 +32,7 @@ const HOLO_KEY = 'neverlucky.holograms'
 const asked = new URLSearchParams(window.location.search)
 
 /** Who is picked here is clicked on the board of the match. */
-const HEROES = { guerreiro: 'guerreiro', mago: 'mago', arqueiro: 'arqueiro' }
+const HEROES = { guerreiro: 'guerreiro', mago: 'mago', arqueiro: 'arqueiro', sacerdotisa: 'sacerdotisa', encantadora: 'encantadora' }
 const press = ({ card, hero }) => (hero ? document.querySelector(`[data-hero-stage="${hero}"]`) : laneCard(card.id)?.querySelector('[data-card-id]'))?.click()
 
 /** The room the match's own page leaves the proof: the board, once it is there and full. */

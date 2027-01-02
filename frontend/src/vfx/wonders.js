@@ -244,6 +244,41 @@ export const WONDERS = {
     comes(t, d) { const s = scaleOf(t.h); above(t, () => { for (const [i, ramp] of ['crimson', 'holy', 'winter'].entries()) { const a = -Math.PI / 2 + (i - 1) * 0.85, x = t.x + Math.cos(a) * 190 * s, y = t.y + Math.sin(a) * 190 * s; vfx.emit('top', { x, y, sprite: 'crystal', ramp, size: 14 * s, end: 46 * s, life: d + 0.2, spin: 2, u0: 0, u1: 0.3, fade: 0.2 }); slit(x, y, t.x, t.y, s, { ramp, width: 10, drawTime: 0.1, life: 0.42, delay: Math.max(0, d - 0.1) }) } }) },
     lands: (t, o) => element('arcane', t.x, t.y, t.h, o),
   },
+  humble: { // the ceiling is suddenly much lower
+    ramp: 'holy',
+    comes(t, d) { const s = scaleOf(t.h); omen(t, d, 'holy', { size: 150 }); above(t, () => vfx.emit('top', { x: t.x, y: t.y - 190 * s, vy: (120 * s) / d, sprite: 'sigil', ramp: 'holy', size: 150 * s, end: 96 * s, aspect: 0.4, rot: 0, life: d + 0.06, u0: 0.1, u1: 0.3, fade: 0.1 })); beam(t, { width: 90, life: d + 0.4, alpha: 0.5 }) },
+    lands(t) { const s = scaleOf(t.h), y = footOf(t); for (const k of [-1, 0, 1]) above(t, () => slit(t.x + k * 30 * s, t.y - 150 * s, t.x + k * 26 * s, y, s, { ramp: 'holy', width: 20, drawTime: 0.08, life: 0.5 })); for (const delay of [0, 0.1]) ring(t.x, y, s, 'gold', { from: 190, to: 30, squash: 0.3, life: 0.4, delay }); curse(t.x, t.y, t.h); quake(t, s, { chips: 12, ramp: 'gold' }) },
+  },
+  sacrifice: { // one cut, and it is everybody's problem
+    ramp: 'crimson',
+    comes(t, d) { const s = scaleOf(t.h); mark(t.x, footOf(t), s, { sprite: 'sigil', ramp: 'crimson', add: 1, size: 150, squash: 0.42, life: d + 1, spin: -1.3, rot: 0, u: [0.1, 0.5] }); drops(t, d, { sprite: 'fang', ramp: 'metal', size: 64 * s, rot: Math.PI }, { from: 170 }) },
+    lands(t) { const s = scaleOf(t.h), y = footOf(t); slit(t.x, t.y - 90 * s, t.x, y, s, { ramp: 'crimson', width: 22, drawTime: 0.06, life: 0.5 }); sparks(t.x, t.y, s, { n: 40, ramp: 'blood', speed: [240, 820], floor: y, size: [8, 15] }); for (const delay of [0, 0.1, 0.2]) ring(t.x, y, s, 'crimson', { from: 40, to: 420, squash: 0.36, life: 0.6, delay }); mark(t.x, y, s, { sprite: 'splat', ramp: 'blood', size: 170, life: 1.8, alpha: 0.9 }) },
+  },
+  chain: { // it holds this one, and then it finds the neighbours
+    ramp: 'shade',
+    comes(t, d) { const s = scaleOf(t.h); for (const k of [-1, 1]) for (let i = 0; i < 6; i++) vfx.emit('mid', { x: t.x + k * (150 - i * 24) * s, y: t.y + Math.sin(i * 1.3) * 12 * s, sprite: 'ring', ramp: 'metal', size: 24 * s, end: 20 * s, aspect: i % 2 ? 0.5 : 0.9, rot: i % 2 ? 0 : 0.5, delay: d * 0.14 * i, life: d * (1 - 0.14 * i) + 0.35, u0: 0.1, u1: 0.5, fade: 0.1 }) },
+    lands(t) { const s = scaleOf(t.h); ring(t.x, t.y, s, 'shade', { from: 150, to: 30, life: 0.25 }); for (const k of [-1, 1]) { lightning(t.x, t.y, t.x + k * 170 * s, t.y + rand(-20, 20) * s, s, { width: 5, life: 0.22, branches: 2 }); slit(t.x, t.y, t.x + k * 150 * s, t.y, s, { ramp: 'shadow', width: 15, drawTime: 0.1, life: 0.5 }) } debris(t.x, t.y, s, { n: 14, ramp: 'metal', floor: footOf(t), speed: 260 }); element('shadow', t.x, t.y, t.h, { power: 0.8 }) },
+  },
+  serenade: { // five lines and a tune go round them, and they forget what they were angry about
+    ramp: 'arcane',
+    comes(t, d, { from } = {}) { const s = scaleOf(t.h); if (from) siphon(from, t, 'arcane', { ms: Math.max(200, d * 800), n: 3, size: 54 }); for (let i = 0; i < 5; i++) ring(t.x, t.y + (i - 2) * 15 * s, s, i % 2 ? 'arcane' : 'gold', { from: 170, to: 76, squash: 0.3, life: d + 0.3, delay: i * 0.03, alpha: 0.7 }) },
+    lands(t, { from } = {}) { const s = scaleOf(t.h); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; vfx.emit('top', { x: t.x + Math.cos(a) * 52 * s, y: t.y - 30 * s + Math.sin(a) * 18 * s, vx: -Math.sin(a) * 110 * s, vy: Math.cos(a) * 34 * s - 30 * s, swirl: 3, sprite: 'star', ramp: i % 2 ? 'gold' : 'arcane', size: rand(12, 20) * s, delay: i * 0.03, life: 0.9, u0: 0, u1: 0.4, fade: 0.5 }) } curse(t.x, t.y, t.h); siphon(t, from, 'arcane', { n: 3, ms: 420, size: 54 }) },
+  },
+  shriek: { // the note only dogs and glasses hear
+    ramp: 'winter',
+    comes(t, d) { const s = scaleOf(t.h); for (let i = 0; i < 4; i++) ring(t.x, t.y, s, i % 2 ? 'arcane' : 'winter', { from: 230 - i * 30, to: 24, life: d * 0.6, delay: d * 0.12 * i, alpha: 0.9 }) },
+    lands(t) { const s = scaleOf(t.h); flash(t.x, t.y, s, 'winter'); debris(t.x, t.y, s, { n: 26, ramp: 'ice', sprites: ['shard', 'crystal'], floor: footOf(t), speed: 420 }); for (const delay of [0, 0.07, 0.14]) ring(t.x, t.y, s, 'arcane', { from: 20, to: 260, life: 0.35, delay }); element('arcane', t.x, t.y, t.h, { power: 0.8 }) },
+  },
+  hush: { // a rest, in the middle of their best phrase
+    ramp: 'dark',
+    comes(t, d) { const s = scaleOf(t.h); for (const [i, dy] of [-26, -13, 0, 13, 26].entries()) slit(t.x - 88 * s, t.y + dy * s, t.x + 88 * s, t.y + dy * s, s, { ramp: 'gold', width: 4, drawTime: d * 0.6, life: d + 0.25, delay: i * 0.02 }) },
+    lands(t) { const s = scaleOf(t.h); for (const k of [-1, 1]) slit(t.x + k * 11 * s, t.y - 52 * s, t.x + k * 11 * s, t.y + 40 * s, s, { ramp: 'arcane', width: 20, drawTime: 0.06, life: 0.7 }); ring(t.x, t.y, s, 'dark', { from: 190, to: 40, life: 0.4, add: 0 }); curse(t.x, t.y, t.h) },
+  },
+  farewell: { // the last verse walks them to the door
+    ramp: 'arcane',
+    comes(t, d) { const s = scaleOf(t.h); mark(t.x, footOf(t), s, { sprite: 'rune2', ramp: 'arcane', add: 1, size: 130, squash: 0.42, life: d + 0.6, spin: 2, rot: 0, u: [0.1, 0.5] }); embers(t.x, footOf(t), s, { n: 14, ramp: 'arcane', rise: [60, 170], delay: [0, d * 0.7] }) },
+    lands(t) { const s = scaleOf(t.h), y = footOf(t); for (const ramp of ['arcane', 'gold']) for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + (ramp === 'gold' ? 0.35 : 0); vfx.emit('top', { x: t.x + Math.cos(a) * 44 * s, y: y - i * 9 * s, vx: -Math.sin(a) * 190 * s, vy: -rand(190, 320) * s, swirl: 5, sprite: 'streak', ramp, size: 30 * s, end: 8 * s, delay: i * 0.025, life: 0.6, u0: 0, u1: 0.45, fade: 0.4 }) } ring(t.x, y, s, 'arcane', { from: 30, to: 170, squash: 0.36, life: 0.5 }) },
+  },
   /* ── Help ── */
   cure: { // light that comes down on them, and settles
     ramp: 'heal',

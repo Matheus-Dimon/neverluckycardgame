@@ -1,4 +1,6 @@
+import { LIVING_LIGHT } from './cards-living.mjs'
 import { SPELLS_LIGHT } from './spells-light.mjs'
+import { SPELLS_LIVING_LIGHT } from './spells-living.mjs'
 import { C, CX, any, batWings, beard, blob, body, book, both, bow, but, card, crown, ell, face, flame, forHologram, gore, hair, halo, hand, helmet, hood, kite, longHair, mitre, moustache, neck, noise, orb, plate, pole, poly, shield, strands, stroke, sword, vanish, wings } from './card-kit.mjs'
 
 const star = (x, y, r) => any(poly([[x, y - r], [x + r * 0.35, y], [x, y + r], [x - r * 0.35, y]]), poly([[x - r, y], [x, y - r * 0.35], [x + r, y], [x, y + r * 0.35]]))
@@ -731,4 +733,7 @@ export const LIGHT = {
 
   // The spells are scenes of their own: see spells-light.mjs
   ...SPELLS_LIGHT,
+  // January 2027: cards-living.mjs and spells-living.mjs
+  ...LIVING_LIGHT,
+  ...SPELLS_LIVING_LIGHT,
 }

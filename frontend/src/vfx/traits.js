@@ -2,10 +2,10 @@
  * What an effect needs to know about who is in it, from the catalog: how the attacker strikes, what
  * the target is made of and which element flies. Anything unknown gives the plain one.
  */
-import { CARD_OPTIONS, TOKENS } from '../utils/cards.js'
+import { EVERY_CARD, TOKENS } from '../utils/cards.js'
 import { MATERIAL, schoolOfPower, schoolOfSpell, schoolOfVoice } from '../utils/soundContext.js'
 
-const CATALOG = new Map([...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2].map(card => [card.id, card]))
+const CATALOG = new Map([...EVERY_CARD, TOKENS.P1, TOKENS.P2].map(card => [card.id, card]))
 /** The catalog card behind an id on the board ('p1_012_xy' → p1_012). */
 export const cardOf = (id) => (id ? CATALOG.get(String(id).slice(0, 6)) || CATALOG.get(String(id)) : null)
 

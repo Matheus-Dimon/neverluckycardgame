@@ -194,7 +194,7 @@ function standing(look, { x, z, scale, wide, long }) {
 
 /* ── What is in its air ── */
 
-const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17, portal: 18, shroud: 19, helix: 20, rune: 21, tongue: 22, galaxy: 23, planet: 24, ring: 25, comet: 26, dust: 27, sign: 28, tree: 29, leaf: 30, vine: 31, firefly: 32, fern: 33, beam: 34, lick: 40, coil: 41, crystal: 42, steam: 43, petal: 44 }
+const AIR = { puff: 0, rise: 1, fall: 2, orbit: 3, glint: 4, orb: 5, moon: 6, bolt: 7, sigh: 8, cinder: 9, circle: 10, flake: 11, fleck: 12, halo: 13, rays: 14, aurora: 15, arc: 16, soul: 17, portal: 18, shroud: 19, helix: 20, rune: 21, tongue: 22, galaxy: 23, planet: 24, ring: 25, comet: 26, dust: 27, sign: 28, tree: 29, leaf: 30, vine: 31, firefly: 32, fern: 33, beam: 34, lick: 40, coil: 41, crystal: 42, steam: 43, petal: 44, note: 45, rose: 46, plume: 47 }
 /*
  * What lives round a giant weapon (holograms/weapons.js, air), wherever the arm takes it: [kind, how many are
  * always seen, how many can be spared (budget.js, motes)].
@@ -212,6 +212,21 @@ const ROUND = {
   siege: [['halo', 2, 0], ['steam', 3, 3], ['fleck', 3, 5], ['cinder', 2, 6]],
   boreal: [['halo', 2, 0], ['crystal', 1, 0], ['coil', 4, 8], ['flake', 3, 7], ['fleck', 1, 3]],
   grove: [['halo', 2, 0], ['coil', 4, 7], ['petal', 2, 5], ['fleck', 1, 3]],
+  // Fire that stands on it; what is on the stove; planets
+  pyre: [['halo', 2, 0], ['lick', 5, 5], ['cinder', 4, 8]],
+  kitchen: [['halo', 2, 0], ['steam', 3, 3], ['fleck', 2, 3], ['cinder', 2, 4]],
+  orbit: [['halo', 2, 0], ['circle', 5, 7], ['fleck', 3, 5]],
+  // The chapel: roses that shed, smoke of incense, the sea that goes up and down it, feathers
+  bloom: [['halo', 2, 0], ['rose', 4, 7], ['fleck', 2, 3]],
+  censer: [['halo', 2, 0], ['steam', 4, 4], ['cinder', 3, 7]],
+  tide: [['halo', 2, 0], ['coil', 5, 9], ['circle', 3, 5], ['fleck', 1, 3]],
+  grace: [['halo', 2, 0], ['plume', 3, 6], ['fleck', 3, 5]],
+  // And the music: the notes leave by themselves, each with what its instrument is made of
+  song: [['halo', 2, 0], ['note', 5, 6], ['fleck', 2, 4]],
+  ballad: [['halo', 2, 0], ['note', 4, 4], ['lick', 3, 3], ['cinder', 3, 6]],
+  serenade: [['halo', 2, 0], ['note', 4, 5], ['circle', 4, 6]],
+  hymn: [['halo', 2, 0], ['note', 4, 5], ['coil', 4, 6], ['flake', 2, 5]],
+  thunder: [['halo', 2, 0], ['note', 4, 4], ['arc', 3, 2], ['circle', 1, 3]],
 }
 /* And round a shield made of the same: less of it, over all of its face */
 const GUARD = {
@@ -462,7 +477,14 @@ void main() {
       mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.5 * s;
       size = vec2(0.05 + 0.12 * life);
       seen = smoothstep(0.0, 0.12, life) * (1.0 - life) * 0.8;
-    } else if (kind == 44) {
+    } else if (kind == 45) {
+      // A note goes up from the strings, and dances from one side to the other on its way
+      float age = uTime * 0.24 * (0.8 + 0.4 * fract(own * 9.0)) + own, life = fract(age), beat = sin(life * 11.0 + turn * 3.0);
+      mid = mix(from.xyz, to.xyz, 0.1 + 0.8 * fract(own * 7.3 + floor(age) * 0.618)) + (uRight * ((0.1 + 0.16 * life) * beat) + vec3(0.0, 0.05 + 0.62 * life + 0.03 * abs(beat), 0.05)) * s;
+      mid.xz += NL_WAY * nlWind(uTime, iPlace.xy) * life * life * 0.3 * s;
+      size = vec2(0.052) * (0.85 + 0.35 * sin(life * 3.14159));
+      seen = smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.62, life);
+    } else if (kind == 44 || kind > 45) {
       // A leaf lets go of it and comes down, rocking
       float age = uTime * 0.23 * (0.8 + 0.4 * fract(own * 9.0)) + own, life = fract(age);
       mid = mix(from.xyz, to.xyz, fract(own * 7.3 + floor(age) * 0.618)) + vec3(0.11 * sin(life * 9.0 + turn), -0.5 * life, 0.08 * cos(life * 7.0 + turn)) * s;
@@ -691,6 +713,27 @@ void main() {
     vec3 c = abs(p.x) < 0.08 ? vec3(0.9, 1.0, 0.66) : p.x < 0.0 ? vColor : vColor * 0.55;
     if (fract(vWhat.y * 13.0) > 0.72) c = c.grb * vec3(1.15, 0.8, 0.6); // one in four has turned to gold
     gl_FragColor = vec4(c * seen, 0.9 * seen);
+  } else if (kind == 45) {
+    // A head that leans, its stem, and one tail or two heads under the same bar
+    vec2 p = floor(vAt * 8.0 + 0.5) / 8.0;
+    bool pair = fract(vWhat.y * 7.0) > 0.5;
+    vec2 q = p - (pair ? vec2(-0.5, -0.62) : vec2(-0.2, -0.6)), r = p - vec2(0.42, -0.5);
+    float on = step(length(vec2(q.x + q.y * 0.35, q.y * 1.35)), 0.34);
+    if (pair) on = max(on, max(step(length(vec2(r.x + r.y * 0.35, r.y * 1.35)), 0.34), max(step(abs(p.x - 0.69), 0.08) * step(abs(p.y - 0.15), 0.68), step(abs(p.y - 0.72 - p.x * 0.12), 0.15) * step(abs(p.x - 0.24), 0.52))));
+    on = max(on, step(abs(p.x - (pair ? -0.22 : 0.08)), 0.08) * step(abs(p.y - 0.1), 0.72));
+    if (!pair) on = max(on, step(abs(p.y - 0.68 + (p.x - 0.08) * 0.9), 0.17) * step(0.0, p.x) * step(p.x, 0.52));
+    if (on < 0.5) discard;
+    gl_FragColor = vec4(mix(vColor, vec3(1.0), 0.28) * seen, 0.85 * seen);
+  } else if (kind == 46) {
+    // The petal of a rose, darker where it was held
+    vec2 p = floor(vAt * 6.0 + 0.5) / 6.0;
+    if (length(vec2(p.x * 1.15, p.y + 0.35 * abs(p.x))) > 0.86) discard;
+    gl_FragColor = vec4(mix(vColor * 0.5, mix(vColor, vec3(1.0), 0.15), smoothstep(-0.9, 0.5, p.y)) * seen, 0.92 * seen);
+  } else if (kind == 47) {
+    vec2 p = floor(vAt * 9.0 + 0.5) / 9.0;
+    float bow = p.x - 0.22 * (1.0 - p.y * p.y), wide = 0.34 * sin(clamp(p.y * 0.5 + 0.62, 0.0, 1.0) * 3.14159);
+    if (abs(bow) > wide || abs(p.y) > 0.97 || fract(p.y * 2.3 + bow * 1.4 + vWhat.y) < 0.1) discard;
+    gl_FragColor = vec4((abs(bow) < 0.07 ? vColor : vec3(1.0, 0.99, 0.95)) * seen, 0.9 * seen);
   } else if (kind == 32) {
     vec2 p = floor(vAt * 7.0 + 0.5) / 7.0;
     float r = length(p), core = step(r, 0.3), halo = floor(max(0.0, 1.0 - r) * 5.0) / 5.0 * 0.5;

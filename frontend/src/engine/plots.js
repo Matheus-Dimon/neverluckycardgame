@@ -83,10 +83,13 @@ const MIST = { mist: 1, bones: 0.7, arms: 0.16, arrows: 0.26, rocks: 0.2, gold: 
 /* What a fall shakes out of a ground that no look has changed */
 const RAMP = { arms: 'dust', arrows: 'leaf', mist: 'arcane', bones: 'poison', rocks: 'stone', gold: 'gold' }
 
+/* The magic of who stands in the mist, when it is not a mage's */
+const MAGIC = { sacerdotisa: '#ecc86a', encantadora: '#f08ad0' }
+
 /** The ground of a hero (field.js): its kind, its colours, what lies over it, what stands in it and what is in its air. */
 export function plotOf(hero) {
   const kind = OF[familyOf(hero.card)] || 'mist', theme = themeOf(hero), over = OVER[theme.particles] || PLAIN, earth = EARTH[kind]
   // With no look, a mage's magic is violet and an archer's green, whoever they fight for
-  const own = theme.particles ? theme.tint : kind === 'mist' ? '#a884e0' : kind === 'arrows' ? '#9ccf72' : kind === 'bones' ? '#7fbf9a' : theme.tint
+  const own = theme.particles ? theme.tint : MAGIC[familyOf(hero.card)] || (kind === 'mist' ? '#a884e0' : kind === 'arrows' ? '#9ccf72' : kind === 'bones' ? '#7fbf9a' : theme.tint)
   return { kind, magic: own, glow: theme.particles ? theme.glow : own, ramp: RAMP[kind], ...earth, ...over, stands: STANDS[kind], mist: MIST[kind] }
 }

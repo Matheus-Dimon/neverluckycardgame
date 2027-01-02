@@ -1,7 +1,8 @@
 /*
  * Draws every pixel art image of the game. Run "npm run pixel-art" after changing a drawing.
  * The images are in the repository: the site's build does not need this. They are lossless WebP
- * (webp.mjs), but for the icons, which stay PNG. "npm run pixel-art -- mago mago-sombra": only those portraits.
+ * (webp.mjs), but for the icons, which stay PNG. "npm run pixel-art -- mago p1_068 icones": only those
+ * portraits and cards, and the sheet of icons.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -36,18 +37,21 @@ for (const [who, draw] of Object.entries(MONSTERS)) {
   if (asked(who)) save(`retrato-${who}`, [draw().render()], W * D, H * D)
 }
 writeFileSync(`${out}pixel.json`, JSON.stringify({ moods, icons: ICONS }, null, 2) + '\n')
-if (wanted.length) {
-  await writeAll()
-  process.exit()
-}
-for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W * D, SCENE_H * D)
-writeFileSync(`${out}icones.png`, png(sheet(ICONS.map(icon), SIZE * D, SIZE * D), SIZE * D * ICONS.length, SIZE * D))
+if (!wanted.length) for (const [place, draw] of Object.entries(SCENES)) save(`cena-${place}`, [draw().render({ outline: false })], SCENE_W * D, SCENE_H * D)
+if (asked('icones')) writeFileSync(`${out}icones.png`, png(sheet(ICONS.map(icon), SIZE * D, SIZE * D), SIZE * D * ICONS.length, SIZE * D))
 
 // Cards: one file for each, named after its id
 const cards = fileURLToPath(new URL('../../src/images/cards/', import.meta.url))
 mkdirSync(cards, { recursive: true })
 for (const [side, deck] of [['p1', LIGHT], ['p2', DARK]]) {
-  for (const [n, draw] of Object.entries(deck)) save(`${side}_${n.padStart(3, '0')}`, [draw()], CARD_W * D, CARD_H * D, cards)
+  for (const [n, draw] of Object.entries(deck)) {
+    const id = `${side}_${n.padStart(3, '0')}`
+    if (asked(id)) save(id, [draw()], CARD_W * D, CARD_H * D, cards)
+  }
+}
+if (wanted.length) {
+  await writeAll()
+  process.exit()
 }
 
 // The board's animations: one film per file, and how to show them

@@ -23,8 +23,8 @@ const SKILLS = {
   4: { width: 48, foresees: true, foreseen: 48, races: true },
 }
 
-const HARMFUL = ['damage', 'destroy', 'strike', 'smite', 'double_shot', 'frost', 'pierce']
-const UNITS_ONLY = ['destroy', 'strike', 'smite', 'frost', 'pierce', 'empower']
+const HARMFUL = ['damage', 'destroy', 'strike', 'smite', 'double_shot', 'frost', 'pierce', 'charm', 'silence', 'bounce']
+const UNITS_ONLY = ['destroy', 'strike', 'smite', 'frost', 'pierce', 'empower', 'charm', 'silence', 'bounce']
 
 /** Every move `key` can make now, as reducer actions. */
 export function possibleMoves(state, key, { cards = true } = {}) {
@@ -115,6 +115,23 @@ export function simpleAttack(unit, state) {
  * from the enemy's field than from its own, or until what it deals to the hero wins the match.
  */
 export function worthCasting(state, key, card) {
+  const mine = unitsOf(state[key]), theirs = unitsOf(state[other(key)])
+  // The ones of 1 January 2027 that ask for a moment of their own
+  const waits = card.effects.some(({ effect, value }) => {
+    switch (effect) {
+      case 'SPELL_REFILL': return state[key].hand.length - 1 > value - 2
+      case 'SPELL_SACRIFICE': return theirs.length < 2
+      case 'SPELL_SILENCE_ALL': return theirs.length < 2
+      case 'SPELL_REBORN': return mine.length < 2
+      case 'SPELL_RECKON': return !theirs.length || (state[key].graveyard || []).filter(c => !isSpell(c)).length < 2
+      case 'SPELL_JUDGE': {
+        const mighty = (units) => units.filter(c => c.attack >= value).reduce((sum, c) => sum + c.attack + c.defense, 0)
+        return mighty(theirs) <= mighty(mine)
+      }
+      default: return false
+    }
+  })
+  if (waits) return false
   const area = card.effects.filter(e => AREA_DAMAGE[e.effect])
   if (!area.length) return true
   const power = spellPower(state[key]), enemy = state[other(key)]

@@ -70,6 +70,8 @@ class SetupCheatsTest {
         refused(() -> games.selectDeck(game, "player1", fourCopies(), ana));
         refused(() -> games.selectDeck(game, "player1", replaced(DECK, "p1_t01"), ana)); // a token
         refused(() -> games.selectDeck(game, "player1", replaced(DECK, "p2_001"), ana)); // the other side's card
+        refused(() -> games.selectDeck(game, "player1", replaced(DECK, "p2_067"), ana)); // the last of them that is not shared
+        refused(() -> games.selectDeck(game, "player1", replaced(DECK, "p2_t01"), ana));
         refused(() -> games.selectDeck(game, "player1", replaced(DECK, null), ana));
         assertThat(games.getGame(game).getPlayer1DeckComplete()).isFalse();
 

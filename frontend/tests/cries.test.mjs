@@ -10,9 +10,9 @@ globalThis.document ||= { querySelector: () => null, addEventListener() {} }
 globalThis.CSS ||= { escape: String }
 globalThis.fetch = async () => ({ ok: false })
 const {
-  CARD_OPTIONS, TOKENS, ROSTER, THROATS, RECIPES, CONTEXTS, CUES, KINDS, TAKES, MOST, APART, cryOf, criesOf, voices, sfx, soundChange, deathOf, noteArea,
+  CARD_OPTIONS, EVERY_CARD, TOKENS, ROSTER, THROATS, RECIPES, CONTEXTS, CUES, KINDS, TAKES, MOST, APART, cryOf, criesOf, voices, sfx, soundChange, deathOf, noteArea,
 } = await load(`
-  export { CARD_OPTIONS, TOKENS } from './utils/cards.js'
+  export { CARD_OPTIONS, EVERY_CARD, TOKENS } from './utils/cards.js'
   export { ROSTER } from './holograms/model/roster.js'
   export { THROATS } from './audio/throats.js'
   export * from './audio/cries.js'
@@ -23,7 +23,7 @@ const {
   export { deathOf, noteArea } from './choreography/causes.js'
   export { CUES } from './choreography/cues/index.js'
 `)
-const UNITS = [...CARD_OPTIONS.P1, ...CARD_OPTIONS.P2, TOKENS.P1, TOKENS.P2].filter(card => card.kind !== 'spell')
+const UNITS = [...EVERY_CARD, TOKENS.P1, TOKENS.P2].filter(card => card.kind !== 'spell')
 const folder = new URL('../public/sfx/', import.meta.url)
 const manifest = JSON.parse(readFileSync(new URL('manifest.json', folder), 'utf8'))
 let copies = 0
@@ -82,7 +82,7 @@ test('stone and bronze have no voice: they only creak, and nobody else does', ()
 
 test('who is a woman on the card falls with the voice of one', () => {
   // These are one word for a man and a woman: only the figure tells
-  const either = /^(Sentinela|Guarda|Lâmina|Recruta|Escriba|Druida|Abominação|Corista|Vidente|Vigia)/
+  const either = /^(Sentinela|Guarda|Lâmina|Recruta|Escriba|Druida|Abominação|Corista|Vidente|Vigia|Flautista|Hipnotista)/
   for (const card of UNITS) {
     const throat = THROATS[card.id]
     if (!/man$/.test(throat) || either.test(card.name)) continue

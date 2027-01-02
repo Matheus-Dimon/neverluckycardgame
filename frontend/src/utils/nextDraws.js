@@ -1,6 +1,6 @@
-import { CARD_OPTIONS } from './cards.js'
+import { EVERY_CARD } from './cards.js'
 
-const byId = (id) => CARD_OPTIONS.P1.find(c => c.id === id) || CARD_OPTIONS.P2.find(c => c.id === id)
+const byId = (id) => EVERY_CARD.find(c => c.id === id)
 
 /**
  * The cards the player will draw, in order. The deck has no luck: it is drawn from the top, in the
