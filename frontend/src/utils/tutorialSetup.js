@@ -92,8 +92,8 @@ export const DECK_CHAPTERS = [
         type: 'do',
         title: { pt: 'Escolha o Herói', en: 'Choose the Hero' },
         text: {
-          pt: 'Cada herói traz uma passiva e um poder só dele. O guerreiro aguenta mais, o mago vive de magia e cura, o arqueiro bate de longe, a sacerdotisa cura mais que todos e a encantadora fortalece as suas unidades a cada magia.',
-          en: 'Each hero brings a passive and a power of their own. The warrior takes more, the mage lives on magic and healing, the archer strikes from afar, the priestess heals more than anyone and the enchantress makes your units stronger with every spell.',
+          pt: 'Cada herói traz uma passiva e um poder só dele. O guerreiro aguenta mais, o mago vive de magia e cura, o arqueiro bate de longe, a sacerdotisa cura mais que todos e a encantadora põe em campo unidades mais fortes.',
+          en: 'Each hero brings a passive and a power of their own. The warrior takes more, the mage lives on magic and healing, the archer strikes from afar, the priestess heals more than anyone and the enchantress fields stronger units.',
         },
         hint: { pt: 'Clique em um dos cinco heróis', en: 'Click one of the five heroes' },
         done: (state) => !!state.selectedHero,
@@ -208,8 +208,8 @@ export const DECK_CHAPTERS = [
         type: 'do',
         title: { pt: 'Comece pelas Baratas', en: 'Start with the Cheap Ones' },
         text: {
-          pt: 'Você começa a partida com pouca mana. Sem cartas baratas, os primeiros turnos passam em branco. Cada clique põe uma cópia; o quarto clique tira todas.',
-          en: 'You start a match with little mana. Without cheap cards, the first turns go by empty. Each click adds a copy; the fourth click removes them all.',
+          pt: 'Você começa a partida com pouca mana. Sem cartas baratas, os primeiros turnos passam em branco. Cada clique põe uma cópia; o quarto clique tira uma. Na lista das escolhidas, arraste para mudar a ordem.',
+          en: 'You start a match with little mana. Without cheap cards, the first turns go by empty. Each click adds a copy; the fourth click takes one out. In the list of chosen cards, drag to change the order.',
         },
         hint: { pt: 'Ponha 3 cartas de custo 1 ou 2 no deck', en: 'Add 3 cards that cost 1 or 2 to the deck' },
         checklist: (state) => [{ label: CURVE[0][0], now: within(state.selectedDeckCards, CURVE[0]).length, need: 3 }],

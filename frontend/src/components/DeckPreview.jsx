@@ -122,23 +122,29 @@ export default function DeckPreview({ slot, preset, emptyNote, children }) {
           )}
         </Part>
 
-        {hero && (
-          <Part title={t('presets.heroPower')}>
-            <Abilities list={[signaturePower(preset.hero, build)]} />
-          </Part>
-        )}
         <Part title={t('presets.talents')}>
           {paths.length
             ? <ul className="deck-counts">{paths.map(path => <li key={path.id}><Icon name={path.icon} /> {tr(path.name)} <b>{path.points}</b></li>)}</ul>
             : <p className="preset-look-none">{t('presets.noTalents')}</p>}
         </Part>
+        {hero && (
+          <>
+            <Part title={t('presets.heroPassive')}>
+              <Abilities list={[{ ...hero.passive, id: hero.passive.kind, icon: 'shield' }]} />
+              <p className="deck-passive">{tr(hero.passive.description)}</p>
+            </Part>
+            <Part title={t('presets.heroPower')}>
+              <Abilities list={[signaturePower(preset.hero, build)]} />
+            </Part>
+          </>
+        )}
         <Part title={t('presets.passives')}>
           <Abilities list={find(HERO_PASSIVE_OPTIONS.P1, preset.passiveSkills)} />
         </Part>
         <Part title={t('presets.powers')}>
           <Abilities list={find(HERO_POWER_OPTIONS.P1, preset.heroPowers)} />
         </Part>
-        <Part title={t('presets.look')}>
+        <Part title={t('presets.look')} className="deck-part-look">
           {worn.length
             ? <ul className="deck-abilities">{worn.map(item => <li key={item.id}><Icon name="star" /> <ItemName item={item} /></li>)}</ul>
             : <p className="preset-look-none">{t(preset.looks ? 'presets.lookDefault' : 'presets.lookNone')}</p>}

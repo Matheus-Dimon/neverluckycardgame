@@ -16,13 +16,13 @@ class StoragePowerTest {
     }
 
     @Test
-    void costsTwoAndGivesTwoMaxMana() {
-        assertThat(HeroPower.of("p1_storage").cost()).isEqualTo(2);
+    void costsThreeAndGivesOneMaxMana() {
+        assertThat(HeroPower.of("p1_storage").cost()).isEqualTo(3);
         PlayerState ps = player(1, 3);
 
         MatchRules.applyHeroPower("p1_storage", HeroPower.of("p1_storage").amount(), ps, player(0, 0), null, null, null, null);
 
-        assertThat(ps.getMaxMana()).isEqualTo(5);
+        assertThat(ps.getMaxMana()).isEqualTo(4);
         assertThat(ps.getMana()).isEqualTo(1); // what is left this turn does not change
     }
 

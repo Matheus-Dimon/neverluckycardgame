@@ -201,10 +201,43 @@ const BEAST = {
   ],
 }
 
-const STANCES = { sword: SWORD, greatsword: GREATSWORD, bow: BOW, staff: STAFF, strings: STRINGS, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
+/* The neck in one hand and the body at the belly: the other hand goes down the strings and up again */
+const GUITAR = {
+  lead: 1,
+  loop: 12,
+  spent: { l: [0.3, 0.05, 0.3], r: [0.5, 0.35, 1.35], bend: 0.28, twist: 0.05, dip: 0.06, split: 0.4, nod: 0.3, orb: 0.1 },
+  keys: [
+    [0, { l: [1.05, -0.42, 0.15], r: [0.6, 0.45, 1.6], bend: 0.04, twist: 0.08, dip: 0.02, split: 0.4, nod: 0.1, orb: 0.3 }],
+    [0.4, { l: [0.84, -0.38, 0.1] }], // down
+    [0.8, { l: [1.08, -0.44, 0.15], dip: 0.03 }], // and up
+    [1.2, { l: [0.84, -0.38, 0.1], r: [0.62, 0.42, 1.66] }],
+    [1.6, { l: [1.08, -0.44, 0.15], dip: 0.02, orb: 0.5 }],
+    [2, { l: [0.84, -0.38, 0.1], twist: 0.02 }],
+    [2.4, { l: [1.08, -0.44, 0.15], r: [0.58, 0.48, 1.56], dip: 0.03 }],
+    [2.8, { l: [0.82, -0.36, 0.1], orb: 0.4 }],
+    [3.4, { l: [1.2, 0.3, 0.5], bend: -0.04, twist: -0.08, nod: -0.08, orb: 0.9 }], // the hand opens with the last note in it
+    [4.7, {}],
+    [5.2, { l: [1.06, -0.43, 0.15], r: [0.6, 0.45, 1.6], bend: 0.05, twist: 0.08, nod: 0.14, orb: 0.2 }],
+    [5.5, { l: [0.84, -0.38, 0.1] }],
+    [5.8, { l: [1.08, -0.44, 0.15] }],
+    [6.1, { l: [0.84, -0.38, 0.1], orb: 0.4 }],
+    [6.6, { l: [1.5, -0.1, 0.5], r: [0.66, 0.45, 1.66], bend: -0.06, nod: -0.1 }], // the arm goes all the way up
+    [7.1, { l: [2.2, 0.3, 0.3], orb: 0.6 }],
+    [7.5, { l: [0.84, -0.38, 0.1], r: [0.72, 0.45, 1.7], bend: -0.1, twist: -0.04, dip: 0.05, nod: 0.14, orb: 0.8, bolt: 1 }], // and comes down on all of them
+    [9, {}],
+    [9.5, { l: [1.05, -0.42, 0.15], r: [0.6, 0.45, 1.6], bend: 0.04, twist: 0.08, dip: 0.02, nod: 0.1, orb: 0.3, bolt: 0 }],
+    [10, { l: [0.84, -0.38, 0.1] }],
+    [10.5, { l: [1.08, -0.44, 0.15] }],
+    [11, { l: [0.84, -0.38, 0.1] }],
+  ],
+}
+/* What is too tall to lie across anybody: it stands on the floor, the neck in one hand, and the other goes to and fro */
+const FIDDLE = { ...STRINGS, spent: { ...STRINGS.spent, r: GUITAR.spent.r }, keys: STRINGS.keys.map(([time, change]) => [time, change.r ? { ...change, r: GUITAR.keys[0][1].r } : change]) }
+
+const STANCES = { sword: SWORD, greatsword: GREATSWORD, bow: BOW, staff: STAFF, strings: STRINGS, guitar: GUITAR, fiddle: FIDDLE, cast: CAST, spear: SPEAR, fists: FISTS, beast: BEAST }
 export const KINDS = Object.keys(STANCES)
-/** Those with something upright in the right hand, from the floor up. */
-export const UPRIGHT = new Set(['staff', 'strings'])
+/** Those whose right hand has something long in it, a staff or the neck of an instrument, that magic comes out of. */
+export const UPRIGHT = new Set(['staff', 'strings', 'guitar', 'fiddle'])
 
 /* What each loop is made of, worked out once: every moment with all of its parts */
 for (const stance of Object.values(STANCES)) {
@@ -269,6 +302,9 @@ export function draw(now, target, k) {
 
 /* How the arm with the staff is when it is made (gear.js, HOLD): upright; and how high it ends */
 export const STAFF_MADE = { arm: [0.18, 0.22, 0.95], top: 1.39 }
+const NECK_MADE = [0.6, 0.45, 1.6]
+/** How the right arm is when what goes with that stance is made, if it is one of UPRIGHT. */
+export const madeAt = (kind) => (kind === 'guitar' || kind === 'fiddle' ? NECK_MADE : STAFF_MADE.arm)
 
 const about = ([x, y, z], pitch) => [x, y * Math.cos(pitch) + z * sin(pitch), z * Math.cos(pitch) - y * sin(pitch)]
 const aside = ([x, y, z], roll) => [x * Math.cos(roll) - y * sin(roll), x * sin(roll) + y * Math.cos(roll), z]

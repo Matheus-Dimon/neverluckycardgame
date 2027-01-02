@@ -31,7 +31,7 @@ const SNEEZE_LANDS = cueOf('power.sneeze').impactMs / 1000
 const LANDING = paramOf('entry.land', 'landing') / 1000
 /** The powers drawn here, not by AnimationLayer. */
 const UNTARGETED = ['draw', 'mana_boost', 'draw_from_graveyard', 'revive_last', 'drain', 'charge_melee', 'damage_all_enemies', 'armor', 'max_mana',
-  'face', 'fortify', 'ready', 'freeze_strongest', 'heal_all', 'weaken_all', 'shield_all', 'raise']
+  'face', 'fortify', 'ready', 'freeze_strongest', 'heal_all', 'weaken_all', 'raise']
 /** Everything a power does: its own effect and what comes with it (the specials). */
 const effectsOf = (power) => power ? [power.effect, ...(power.then || []).map(step => step.effect)] : []
 const has = (unit, effect) => unit.effects?.some(e => e.effect === effect)

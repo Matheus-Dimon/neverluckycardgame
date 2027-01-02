@@ -351,7 +351,7 @@ final class BotBrain {
                     if (!theirs.isEmpty()) moves.add(new Power(power, null, null, null));
                 }
                 case "empower" -> { for (Card ally : mine) moves.add(new Power(power, ally.getUniqueId(), false, null)); }
-                case "hero_warrior_cry", "buff_all", "fortify", "shield_all" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
+                case "hero_warrior_cry", "buff_all", "fortify" -> { if (!mine.isEmpty()) moves.add(new Power(power, null, null, null)); }
                 case "ready" -> {
                     if (mine.stream().anyMatch(c -> !c.isFrozen() && !Boolean.TRUE.equals(c.getCanAttack())))
                         moves.add(new Power(power, null, null, null));

@@ -315,6 +315,11 @@ export const WONDERS = {
     comes(t, d) { const s = scaleOf(t.h); beam(t, { ramp: 'gold', width: 60, life: d + 0.7, alpha: 0.45 }); drops(off(t, 0, -0.42), d, { sprite: 'ring', ramp: 'gold', size: 84 * s, end: 54 * s, aspect: 0.36, rot: 0 }, { from: 190 }); for (const k of [-1, 0, 1]) drops(off(t, k * 0.17, -0.5), d, { sprite: 'star', ramp: 'gold', size: 22 * s }, { from: 190 }) },
     lands(t) { const s = scaleOf(t.h); above(t, () => { shafts(t.x, t.y - 42 * s, s, { ramp: 'gold', n: 13, length: 170, width: 24, life: 1.1 }); outline(Array.from({ length: 20 }, (_, i) => { const a = (i / 19) * TAU; return [t.x + Math.cos(a) * 24 * s, t.y - 46 * s + Math.sin(a) * 7 * s] }), s, { ramp: 'gold', width: 7, life: 1.2, drawTime: 0.1 }) }); embers(t.x, t.y - 40 * s, s, { n: extra(20), ramp: 'gold', sprite: 'star', size: [8, 15], rise: [-30, 60] }) },
   },
+  lionheart: { // it beats twice, and then it has a mane
+    ramp: 'gold',
+    comes(t, d) { const s = scaleOf(t.h); omen(t, d, 'gold'); for (const k of [0.25, 0.6]) later(d * k, () => vfx.about(t.x, t.y, () => { ring(t.x, t.y, s, 'crimson', { from: 16, to: 90, life: 0.3 }); flash(t.x, t.y, s, 'crimson', { size: 0.6 }) })) },
+    lands(t) { const s = scaleOf(t.h), y = footOf(t); above(t, () => shafts(t.x, t.y - 20 * s, s, { ramp: 'gold', n: 17, length: 150, width: 26, life: 0.9 })); flash(t.x, t.y, s, 'gold'); ring(t.x, y, s, 'gold', { from: 30, to: 190, squash: 0.36, life: 0.5 }); sparks(t.x, t.y, s, { n: 26, speed: [180, 560], floor: y }) },
+  },
   grace: { // strength that comes down, as if deserved
     ramp: 'gold',
     comes: (t, d) => { beam(t, { ramp: 'gold', width: 34, life: d + 0.4, alpha: 0.5 }); omen(t, d, 'gold') },

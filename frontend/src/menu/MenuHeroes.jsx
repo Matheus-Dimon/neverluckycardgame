@@ -25,7 +25,7 @@ import '../styles/cosmetic-fx.css' // (the colours of a skin with no portrait of
 const HEROES_IN_HALL = ['WARRIOR', 'PRIESTESS', 'MAGE', 'ENCHANTRESS', 'ARCHER'].map(id => HEROES.find(hero => hero.id === id)) // from left to right (engine/menuStage.js, CAST)
 const EVEN = 12, EVEN_MS = 40 // that many frames in a row, none longer than this: without effort
 const MOST_MS = 4000 // where that never happens they come all the same
-const CLOTHES_MS = 1500 // what they wear is waited for that long; later, they change in front of you
+const CLOTHES_MS = 4000 // what they wear is waited for that long, unless it is known from the last visit: making the five twice costs more
 const LEAVING = { transitionDelay: '0.4s' } // the pictures go once the others are there: the hall is never without them
 
 const settled = (by) => new Promise(done => {
@@ -78,7 +78,7 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, 
   useEffect(() => { wears.current = looks; stage.current?.wear(looks) }, [looks])
 
   useEffect(() => {
-    const dressed = cosmetics.loadMine().catch(() => {}) // offline: as they were made
+    const dressed = cosmetics.dressed().catch(() => {}) // offline: as they were made
     if (!on) return undefined
     let gone = false
     const at = canvas.current.parentElement, calm = calmly()
@@ -106,7 +106,7 @@ const MenuHeroes = forwardRef(function MenuHeroes({ label, t = same, tr = same, 
     }
     const raise = async () => {
       const by = performance.now() + MOST_MS
-      await Promise.all([settled(by), Promise.race([dressed, new Promise(done => setTimeout(done, CLOTHES_MS))])])
+      await Promise.all([settled(by), !cosmetics.get().known && !cosmetics.get().mineLoaded && Promise.race([dressed, new Promise(done => setTimeout(done, CLOTHES_MS))])])
       const { MenuStage } = await import('../engine/menuStage.js')
       await settled(by)
       if (gone || !hologramSettings.on) return

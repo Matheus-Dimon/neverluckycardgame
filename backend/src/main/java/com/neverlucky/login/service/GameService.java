@@ -43,7 +43,7 @@ public class GameService {
     static final int DEATHRATTLE_DAMAGE = 2;
     // The passives — mirror PASSIVE in frontend/src/utils/constants.js
     static final int HERO_BONUS         = 1;  // what the hero's passive adds (see heroPassive)
-    static final int GRACE              = 2;  // how much more every cure of the priestess heals (see healPower)
+    static final int GRACE              = 1;  // how much more every cure of the priestess heals (see healPower)
     static final int PASSIVE_VIGOR      = 1;  // defense of each unit
     static final int PASSIVE_FURY       = 1;  // attack of each unit
     static final int PASSIVE_PRECISION  = 2;  // attack of each ranged unit

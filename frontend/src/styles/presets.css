@@ -95,7 +95,7 @@
 .preset-actions .deck-main { flex: 1 0 100%; font-size: 18px; }
 .preset-actions .deck-remove { margin-left: auto; }
 .deck-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 8px; }
-.deck-part-cards, .deck-part:first-child { grid-column: 1 / -1; }
+.deck-part-cards, .deck-part-look, .deck-part:first-child { grid-column: 1 / -1; }
 .deck-part h4 { margin: 14px 0 8px; }
 .deck-curve, .deck-counts, .deck-abilities, .deck-thumbs { margin: 0; padding: 0; list-style: none; }
 .deck-curve { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 460px; text-align: center; font-size: 13px; }
@@ -110,6 +110,7 @@
 .deck-counts .icon, .deck-abilities .icon { color: var(--gold); }
 .deck-abilities { font-size: 15px; line-height: 1.7; }
 .deck-abilities li { display: flex; align-items: center; gap: 8px; }
+.deck-passive { margin: 2px 0 0; color: var(--parchment-dim); font-size: 14px; line-height: 1.45; }
 .deck-abilities .pixel-icon { flex: none; width: 24px; height: 24px; }
 .deck-order { margin: 0 0 8px; color: var(--parchment-dim); font-size: 13px; font-style: italic; }
 .deck-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }

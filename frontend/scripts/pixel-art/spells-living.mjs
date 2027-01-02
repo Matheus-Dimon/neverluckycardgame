@@ -159,6 +159,50 @@ export const SPELLS_LIVING_LIGHT = {
     rim: [32, 24, '#ffe08a'],
     critter: (p) => duck(p, 52, 80),
   }),
+
+  // A heart with a mane, and the one it was borrowed for
+  83: () => spell({
+    place: (p) => bricks(p, box(0, 0, 64, 90), R.warm, { bw: 13, bh: 8, light: -0.18, seed: 27 }),
+    back: (p) => {
+      for (const x of [4, 60]) column(p, x, 6, 74, 5, R.warm)
+      p.add({ shape: box(0, 70, 64, 90), colors: R.warm, round: 1, light: -0.08, shadow: 0 })
+    },
+    light: [[32, 32, 34, 0.24, '#ffb04a', 0.45], [32, 72, 22, 0.14, '#ffc25a', 0.3]],
+    aura: (p) => { rays(p, 32, 32, 24, 15, 40, ['#8a3a14', '#e08a2a']); p.glow(32, 32, 26, '#ffa83a', 0.6) },
+    mid: (p) => {
+      // The mane: two rounds of locks, the long ones behind
+      const locks = (n, from, to, wide, colors, light, turn) => {
+        for (let i = 0; i < n; i++) {
+          const a = ((i + turn) / n) * Math.PI * 2, sway = a + 0.16, reach = to + Math.sin(i * 2.7) * 1.8
+          const at = (angle, r) => [32 + Math.cos(angle) * r, 33 + Math.sin(angle) * r * 1.04]
+          p.add({ shape: poly([at(a - wide, from), at(a + wide, from), at(sway, reach)]), colors, round: 3, light, relief: (x, y) => Math.sin(Math.atan2(y - 33, x - 32) * 34) * 1.2, drop: [1, 2] })
+        }
+      }
+      locks(16, 15, 28, 0.3, C.leather, 0.16, 0)
+      p.add({ shape: ell(32, 33, 18, 18.6), colors: C.leather, round: 6, light: 0.16, shadow: 0 })
+      locks(14, 14, 24, 0.32, C.fire, 0.06, 0.5)
+      p.add({ shape: ell(32, 33, 16, 16.6), colors: C.fire, round: 6, light: 0.02, shadow: 0 })
+      locks(13, 12, 20, 0.34, C.gold, 0.06, 0.2)
+      // The heart, which has a face: it is a lion's
+      p.add({ shape: blob([[32, 24.5], [36, 20], [42, 20.4], [45.6, 26], [44, 34], [38, 42], [32, 48], [26, 42], [20, 34], [18.4, 26], [22, 20.4], [28, 20]]), colors: C.crimson, round: 9, light: 0.22, drop: [1, 4] })
+      p.add({ shape: stroke([[32, 24, 2.2], [32.6, 17, 2], [37, 12.6, 1.6]]), colors: C.crimson, round: 2, light: 0.14 })
+      p.add({ shape: stroke([[30, 23, 1.8], [27, 16.6, 1.4]]), colors: C.crimson, round: 1.6, light: 0.04 })
+      for (const s of [-1, 1]) {
+        p.paint(poly([[32 + s * 3.4, 30.4], [32 + s * 10, 26.6], [32 + s * 9, 31.6], [32 + s * 5, 32.4]]), '#fff0a0').glow(32 + s * 7, 30, 6, '#ffd45a', 0.7)
+        p.paint(ell(32 + s * 6.4, 30, 0.8, 1.7), '#3a0d0c')
+        p.hair([[32 + s * 2.6, 28.2], [32 + s * 10.6, 24.2]], '#26060c')
+        p.hair([[32 + s * 5, 36.4], [32 + s * 12, 35]], '#ffe8b0').hair([[32 + s * 5, 37.6], [32 + s * 11, 38.4]], '#ffe8b0')
+      }
+      p.paint(poly([[29.6, 33.6], [34.4, 33.6], [32, 36]]), '#1a0508')
+      // The roar
+      p.paint(blob([[28, 37.6], [32, 36.8], [36, 37.6], [35.4, 42], [32, 44.4], [28.6, 42]]), '#1a0508')
+      for (const s of [-1, 1]) p.paint(poly([[32 + s * 3.4, 37.6], [32 + s * 1.5, 37.6], [32 + s * 2.5, 40.6]]), '#fff6d8')
+      p.paint(ell(32, 42.6, 1.8, 1.2), '#c8404a')
+    },
+    fx: (p) => { sparks(p, 32, 33, 18, 27, 34, { seed: 9 }); motes(p, 20, 6, 8, 58, 60, '#ffd98a', { seed: 23 }) },
+    rim: [32, 34, '#ffc25a'],
+    critter: (p) => cat(p, 32, 80),
+  }),
 }
 
 /* …and the dark side's. */

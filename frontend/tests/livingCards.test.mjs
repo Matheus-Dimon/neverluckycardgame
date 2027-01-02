@@ -65,19 +65,19 @@ for (const scene of scenes) {
   })
 }
 
-test('the thirty are shared: players and rivals can all put any of them in a deck, and the older cards stay on their side', () => {
-  const thirty = EVERY_CARD.filter(c => Number(c.id.slice(3)) >= 68).map(c => c.id).sort()
-  assert.equal(thirty.length, 30)
+test('the thirty and the heart of a lion are shared: players and rivals can all put any of them in a deck, and the older cards stay on their side', () => {
+  const late = EVERY_CARD.filter(c => Number(c.id.slice(3)) >= 68).map(c => c.id).sort()
+  assert.equal(late.length, 31)
   for (const side of ['P1', 'P2']) {
     const ids = CARD_OPTIONS[side].map(c => c.id)
     assert.equal(new Set(ids).size, ids.length, side)
-    assert.deepEqual(ids.filter(id => Number(id.slice(3)) >= 68).sort(), thirty, side)
+    assert.deepEqual(ids.filter(id => Number(id.slice(3)) >= 68).sort(), late, side)
     assert.ok(ids.every(id => Number(id.slice(3)) >= 68 || id.startsWith(side.toLowerCase())), side)
   }
 })
 
 test('each of the thirty has a power no card had before, and the two sides share every cost', () => {
-  const fresh = (side) => EVERY_CARD.filter(c => c.id.startsWith(side.toLowerCase()) && Number(c.id.slice(3)) >= 68)
+  const fresh = (side) => EVERY_CARD.filter(c => c.id.startsWith(side.toLowerCase()) && Number(c.id.slice(3)) >= 68 && Number(c.id.slice(3)) <= 82)
   const before = new Set([...EVERY_CARD].filter(c => Number(c.id.slice(3)) < 68).flatMap(c => c.effects.map(e => e.effect)))
   assert.equal(fresh('P1').length, 15)
   assert.equal(fresh('P2').length, 15)

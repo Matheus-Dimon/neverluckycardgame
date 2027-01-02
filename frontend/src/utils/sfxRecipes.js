@@ -143,6 +143,7 @@ const SPELLS = {
   p1_073: [L('toll', 0, 0.5, 0.75), L('armor-move', 0.2, 0.7, 0.8), L('impact-deep', 0.38, 0.8, 0.8), L('chime', 0.46, 0.4, 0.7)], // Lição de Humildade: um gigante de joelhos
   p1_080: [L('metal-lock', 0, 0.6, 0.8), L('coin', 0.14, 0.6, 0.7), L('coin', 0.28, 0.6, 0.9), L('creak', 0.1, 0.5, 1.1, 0.4), L('hit-metal', 0.5, 0.9, 0.6), L('crackle', 0.55, 0.6)], // Balança da Justiça: dois pratos, e um desce
   p1_082: [...several(4, i => L('chime', i * 0.15, 0.55, [0.75, 0.95, 1.12, 1.5][i])), L('heal-magic', 0.1, 0.7, 0.8), L('arcane-swell', 0.35, 0.6, 1.1), ...gallop(0.6, 4, 0.5)], // Hino dos Imortais
+  p1_083: [L('impact-deep', 0, 0.55, 0.7), L('impact-deep', 0.14, 0.7, 0.8), L('rumble', 0.22, 0.7, 1.2), L('toll', 0.36, 0.4, 1.3)], // Coração de Leão: bate duas vezes, e ruge
   p2_041: [L('card-slide', 0, 0.7, 0.8), L('dark-voice', 0.06, 0.8)], // Pacto Sombrio
   p2_042: [L('cloth-move', 0, 0.4), L('ice-crack', 0.08, 0.8, 0.8), L('ice-crack', 0.16, 0.7, 1.1)], // Toque Gélido
   p2_043: [L('hit-slime', 0, 0.6, 0.7), L('bubble', 0.1, 0.7, 0.8)], // Drenar Vida

@@ -1,6 +1,6 @@
 import React, { createContext, useReducer, useEffect, useRef } from 'react'
 import { makeStartingDeck, makeStartingHeropower, applyPassiveEffects, cardCost, hasPassive, heroPowerCost, makeOrderedDeck, spellPower, uid } from '../utils/helpers.js'
-import { CARD_OPTIONS, EVERY_CARD, CHOSEN_POWERS, HERO_BONUS, HEROES, healPower, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
+import { CARD_OPTIONS, EVERY_CARD, CHOSEN_POWERS, HEROES, healPower, heroBonus, heroOf, HERO_POWER_OPTIONS, HERO_PASSIVE_OPTIONS, PASSIVE, STARTING_HP, STARTING_MANA, CARD_EFFECTS, STARTING_MANAP2, DECK_MIN, MAX_MANA } from '../utils/constants.js'
 import { AREA_DAMAGE, TOKENS, isSpell, spellTarget, tokenOf } from '../utils/cards.js'
 import { TALENT_POINTS, boostPower, deckBuild, defaultBuild, signaturePower, talentStats } from '../utils/talents.js'
 import { finishFloor, forgedCard, loadRun, newRun, saveRun, talentPoints } from '../utils/rogue.js'
@@ -235,7 +235,7 @@ function asUnit(card, player, turnCount) {
       + (lane === 'ranged' && hasPassive(player, 'ranged_damage') ? PASSIVE.precision : 0)
       + (fighter ? size.atk + (t.unitAtk || 0) + (melee ? t.meleeAtk || 0 : t.rangedAtk || 0) : 0)
       + (fighter && charges && hasPassive(player, 'charge_fury') ? PASSIVE.chargeFury : 0),
-    ...(card.healValue ? { healValue: card.healValue + (t.healBonus || 0) } : {}),
+    ...(card.healValue ? { healValue: card.healValue + hero.heal + (t.healBonus || 0) } : {}),
     // IMPORTANTE: Immune não dá charge!
     canAttack: charges,
     hasAttacked: false,
@@ -409,17 +409,8 @@ const VERSE_ACTS = {
   VERSE_DAMAGE_ALL: (s, key, enemy, n) => hurtAll(s, enemy, n + effectPower(s[key])),
 }
 
-/** After each spell: the enchantress's passive, +1/+1 to her weakest unit, and then the units that answer to music. */
-function encore(state, key) {
-  let next = state
-  const units = unitsOf(state[key])
-  if (heroOf(state[key].hero)?.passive.kind === 'encore' && units.length) {
-    const worth = (c) => (c.healValue || c.attack || 0) + c.defense
-    const weakest = units.reduce((min, c) => worth(c) < worth(min) ? c : min, units[0])
-    next = mapUnit(next, key, weakest.id, c => bless(c, HERO_BONUS))
-  }
-  return unitsRespond(next, key, VERSE_ACTS)
-}
+/** After each spell: the units that answer to music. */
+const encore = (state, key) => unitsRespond(state, key, VERSE_ACTS)
 
 /** Back on the field, as it was dealt, with whatever it lost in battle whole again. */
 function revive(state, key, unit) {
@@ -750,6 +741,7 @@ function castSpell(state, key, card, targetCardId, targetIsHero) {
           ? { ...c, healValue: c.healValue * 2, defense: c.defense * 2 }
           : { ...c, attack: c.attack * 2, defense: c.defense * 2 })
         break
+      case 'SPELL_VALOR': next = mapUnit(next, key, targetCardId, c => ({ ...c, attack: Math.max(c.attack, c.defense) })); break
       case 'SPELL_RAISE': next = raiseFallen(next, key, v); break
       case 'SPELL_DESTROY_ALL':
         // Nobody says last words, immune or shielded: MatchRules.castSpell
@@ -1053,9 +1045,6 @@ function applyHeroPowerEffect(state, playerKey, power, targetCardId = null, targ
 
     // 1 January 2027: the priestess's and the enchantress's
     case 'heal_all': return healAll({...state, [playerKey]: player}, playerKey, power.amount)
-
-    case 'shield_all':
-      return {...state, [playerKey]: {...player, field: mapField(player.field, c => withEffect(c, 'SHIELDED'))}}
 
     case 'weaken_all': return weakenAll({...state, [playerKey]: player}, opponentKey, power.amount)
 

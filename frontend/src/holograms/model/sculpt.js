@@ -47,7 +47,7 @@ const TAU = Math.PI * 2
 const ARMS = new Set([BONE.armL, BONE.foreL, BONE.armR, BONE.foreR])
 const LIMBS = new Set([...ARMS, BONE.thighL, BONE.shinL, BONE.thighR, BONE.shinR])
 /* How free each arm is to move, by what it holds (gear.js HOLD): a pole stays on its side */
-const POLES = new Set(['staff', 'crozier', 'harp', 'spear', 'halberd', 'banner', 'scythe', 'pitchfork', 'trident', 'lance', 'cane', 'shovel', 'mop'])
+const POLES = new Set(['staff', 'neck', 'crozier', 'harp', 'spear', 'halberd', 'banner', 'scythe', 'pitchfork', 'trident', 'lance', 'cane', 'shovel', 'mop'])
 const freedom = (item) => (POLES.has(item) ? 0.45 : item === 'bow' ? 0.5 : item === 'shield' || item === 'sword' ? 0.7 : 0.6)
 
 /* What somebody holds: an ordinary thing, or a giant weapon of the shop */

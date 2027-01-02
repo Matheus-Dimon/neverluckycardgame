@@ -49,8 +49,10 @@ test('the downloads are the real ones, and a store or network without a page is 
 })
 
 test('the portal\'s heroes are the game\'s, word for word', () => {
-  assert.deepEqual(HERO_FACES.map(({ id, portrait, name, story, quote }) => ({ id, portrait, name, story, quote })),
-    HEROES.map(({ id, portrait, name, story, quote }) => ({ id, portrait, name, story, quote })))
+  const told = (heroes) => Object.fromEntries(heroes.map(({ id, portrait, name, story, quote }) => [id, { portrait, name, story, quote }]))
+  assert.deepEqual(told(HERO_FACES), told(HEROES))
+  // The two heroines in the second and the fourth places, as in the menu
+  assert.deepEqual(HERO_FACES.map(hero => hero.id), ['WARRIOR', 'PRIESTESS', 'MAGE', 'ENCHANTRESS', 'ARCHER'])
 })
 
 test('the visitor\'s system is told from the browser', () => {

@@ -27,6 +27,7 @@ export const HOLD = {
   dagger: { angles: [0.25, 0.12, 1.2] },
   spear: { angles: [0.15, 0.22, 0.9], free: 0.45 },
   staff: { angles: [0.18, 0.22, 0.95], free: 0.45 },
+  neck: { angles: [0.6, 0.45, 1.6], free: 0.45 }, // that of an instrument, at the height of the chest
   banner: { angles: [0.15, 0.24, 0.9], free: 0.45 },
   bow: { angles: [0.2, 0.12, 1.2] },
   arrow: { angles: [0.05, 0.18, 0.35] },

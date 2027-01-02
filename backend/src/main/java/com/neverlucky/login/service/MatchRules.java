@@ -440,7 +440,6 @@ final class MatchRules {
             case "heal"        -> lifesteal(ps, opp, amount);
             case "heal_target" -> applyHeal(ps, opp, targetId, targetIsHero, amount);
             case "heal_all"    -> healAll(ps, opp, amount, null);
-            case "shield_all"  -> field(ps).forEach(MatchRules::shield);
             case "weaken_all"  -> weaken(opp, amount);
             case "charm"       -> charm(enemyUnit(opp, targetId, targetIsHero), ps, amount);
             case "empower"     -> {
@@ -764,8 +763,8 @@ final class MatchRules {
 
     /**
      * The hero's own passive, on each unit it puts on the field: the warrior's get +1 defense,
-     * the archer's ranged attackers +1 attack. The mage's is damage instead (heroDamage), the
-     * priestess's is healing (healPower) and the enchantress's comes with each spell (encore).
+     * the archer's ranged attackers +1 attack, the enchantress's +1/+1 (a cleric, in what it heals).
+     * The mage's is damage instead (heroDamage) and the priestess's is healing (healPower).
      * Mirrors heroBonus in frontend/src/utils/constants.js.
      */
     static void heroPassive(Card card, Hero hero) {
@@ -776,7 +775,8 @@ final class MatchRules {
             case ARCHER -> {
                 if (card.getLane() == Card.Lane.RANGED && !healer) card.setAttack(card.getAttack() + HERO_BONUS);
             }
-            case MAGE, PRIESTESS, ENCHANTRESS -> { }
+            case ENCHANTRESS -> bless(card, HERO_BONUS);
+            case MAGE, PRIESTESS -> { }
         }
     }
 
@@ -1012,7 +1012,7 @@ final class MatchRules {
                  "SPELL_HUMBLE", "SPELL_CHAIN" -> "enemyUnit";
             case "SPELL_HEAL" -> "ally";
             case "SPELL_BUFF", "SPELL_COPY", "SPELL_DOUBLE", "SPELL_SACRIFICE" -> "allyUnit";
-            case "SPELL_LIFESTEAL" -> "allyFighter";
+            case "SPELL_LIFESTEAL", "SPELL_VALOR" -> "allyFighter";
             case "SPELL_GUARD" -> "allyMelee";
             default -> null;
         };
@@ -1121,6 +1121,7 @@ final class MatchRules {
                 case "SPELL_SILENCE" -> ifThere(opp, targetId, MatchRules::silence);
                 case "SPELL_COPY" -> ifThere(ps, targetId, unit -> summon(ps, unit.getCardId(), 1, game));
                 case "SPELL_DOUBLE" -> ifThere(ps, targetId, MatchRules::doubleUp);
+                case "SPELL_VALOR" -> ifThere(ps, targetId, unit -> unit.setAttack(Math.max(unit.getAttack(), unit.getDefense())));
                 case "SPELL_RAISE" -> raise(ps, v, game);
                 // Nobody says last words, immune or shielded (GameContext.castSpell)
                 case "SPELL_DESTROY_ALL" -> {
@@ -1168,14 +1169,8 @@ final class MatchRules {
         }
     }
 
-    /**
-     * After each spell: the enchantress's passive, +1/+1 to her unit with least attack (or healing) plus
-     * life, the first on the field on a tie; then the units that answer to music (VERSE_...), in order.
-     */
+    /** After each spell: the units that answer to music (VERSE_...), in order. */
     private static void encore(PlayerState ps, PlayerState opp, Game game) {
-        if (ps.getHero() == Hero.ENCHANTRESS)
-            field(ps).stream().min(Comparator.comparingInt(c -> (heals(c) ? c.getHealValue() : c.getAttack()) + c.getDefense()))
-                    .ifPresent(unit -> bless(unit, HERO_BONUS));
         for (Card unit : field(ps)) {
             for (String effect : List.copyOf(unit.getEffects())) {
                 if (ps.getHp() <= 0 || opp.getHp() <= 0) return;

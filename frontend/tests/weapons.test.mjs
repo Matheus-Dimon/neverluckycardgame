@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { load } from './bundle.mjs'
 
-const { WEAPONS, WEAPON_IDS, armsOf, lightOf, suitsOf, SKIN_THEME, UPRIGHT, BOW_LOOKS, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, STAFF_MADE, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
+const { WEAPONS, WEAPON_IDS, armsOf, lightOf, suitsOf, SKIN_THEME, UPRIGHT, BOW_LOOKS, weaponOf, buildBody, ARSENAL, HOLD, KINDS, stanceOf, madeAt, handAt, carried, RAMPS, sheetOf, litAt, poses } = await load(`
 export { WEAPONS, WEAPON_IDS, armsOf, lightOf, suitsOf, weaponOf } from './holograms/weapons.js'
 export { SKIN_THEME } from './holograms/themes.js'
 export { BOW_LOOKS } from './holograms/model/bows.js'
 export { buildBody } from './holograms/model/build.js'
 export { ARSENAL } from './holograms/model/arsenal.js'
 export { HOLD } from './holograms/model/gear.js'
-export { KINDS, UPRIGHT, stanceOf, STAFF_MADE, handAt, carried } from './engine/stances.js'
+export { KINDS, UPRIGHT, stanceOf, madeAt, handAt, carried } from './engine/stances.js'
 export { RAMPS } from './vfx/textures.js'
 export { sheetOf, litAt } from './engine/trail.js'
 export * as poses from './engine/poses.js'
@@ -63,12 +63,20 @@ test('every one is built on each look of its hero, bigger than their own, where 
     assert.ok(body.position.every(Number.isFinite), name)
     assert.ok(body.triangles <= plain.triangles + 2200, `${name}: ${body.triangles} triangles, ${plain.triangles} without it`)
     // (a body is kept with its arms hanging: the way it points is carried there from how it was made)
-    const none = [0, 0, 0], made = UPRIGHT.has(w.kind) ? STAFF_MADE.arm : HOLD[w.kind === 'bow' ? 'bow' : 'sword'].angles, hand = handAt(body.shoulder, w.side, none)
+    const none = [0, 0, 0], made = UPRIGHT.has(w.kind) ? madeAt(w.kind) : HOLD[w.kind === 'bow' ? 'bow' : 'sword'].angles, hand = handAt(body.shoulder, w.side, none)
     const long = Math.hypot(...w.way), way = carried([w.side * w.way[0] / long, w.way[1] / long, w.way[2] / long], w.side, none, made)
     const reach = ({ position }) => { let most = 0; for (let i = 0; i < position.length; i += 3) { const d = way.map((_, k) => position[i + k] - hand[k]), along = d.reduce((n, v, k) => n + v * way[k], 0); if (Math.hypot(...d.map((v, k) => v - way[k] * along)) < 0.3) most = Math.max(most, along) } return most }
     const far = reach(body)
     assert.ok(Math.abs(far - w.to) < 0.2, `${name}: it ends ${far.toFixed(2)} from the hand, and is said to end at ${w.to}`)
   })
+})
+
+test('no instrument with a neck is held upside down: the body below the hand, and the neck up', () => {
+  for (const name of ['alaude', 'bandolim', 'violino', 'violoncelo']) {
+    const id = `weapon_encantadora_${name}`, w = WEAPONS[id], { hold } = ARSENAL[id]
+    assert.ok(w.way[1] > 0.3 && w.from <= -0.3, name)
+    assert.deepEqual(HOLD[hold].angles, madeAt(w.kind), name) // made as it is carried
+  }
 })
 
 test('each bow of Dom Robinaldo is another one, and only his skins and the giant ones give light', () => {

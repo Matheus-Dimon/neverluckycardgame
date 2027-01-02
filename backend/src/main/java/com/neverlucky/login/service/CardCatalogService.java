@@ -80,7 +80,7 @@ public class CardCatalogService {
         add("p1_057", "Sol do Juízo",            "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_DAMAGE_ALL_5", "SPELL_FACE_2");
         add("p1_058", "Água Benta",              "SPELL",     1,  0,  0,  0, "Common",    "SPELL_HEAL_ALL_3");
         add("p1_059", "Marcha Real",             "SPELL",     2,  0,  0,  0, "Common",    "SPELL_READY", "SPELL_ARMOR_2");
-        add("p1_060", "Muralha de Fé",           "SPELL",     3,  0,  0,  0, "Common",    "SPELL_SHIELD", "SPELL_ARMOR_3");
+        add("p1_060", "Muralha de Fé",           "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_SHIELD", "SPELL_ARMOR_3");
         add("p1_061", "Excomunhão",              "SPELL",     4,  0,  0,  0, "Common",    "SPELL_SILENCE", "SPELL_STRIKE_6");
         add("p1_062", "Dublê do Rei",            "SPELL",     5,  0,  0,  0, "Rare",      "SPELL_COPY", "SPELL_ARMOR_4");
         add("p1_063", "Coroação",                "SPELL",     6,  0,  0,  0, "Rare",      "SPELL_DOUBLE", "SPELL_LIFESTEAL", "SPELL_DRAW_1");
@@ -178,6 +178,7 @@ public class CardCatalogService {
         add("p1_080", "Balança da Justiça",          "SPELL",   9, 0, 0, 0, "Legendary", "SPELL_JUDGE_5", "SPELL_DRAW_2", "SPELL_ARMOR_2");
         add("p1_081", "Maestrina das Tormentas",     "ARCHER",  9, 10, 10, 0, "Legendary", "VERSE_DAMAGE_ALL_2");
         add("p1_082", "Hino dos Imortais",           "SPELL",   10, 0, 0, 0, "Legendary", "SPELL_RALLY_2", "SPELL_REBORN_4", "SPELL_READY", "SPELL_DRAW_2");
+        add("p1_083", "Coração de Leão",             "SPELL",   3, 0, 0, 0, "Common", "SPELL_VALOR");
         add("p2_068", "Cultista Voluntária",         "ARCHER",  1, 2, 2, 0, "Common", "DEATHRATTLE_BUFF_1");
         add("p2_069", "Envenenadora do Poço",        "ARCHER",  2, 2, 3, 0, "Common", "POISON");
         add("p2_070", "Faca Ritual",                 "SPELL",   2, 0, 0, 0, "Common", "SPELL_SACRIFICE");

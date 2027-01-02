@@ -35,6 +35,16 @@ class HeroPassiveTest {
     }
 
     @Test
+    void theEnchantressesUnitsGetOneAndOneTheClericInWhatItHeals() {
+        assertThat(played("p1_001", Hero.ENCHANTRESS).getAttack()).isEqualTo(3);   // 2/4
+        assertThat(played("p1_001", Hero.ENCHANTRESS).getDefense()).isEqualTo(5);
+        Card cleric = played("p1_003", Hero.ENCHANTRESS);
+        assertThat(cleric.getAttack()).isZero();
+        assertThat(cleric.getHealValue()).isEqualTo(4);
+        assertThat(cleric.getDefense()).isEqualTo(4);
+    }
+
+    @Test
     void theMagesPassiveChangesNoUnitButAddsToDamage() {
         assertThat(played("p1_003", Hero.MAGE).getHealValue()).isEqualTo(3);
         assertThat(played("p1_002", Hero.MAGE).getAttack()).isEqualTo(2);

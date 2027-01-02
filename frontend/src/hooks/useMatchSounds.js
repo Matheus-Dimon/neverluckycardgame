@@ -66,7 +66,6 @@ const POWER = {
   freeze_strongest: 'freeze',
   heal_all: 'cryHeal',
   weaken_all: 'hit.arcane',
-  shield_all: 'immune',
   raise: 'powerRevive',
 }
 // Spells, by what they do; the rest land with the sound of their school ('hit.<school>')
@@ -76,7 +75,7 @@ const SPELL = {
   SPELL_DAMAGE_RANGED: 'areaArrows', SPELL_DAMAGE_MELEE: 'areaHands', SPELL_DAMAGE_EVERYONE: 'areaMist',
   SPELL_DRAIN: 'lifesteal', SPELL_LIFESTEAL: 'lifesteal', SPELL_FREEZE: 'freeze', SPELL_FREEZE_ALL: 'freeze', SPELL_BOUNCE: 'bounce',
   SPELL_HEAL_ALL: 'cryHeal', SPELL_READY: 'powerCharge', SPELL_SHIELD: 'immune', SPELL_SILENCE: 'bounce', SPELL_COPY: 'powerSummon',
-  SPELL_DOUBLE: 'cryBuff', SPELL_RAISE: 'powerRevive', SPELL_DESTROY_ALL: 'powerDestroy', SPELL_STEAL: 'bounce',
+  SPELL_DOUBLE: 'cryBuff', SPELL_VALOR: 'cryBuff', SPELL_RAISE: 'powerRevive', SPELL_DESTROY_ALL: 'powerDestroy', SPELL_STEAL: 'bounce',
   SPELL_REFILL: 'cryDraw', SPELL_JUDGE: 'powerDestroy', SPELL_REBORN: 'reborn', SPELL_SILENCE_ALL: 'bounce', SPELL_SACRIFICE: 'lifesteal', SPELL_RECKON: 'areaHands',
 }
 // Over a whole field, by school

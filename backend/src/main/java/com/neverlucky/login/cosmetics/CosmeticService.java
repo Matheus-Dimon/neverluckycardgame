@@ -143,11 +143,13 @@ public class CosmeticService {
     @Transactional(readOnly = true)
     public Map<Long, Map<String, String>> equippedOf(Collection<Long> userIds) {
         Map<Long, Map<String, String>> result = new HashMap<>();
-        Set<String> trying = new HashSet<>();
-        for (CosmeticTrial t : trials.activeOf(userIds, clock.instant())) trying.add(t.getUserId() + ":" + t.getItemId());
+        // Theirs, or being tried: asked once for all of them, not once for each item
+        Set<String> theirs = new HashSet<>();
+        for (CosmeticTrial t : trials.activeOf(userIds, clock.instant())) theirs.add(t.getUserId() + ":" + t.getItemId());
+        for (UserCosmetic o : owned.findByUserIdInAndRevokedAtIsNull(userIds)) theirs.add(o.getUserId() + ":" + o.getItemId());
         for (EquippedCosmetic e : equipped.findByUserIdIn(userIds)) {
-            if (catalog.find(e.getItemId()).filter(CosmeticItem::wearable).isEmpty()) continue;
-            if (!trying.contains(e.getUserId() + ":" + e.getItemId()) && !owns(e.getUserId(), e.getItemId())) continue;
+            CosmeticItem item = catalog.find(e.getItemId()).filter(CosmeticItem::wearable).orElse(null);
+            if (item == null || !item.free() && !theirs.contains(e.getUserId() + ":" + e.getItemId())) continue;
             result.computeIfAbsent(e.getUserId(), k -> new TreeMap<>()).put(e.getSlot(), e.getItemId());
         }
         return result;

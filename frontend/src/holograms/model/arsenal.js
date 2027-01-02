@@ -22,11 +22,14 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map(c => c / l) 
  * hero is seen from behind and the rival's from the front, and neither shows the edge of a blade.
  */
 const ROLL = 0.75
+/* The instruments held by the neck, and how far to the side they look: a guitar lies flat against who plays it */
+const BY_THE_NECK = { guitar: 0, fiddle: 0.4 }
 function bench(m, side, angles, id, big = 1, held = null) {
   const { way } = WEAPONS[id], add = holder(m, side, angles), h = handAt(m.d, side, angles)
   const u = unit([side * way[0], way[1], way[2]])
   if (held) fist(add, h, u, side, held)
-  return (g, o) => add(aim(turn(big === 1 ? g : stretch(g, big, big, big), 'y', side * ROLL), u, h), o)
+  const roll = BY_THE_NECK[WEAPONS[id].kind] ?? ROLL
+  return (g, o) => add(aim(turn(big === 1 ? g : stretch(g, big, big, big), 'y', side * roll), u, h), o)
 }
 
 const BLACK = { ramp: 'soot', mat: MAT.stone }
@@ -330,5 +333,5 @@ export const ARSENAL = {
   weapon_arqueiro_galhada_arrow: { hold: 'arrow', make: inHand({ wood: BONE, head: { ramp: 'emerald', mat: MAT.glow }, ramp: 'glowGreen' }) },
   weapon_arqueiro_dragoes: { hold: 'bow', make: bowOf(hoard) },
   weapon_arqueiro_dragoes_arrow: { hold: 'arrow', make: inHand({ wood: GOLD, head: GOLD, ramp: 'glowRed' }) },
-  ...Object.fromEntries(Object.entries(POLES).map(([id, make]) => [id, { hold: 'staff', make: upright(id, make) }])),
+  ...Object.fromEntries(Object.entries(POLES).map(([id, make]) => [id, { hold: WEAPONS[id].kind in BY_THE_NECK ? 'neck' : 'staff', make: upright(id, make) }])),
 }

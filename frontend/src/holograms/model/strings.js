@@ -68,12 +68,8 @@ function icy(add, low, grand = false) {
 const FIDDLE = [[0, 0.235], [0.055, 0.225], [0.105, 0.18], [0.112, 0.13], [0.088, 0.085], [0.062, 0.05], [0.058, 0.005], [0.08, -0.03], [0.12, -0.06], [0.142, -0.12], [0.132, -0.185], [0.085, -0.24], [0, -0.258]]
 const fiddle = (k) => [...FIDDLE, ...FIDDLE.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x * k, y * k])
 
-/**
- * Body, fingerboard, scroll and strings, the waist at the origin. up: 1, the neck goes up; -1, the body is a head
- * and the neck its handle, which ends `neck` away.
- */
-function violin(add, k, neck, { wood, belly = wood, inlay = GOLD, string = { ramp: 'bone', line: 0 }, up = 1, deep = 0.07 } = {}) {
-  const at = (g, o) => add(up > 0 ? g : turn(g, 'z', PI), o)
+/** Body, fingerboard, scroll and strings, the waist at the origin and the neck, `neck` long, up. */
+function violin(at, k, neck, { wood, belly = wood, inlay = GOLD, string = { ramp: 'bone', line: 0 }, deep = 0.07 } = {}) {
   at(prism(fiddle(k), deep * k), wood)
   at(prism(fiddle(k * 0.88), deep * k * 1.28), { ...belly, line: 0.4 })
   for (const s of [-1, 1]) for (const z of [-1, 1]) at(tube([[s * 0.058 * k, 0.045 * k, z * deep * k * 0.66], [s * 0.044 * k, 0, z * deep * k * 0.66], [s * 0.066 * k, -0.05 * k, z * deep * k * 0.66]], 0.0075 * k, { seg: 4 }), { ramp: 'night', line: 0, shade: 0.4 })
@@ -122,9 +118,14 @@ export const HARPS = { gilded, violin: fiddler, ice: icy, lyre: burnt }
 
 /* ── The giant ones of the shop ── */
 
+/*
+ * The lute and the mandolin are played as a guitar is: the hand at the origin has the neck, the body is at her belly
+ * and the head goes up and away (weapons.js, GUITAR).
+ */
+
 /** A lute nobody can carry and everybody can hear: ribs of two woods, a rose of light and a head bent back. */
-export function lute(add, low) {
-  const y = low + 0.35, body = (k, o) => [[0, 0.34], [0.05, 0.27], [0.13, 0.16], [0.205, 0.02], [0.215, -0.1], [0.165, -0.21], [0.08, -0.27], [0, -0.285]].map(([x, v]) => [x * k, v * k + o])
+export function lute(add) {
+  const y = -0.48, top = 0.24, body = (k, o) => [[0, 0.34], [0.05, 0.27], [0.13, 0.16], [0.205, 0.02], [0.215, -0.1], [0.165, -0.21], [0.08, -0.27], [0, -0.285]].map(([x, v]) => [x * k, v * k + o])
   const pear = (k, o = 0) => { const half = body(k, o); return [...half, ...half.slice(1, -1).reverse().map(([x, v]) => [-x, v])] }
   // The back, of ribs, and the table in front of it
   for (const [i, x] of [-0.15, -0.09, -0.03, 0.03, 0.09, 0.15].entries()) add(tube([[x * 0.1, y + 0.3, -0.03], [x * 0.95, y + 0.1, -0.075], [x * 1.25, y - 0.08, -0.085 + abs(x) * 0.25], [x * 0.7, y - 0.25, -0.03]], [0.02, 0.046, 0.056, 0.03], { seg: 6 }), i % 2 ? WOOD : { ramp: 'plum', mat: MAT.wood })
@@ -134,31 +135,30 @@ export function lute(add, low) {
     add(move(ring(0.072, 0.012, 16), 0, y + 0.02, z * 0.036), GOLD)
     add(move(prism(star(0.066, 6, 0.56), 0.006), 0, y + 0.02, z * 0.038), alive('nebula', 0))
     add(move(box(0.15, 0.022, 0.024), 0, y - 0.15, z * 0.042), { ramp: 'night', mat: MAT.wood })
-    for (let i = 0; i < 6; i++) { const x = -0.03 + i * 0.012; add(rod([x * 1.3, y - 0.15, z * 0.056], [x * 0.8, 0.5, z * 0.034], 0.0032, 3), { ramp: i % 2 ? 'bone' : 'nebula', mat: MAT.glow, line: 0 }) }
+    for (let i = 0; i < 6; i++) { const x = -0.03 + i * 0.012; add(rod([x * 1.3, y - 0.15, z * 0.056], [x * 0.8, top, z * 0.034], 0.0032, 3), { ramp: i % 2 ? 'bone' : 'nebula', mat: MAT.glow, line: 0 }) }
   }
-  add(move(box(0.072, 0.5 - y - 0.25, 0.044), 0, (0.5 + y + 0.25) / 2, 0), { ramp: 'night', mat: MAT.wood })
-  for (let v = y + 0.34; v < 0.48; v += 0.055) add(move(box(0.08, 0.008, 0.052), 0, v, 0), { ...GOLD, line: 0 })
-  grip(add, -0.06, 0.07, 0.042, { ramp: 'crimson', mat: MAT.leather })
+  add(move(box(0.064, top - y - 0.25, 0.044), 0, (top + y + 0.25) / 2, 0), { ramp: 'night', mat: MAT.wood })
+  for (let v = y + 0.34; v < top - 0.02; v += 0.055) add(move(box(0.072, 0.008, 0.052), 0, v, 0), { ...GOLD, line: 0 })
   // The head, bent back, with its pegs, and ribbons of everybody who asked for one more
-  add(move(turn(box(0.085, 0.24, 0.036), 'x', -0.85), 0, 0.58, -0.085), WOOD)
-  add(move(ball(0.034, 0.034, 0.034, { seg: 8, rows: 5 }), 0, 0.665, -0.18), GOLD)
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) add(tube([[s * 0.03, 0.53 + i * 0.045, -0.03 - i * 0.05], [s * 0.09, 0.53 + i * 0.045, -0.03 - i * 0.05], [s * 0.115, 0.53 + i * 0.045, -0.03 - i * 0.05]], [0.008, 0.008, 0.019], { seg: 5 }), GOLD)
-  for (const [i, ramp] of ['crimson', 'plum', 'gold'].entries()) add(tube([[0.04, 0.5, 0], [0.11 + i * 0.03, 0.44 - i * 0.03, 0.02], [0.12 + i * 0.045, 0.3 - i * 0.04, 0.03 - i * 0.03], [0.17 + i * 0.03, 0.17 - i * 0.03, 0.01]], [0.01, 0.018, 0.016, 0.008], { seg: 4, flat: 0.35 }), { ramp, mat: MAT.cloth, line: 0.5 })
+  const head = (g, o) => add(move(g, 0, top - 0.5, 0), o)
+  head(move(turn(box(0.085, 0.24, 0.036), 'x', -0.85), 0, 0.58, -0.085), WOOD)
+  head(move(ball(0.034, 0.034, 0.034, { seg: 8, rows: 5 }), 0, 0.665, -0.18), GOLD)
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) head(tube([[s * 0.03, 0.53 + i * 0.045, -0.03 - i * 0.05], [s * 0.09, 0.53 + i * 0.045, -0.03 - i * 0.05], [s * 0.115, 0.53 + i * 0.045, -0.03 - i * 0.05]], [0.008, 0.008, 0.019], { seg: 5 }), GOLD)
+  for (const [i, ramp] of ['crimson', 'plum', 'gold'].entries()) head(tube([[0.04, 0.5, 0], [0.11 + i * 0.03, 0.44 - i * 0.03, 0.02], [0.12 + i * 0.045, 0.3 - i * 0.04, 0.03 - i * 0.03], [0.17 + i * 0.03, 0.17 - i * 0.03, 0.01]], [0.01, 0.018, 0.016, 0.008], { seg: 4, flat: 0.35 }), { ramp, mat: MAT.cloth, line: 0.5 })
 }
 
-/** The violin of the ball: its neck is the shaft, a fan of eyes opens behind it and a mask looks over it. */
+/** The violin of the ball, as tall as a cello: a fan of eyes opens behind it and a mask looks over it. */
 export function masked(add, low) {
-  const y = 0.68, TEAL = { ramp: 'teal', mat: MAT.cloth, line: 0.6 }
+  const y = low + 0.33, TEAL = { ramp: 'teal', mat: MAT.cloth, line: 0.6 }
   for (let i = 0; i < 9; i++) {
-    const a = (i - 4) * 0.33, long = 0.47 - abs(i - 4) * 0.022
+    const a = (i - 4) * 0.33, long = 0.44 - abs(i - 4) * 0.022
     add(plate(feather(long, 0.05), 0.01, a, 0, y - 0.1, -0.06), i % 2 ? TEAL : { ...TEAL, ramp: 'emerald' })
     const x = -sin(a) * long * 0.82, v = y - 0.1 + cos(a) * long * 0.82
     add(move(ball(0.036, 0.036, 0.012, { seg: 8, rows: 4 }), x, v, -0.05), { ...GOLD, line: 0.5 })
     add(move(ball(0.02, 0.02, 0.022, { seg: 7, rows: 4 }), x, v, -0.05), alive('glowBlue'))
   }
-  violin((g, o) => add(move(g, 0, y, 0), o), 1.1, y - low - 0.46, { wood: { ramp: 'crimson', mat: MAT.wood }, belly: { ramp: 'red', mat: MAT.wood }, string: { ramp: 'glowBlue', mat: MAT.glow, line: 0 }, up: -1 })
-  grip(add, -0.1, 0.12, 0.032, { ramp: 'teal', mat: MAT.leather })
-  for (const s of [-0.13, 0.15, 0.3]) add(collar(s, 0.034, 0.011), GOLD)
+  violin((g, o) => add(move(g, 0, y, 0), o), 1.1, 0.3, { wood: { ramp: 'crimson', mat: MAT.wood }, belly: { ramp: 'red', mat: MAT.wood }, string: { ramp: 'glowBlue', mat: MAT.glow, line: 0 } })
+  for (const s of [-0.09, 0.09]) add(collar(s, 0.034, 0.011), GOLD)
   // Half a smile and two holes, over the strings
   const mask = [[0, 0.02], [0.05, 0.05], [0.12, 0.04], [0.135, -0.01], [0.1, -0.06], [0.045, -0.055], [0, -0.035]]
   for (const z of [-1, 1]) {
@@ -185,25 +185,26 @@ export function ember(add, low) {
 }
 
 /** A mandolin cut from a star that fell on the right note. */
-export function starry(add, low) {
-  const y = 0.74, NIGHT = { ramp: 'sapphire', mat: MAT.gold }, at = (g, o) => add(move(g, 0, y, 0), o)
-  pole(add, low, 0.56, 0.021, { ramp: 'night', mat: MAT.wood })
-  add(move(box(0.056, 0.66, 0.05), 0, 0.3, 0), { ramp: 'night', mat: MAT.wood })
-  for (let v = 0.2; v < 0.56; v += 0.06) add(move(box(0.066, 0.008, 0.058), 0, v, 0), { ...SILVER, line: 0 })
-  at(prism(star(0.33, 5, 0.52), 0.07), NIGHT)
-  at(prism(star(0.285, 5, 0.52), 0.088), { ramp: 'nebula', mat: MAT.gold, line: 0.5 })
+export function starry(add) {
+  const y = -0.48, top = 0.26, NIGHT = { ramp: 'sapphire', mat: MAT.gold }, at = (g, o) => add(move(g, 0, y, 0), o)
+  add(move(box(0.056, top - y, 0.05), 0, (top + y) / 2, 0), { ramp: 'night', mat: MAT.wood })
+  for (let v = -0.14; v < top; v += 0.06) add(move(box(0.066, 0.008, 0.058), 0, v, 0), { ...SILVER, line: 0 })
+  at(prism(star(0.31, 5, 0.56), 0.07), NIGHT)
+  at(prism(star(0.268, 5, 0.56), 0.088), { ramp: 'nebula', mat: MAT.gold, line: 0.5 })
   for (const z of [-1, 1]) {
     at(move(ring(0.095, 0.013, 18), 0, 0, z * 0.046), SILVER)
     at(move(ball(0.082, 0.082, 0.02, { seg: 12, rows: 6 }), 0, 0, z * 0.042), alive('glowViolet'))
-    for (const x of [-0.018, -0.006, 0.006, 0.018]) add(rod([x, 0.1, z * 0.034], [x, y + 0.16, z * 0.066], 0.0036, 3), { ramp: 'white', mat: MAT.glow, line: 0 })
-    at(move(box(0.1, 0.018, 0.03), 0, 0.16, z * 0.05), SILVER)
+    for (const x of [-0.018, -0.006, 0.006, 0.018]) add(rod([x, top, z * 0.034], [x, y - 0.14, z * 0.066], 0.0036, 3), { ramp: 'white', mat: MAT.glow, line: 0 })
+    at(move(box(0.1, 0.018, 0.03), 0, -0.14, z * 0.05), SILVER)
   }
-  for (let i = 0; i < 5; i++) { const a = PI / 2 + (i / 5) * TAU; at(move(gem(0.026, 0.045, 0.045), cos(a) * 0.335, sin(a) * 0.335, 0), { ramp: 'white', mat: MAT.glow, line: 0.5 }) }
+  for (let i = 0; i < 5; i++) { const a = PI / 2 + (i / 5) * TAU; at(move(gem(0.026, 0.045, 0.045), cos(a) * 0.315, sin(a) * 0.315, 0), { ramp: 'white', mat: MAT.glow, line: 0.5 }) }
   // What goes round it: a ring, and the two small ones that were born with it
-  at(turn(turn(ring(0.4, 0.008, 28), 'x', 1.15), 'z', 0.35), { ...SILVER, line: 0.5 })
-  for (const [x, v, r, ramp] of [[0.37, 0.17, 0.034, 'frost'], [-0.36, -0.16, 0.026, 'sun']]) at(move(prism(star(r * 1.6, 5), 0.02), x, v, 0), alive(ramp, 0.5))
-  grip(add, -0.1, 0.1, 0.03, { ramp: 'violet', mat: MAT.leather })
-  for (const v of [-0.12, 0.12]) add(collar(v, 0.034, 0.011), SILVER)
+  at(turn(turn(ring(0.38, 0.008, 28), 'x', 0.3), 'z', 0.35), { ...SILVER, line: 0.5 })
+  for (const [x, v, r, ramp] of [[0.35, 0.17, 0.034, 'frost'], [-0.34, -0.16, 0.026, 'sun']]) at(move(prism(star(r * 1.6, 5), 0.02), x, v, 0), alive(ramp, 0.5))
+  // The head: four pegs of silver, and a star smaller than the other
+  add(move(box(0.084, 0.17, 0.04), 0, top + 0.08, 0), NIGHT)
+  for (const s of [-1, 1]) for (const v of [0.04, 0.11]) add(tube([[s * 0.03, top + v, 0], [s * 0.08, top + v, 0], [s * 0.104, top + v, 0]], [0.008, 0.008, 0.018], { seg: 5 }), SILVER)
+  add(move(prism(star(0.075, 5), 0.05), 0, top + 0.21, 0), alive('glowViolet', 0.5))
 }
 
 /** The harp of the north: taller than who plays it. */

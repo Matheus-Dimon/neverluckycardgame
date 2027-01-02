@@ -4,9 +4,11 @@ import { GameContext } from '../context/GameContext'
 import { useLanguage } from '../context/LanguageContext'
 import { gameAPI } from '../utils/api.js'
 import { cardCost, showClassArt } from '../utils/helpers.js'
+import { dropOne } from '../utils/deckOrder.js'
 import { groupCounts, hasGroup } from '../utils/effectGroups.js'
 import useSetupStep from '../hooks/useSetupStep.js'
 import DeckEffectFilter from './DeckEffectFilter.jsx'
+import DeckList from './DeckList.jsx'
 import Icon, { EffectIcon, UnitSigil } from './icons.jsx'
 import SetupFooter from './SetupFooter.jsx'
 import SetupHeader from './SetupHeader.jsx'
@@ -68,17 +70,14 @@ export default function DeckSetup() {
   const maxAllowed = 3 // Max 3 copies per card
   const ready = selected.length >= DECK_MIN && selected.length <= DECK_MAX
 
-  const handleCardClick = (cardId, selectedCards) => {
-    const count = selectedCards.filter(x => x === cardId).length
-    let newSelected
-    if (count < 3) {
-      newSelected = [...selectedCards, cardId] // Add one copy
-    } else if (count === 3) {
-      newSelected = selectedCards.filter(x => x !== cardId) // Remove all copies
-    } else {
-      newSelected = selectedCards // Fallback, should not happen
-    }
-    return newSelected
+  const choose = (ids) => { if (!locked) dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: ids }) }
+
+  /** One more copy; with all the copies a deck may have, one less. */
+  const handleCardClick = (cardId, count) => {
+    if (locked) return
+    if (count === maxAllowed) choose(dropOne(selected, cardId))
+    else if (selected.length >= DECK_MAX) alert(t('setup.deckFull'))
+    else choose([...selected, cardId])
   }
 
   const handleNext = () => {
@@ -94,18 +93,11 @@ export default function DeckSetup() {
 
   // The order of the deck is the order the cards are drawn in: this puts the cheapest first
   const sortDeckByMana = () => {
-    if (locked) return
     const manaOf = id => pool.find(c => c.id === id)?.mana ?? 0
     const sorted = selected.map((id, i) => ({ id, i }))
       .sort((a, b) => manaOf(a.id) - manaOf(b.id) || a.i - b.i)
       .map(x => x.id)
-    dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: sorted })
-  }
-
-  const handleSelectedCardClick = (cardId) => {
-    if (locked) return
-    const newSelected = selected.filter(id => id !== cardId)
-    dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: newSelected })
+    choose(sorted)
   }
 
   return (
@@ -151,20 +143,12 @@ export default function DeckSetup() {
             {shown.map(c => {
               const count = selected.filter(x => x === c.id).length
               return (
+              <div key={c.id} className="deck-card-place">
               <Tile
-                key={c.id}
                 className="deck-card"
                 selected={count > 0}
                 sound={locked ? 'none' : count === maxAllowed ? 'deselect' : selected.length >= DECK_MAX ? 'error' : 'select'}
-                onClick={() => {
-                  if (locked) return
-                  const newSelection = handleCardClick(c.id, selected)
-                  if (newSelection.length > DECK_MAX) {
-                    alert(t('setup.deckFull'))
-                    return
-                  }
-                  dispatch({ type: 'SET_SELECTED_DECK_CARDS', payload: newSelection })
-                }}
+                onClick={() => handleCardClick(c.id, count)}
               >
                 <img src={c.image} alt={tr(c.name)} onError={showClassArt(c.type)} />
                 <div className="deck-card-info">
@@ -182,6 +166,11 @@ export default function DeckSetup() {
                 </div>
                 {count > 0 && <div className="selected-badge">{count}</div>}
               </Tile>
+              {count > 0 && !locked && (
+                <button type="button" className="btn btn-small deck-card-less" data-sfx="deselect" onClick={() => choose(dropOne(selected, c.id))}
+                  aria-label={t('setup.deckTakeOne', { name: tr(c.name) })} title={t('setup.deckTakeOne', { name: tr(c.name) })}>−</button>
+              )}
+              </div>
               )
             })}
           </div>
@@ -195,34 +184,13 @@ export default function DeckSetup() {
               <Icon name="mana" />{t('setup.deckSort')}
             </button>
           )}
-          <div className="selected-cards-list">
-            {selected.length > 0 ? (
-              selected.map((cardId, idx) => {
-                const card = pool.find(c => c.id === cardId)
-                return (
-                  <div
-                    key={`${cardId}-${idx}`}
-                    className="selected-card-item record"
-                    data-sfx={locked ? 'none' : 'deselect'}
-                    onClick={() => handleSelectedCardClick(cardId)}
-                  >
-                    <span className="selected-card-number">{idx + 1}.</span>
-                    <div className="selected-card-image">
-                      {card && <img src={card.image} alt={tr(card.name)} onError={showClassArt(card.type)} />}
-                    </div>
-                    <div className="selected-card-info">
-                      <div className="selected-card-name">{tr(card?.name) || cardId}</div>
-                      <div className="selected-card-stats">
-                        {card && <CardStats card={card} cost={costOf(card)} healBonus={cures} />}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })
-            ) : (
-              <p className="empty-selection">{t('setup.deckEmpty')}</p>
-            )}
-          </div>
+          {selected.length > 0 ? (
+            <>
+              {selected.length > 1 && <p className="deck-order-hint">{t('setup.deckOrderHint')}</p>}
+              <DeckList ids={selected} locked={locked} onChange={choose} cardOf={id => pool.find(c => c.id === id)}
+                stats={card => <CardStats card={card} cost={costOf(card)} healBonus={cures} />} />
+            </>
+          ) : <p className="empty-selection">{t('setup.deckEmpty')}</p>}
         </div>
       </div>
 

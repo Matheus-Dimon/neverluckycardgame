@@ -308,6 +308,8 @@ export const CARD_TEXTS = {
   'Rege trovões sem partitura. O público é atingido pela emoção.': 'She conducts thunder without a score. The audience is struck by the emotion.',
   'Hino dos Imortais': 'Hymn of the Immortals',
   'Tem dez estrofes. Ninguém morre antes da última.': 'It has ten verses. Nobody dies before the last one.',
+  'Coração de Leão': 'Lionheart',
+  'O leão emprestou sem saber. Ainda não deu por falta.': 'The lion lent it without knowing. He has not missed it yet.',
   'Cultista Voluntária': 'Volunteer Cultist',
   'Ofereceu-se para o sacrifício. Leu o contrato depois.': 'She volunteered for the sacrifice. She read the contract afterwards.',
   'Envenenadora do Poço': 'Well Poisoner',

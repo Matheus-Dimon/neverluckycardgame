@@ -44,7 +44,7 @@ record HeroPower(int cost, int amount, boolean needsTarget, String effect, List<
             Map.entry("damage_all",     new HeroPower(1, 1, false)),
             Map.entry("mana_boost",     new HeroPower(0, 1, false)),
             Map.entry("resurrect",      new HeroPower(1, 1, false)),
-            Map.entry("storage",        new HeroPower(2, 2, false)),
+            Map.entry("storage",        new HeroPower(3, 1, false)),
             // 18 December 2026: a 2/2 soldier, 2 damage to the hero that heals 2, +2/+2 to one ally
             Map.entry("call",           new HeroPower(2, 1, false)),
             Map.entry("siphon",         new HeroPower(2, 2, false)),
@@ -93,7 +93,7 @@ record HeroPower(int cost, int amount, boolean needsTarget, String effect, List<
             Map.entry("hero_priestess_penance", special(4, "damage", 5, true, step("heal", 2))),
             Map.entry("hero_priestess_tithe", special(3, "face", 3, false, step("draw", 1))),
             Map.entry("hero_priestess_choir", special(5, "summon", 2, false, step("heal_all", 1))),
-            Map.entry("hero_priestess_sanctuary", special(5, "shield_all", 1, false, step("heal", 3))),
+            Map.entry("hero_priestess_sanctuary", special(4, "buff_all", 1, false, step("heal_all", 1))),
             Map.entry("hero_priestess_anoint", special(3, "empower", 3, true, step("heal", 2))),
             Map.entry("hero_priestess_vigil", special(3, "heal", 5, false, step("draw", 1))),
             Map.entry("hero_priestess_rising", special(6, "raise", 1, false, step("heal", 2))),

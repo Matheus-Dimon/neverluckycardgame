@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { load } from './bundle.mjs'
 import { formatPrice, itemOf, lookOf } from '../src/utils/cosmeticLook.js'
 
 const equipped = {
@@ -85,4 +86,42 @@ test('the frames and boards that looked alike have a drawing each, and every dra
   assert.ok(drawings.every(Boolean), String(drawings))
   assert.equal(new Set(drawings).size, drawings.length)
   for (const [, file] of css.matchAll(/url\('(\.\.\/assets\/[^']+)'\)/g)) assert.ok(existsSync(new URL(`../src/styles/${file}`, import.meta.url)), file)
+})
+
+test('the clothes of the last visit go on before the server answers, and only on whose they are', async () => {
+  const kept = new Map([['authToken', 'x']]), answers = []
+  const before = { localStorage: globalThis.localStorage, fetch: globalThis.fetch }
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) }
+  globalThis.fetch = () => new Promise(done => answers.push(equipped => done(new Response(JSON.stringify({ owned: [], equipped }), { headers: { 'Content-Type': 'application/json' } }))))
+  const settle = () => new Promise(done => setTimeout(done, 5))
+  try {
+    const { cosmetics } = await load(`export { cosmetics } from './utils/cosmetics.js'`)
+    cosmetics.greet('ana')
+    assert.deepEqual(cosmetics.get().equipped, {}, 'the first time there is nothing to remember')
+    const waiting = cosmetics.dressed()
+    assert.equal(answers.length, 1, 'the menu waits for the answer already on its way')
+    answers[0]({ 'HERO_SKIN:MAGE': 'skin_mago_sombra' })
+    await waiting
+    assert.equal(JSON.parse(kept.get('neverlucky.worn')).of, 'ana')
+
+    // The same page, as on a new visit: nothing from the server yet
+    const again = JSON.stringify({ of: 'ana', equipped: { 'HERO_SKIN:MAGE': 'skin_mago_sombra' } })
+    cosmetics.forget()
+    assert.equal(kept.has('neverlucky.worn'), false, 'who leaves takes their clothes')
+    kept.set('neverlucky.worn', again)
+    cosmetics.greet('ana')
+    assert.deepEqual([cosmetics.get().equipped['HERO_SKIN:MAGE'], cosmetics.get().known], ['skin_mago_sombra', true])
+
+    // Another account on the same device, and an answer that comes late for the first
+    cosmetics.forget()
+    kept.set('neverlucky.worn', again)
+    cosmetics.greet('bia')
+    answers[1]({ 'HERO_SKIN:MAGE': 'skin_mago_astral' })
+    await settle()
+    assert.deepEqual(cosmetics.get().equipped, {})
+  } finally {
+    answers.forEach(answer => answer({})) // nobody is left waiting
+    await settle()
+    Object.assign(globalThis, before)
+  }
 })

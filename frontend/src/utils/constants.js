@@ -101,12 +101,12 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p1_storage",
       name: "Armazenamento",
-      cost: 2,
+      cost: 3,
       requiresTarget: false,
       effect: "max_mana",
-      amount: 2,
+      amount: 1,
       icon: 'chest',
-      description: "Ganha 2 de mana máxima (até 10)"
+      description: "Ganha 1 de mana máxima (até 10)"
     },
     // 18 December 2026: no luck in any of them, like every power a player can choose
     {
@@ -228,12 +228,12 @@ export const HERO_POWER_OPTIONS = {
     {
       id: "p2_storage",
       name: "Armazenamento",
-      cost: 2,
+      cost: 3,
       requiresTarget: false,
       effect: "max_mana",
-      amount: 2,
+      amount: 1,
       icon: 'chest',
-      description: "Ganha 2 de mana máxima (até 10)"
+      description: "Ganha 1 de mana máxima (até 10)"
     },
     // 18 December 2026: no luck in any of them, like every power a player can choose
     {
@@ -440,7 +440,7 @@ export const HEROES = [
     title: 'Irmã Serafina Águabenta das Mil Velas, a Que Cura Até Quem Não Pediu',
     story: 'Entrou no convento pelo silêncio e foi posta no sino. Já benzeu exércitos, pontes e uma galinha que hoje se recusa a morrer.',
     quote: 'Fique quieto. Milagre também arde.',
-    passive: { kind: 'grace', name: 'Mãos Abençoadas', description: 'Todas as suas curas curam 2 a mais' },
+    passive: { kind: 'grace', name: 'Mãos Abençoadas', description: 'Todas as suas curas curam 1 a mais' },
     power: {
       id: 'hero_priestess', name: 'Bênção Insistente', cost: 2, requiresTarget: true, side: 'ally',
       effect: 'heal_target', amount: 6, icon: 'chalice',
@@ -465,9 +465,9 @@ export const HEROES = [
       { id: 'hero_priestess_choir', path: 'army', name: 'Coro Celestial', cost: 5, icon: 'helm', effect: 'summon', amount: 2,
         requiresTarget: false, then: [{ effect: 'heal_all', amount: 1 }],
         description: 'Invoca 2 soldados 2/2 e cura 1 de vida do seu herói e de todas as suas unidades' },
-      { id: 'hero_priestess_sanctuary', path: 'army', name: 'Santuário', cost: 5, icon: 'ward', effect: 'shield_all', amount: 1,
-        requiresTarget: false, then: [{ effect: 'heal', amount: 3 }],
-        description: 'Suas unidades não sofrem dano até o seu próximo turno e seu herói cura 3' },
+      { id: 'hero_priestess_sanctuary', path: 'army', name: 'Santuário', cost: 4, icon: 'ward', effect: 'buff_all', amount: 1,
+        requiresTarget: false, then: [{ effect: 'heal_all', amount: 1 }],
+        description: 'Dá +1/+1 às suas unidades e cura 1 de vida do seu herói e de todas elas' },
       { id: 'hero_priestess_anoint', path: 'army', name: 'Unção', cost: 3, icon: 'chevrons', effect: 'empower', amount: 3,
         requiresTarget: true, side: 'ally', unitsOnly: true, then: [{ effect: 'heal', amount: 2 }],
         description: 'Uma unidade aliada ganha +3/+3 (um clérigo cura 3 a mais) e seu herói cura 2' },
@@ -490,7 +490,7 @@ export const HEROES = [
     title: 'Dama Lira Semitom de Dó Maior, a Que Nunca Parou no Bis',
     story: 'Afina a harpa com o grito dos inimigos, porque a nota é sempre a mesma. Foi expulsa de onze cortes; nove ainda cantam o refrão.',
     quote: 'Essa é nova. Vocês vão morrer de ouvir.',
-    passive: { kind: 'encore', name: 'Bis', description: 'Cada magia que você lança dá +1/+1 à sua unidade mais fraca' },
+    passive: { kind: 'harmony', name: 'Todos no Tom', description: 'Suas unidades entram em campo com +1/+1' },
     power: {
       id: 'hero_enchantress', name: 'Serenata Hipnótica', cost: 2, requiresTarget: true, unitsOnly: true,
       effect: 'charm', amount: 3, icon: 'lute',
@@ -553,15 +553,16 @@ export function heroBonus(heroId, card) {
   const kind = heroOf(heroId)?.passive?.kind
   const healer = !!card.healValue
   // The mage's ('arcana') is no bonus of a unit: it adds to damage (talentStats); the priestess's ('grace') adds
-  // to what is healed (healPower) and the enchantress's ('encore') comes with each spell (GameContext.encore)
+  // to what is healed (healPower). The enchantress's ('harmony') is +1/+1: a cleric gets it in what it heals
   return {
-    defense: kind === 'toughness' ? HERO_BONUS : 0,
-    attack: kind === 'aim' && card.type?.lane === 'ranged' && !healer ? HERO_BONUS : 0
+    defense: kind === 'toughness' || kind === 'harmony' ? HERO_BONUS : 0,
+    attack: !healer && (kind === 'harmony' || (kind === 'aim' && card.type?.lane === 'ranged')) ? HERO_BONUS : 0,
+    heal: healer && kind === 'harmony' ? HERO_BONUS : 0
   }
 }
 
 /** The priestess's passive ('grace'): how much more each of her cures heals, whatever heals (MatchRules.healPower). */
-export const GRACE = 2
+export const GRACE = 1
 export const healPower = (player) => heroOf(player?.hero)?.passive?.kind === 'grace' ? GRACE : 0
 
 /*

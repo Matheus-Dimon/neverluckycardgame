@@ -17,7 +17,7 @@ import { dressOf } from './dress.js'
 export const familyOf = (card) => String(card?.portrait || '').split('-')[0]
 
 const SLANT = [0.16, 1, 0.3] // square to the forearm, as a closed hand holds it, and a little away from the face
-const STAFF = [0.12, 1, -0.02]
+const STAFF = [0.12, 1, -0.02], GUITAR = [0.82, 0.57, 0]
 export const WEAPONS = {
   weapon_guerreiro_lava: { of: 'guerreiro', kind: 'greatsword', color: '#ff7a1a', core: '#ffb347', air: 'ember', particles: 'embers', ramp: 'cinder', side: 1, way: SLANT, from: 0.12, to: 0.82, hub: 0.44, shield: 'lava', suits: 'skin_guerreiro_cinzas' },
   weapon_guerreiro_juizo: { of: 'guerreiro', kind: 'greatsword', color: '#ff8c2e', core: '#ffd27a', air: 'ember', particles: 'embers', ramp: 'fire', side: 1, way: SLANT, from: 0.46, to: 0.76, hub: 0.59, heavy: true, shield: 'judgement', suits: null },
@@ -44,10 +44,10 @@ export const WEAPONS = {
   weapon_sacerdotisa_lua: { of: 'sacerdotisa', kind: 'staff', color: '#a8c8ff', core: '#f4f8ff', air: 'orbit', particles: 'stars', ramp: 'winter', side: 1, way: STAFF, from: 0.5, to: 1.04, hub: 0.79, suits: null },
   weapon_sacerdotisa_mares: { of: 'sacerdotisa', kind: 'staff', color: '#4ae0e0', core: '#dcfffa', air: 'tide', particles: 'snow', ramp: 'tide', side: 1, way: STAFF, from: 0.44, to: 1.14, hub: 0.64, suits: 'skin_sacerdotisa_mares' },
   weapon_sacerdotisa_serafim: { of: 'sacerdotisa', kind: 'staff', color: '#ffe08a', core: '#ffffff', air: 'grace', particles: 'rays', ramp: 'holy', side: 1, way: STAFF, from: 0.5, to: 1.26, hub: 0.8, rays: true, suits: null },
-  weapon_encantadora_alaude: { of: 'encantadora', kind: 'strings', color: '#ff8ad8', core: '#ffe6f6', air: 'song', particles: 'stars', ramp: 'song', side: 1, way: STAFF, from: -0.4, to: 0.62, hub: 0.1, suits: null },
-  weapon_encantadora_violino: { of: 'encantadora', kind: 'strings', color: '#4ae8c8', core: '#fff2b0', air: 'song', particles: 'leaves', ramp: 'tide', side: 1, way: STAFF, from: 0.3, to: 1.04, hub: 0.72, suits: 'skin_encantadora_baile' },
+  weapon_encantadora_alaude: { of: 'encantadora', kind: 'guitar', color: '#ff8ad8', core: '#ffe6f6', air: 'song', particles: 'stars', ramp: 'song', side: 1, way: GUITAR, from: -0.66, to: 0.42, hub: 0.3, suits: null },
+  weapon_encantadora_violino: { of: 'encantadora', kind: 'fiddle', color: '#4ae8c8', core: '#fff2b0', air: 'song', particles: 'leaves', ramp: 'tide', side: 1, way: STAFF, from: -0.6, to: 0.34, hub: 0.2, suits: 'skin_encantadora_baile' },
   weapon_encantadora_lira: { of: 'encantadora', kind: 'strings', color: '#ff7a2a', core: '#ffd470', air: 'ballad', particles: 'embers', ramp: 'cinder', side: 1, way: STAFF, from: 0.3, to: 1.26, hub: 0.72, suits: 'skin_encantadora_cinzas' },
-  weapon_encantadora_bandolim: { of: 'encantadora', kind: 'strings', color: '#c07aff', core: '#dff2ff', air: 'serenade', particles: 'stars', ramp: 'astral', side: 1, way: STAFF, from: 0.2, to: 1.1, hub: 0.74, suits: null },
+  weapon_encantadora_bandolim: { of: 'encantadora', kind: 'guitar', color: '#c07aff', core: '#dff2ff', air: 'serenade', particles: 'stars', ramp: 'astral', side: 1, way: GUITAR, from: -0.7, to: 0.52, hub: 0.44, suits: null },
   weapon_encantadora_harpa: { of: 'encantadora', kind: 'strings', color: '#6affc0', core: '#eafff4', air: 'hymn', particles: 'snow', ramp: 'winter', side: 1, way: STAFF, from: -0.4, to: 0.98, hub: 0.3, aurora: true, suits: 'skin_encantadora_aurora' },
   weapon_encantadora_violoncelo: { of: 'encantadora', kind: 'strings', color: '#6fb8ff', core: '#f0f8ff', air: 'thunder', particles: 'stars', ramp: 'bolt', side: 1, way: STAFF, from: -0.3, to: 1.04, hub: 0.5, bolts: true, heavy: true, suits: null },
 }

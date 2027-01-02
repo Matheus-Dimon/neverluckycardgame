@@ -17,7 +17,7 @@ import { Actor } from './actors.js'
 import { Breath, unitBreath, unitRise } from './breath.js'
 import { LEAN, LIFT } from './layout.js'
 import { LIGHT, SHADOW } from './light.js'
-import { STAFF_MADE, UPRIGHT, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, tire, wait, waiting } from './stances.js'
+import { STAFF_MADE, UPRIGHT, madeAt, armsOf, carried, draw, handAt, leadOf, loopOf, stanceOf, tire, wait, waiting } from './stances.js'
 import { CALM, feel, windAt } from './wind.js'
 
 /* Which way each one faces, on its feet and on its knee: each army looks at the other, a little aside so that its shape is read; my hero, at the left of my rows, toward the rival's, who faces whoever is playing */
@@ -347,7 +347,8 @@ export class Miniature {
     let near = [l[0], l[1] + 0.09, l[2] + 0.04], far = r
     if (UPRIGHT.has(stance)) {
       // The end of the staff, which turns with the forearm
-      const { arm, top } = STAFF_MADE, high = this.weapon ? this.weapon.hub : top - handAt(body.shoulder, 1, arm)[1], up = carried([0, high, 0], 1, arms[1], arm)
+      const made = madeAt(stance), { weapon } = this, long = weapon && Math.hypot(...weapon.way)
+      const up = carried(weapon ? weapon.way.map(v => v * weapon.hub / long) : [0, STAFF_MADE.top - handAt(body.shoulder, 1, made)[1], 0], 1, arms[1], made)
       far = r.map((v, i) => v + up[i])
     } else near = [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 + 0.05, (l[2] + r[2]) / 2 + 0.07]
     return { hand: this.held(near), orb, staff: this.held(far), bolt }
@@ -371,7 +372,7 @@ export class Miniature {
     const { lit: weapon, shared: { body } } = this
     if (!weapon) return null
     const { side, way } = weapon, arm = this.arm(side), hand = handAt(body.shoulder, side, arm), long = Math.hypot(...way)
-    const u = carried([side * way[0] / long, way[1] / long, way[2] / long], side, arm, UPRIGHT.has(weapon.kind) ? STAFF_MADE.arm : HOLD[weapon.kind === 'bow' ? 'bow' : 'sword'].angles)
+    const u = carried([side * way[0] / long, way[1] / long, way[2] / long], side, arm, UPRIGHT.has(weapon.kind) ? madeAt(weapon.kind) : HOLD[weapon.kind === 'bow' ? 'bow' : 'sword'].angles)
     const at = (k) => this.held(hand.map((v, i) => v + u[i] * k))
     return { from: at(weapon.from), to: at(weapon.to), hub: at(weapon.hub) }
   }

@@ -142,7 +142,7 @@ const POWERS = {
   hero_priestess_light: ({ caster, own }) => { on(caster, (t) => sunDisc(t, 'holy', 0.8)); [caster, ...own].forEach((t, i) => wonder('cure', t, 0.25, { delay: 0.05 + i * 0.05, power: 0.7 })) },
   hero_priestess_tithe: ({ caster, rival }) => { on(rival, hoard); siphon(rival, caster, 'holy', { n: 6, ms: 520, size: 70 }); pages(caster, 'gold', 0.5) },
   hero_priestess_choir: ({ came, caster, own }) => { came.forEach((t, i) => on(t, risen('holy'), i * 0.14)); [caster, ...own].forEach((t, i) => on(t, holyWater, 0.3 + i * 0.05)) },
-  hero_priestess_sanctuary: ({ caster, own }) => { on(caster, (t, s, y) => ring(t.x, y, s, 'holy', { from: 40, to: 420, squash: 0.36, life: 0.8 })); own.forEach((t, i) => on(t, wall, 0.1 + i * 0.05)); wonder('cure', caster, 0.25, { delay: 0.2 }) },
+  hero_priestess_sanctuary: ({ caster, own }) => { on(caster, (t, s, y) => ring(t.x, y, s, 'holy', { from: 40, to: 420, squash: 0.36, life: 0.8 })); own.forEach((t, i) => on(t, holyWater, 0.1 + i * 0.05)); wonder('cure', caster, 0.25, { delay: 0.2 }) },
   hero_priestess_vigil: ({ caster }) => { on(caster, candles); wonder('cure', caster, 0.25, { delay: 0.2 }); pages(caster, 'holy', 0.5) },
   hero_priestess_rising: ({ came, caster }) => { came.forEach(t => { dim(t, 0.5, 1200); on(t, risen('holy')); on(t, (o) => beam(o, { width: 90, life: 1.3 }), 0.1) }); wonder('cure', caster, 0.25, { delay: 0.3 }) },
   hero_priestess_well: ({ caster, own }) => [caster, ...own].forEach((t, i) => on(t, holyWater, i * 0.05)),

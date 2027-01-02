@@ -167,6 +167,7 @@ const SPELL_FLAGS = {
   SPELL_HUMBLE: { type: 'SPELL', effect: 'SPELL_HUMBLE', icon: 'hand', target: 'enemyUnit', description: 'Uma unidade inimiga perde todos os efeitos e fica com 1 de ataque e 1 de vida' },
   SPELL_SILENCE_ALL: { type: 'SPELL', effect: 'SPELL_SILENCE_ALL', icon: 'back', target: null, description: 'Todas as unidades inimigas perdem todos os efeitos' },
   SPELL_SACRIFICE: { type: 'SPELL', effect: 'SPELL_SACRIFICE', icon: 'drop', target: 'allyUnit', description: 'Sacrifica uma unidade aliada e causa o ataque (ou a cura) dela como dano a todas as unidades inimigas' },
+  SPELL_VALOR: { type: 'SPELL', effect: 'SPELL_VALOR', icon: 'heart', target: 'allyFighter', description: 'O ataque de uma unidade aliada que ataca passa a ser igual à vida dela (nunca diminui)' },
   SPELL_STEAL: { type: 'SPELL', effect: 'SPELL_STEAL', icon: 'hand', target: 'enemyUnit', description: 'Uma unidade inimiga passa para o seu lado' },
 }
 
@@ -303,7 +304,7 @@ const SIDES = {
     // Added on 23 December 2026: a spell for each cost, each one doing something no other does
     [58, 'SPELL', 1, 0, 0, [S('SPELL_HEAL_ALL', 3)], 'choir', 'Água Benta', 'Benzida três vezes. Duas por precaução.'],
     [59, 'SPELL', 2, 0, 0, [S('SPELL_READY'), S('SPELL_ARMOR', 2)], 'horn', 'Marcha Real', 'O rei marcha na frente. Na frente da retaguarda.'],
-    [60, 'SPELL', 3, 0, 0, [S('SPELL_SHIELD'), S('SPELL_ARMOR', 3)], 'iron', 'Muralha de Fé', 'Nenhuma flecha atravessa quem reza. Convém rezar atrás de um escudo.'],
+    [60, 'SPELL', 6, 0, 0, [S('SPELL_SHIELD'), S('SPELL_ARMOR', 3)], 'iron', 'Muralha de Fé', 'Nenhuma flecha atravessa quem reza. Convém rezar atrás de um escudo.'],
     [61, 'SPELL', 4, 0, 0, [S('SPELL_SILENCE'), S('SPELL_STRIKE', 6)], 'old', 'Excomunhão', 'Perdeu os sacramentos, as bênçãos e a paciência.'],
     [62, 'SPELL', 5, 0, 0, [S('SPELL_COPY'), S('SPELL_ARMOR', 4)], 'man', 'Dublê do Rei', 'Igual ao original em tudo, menos na assinatura.'],
     [63, 'SPELL', 6, 0, 0, [S('SPELL_DOUBLE'), S('SPELL_LIFESTEAL'), S('SPELL_DRAW', 1)], 'horn', 'Coroação', 'A coroa pesa. Quem aguenta, cresce.'],
@@ -327,6 +328,7 @@ const SIDES = {
     [80, 'SPELL', 9, 0, 0, ['SPELL_JUDGE_5', 'SPELL_DRAW_2', 'SPELL_ARMOR_2'], 'thunder', 'Balança da Justiça', 'Pesou os fortes e achou que era demais.'],
     [81, 'ARCHER', 9, 10, 10, ['VERSE_DAMAGE_ALL_2'], 'thunder', 'Maestrina das Tormentas', 'Rege trovões sem partitura. O público é atingido pela emoção.'],
     [82, 'SPELL', 10, 0, 0, ['SPELL_RALLY_2', 'SPELL_REBORN_4', 'SPELL_READY', 'SPELL_DRAW_2'], 'choir', 'Hino dos Imortais', 'Tem dez estrofes. Ninguém morre antes da última.'],
+    [83, 'SPELL', 3, 0, 0, ['SPELL_VALOR'], 'horn', 'Coração de Leão', 'O leão emprestou sem saber. Ainda não deu por falta.'],
   ]),
   DARK: deck('p2', [
     [1, 'WARRIOR', 1, 3, 3, [last(1)], 'bones', 'Esqueleto Errante', 'Perde a cabeça com facilidade. Depois a arremessa em você.'],
@@ -419,7 +421,7 @@ const SIDES = {
   ]),
 }
 
-/** The thirty of 1 January 2027 go in the decks of everybody, players and rivals (the server: CardCatalogService.isPlayable). */
+/** Those of January 2027 (68 on) go in the decks of everybody, players and rivals (the server: CardCatalogService.isPlayable). */
 const FIRST_SHARED = 68
 const shared = (cards) => cards.filter(card => Number(card.id.slice(3)) >= FIRST_SHARED)
 

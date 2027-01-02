@@ -18,7 +18,7 @@ export const EFFECT_GROUPS = [
   { id: 'heal', icon: 'HEAL_TARGET', effects: ['HEAL_HERO', 'HEAL_TARGET', 'HEAL_ALL_ALLIES', 'SPELL_HEAL', 'SPELL_HEAL_ALL', 'TURN_HEAL_ALL', 'DEATH_HEAL'] },
   { id: 'armor', icon: 'GAIN_ARMOR', effects: ['GAIN_ARMOR', 'SPELL_ARMOR'] },
   { id: 'shield', icon: 'SHIELD_ALLIES', effects: ['SHIELD_ALLIES', 'SPELL_SHIELD', 'SHIELDED'] },
-  { id: 'buff', icon: 'BUFF_ALL_ALLIES', effects: ['BUFF_ALL_ALLIES', 'SPELL_BUFF', 'SPELL_RALLY', 'SPELL_DOUBLE', 'DEATH_BUFF', 'LEGION', 'AVENGER', 'AVENGE', 'TURN_GROW', 'VERSE_GROW'] },
+  { id: 'buff', icon: 'BUFF_ALL_ALLIES', effects: ['BUFF_ALL_ALLIES', 'SPELL_BUFF', 'SPELL_RALLY', 'SPELL_DOUBLE', 'SPELL_VALOR', 'DEATH_BUFF', 'LEGION', 'AVENGER', 'AVENGE', 'TURN_GROW', 'VERSE_GROW'] },
   { id: 'summon', icon: 'SUMMON_ALLIES', effects: ['SUMMON_ALLIES', 'DEATH_SUMMON', 'SPELL_SUMMON', 'SPELL_COPY'] },
   { id: 'revive', icon: 'RAISE_FALLEN', effects: ['RAISE_FALLEN', 'SPELL_RAISE', 'DEATH_REBORN', 'SPELL_REBORN'] },
   { id: 'draw', icon: 'DRAW_CARD', effects: ['DRAW_CARD', 'SPELL_DRAW', 'SPELL_REFILL', 'TURN_DRAW'] },

@@ -177,7 +177,7 @@ class PresetTest {
     @Test
     void theSharedCardsGoInADeck() {
         for (String side : List.of("p1", "p2")) {
-            List<String> shared = IntStream.rangeClosed(68, 82).mapToObj(i -> String.format("%s_%03d", side, i)).toList();
+            List<String> shared = IntStream.rangeClosed(68, side.equals("p1") ? 83 : 82).mapToObj(i -> String.format("%s_%03d", side, i)).toList();
             presets.save(ana, 1, request("Da Ana", shared));
             assertThat(presets.list(ana).get(0).deckCards()).isEqualTo(shared);
         }

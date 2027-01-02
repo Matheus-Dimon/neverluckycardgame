@@ -29,7 +29,7 @@ export function band(damage, left) {
 /* The school of each spell, by its catalog id */
 const SPELL_SCHOOL = {
   p1_041: 'arcane', p1_042: 'holy', p1_043: 'holy', p1_044: 'holy', p1_045: 'lightning', p1_046: 'holy', p1_047: 'holy', p1_048: 'holy',
-  p1_056: 'nature', p1_057: 'holy', p1_072: 'nature', p1_073: 'holy', p1_080: 'lightning', p1_082: 'holy',
+  p1_056: 'nature', p1_057: 'holy', p1_072: 'nature', p1_073: 'holy', p1_080: 'lightning', p1_082: 'holy', p1_083: 'holy',
   p1_058: 'holy', p1_059: 'holy', p1_060: 'holy', p1_061: 'holy', p1_062: 'arcane', p1_063: 'holy', p1_064: 'holy', p1_065: 'holy', p1_066: 'holy', p1_067: 'lightning',
   p2_041: 'shadow', p2_042: 'ice', p2_043: 'shadow', p2_044: 'shadow', p2_045: 'shadow', p2_046: 'ice', p2_047: 'shadow', p2_048: 'shadow',
   p2_056: 'nature', p2_057: 'shadow', p2_070: 'shadow', p2_073: 'lightning', p2_077: 'shadow', p2_082: 'shadow',

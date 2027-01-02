@@ -17,6 +17,7 @@ export const AIMED = {
   p1_062: { of: 'double', school: 'arcane' }, // Dublê do Rei
   p1_063: { of: 'crown', school: 'holy' }, // Coroação
   p1_073: { of: 'humble', school: 'holy', dim: 0.4 }, // Lição de Humildade
+  p1_083: { of: 'lionheart', school: 'holy' }, // Coração de Leão
   // Darkness
   p2_042: { of: 'frost', school: 'ice' }, // Toque Gélido
   p2_044: { of: 'whisper', school: 'shadow' }, // Sussurro do Abismo

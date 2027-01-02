@@ -97,6 +97,7 @@ const App = () => {
         const name = user.nickname || user.username;
         localStorage.setItem('username', name);
         setCurrentUser({ ...user, username: name }); // the name the others see
+        cosmetics.greet(name);
         setIsLoggedIn(true);
         // A page opened by its address (terms, a password link) stays on screen
         if (!screenOfPath(window.location.pathname)) setCurrentScreen('game');
@@ -111,6 +112,7 @@ const App = () => {
   const handleLoginSuccess = (userData) => {
     setCurrentUser(userData);
     setIsLoggedIn(true);
+    cosmetics.greet(userData.username);
     go('game');
   };
 
@@ -211,6 +213,7 @@ const App = () => {
             onNavigateToHome={() => go('home')}
             onForgotPassword={() => go('forgot')}
             onLoginSuccess={handleLoginSuccess}
+            onSubmitted={loadGame}
           />
         );
       case 'register':

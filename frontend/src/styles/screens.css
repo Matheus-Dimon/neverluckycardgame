@@ -121,6 +121,9 @@
 .deck-card { padding: 9px; }
 .deck-card img { display: block; width: 100%; height: 140px; object-fit: cover; object-position: 50% 25%; border: 1px solid #000; box-sizing: border-box; filter: sepia(0.22) brightness(0.9); }
 .deck-card .selected-badge { top: 4px; right: 4px; }
+/* O botão de tirar uma cópia fica por cima da carta, ao lado da conta */
+.deck-card-place { position: relative; display: grid; }
+.deck-card-less { position: absolute; top: 4px; left: 4px; z-index: 2; min-width: 34px; min-height: 34px; padding: 0; font-size: 20px; line-height: 1; }
 .deck-name { margin: 8px 0 5px; color: var(--gold-light); font: 700 14px/1.2 var(--carved-font); text-align: center; }
 .deck-stats, .selected-card-stats { display: flex; justify-content: center; gap: 10px; font: 700 14px var(--carved-font); }
 .deck-stats span, .selected-card-stats span { display: inline-flex; align-items: center; gap: 3px; }
@@ -134,13 +137,24 @@
 
 .selected-cards-panel { position: sticky; top: 16px; width: 330px; max-height: calc(100dvh - 130px); overflow-y: auto; }
 .selected-cards-panel h3 { margin: 0; padding: 12px; font-size: 15px; text-align: center; }
-.selected-card-item { justify-content: flex-start; flex-wrap: nowrap; gap: 11px; padding: 7px 10px; cursor: pointer; }
-.selected-card-item:hover { background: rgba(122, 28, 24, 0.35); }
-.selected-card-number { flex: none; width: 24px; color: var(--iron); font: 700 13px var(--carved-font); text-align: right; }
+.deck-order-hint { margin: 0; padding: 0 12px 10px; color: var(--parchment-dim); font-size: 13px; line-height: 1.4; }
+.selected-cards-list { margin: 0; padding: 0; list-style: none; }
+.selected-card-item { position: relative; justify-content: flex-start; flex-wrap: nowrap; gap: 8px; padding: 6px 8px 6px 0; }
+/* O puxador: seis pontos e o lugar da carta na compra. O dedo nele arrasta, em vez de rolar a página */
+.selected-card-grip { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; align-self: stretch; width: 42px; color: var(--gold); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.selected-card-grip i { width: 8px; height: 16px; background: radial-gradient(circle, currentColor 1.2px, transparent 1.6px) 0 0 / 4px 5.33px; opacity: 0.7; }
+.selected-card-grip b { min-width: 17px; font: 700 13px var(--carved-font); text-align: right; }
+.is-sorting, .is-sorting .selected-card-grip { cursor: grabbing; }
+.selected-card-item.is-held { opacity: 0.45; }
+.selected-card-item.takes-before { box-shadow: inset 0 3px 0 var(--gold); }
+.selected-card-item.takes-after { box-shadow: inset 0 -3px 0 var(--gold); }
+.selected-card-moves { display: flex; flex: none; flex-direction: column; gap: 2px; margin-left: auto; }
+.selected-card-moves .btn { min-width: 30px; min-height: 22px; padding: 0; font-size: 12px; }
+.selected-card-out { flex: none; min-width: 30px; min-height: 46px; padding: 0; }
 .selected-card-image { flex: none; width: 38px; height: 46px; border: 1px solid #000; overflow: hidden; }
 .selected-card-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
-.selected-card-info { min-width: 0; }
-.selected-card-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.selected-card-info { flex: 1 1 0; min-width: 0; }
+.selected-card-name { display: -webkit-box; overflow: hidden; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .selected-card-stats { justify-content: flex-start; font-size: 13px; }
 .empty-selection { margin: 0; padding: 18px; color: var(--parchment-dim); font-style: italic; text-align: center; }
 .deck-done { margin: -10px 0 20px; font-size: 24px; text-align: center; }
@@ -328,6 +342,12 @@
   .friends-page-content { padding: 18px 12px; }
   .deck-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 9px; }
   .deck-card img { height: 112px; }
+  .selected-card-item { gap: 6px; padding-right: 4px; }
+  .selected-card-grip { width: 36px; gap: 3px; }
+  .selected-card-name { font-size: 15px; }
+  .selected-card-stats { gap: 7px; }
+  .selected-card-moves { flex-direction: row; gap: 1px; }
+  .selected-card-moves .btn, .selected-card-out { min-width: 36px; min-height: 44px; }
   .btn-grand { --py: 21px; --px: 18px; font-size: 20px; letter-spacing: 0.1em; }
   .btn-primary { --px: 24px; font-size: 16px; }
 }
