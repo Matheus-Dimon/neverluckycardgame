@@ -28,7 +28,7 @@ public class MatchmakingService {
     /** Each time this passes, the opponent may be one more rank away... */
     static final Duration WIDEN_EVERY = Duration.ofSeconds(12);
     /** Waiting this long without an opponent, the player faces a bot. */
-    static final Duration BOT_AFTER = Duration.ofSeconds(30);
+    static final Duration BOT_AFTER = Duration.ofSeconds(10);
 
     private static final class Waiting {
         final int rank;

@@ -2,6 +2,7 @@ package com.neverlucky.login.service;
 
 import com.neverlucky.login.dto.RankedDTO;
 import com.neverlucky.login.model.Game;
+import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.Rank;
 import com.neverlucky.login.model.RankedStats;
 import com.neverlucky.login.repository.GameRepository;
@@ -53,6 +54,12 @@ public class RankedService {
     @Transactional(readOnly = true)
     public Long activeGame(Long userId) {
         return games.findActiveRanked(userId).stream().findFirst().orElse(null);
+    }
+
+    /** The hero of that player in that match; null: not chosen yet, or not theirs. */
+    @Transactional(readOnly = true)
+    public Hero heroIn(Long gameId, Long userId) {
+        return games.findHeroes(gameId, userId).stream().findFirst().orElse(null);
     }
 
     /** Gives and takes the points of a ranked match that has just ended. */

@@ -7,6 +7,7 @@ import com.neverlucky.login.cosmetics.CosmeticCatalog;
 import com.neverlucky.login.cosmetics.CosmeticItem;
 import com.neverlucky.login.cosmetics.CosmeticService;
 import com.neverlucky.login.cosmetics.CosmeticType;
+import com.neverlucky.login.model.Hero;
 import com.neverlucky.login.model.User;
 import com.neverlucky.login.repository.CosmeticAuditRepository;
 import com.neverlucky.login.repository.UserCosmeticRepository;
@@ -280,7 +281,16 @@ class CosmeticsTest {
         String body = http.perform(get("/api/cosmetics/equipped").param("users", bot.getUsername()).header("Authorization", bearer(me)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Map<?, ?> worn = json.convertValue(json.readTree(body).get(bot.getUsername()), Map.class);
-        assertThat(worn).hasSize(3).isEqualTo(bots.lookFor(bot.getUsername(), game));
+        assertThat(worn).hasSize(3).isEqualTo(bots.lookFor(bot.getUsername(), game, null));
+
+        // It took another hero than its own: it is dressed as the one it plays
+        Hero mine = Arrays.stream(Hero.values()).filter(hero -> worn.containsKey("HERO_SKIN:" + hero)).findFirst().orElseThrow();
+        games.selectHero(game, "player1", mine, List.of(), users.findByUsername(me).getId());
+        games.botStep(game, false);
+        Hero its = games.getGame(game).getPlayer2State().getHero();
+        assertThat(its).isNotNull().isNotEqualTo(mine);
+        http.perform(get("/api/cosmetics/equipped").param("users", bot.getUsername()).header("Authorization", bearer(me)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$['" + bot.getUsername() + "']['HERO_SKIN:" + its + "']").exists());
 
         http.perform(get("/api/cosmetics/equipped").param("users", bot.getUsername()).header("Authorization", bearer(outsider)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$['" + bot.getUsername() + "']").isEmpty());

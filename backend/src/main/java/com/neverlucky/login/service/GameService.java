@@ -570,7 +570,8 @@ public class GameService {
 
     /**
      * The matches where a bot has something to do now, as botStep decides it: its turn after
-     * BOT_FIRST_MOVE and BOT_BETWEEN_MOVES, its step of the setup after BOT_SETUP_STEP, or the
+     * BOT_FIRST_MOVE and BOT_BETWEEN_MOVES, its hero once the other player has theirs, its next
+     * steps of the setup after BOT_SETUP_STEP, or the
      * victory over a ranked opponent who left the setup, after MAX_INACTIVITY. The others are not
      * loaded nor held, the human's whole turn included.
      */
@@ -599,13 +600,17 @@ public class GameService {
             if (bot.getWantsFirst() == null) {
                 // One step of the setup at a time, like a person on the setup screens: only the
                 // step the match is at, after a moment, and under the rules of a saved setup.
+                // The hero waits for the other player's, so that it is never the same one.
                 String botName = seat(game, botKey).getUsername();
-                BotBrain.Setup setup = bots != null ? bots.setupFor(botName, game.getId())
-                        : BotBrain.setup(BotService.heroOf(botName), BotBrain.Style.of(game.getId()));
+                PlayerState human = resolveState(game, otherKey(botKey));
+                Hero rival = skillsDone(human) && human.getHero() == null ? Hero.WARRIOR : human.getHero();
+                BotBrain.Setup setup = bots != null ? bots.setupFor(botName, game.getId(), rival)
+                        : BotBrain.setup(BotService.heroOf(botName, game.getId(), rival), BotBrain.Style.of(game.getId()));
                 boolean did = false;
                 for (Game.GamePhase phase : SETUP_STEPS) {
                     if (completed(bot, phase)) continue;
-                    if (paced && (phase != game.getGamePhase() || !botMaySetUp(game))) break;
+                    boolean ready = phase == Game.GamePhase.PASSIVE_SKILLS ? skillsDone(human) : botMaySetUp(game);
+                    if (paced && (phase != game.getGamePhase() || !ready)) break;
                     botChooses(game, bot, phase, setup);
                     did = true;
                     if (paced) break;

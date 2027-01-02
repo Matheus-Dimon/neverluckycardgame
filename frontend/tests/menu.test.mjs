@@ -14,14 +14,14 @@ const stored = new Map()
 globalThis.sessionStorage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: key => stored.delete(key) }
 globalThis.fetch = async (url) => ({ ok: true, json: async () => ({ 'NARRATOR.welcome.1': `${url.includes('/en/') ? 'en' : 'pt'}.mp3` }) })
 
-const { painting, courses, MENU_NEWS, translations, welcome, forgetWelcome, sfx, authAPI, HEROES, STORY, castOf, VOICE_MANIFEST, LONGEST, GLYPHS } = await load(`
+const { painting, courses, MENU_NEWS, translations, welcome, forgetWelcome, sfx, authAPI, castOf, VOICE_MANIFEST, LONGEST, GLYPHS } = await load(`
   export { painting, courses } from './menu/stonework.js'
   export { MENU_NEWS } from './config/menuNews.js'
   export { default as translations } from './utils/translations.js'
   export { welcome, forgetWelcome } from './audio/welcome.js'
   export { sfx } from './utils/sfx.js'
   export { authAPI } from './utils/api.js'
-  export { HEROES, STORY, castOf } from './audio/casting.js'
+  export { castOf } from './audio/casting.js'
   export { VOICE_MANIFEST, LONGEST } from './audio/voiceManifest.js'
   export { GLYPHS } from './components/icons.jsx'
 `)
@@ -167,11 +167,11 @@ test('with no sound before the first touch it waits for it, and lets go if the t
   assert.equal(listeners.size, 0)
 })
 
-test('the announcer has one line in each language, slower than any hero and with a voice of its own', () => {
+test('the announcer has one line in each language, in the voice of the mage', () => {
   const lines = VOICE_MANIFEST.filter(line => line.speaker === 'NARRATOR')
   assert.deepEqual(lines.map(({ id, lang, text }) => [id, lang, text]), [['NARRATOR.welcome.1', 'pt', 'NeverLucky. Nunca sorte, apenas poder.'], ['NARRATOR.welcome.1', 'en', 'NeverLucky. Only power.']])
-  const own = castOf('NARRATOR')
-  for (const who of Object.keys(HEROES)) assert.ok(own.pitch < castOf(who).pitch && own.speed < castOf(who).speed, who)
-  assert.ok(![...Object.keys(HEROES), ...Object.keys(STORY)].some(who => castOf(who).pt === own.pt && castOf(who).pitch === own.pitch))
+  const { hall, ...own } = castOf('NARRATOR')
+  assert.ok(hall > 0)
+  assert.deepEqual(own, castOf('MAGE'))
   assert.ok(LONGEST.welcome > LONGEST.start)
 })

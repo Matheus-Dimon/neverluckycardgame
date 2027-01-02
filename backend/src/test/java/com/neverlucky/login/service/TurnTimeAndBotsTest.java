@@ -22,7 +22,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -285,13 +287,43 @@ class TurnTimeAndBotsTest {
         Long game = games.createQueueGame(ana, bot).getId();
 
         assertThat(due()).as("the match has just been found").doesNotContain(game);
+        changedAgo(game, Duration.ofSeconds(90));
+        assertThat(due()).as("the other has no hero yet: the bot waits for it").doesNotContain(game);
+        assertThat(games.botStep(game, true)).isFalse();
+
+        games.selectPassiveSkills(game, "player1", PASSIVES, ana);
+        assertThat(due()).contains(game);
+        assertThat(games.botStep(game, true)).as("its hero and passives").isTrue();
+        assertThat(due()).as("the next step takes a moment").doesNotContain(game);
         changedAgo(game, GameService.BOT_SETUP_STEP.plusMillis(100));
         assertThat(due()).contains(game);
-        assertThat(games.botStep(game, true)).as("its passives").isTrue();
+        assertThat(games.botStep(game, true)).as("its deck").isTrue();
 
         changedAgo(game, Duration.ofSeconds(90));
         assertThat(due()).as("the other has not chosen theirs yet").doesNotContain(game);
         assertThat(games.botStep(game, true)).isFalse();
+    }
+
+    @Test
+    void aBotNeverTakesTheHeroOfWhoItFaces() {
+        Set<Long> drawn = new HashSet<>();
+        for (int i = 0; i < 40; i++) drawn.add(bots.pick());
+        int seat = 0;
+        for (Hero mine : Hero.values()) {
+            for (Long bot : drawn) {
+                boolean first = seat++ % 2 == 0;
+                Long game = (first ? games.createQueueGame(ana, bot) : games.createQueueGame(bot, ana)).getId();
+                String me = first ? "player1" : "player2";
+                games.selectHero(game, me, mine, List.of(), ana);
+                assertThat(due()).as("the deck is not chosen yet").doesNotContain(game);
+                games.selectPassiveSkills(game, me, PASSIVES, ana);
+                assertThat(due()).contains(game);
+                assertThat(games.botStep(game, true)).isTrue();
+                GameDTO now = games.getGame(game);
+                assertThat((first ? now.getPlayer2State() : now.getPlayer1State()).getHero())
+                        .as("bot %s against %s", bot, mine).isNotNull().isNotEqualTo(mine);
+            }
+        }
     }
 
     @Test

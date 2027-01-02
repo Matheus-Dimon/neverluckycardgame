@@ -17,7 +17,7 @@ import '../styles/challenge.css'
 import '../styles/ranking.css'
 
 // Each question also looks for an opponent again (see MatchmakingService)
-const POLL_MS = 4000
+const POLL_MS = 2500
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 

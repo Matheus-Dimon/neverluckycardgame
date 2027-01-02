@@ -318,7 +318,7 @@ Na ranqueada a preparação também tem relógio, para ninguém ficar preso quan
 Uma ranqueada em andamento sem relógio nenhum (de antes dos relógios, por exemplo) ganha um em até
 30 s. Na partida entre amigos a preparação não tem relógio.
 
-Na fila ranqueada, quem fica **30 segundos sem oponente** enfrenta um bot jogado pelo servidor
+Na fila ranqueada, quem fica **10 segundos sem oponente** enfrenta um bot jogado pelo servidor
 (a tela da fila só diz que, durante o beta, há alguns bots na ranqueada). O bot joga nas mesmas
 condições de um jogador: as mesmas regras do servidor, os mesmos 60 s por turno, uma preparação
 passo a passo (cerca de 4 s em cada passo, com as mesmas regras de um deck salvo: 15 a 20 cartas,
@@ -327,6 +327,10 @@ do adversário ficam viradas para baixo na cópia da partida em que ele pensa. O
 e nome "Bot ..." (com espaço, que ninguém consegue registrar). Ninguém entra numa conta de bot, eles
 não aparecem no ranking nem na busca de amigos, não guardam pontos nem ganham XP do passe. A partida
 contra um bot vale pontos para o jogador como se o oponente tivesse o mesmo rank dele.
+
+O bot nunca joga com a classe do adversário: ele espera o outro escolher o deck e, se a classe for a dele
+(`BotService.ROSTER`), pega outra. Os decks salvos na conta de teste com a classe do adversário ficam de fora;
+se não sobrar nenhum, ele usa um dos decks de `BotBrain`.
 
 Em cada partida o bot veste um conjunto (skin, moldura e campo) sorteado entre os do herói dele: os da loja
 (`ProductCatalog.SETS`) e o das Cinzas (`BotService.PASS_SETS`). É só aparência, e nada entra na conta dele.
@@ -337,7 +341,7 @@ Os números ficam no código: `GameService.TURN_TIME`, `DECK_CHOICE_TIME`, `TURN
 
 O servidor procura lances de bot a cada 0,4 s, mas só lê uma partida quando o bot tem o que fazer:
 na vez dele, depois de o outro ver o turno começar (2,5 s) e ver o último lance (1,3 s); ou no passo
-dele da preparação, depois de 4 s. Na vez do humano a partida nem é lida
+dele da preparação: a classe, logo que o outro escolhe a sua; os seguintes, depois de 4 s cada. Na vez do humano a partida nem é lida
 (`GameRepository.findBotMovesDue`). Quem para na preparação é tratado pelos relógios acima.
 
 ## Convites de partida

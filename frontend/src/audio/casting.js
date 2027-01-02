@@ -75,13 +75,11 @@ export const STORY = {
   FORTUNATO: S('pm_santa+bm_george', 'bm_george', -4, 0.7, { echo: 0.32 }), // in no hurry for 77 years
 }
 
-/** The announcer of the menu: lower and slower than any hero, in a hall of stone (hall: how much of it is heard). */
-export const NARRATOR = { ...S('pm_alex', 'am_onyx+bm_george', -6, 0.72, { echo: 0.12, drive: 0.03 }), hall: 0.25 }
-
 /** How a speaker sounds: { pt, en, pitch, speed, echo, drive, second? } (pt and en: the model's voices). */
 export function castOf(speaker, voice) {
   if (STORY[speaker]) return STORY[speaker]
-  if (speaker === 'NARRATOR') return NARRATOR
+  // Zebedelfo says the slogan in the menu, in a hall of stone (hall: how much of it is heard)
+  if (speaker === 'NARRATOR') return { ...castOf('MAGE'), hall: 0.25 }
   if (HEROES[speaker]?.pt) return HEROES[speaker]
   let cast = HEROES[speaker] || BY_VOICE[voice] || BY_VOICE.man
   if (WOMEN.has(speaker) && cast.kind !== 'f') cast = { ...cast, kind: 'f', enKind: cast.enKind === 'deep' ? 'f2' : 'f', pitch: Math.max(-3, cast.pitch + 2) }

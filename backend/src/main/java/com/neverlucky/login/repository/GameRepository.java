@@ -32,6 +32,11 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             + "and (g.player1.id = :userId or g.player2.id = :userId) order by g.id desc")
     List<Long> findActiveRanked(@Param("userId") Long userId);
 
+    /** The hero that player chose in that match: one at most (RankedService.heroIn). */
+    @Query("select s.hero from Game g join PlayerState s on (s = g.player1State and g.player1.id = :userId) "
+            + "or (s = g.player2State and g.player2.id = :userId) where g.id = :id and s.hero is not null")
+    List<com.neverlucky.login.model.Hero> findHeroes(@Param("id") Long id, @Param("userId") Long userId);
+
     @Query("select g.id from Game g where g.status = :status and g.gamePhase = :phase "
             + "and g.turnStartedAt <= :limit")
     List<Long> findTurnsStartedBefore(@Param("status") Game.GameStatus status,
@@ -73,6 +78,8 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             + " and (g.turnStartedAt is null or g.turnStartedAt <= :turnSeen)"
             + " and (g.updatedAt is null or g.updatedAt <= :moveSeen)";
     String IN_SETUP = ACTIVE_BOT + " and g.gamePhase <> " + PHASE + "PLAYING";
+    String CHOOSING_HERO = ACTIVE_BOT + " and g.gamePhase = " + PHASE + "PASSIVE_SKILLS and p.bot = true";
+    String HERO_CHOSEN = " and g.gamePhase <> " + PHASE + "PASSIVE_SKILLS";
 
     @Query("select g.id from Game g join g.player1 p" + PLAYING + " and g.turn = " + TURN + "PLAYER1 and p.bot = true")
     List<Long> findTurnsOfBot1(@Param("turnSeen") java.time.Instant turnSeen,
@@ -82,14 +89,23 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     List<Long> findTurnsOfBot2(@Param("turnSeen") java.time.Instant turnSeen,
                                @Param("moveSeen") java.time.LocalDateTime moveSeen);
 
-    @Query("select g.id from Game g join g.player1 p join g.player1State s1" + IN_SETUP
+    /** The bot of seat 1 has its hero to choose, and the other player has chosen theirs. */
+    @Query("select g.id from Game g join g.player1 p join g.player1State s1 join g.player2State s2" + CHOOSING_HERO
+            + " and size(s1.passiveSkills) < :passives and size(s2.passiveSkills) >= :passives")
+    List<Long> findHeroesOfBot1(@Param("passives") int passives);
+
+    @Query("select g.id from Game g join g.player2 p join g.player1State s1 join g.player2State s2" + CHOOSING_HERO
+            + " and size(s2.passiveSkills) < :passives and size(s1.passiveSkills) >= :passives")
+    List<Long> findHeroesOfBot2(@Param("passives") int passives);
+
+    @Query("select g.id from Game g join g.player1 p join g.player1State s1" + IN_SETUP + HERO_CHOSEN
             + " and p.bot = true and (g.updatedAt is null or g.updatedAt <= :stepTaken) and " + BEHIND_1)
     List<Long> findStepsOfBot1(@Param("stepTaken") java.time.LocalDateTime stepTaken,
                                @Param("passives") int passives,
                                @Param("deckMin") int deckMin,
                                @Param("powers") int powers);
 
-    @Query("select g.id from Game g join g.player2 p join g.player2State s2" + IN_SETUP
+    @Query("select g.id from Game g join g.player2 p join g.player2State s2" + IN_SETUP + HERO_CHOSEN
             + " and p.bot = true and (g.updatedAt is null or g.updatedAt <= :stepTaken) and " + BEHIND_2)
     List<Long> findStepsOfBot2(@Param("stepTaken") java.time.LocalDateTime stepTaken,
                                @Param("passives") int passives,
@@ -118,7 +134,8 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     /**
      * The matches where a bot has something to do now (GameService.botStep), and only those: the
      * rest are not even loaded. Its turn, once the other player has seen it begin (turnSeen) and
-     * seen the last move (moveSeen); its step of the setup, after a moment (stepTaken); or, its
+     * seen the last move (moveSeen); its hero, as soon as the other player has one; its next
+     * steps of the setup, each after a moment (stepTaken); or, its
      * setup done, the victory over a ranked opponent who stopped in theirs (leftAt).
      */
     default List<Long> findBotMovesDue(java.time.Instant turnSeen, java.time.LocalDateTime moveSeen,
@@ -126,6 +143,7 @@ public interface GameRepository extends JpaRepository<Game, Long> {
                                        int passives, int deckMin, int powers) {
         return java.util.stream.Stream.of(
                         findTurnsOfBot1(turnSeen, moveSeen), findTurnsOfBot2(turnSeen, moveSeen),
+                        findHeroesOfBot1(passives), findHeroesOfBot2(passives),
                         findStepsOfBot1(stepTaken, passives, deckMin, powers),
                         findStepsOfBot2(stepTaken, passives, deckMin, powers),
                         findVictoriesOfBot1(stepTaken, leftAt, passives, deckMin, powers),

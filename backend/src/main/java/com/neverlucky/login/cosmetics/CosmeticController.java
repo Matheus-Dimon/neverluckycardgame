@@ -91,7 +91,7 @@ public class CosmeticController {
         Map<String, Map<String, String>> result = new LinkedHashMap<>();
         Long game = botIds.isEmpty() ? null : ranked.activeGame(me.getId());
         names.forEach((id, name) -> result.put(name, game != null && botIds.contains(id)
-                ? bots.lookFor(name, game) : byId.getOrDefault(id, Map.of())));
+                ? bots.lookFor(name, game, ranked.heroIn(game, id)) : byId.getOrDefault(id, Map.of())));
         return result;
     }
 
